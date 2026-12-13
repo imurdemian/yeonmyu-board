@@ -1460,7 +1460,7 @@ function openDetail(id) {
 
       <button type="button" class="detail-link" data-act="showinfo">
         <span>🔗 공연정보 연동
-          <span class="dl-sub">포스터·공연장·출연진을 고치고, 3단계 작품 페이지로 이어져요</span>
+          <span class="dl-sub">공식 이벤트·회차·출연진을 보고 관람 예정으로 담아요</span>
         </span>
         <span aria-hidden="true">›</span>
       </button>
