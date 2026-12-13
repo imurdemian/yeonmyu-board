@@ -10,7 +10,7 @@
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
-import { layoutForVenue, seatKeysFor, seatLabel, rowText } from './seatmap.js';
+import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex } from './seatmap.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
@@ -4851,17 +4851,19 @@ function settleModel() {
     });
     if (layout && recs.length) {
       const marks = new Map();
-      const labels = [];
+      const keys = [];
       for (const rec of recs) {
         for (const key of seatKeysFor(layout, rec.seat)) {
           const kind = rec.date < todayISO() ? 'done' : 'soon';
           const prev = marks.get(key);
           marks.set(key, prev === 'done' ? 'done' : kind);
-          const label = seatLabel(layout, key);
-          if (!labels.includes(label)) labels.push(label);
+          if (!keys.includes(key)) keys.push(key);
         }
       }
-      seatMap = { layout, marks, seats: labels };
+      /* 배치도 순서(층 → 열 → 번호)대로 정렬해 읽기 좋게 */
+      const order = new Map(Array.from(layoutIndex(layout).keys()).map((k, i) => [k, i]));
+      keys.sort((a, b) => (order.get(a) ?? 9999) - (order.get(b) ?? 9999));
+      seatMap = { layout, marks, seats: keys.map((k) => seatLabel(layout, k)) };
     } else {
       seatList = [{ title: showLabel, seats: recs.map((r) => String(r.seat || '').trim()).filter(Boolean) }];
     }
