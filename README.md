@@ -225,6 +225,7 @@ DB 이름 `yeonmyu-board`, 버전 1. 스토어 4개:
 - 스키마·날짜 형식·필수 항목·포스터 파일(존재·용량·형식)·공식 링크 주소를 검증하고, 회차/이벤트를 정규화(정렬·중복 제거)합니다. 공식 링크 응답도 확인하되 **실패는 경고만** 남깁니다(사이트가 봇을 막는 경우가 있음).
 - **검증에 실패하면 파일을 쓰지 않고 워크플로우가 멈춥니다.** 내용이 바뀐 경우에만 `generatedAt`을 새로 찍어 커밋하고, `pull --rebase` 후 push(force 금지, 3회 재시도)로 배포를 깨뜨리지 않습니다.
 - 로컬에서도 같은 명령으로 점검: `node scripts/update-catalog.mjs --check`
+- **워크플로우 파일 위치** — 정식 위치는 `.github/workflows/update-catalog.yml` 입니다. 이 저장소에 푸시할 때 GitHub 앱에 `workflows` 권한이 없으면 그 경로만 거부되므로, 같은 내용을 `scripts/update-catalog.workflow.yml`에도 두었습니다. GitHub 웹에서 `Add file → Create new file`로 `.github/workflows/update-catalog.yml`을 만들어 이 파일 내용을 붙여 넣거나, GitHub 앱 권한에 `workflows`를 더하면 자동 실행이 시작됩니다.
 
 ## JSON 백업 / 복원
 
@@ -254,5 +255,5 @@ DB 이름 `yeonmyu-board`, 버전 1. 스토어 4개:
 - 디버그용으로 `window.YMB`(`db`, `state`, `refresh`, `openSettings`, `openDetail`, `openRecordForm`, `openBoardSheet`, `openShowPage`, `openShowList`, `syncCatalog`, `parseReceiptText`, `parseReceiptTicketType`, `parseReceiptCoupon`, `runReceiptOcr`)를 열어 두었습니다.
 - 날짜는 로컬 시간대 기준 `YYYY-MM-DD` 문자열로 다룹니다.
 - 색·간격은 `css/app.css` 상단 토큰(`:root`)만 고치면 전체에 반영됩니다.
-- 검증 스크립트: `_verify_v2/verify_p2.py`(2단계, 82/82) · `_verify_v2/verify_p3.py`(등록 흐름·나눔 복수선택, 65/65) · `_verify_v2/verify_stage3.py`(3단계, 74/74) — Playwright, 390×844 · 320 · 768 · 1280, 스크린샷 `_verify_v2/screenshots_p2/` · `screenshots_p3/` · `screenshots_stage3/`.
+- 검증 스크립트: `_verify_v2/verify_p2.py`(2단계, 82/82) · `_verify_v2/verify_p3.py`(등록 흐름·나눔 복수선택, 65/65) · `_verify_v2/verify_stage3.py`(3단계, 79/79) — Playwright, 390×844 · 320 · 768 · 1280, 스크린샷 `_verify_v2/screenshots_p2/` · `screenshots_p3/` · `screenshots_stage3/`.
 - 3단계 검증에는 **개인 정보 0건 점검**이 들어 있습니다 — `catalog/shows.json`·앱 소스에서 이름·연락처·예매번호·OCR 키 문자열을 찾습니다.
