@@ -1630,6 +1630,8 @@ span.rv-star { cursor: default; }
 .ocr-scan.loading { background: var(--gold-soft); color: var(--gold); }
 .ocr-scan.fail { background: var(--danger-soft); color: var(--danger); }
 .ocr-scan[hidden] { display: none !important; }
+.ocr-run { align-self: flex-start; }
+.ocr-run[hidden] { display: none !important; }
 
 /* 좁은 화면 보정 */
 @media (max-width: 559px) {

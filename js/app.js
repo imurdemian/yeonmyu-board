@@ -681,20 +681,20 @@ async function startReceiptIntake({ status }) {
     return;
   }
   if (!key) {
-    openRecordForm({ status, prefillReceipt: blob, ocrNotice: { type: 'fail', text: '키가 없어 내역서는 사진으로만 붙였어요. 일시·금액·좌석은 직접 입력해 주세요.' } });
+    openRecordForm({ status, prefillReceipt: blob, ocrNotice: { type: 'fail', text: '키가 없어 내역서는 사진으로만 붙였어요. 아래 [🔑 OCR 키 넣고 자동 읽기]를 누르면 이 사진을 바로 읽어 채워 드려요.' } });
     return;
   }
 
   openModal({
     title: '내역서 읽는 중',
-    body: '<div class="ocr-scan loading" style="font-size:12.5px">⏳ 내역서에서 일시·금액·좌석을 찾고 있어요…</div>',
+    body: '<div class="ocr-scan loading" style="font-size:12.5px">⏳ 내역서에서 공연명·일시·공연장·좌석·예매처·금액·예매번호를 찾고 있어요…</div>',
   });
   let parsed = null;
   let notice = null;
   try {
     const text = await ocrSpaceParse(blob, key);
     parsed = parseReceiptText(text);
-    const found = ['date', 'time', 'price', 'vendor', 'bookingNo', 'venue', 'seat'].filter((k) => parsed[k]);
+    const found = OCR_RECEIPT_FIELDS.filter((k) => parsed[k]);
     if (!found.length) notice = { type: 'fail', text: '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.' };
   } catch (err) {
     console.warn('[OCR]', err);
@@ -705,23 +705,7 @@ async function startReceiptIntake({ status }) {
 }
 
 function applyPrefillToForm(parsed, formEl) {
-  const filled = [];
-  const set = (sel, value, label, format = null) => {
-    if (!value) return;
-    const el = $(sel, formEl);
-    if (!el) return;
-    el.value = format ? format(value) : value;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    filled.push(label);
-  };
-  set('#fDate', parsed.date, '날짜');
-  set('#fTime', parsed.time, '시간');
-  set('#fPrice', parsed.price, '금액', (v) => Number(v).toLocaleString('ko-KR'));
-  set('#fVendor', parsed.vendor, '예매처');
-  set('#fBookingNo', parsed.bookingNo, '예매번호');
-  set('#fVenue', parsed.venue, '공연장');
-  set('#fSeat', parsed.seat, '좌석');
-  return filled;
+  return applyReceiptFields(parsed, formEl, { overwrite: true });
 }
 
 /* ── 일정 폼 ──────────────────────────────────────────────────────── */
@@ -759,6 +743,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
     autoFocus: prefill ? '#fTitle' : null,
     body: `
       <form class="form" id="recForm" novalidate>
+        <div class="ocr-scan" id="ocrScan" hidden></div>
         <div class="field">
           <label>일정 종류</label>
           <div class="status-pick" role="radiogroup" aria-label="일정 종류" id="statusPick">${statusOptions}</div>
@@ -776,7 +761,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
           <label for="fTitle">작품명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
           <input type="text" id="fTitle" list="showTitles" autocomplete="off" placeholder="예: 윌리엄과 윌리엄의 윌리엄들" value="${esc(r.showTitle || '')}" required>
           <datalist id="showTitles">${datalist}</datalist>
-          <p class="field-hint">${prefill ? '내역서에서 작품명은 자동으로 채우지 않아요. ' : ''}처음 넣는 작품은 공연 정보에도 함께 저장돼요. 포스터는 관극 카드의 <b>공연정보</b>에서 올릴 수 있어요.</p>
+          <p class="field-hint">${prefill ? '내역서에서 읽은 작품명이에요. 다르면 고쳐 주세요. ' : ''}처음 넣는 작품은 공연 정보에도 함께 저장돼요. 포스터는 관극 카드의 <b>공연정보</b>에서 올릴 수 있어요.</p>
         </div>
         <div class="field-row">
           <div class="field">
@@ -826,8 +811,8 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         <div class="field">
           <label>내역서 · 좌석표 이미지</label>
           <div class="attach-grid" id="attachGrid"></div>
-          <div class="ocr-scan" id="ocrScan" hidden></div>
-          <p class="field-hint">내역서를 붙이면 <b>일시·금액·예매번호</b>를 자동으로 읽어 채워요. 용량은 자동으로 줄여서 보관해요.</p>
+          <button type="button" class="btn soft sm ocr-run" id="btnOcrRun" hidden>🔑 OCR 키 넣고 자동 읽기</button>
+          <p class="field-hint">내역서를 붙이면 <b>공연명·일시·좌석·금액·예매번호</b>를 자동으로 읽어 채워요. 용량은 자동으로 줄여서 보관해요.</p>
           <input type="file" id="fileReceipt" accept="image/*">
           <input type="file" id="fileSeat" accept="image/*">
         </div>
@@ -876,12 +861,42 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
 
       /* 내역서에서 읽은 값을 먼저 채우고, 무엇을 채웠는지 보여 준다 */
       const scanBox = $('#ocrScan', bodyEl);
+      const dateEl = $('#fDate', bodyEl);
+      if (!isEdit && dateEl) dateEl.dataset.ocrDefault = dateEl.value;
       if (prefill) {
         const filled = applyPrefillToForm(prefill, bodyEl);
-        if (filled.length) setScan(scanBox, 'done', `✅ 내역서에서 ${filled.join(' · ')}을(를) 채웠어요. 나머지 빈 칸은 직접 채워 주세요.`);
+        const doneText = receiptScanDoneText(filled);
+        if (doneText) setScan(scanBox, 'done', doneText);
         else if (!ocrNotice) setScan(scanBox, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
       }
       if (ocrNotice) setScan(scanBox, ocrNotice.type, ocrNotice.text);
+
+      /* 키가 없거나 다시 읽고 싶을 때, 폼 안에서 바로 OCR */
+      const ocrBtn = $('#btnOcrRun', bodyEl);
+      const syncOcrBtn = () => {
+        if (!ocrBtn) return;
+        const hasReceipt = !!state.pending.receipt;
+        ocrBtn.hidden = !hasReceipt;
+        if (!hasReceipt) return;
+        const hasKey = !!(state.settings['ocr.key'] || '');
+        ocrBtn.dataset.mode = hasKey ? 'run' : 'key';
+        ocrBtn.textContent = hasKey ? '🧾 내역서 다시 읽기' : '🔑 OCR 키 넣고 자동 읽기';
+      };
+      syncOcrBtn();
+      if (ocrBtn) {
+        ocrBtn.addEventListener('click', async () => {
+          const blob = state.pending.receipt;
+          if (!blob) return;
+          if (ocrBtn.dataset.mode === 'key') {
+            state.ocrPending = { blob, formEl: bodyEl, onDone: syncOcrBtn };
+            await askOcrKey({ skipLabel: '닫기' });
+            if (!(state.settings['ocr.key'] || '')) state.ocrPending = null;
+            syncOcrBtn();
+          } else {
+            await runReceiptOcr(blob, bodyEl, { onDone: syncOcrBtn });
+          }
+        });
+      }
 
       const priceEl = $('#fPrice', bodyEl);
       priceEl.addEventListener('input', () => {
@@ -896,10 +911,11 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         if (!blob) return;
         state.pending.receipt = blob;
         renderAttachTiles(attachGrid);
+        syncOcrBtn();
         await maybeShowOcrTutorial();
         const key = state.settings['ocr.key'] || '';
-        if (key) await runReceiptOcr(blob, bodyEl);
-        else state.ocrPending = { blob, formEl: bodyEl };
+        if (key) await runReceiptOcr(blob, bodyEl, { onDone: syncOcrBtn });
+        else state.ocrPending = { blob, formEl: bodyEl, onDone: syncOcrBtn };
       });
       seatInput.addEventListener('change', async () => {
         const blob = await readFileAsBlob(seatInput, { maxW: 1400, quality: 0.85, maxBytes: 1200000 });
@@ -1678,137 +1694,446 @@ function setScan(box, stateName, message) {
 
 function pad2num(n) { return String(n).padStart(2, '0'); }
 
-function parseReceiptDate(text) {
-  let m = text.match(/(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/);
-  if (m) {
-    const y = Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
-    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${y}-${pad2num(mo)}-${pad2num(d)}`;
-  }
-  m = text.match(/(?:^|\D)(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?:\D|$)/);
-  if (m) {
-    const y = 2000 + Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
-    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${y}-${pad2num(mo)}-${pad2num(d)}`;
-  }
-  return '';
+/* ── 내역서 파싱 ─────────────────────────────────────────────────────
+   구 버전(archive/old-board-backup/ocr/app.py)에서 예스24·놀(인터파크)·
+   티켓링크 실제 내역서로 검증한 규칙을 JS로 옮기고, 공연명·공연장·
+   할인(권종)·예매자까지 폼에 채우도록 넓혔다.
+   실제 내역서 원문·개인 정보는 소스에 넣지 않는다(검증 스크립트에서만 사용). */
+const OCR_GENRES = '가족뮤지컬|어린이뮤지컬|뮤직콘서트|뮤지컬|연극|콘서트|오페라|발레|무용|인형극|전시|페스티벌';
+const OCR_DATE_LABELS = ['관람일시', '관람 일시', '공연일시', '공연 일시', '관람일', '관람 일', '공연일', '관람날짜', '관람시간', '관람이'];
+const OCR_DATE_SKIP = ['예매일', '예매 일', '예약일', '결제일', '발매', '취소', '취소기한', '취소마감', '작성일', '예매일자', '문의'];
+const OCR_VENUE_HINT = /(디큐브|링크아트|대학로|TOM|아트홀|극장|공연장|아트센터|블루스퀘어|샤롯데|예술의전당|세종문화|유니플렉스|충무아트|홀|센터)/i;
+const OCR_RECEIPT_FIELDS = ['title', 'date', 'time', 'venue', 'seat', 'vendor', 'discount', 'price', 'bookingNo', 'booker'];
+const OCR_FIELD_LABELS = {
+  title: '공연명', date: '날짜', time: '시간', venue: '공연장', seat: '좌석',
+  vendor: '예매처', discount: '할인', price: '금액', bookingNo: '예매번호', booker: '예매자',
+};
+
+function ocrCleanLines(raw) {
+  return String(raw || '').replace(/\r\n?/g, '\n').split('\n')
+    .map((line) => line
+      .replace(/\t/g, ' | ')
+      .replace(/[│┃｜]/g, ' | ')
+      .replace(/[ \u00a0]+/g, ' ')
+      .trim()
+      .replace(/^[|·\-—>]+/, '')
+      .replace(/[|·\-—>]+$/, '')
+      .trim())
+    .filter(Boolean);
 }
 
-function parseReceiptTime(text) {
-  const re = /(오전|오후|AM|PM)?\s*(\d{1,2})\s*[:시]\s*(\d{2})\s*분?/gi;
-  let m;
-  while ((m = re.exec(text)) !== null) {
-    let h = Number(m[2]);
-    const mi = Number(m[3]);
-    if (mi > 59 || h > 23) continue;
-    const mer = (m[1] || '').toLowerCase();
-    if ((mer === '오후' || mer === 'pm') && h < 12) h += 12;
-    if ((mer === '오전' || mer === 'am') && h === 12) h = 0;
-    return `${pad2num(h)}:${pad2num(mi)}`;
-  }
-  return '';
+/* OCR이 붙여 읽은 날짜·시각을 되돌린다 (2026.12.2014:00, 2027.0109 …) */
+function ocrFixGluedDates(raw) {
+  let out = String(raw || '');
+  out = out.replace(/(20\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{2})(\d{1,2}\s*[:：]\s*\d{2})/g, '$1.$2.$3 $4');
+  out = out.replace(/(20\d{2})\s*[.\-/]\s*(\d{2})(\d{2})(?!\d)/g, '$1.$2.$3');
+  out = out.replace(/(20\d{2})(0[1-9]|1[0-2])\s*[.\-/]\s*(\d{1,2})(?!\d)/g, '$1.$2.$3');
+  return out;
 }
 
-function parseReceiptPrice(lines) {
-  const keys = ['결제금액', '결제 금액', '총액', '합계', '승인금액', '결제', '금액'];
-  for (const line of lines) {
-    if (!keys.some((k) => line.includes(k))) continue;
-    const nums = (line.match(/\d[\d,]{2,}/g) || []).map((s) => Number(s.replace(/,/g, '')))
-      .filter((n) => n >= 1000 && n <= 5000000);
-    if (nums.length) return Math.max(...nums);
-  }
-  const m = textMoneyMatch(lines);
-  return m;
-}
-
-function textMoneyMatch(lines) {
-  let best = 0;
-  for (const line of lines) {
-    const m = line.match(/(\d[\d,]{3,})\s*원/);
-    if (!m) continue;
-    const v = Number(m[1].replace(/,/g, ''));
-    if (v >= 1000 && v <= 5000000) best = Math.max(best, v);
-  }
-  return best;
-}
-
-function parseReceiptBookingNo(text) {
-  let m = text.match(/(?:예매|예약)\s*번호\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]{5,})/i);
-  if (m) return m[1].replace(/\s/g, '');
-  m = text.match(/(?:예매|예약)\s*NO\.?\s*[:：]?\s*([A-Za-z0-9\-]{6,})/i);
-  if (m) return m[1].replace(/\s/g, '');
-  return '';
-}
-
-function parseReceiptVendor(text) {
-  const table = [
-    [/인터파크|NOL|놀\s*티켓/i, 'NOL(인터파크)'],
-    [/티켓링크/i, '티켓링크'],
-    [/예스\s*24|YES\s*24/i, '예스24'],
-    [/멜론\s*티켓|멜론티켓/i, '멜론티켓'],
-    [/네이버\s*예약/i, '네이버 예약'],
-    [/플레이티켓/i, '플레이티켓'],
-  ];
-  for (const [re, label] of table) if (re.test(text)) return label;
-  return '';
-}
-
-function parseReceiptVenue(lines) {
-  for (const line of lines) {
-    const m = line.match(/(?:공연장|장소|공연\s*장소)\s*[:：]?\s*(.+)$/);
-    if (m) {
-      const value = m[1].replace(/\s{2,}/g, ' ').trim();
-      if (value.length >= 2) return value.slice(0, 40);
+/* '라벨 값' 형태에서 값만 꺼낸다. 값이 다음 줄에 있으면 그 줄을 쓴다. */
+function ocrLabelValue(lines, labels, nextCount = 2) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    for (const label of labels) {
+      const pos = line.indexOf(label);
+      if (pos < 0) continue;
+      const rest = line.slice(pos + label.length).replace(/^[\s:：|·\-—>]+/, '').trim();
+      if (rest && !/^[|·\-—>:：]+$/.test(rest)) return rest;
+      for (let n = 1; n <= nextCount && i + n < lines.length; n += 1) {
+        const next = lines[i + n].replace(/^[\s:：|·\-—>]+/, '').trim();
+        if (next) return next;
+      }
     }
   }
   return '';
 }
 
-function parseReceiptSeat(lines) {
+function ocrDateFromGroups(y, mo, d) {
+  const year = Number(y); const month = Number(mo); const day = Number(d);
+  if (!(year >= 2000 && year <= 2099 && month >= 1 && month <= 12 && day >= 1 && day <= 31)) return '';
+  return `${year}-${pad2num(month)}-${pad2num(day)}`;
+}
+
+/* 관람일을 고른다 — '관람일시'가 붙은 줄을 우선하고 예매일·취소기한은 뺀다. */
+function parseReceiptDate(lines) {
+  const strict = [];
+  const loose = [];
+  lines.forEach((line, idx) => {
+    let hit = false;
+    for (const m of line.matchAll(/(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/g)) {
+      strict.push({ idx, line, m });
+      hit = true;
+    }
+    if (hit) return;
+    for (const m of line.matchAll(/(20\d{2})\s*[.\-/]?\s*(\d{2})\s*[.\-/]?\s*(\d{2})(?!\d)/g)) {
+      loose.push({ idx, line, m });
+    }
+  });
+  const pool = strict.length ? strict : loose;
+  let best = null;
+  let bestScore = -Infinity;
+  for (const item of pool) {
+    const value = ocrDateFromGroups(item.m[1], item.m[2], item.m[3]);
+    if (!value) continue;
+    let score = 0;
+    if (OCR_DATE_LABELS.some((label) => item.line.includes(label))) score += 3;
+    if (OCR_DATE_SKIP.some((label) => item.line.includes(label))) score -= 4;
+    if (/\d{1,2}\s*[:：]\s*\d{2}/.test(item.line)) score += 1;
+    score -= item.idx * 0.01;
+    if (score > bestScore) { bestScore = score; best = { value, idx: item.idx, line: item.line }; }
+  }
+  return best || { value: '', idx: null, line: '' };
+}
+
+function parseReceiptTime(lines, dateHit) {
+  const candidates = [];
+  const collect = (idx, line, bonus) => {
+    for (const m of line.matchAll(/(오전|오후|AM|PM)?\s*(\d{1,2})\s*[:：시]\s*(\d{2})\s*분?/gi)) {
+      candidates.push({ idx, line, m });
+      if (bonus) candidates[candidates.length - 1].bonus = bonus;
+    }
+  };
+  if (dateHit && dateHit.line) collect(dateHit.idx, dateHit.line, 2);
+  lines.forEach((line, idx) => { if (/[:：]/.test(line)) collect(idx, line, 0); });
+
+  let best = '';
+  let bestScore = -Infinity;
+  for (const item of candidates) {
+    let hour = Number(item.m[2]);
+    const minute = Number(item.m[3]);
+    if (hour > 24 || minute > 59) continue;
+    const mer = (item.m[1] || '').toLowerCase();
+    if ((mer === '오후' || mer === 'pm') && hour < 12) hour += 12;
+    if ((mer === '오전' || mer === 'am') && hour === 12) hour = 0;
+    if (hour > 23) continue;
+    let score = item.bonus || 0;
+    if (OCR_DATE_LABELS.some((label) => item.line.includes(label))) score += 3;
+    if (OCR_DATE_SKIP.some((label) => item.line.includes(label))) score -= 4;
+    score -= item.idx * 0.01;
+    if (score > bestScore) { bestScore = score; best = `${pad2num(hour)}:${pad2num(minute)}`; }
+  }
+  return best;
+}
+
+function ocrMoneyOf(text) {
+  const m = String(text || '').match(/(\d{1,3}(?:,\d{3})+|\d{4,7})/);
+  if (!m) return 0;
+  const amount = Number(m[1].replace(/,/g, ''));
+  return amount >= 1000 && amount <= 5000000 ? amount : 0;
+}
+
+/* 결제금액 — '총 결제금액'을 먼저, 없으면 티켓금액, 마지막으로 결제 줄 */
+function parseReceiptPrice(lines) {
+  const total = ocrLabelValue(lines, ['총 결제금액', '총결제금액', '총 결제 금액', '총결제 금액', '최종 결제금액', '최종결제금액', '결제금액', '결제 금액', '총 금액', '총금액']);
+  let amount = ocrMoneyOf(total);
+  if (amount) return amount;
+  const ticket = ocrLabelValue(lines, ['티켓금액', '티켓 금액']);
+  amount = ocrMoneyOf(ticket);
+  if (amount) return amount;
   for (const line of lines) {
-    if (!/(열|번)/.test(line)) continue;
-    const m = line.match(/([A-Za-z가-힣]{0,2}석)?\s*(\d\s*층)?\s*([A-Za-z가-힣]{1,2}\s*열)?\s*(\d{1,4}\s*번)/);
+    if (!/결제|승인|합계/.test(line) || !/원|₩|\d{1,3},\d{3}/.test(line)) continue;
+    amount = ocrMoneyOf(line);
+    if (amount) return amount;
+  }
+  let best = 0;
+  for (const line of lines) {
+    if (!/원|₩/.test(line)) continue;
+    const value = ocrMoneyOf(line);
+    if (value > best) best = value;
+  }
+  return best;
+}
+
+function parseReceiptBookingNo(lines, text) {
+  const labelled = ocrLabelValue(lines, ['예매번호', '예매 번호', '예약번호', '예약 번호', '티켓 번호', '티켓번호', '예매 NO', '예매NO']);
+  let m = labelled.match(/([A-Za-z]\d{8,14}|\d{8,14})/);
+  if (m) return m[1].toUpperCase();
+  m = text.match(/\b([A-Z]\d{9,13})\b/);
+  if (m) return m[1].toUpperCase();
+  m = text.match(/\b(\d{10,14})\b/);
+  if (m) return m[1];
+  return '';
+}
+
+function parseReceiptVendor(text, bookingNo) {
+  const table = [
+    [/예스\s*24|yes\s*24|YES머니|예매확인\s*\/\s*취소|거래명세서/i, '예스24'],
+    [/티켓\s*링크|ticketlink|NHN\s*LINK|취소\s*\(가능\)일/i, '티켓링크'],
+    [/인터파크|NOL|놀\s*티켓|가격\s*등급/i, 'NOL(인터파크)'],
+    [/멜론\s*티켓|멜론티켓/i, '멜론티켓'],
+    [/네이버\s*예약/i, '네이버 예약'],
+    [/플레이티켓/i, '플레이티켓'],
+  ];
+  for (const [re, label] of table) if (re.test(text)) return label;
+  if (/^Y\d{9,13}$/.test(bookingNo)) return '예스24';
+  if (/^T\d{9,13}$/.test(bookingNo)) return 'NOL(인터파크)';
+  return '';
+}
+
+function parseReceiptVenue(lines) {
+  let value = ocrLabelValue(lines, ['관람장소', '공연장소', '공연장', '장소'], 1);
+  value = value
+    .replace(/\s*(약도|익도|약\s*도|위치\s*보기|좌석\s*위치.*)$/g, '')
+    .replace(/\s*(좌석|예매|결제)\s*[:：]?\s*.*$/, '')
+    .replace(/^[<>·|:\s]+|[<>·|:\s]+$/g, '')
+    .trim();
+  if (value.length >= 2 && value.length <= 40 && !/^\d{4}/.test(value)) return value;
+  return '';
+}
+
+const OCR_GRADE_WORDS = 'VIP|R|S|A|B|OP|프리미엄|일반|전석';
+const OCR_SEAT_PATTERNS = [
+  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeFloorZone'],
+  [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'floorZone'],
+  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeZone'],
+  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeFloorRow'],
+  [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*열\\s*(\\d{1,3})\\s*번?`), 'floorRow'],
+  [/([A-Z])\s*열\s*(\d{1,3})\s*번/, 'rowOnly'],
+];
+
+function ocrGrade(word) {
+  const value = String(word || '').trim();
+  return value.endsWith('석') ? value : `${value}석`;
+}
+
+function ocrSeatFromLine(line) {
+  for (const [pattern, kind] of OCR_SEAT_PATTERNS) {
+    const m = line.match(pattern);
     if (!m) continue;
-    const parts = [m[1], m[2], m[3], m[4]]
-      .filter(Boolean)
-      .map((s) => String(s).replace(/\s+/g, ' ').trim());
-    if (parts.length >= 2) return parts.join(' ');
+    if (kind === 'gradeFloorZone') {
+      return `${ocrGrade(m[1])} ${m[2]}층 ${m[3]}${m[4]} ${Number(m[5])}열 ${Number(m[6])}번`;
+    }
+    if (kind === 'floorZone') {
+      return `${m[1]}층 ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`;
+    }
+    if (kind === 'gradeZone') {
+      return `${ocrGrade(m[1])} ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`;
+    }
+    if (kind === 'gradeFloorRow') {
+      return `${ocrGrade(m[1])} ${m[2]}층 ${m[3]}열 ${Number(m[4])}번`;
+    }
+    if (kind === 'floorRow') {
+      return `${m[1]}층 ${m[2]}열 ${Number(m[3])}번`;
+    }
+    return `${m[1]}열 ${Number(m[2])}번`;
   }
   return '';
 }
 
+function parseReceiptSeat(lines) {
+  let best = '';
+  let bestScore = -Infinity;
+  lines.forEach((line, idx) => {
+    if (!/(열|번)/.test(line)) return;
+    const seat = ocrSeatFromLine(line);
+    if (!seat) return;
+    let score = 0;
+    if (line.includes('좌석')) score += 2;
+    if (/(VIP|R|S|A|B|OP|프리미엄|일반|전석)/.test(seat)) score += 3;
+    if (seat.includes('층')) score += 1;
+    score -= idx * 0.001;
+    if (score > bestScore) { bestScore = score; best = seat; }
+  });
+  return best;
+}
+
+function ocrCleanDiscount(value) {
+  return String(value || '').replace(/\s*\|.*$/, '').replace(/\s{2,}/g, ' ').trim().slice(0, 32);
+}
+
+/* 할인·권종 — 놀의 '가격 등급', 예스24·티켓링크의 '할인/권종' 칸, 할인 문구 */
+function parseReceiptDiscount(lines) {
+  const isDiscount = (value) => /(할인|쿠폰|카드|재관|프리뷰|얼리버드|조기|권종|회원|이벤트|예매권)/.test(value)
+    && !/^(가격|좌석|예매|취소)/.test(value);
+  for (const label of ['가격 등급', '가격등급']) {
+    for (const line of lines) {
+      const pos = line.indexOf(label);
+      if (pos < 0) continue;
+      const rest = line.slice(pos + label.length).replace(/^[\s:：|·\-—>]+/, '').trim();
+      if (rest && isDiscount(rest)) return ocrCleanDiscount(rest);
+    }
+  }
+  for (const line of lines) {
+    if (!/원/.test(line) || !line.includes('|')) continue;
+    if (/좌석등급|좌석번호|권종|가격\s*\|/.test(line)) continue; // 표 머리줄은 건너뛴다
+    const cells = line.split('|').map((cell) => cell.trim()).filter(Boolean);
+    if (cells.length < 3) continue;
+    const seatIdx = cells.findIndex((cell) => /[A-Z가-힣]?\s*열\s*\d{1,3}\s*번/.test(cell));
+    if (seatIdx < 0) continue;
+    const priceIdx = cells.findIndex((cell, i) => i > seatIdx && /^[\d,]+\s*원$/.test(cell));
+    const gradeIdx = cells.findIndex((cell) => /(석|VIP)$/.test(cell) && !/\d/.test(cell));
+    const between = priceIdx > seatIdx
+      ? cells.slice(seatIdx + 1, priceIdx)
+      : cells.slice(Math.max(0, gradeIdx + 1), seatIdx);
+    for (const cell of between) {
+      if (!cell || /^[\d,]+$/.test(cell) || /원$/.test(cell)) continue;
+      if (/^[A-Z]{1,4}석?$/.test(cell) || /^[A-Z]?석$/.test(cell)) continue;
+      if (/(취소|예매|상태|현장)/.test(cell)) continue;
+      return ocrCleanDiscount(cell);
+    }
+    /* 권종이 좌석 칸에 붙어 읽힌 경우: '쿠폰팩 1+1 예매권 1층 B블록 3열 27번' */
+    const seatCell = cells[seatIdx];
+    const prefix = seatCell.split(/\d+\s*층/)[0].trim();
+    if (prefix && !/^[A-Z]?석$/.test(prefix) && /(할인|쿠폰|카드|재관|프리뷰|예매권|권종)/.test(prefix)) {
+      return ocrCleanDiscount(prefix);
+    }
+  }
+  let best = '';
+  let bestScore = -1;
+  for (const line of lines) {
+    if (/좌석등급|좌석번호|권종|가격\s*\|/.test(line)) continue;
+    const m = line.match(/(?:^|\|)\s*([^|]{0,40}(?:할인|쿠폰)[^|]{0,16})/);
+    if (!m) continue;
+    const value = m[1].trim();
+    if (/(취소|수수료|적립|사용)/.test(value)) continue;
+    if (/할인\s*\|?\s*0\s*원/.test(value)) continue;
+    if (value.length < 2) continue;
+    let score = value.length >= 6 ? 1 : 0;
+    if (/%/.test(value)) score += 2;
+    if (/카드|예매권|재관|프리뷰/.test(value)) score += 2;
+    if (score > bestScore) { bestScore = score; best = value; }
+  }
+  return best ? ocrCleanDiscount(best) : '';
+}
+
+function parseReceiptBooker(lines) {
+  let value = ocrLabelValue(lines, ['예매자명', '예매자', '예약자', '예매자 이름'], 0);
+  value = value.replace(/[(\[].*?[)\]]/g, ' ').replace(/[\d\-]/g, ' ').trim().replace(/^[·|:：\s]+/, '');
+  let m = value.match(/([가-힣]{2,5})/);
+  if (m) return m[1];
+  for (const line of lines) {
+    m = line.match(/^티켓명\s*[|]?\s*([가-힣]{2,4})\s*$/);
+    if (m) return m[1];
+  }
+  return '';
+}
+
+function ocrCleanTitle(value) {
+  let title = String(value || '');
+  title = title.replace(new RegExp(`^(?:${OCR_GENRES})\\s*`), '');
+  title = title.replace(/[<>〈〉《》「」『』\[\]]/g, ' ');
+  title = title.replace(/\([^)]*\)/g, ' '); // (SWEENEY TODD) 같은 원제
+  title = title.replace(/\s*[-–—]\s*\d+\s*주년.*$/, '');
+  title = title.replace(/\s*[-–—]\s*\d+\s*$/, '');
+  title = title.replace(/\s{2,}/g, ' ').trim();
+  title = title.replace(/^[·|:：\s]+|[·|:：\s]+$/g, '');
+  return title.length >= 2 ? title.slice(0, 50) : '';
+}
+
+function ocrTitleFromChunk(chunk) {
+  if (!chunk) return '';
+  let m = chunk.match(new RegExp(`(?:${OCR_GENRES})\\s*[\\[〈<《「『]\\s*([^\\[\\]〈〉<>《》「」『』|]{2,50})\\s*[\\]〉>》」』]`));
+  if (m) return m[1];
+  m = chunk.match(/[\[〈<《「『]\s*([^\[\]〈〉<>《》「」『』|]{2,50})\s*[\]〉>》」』]/);
+  if (m && !/^\d/.test(m[1])) return m[1];
+  m = chunk.match(new RegExp(`(?:${OCR_GENRES})\\s+([^|(\\[〈<]{2,45}?)(?=\\s*[(\\[〈<]|\\s*[-–—]\\s*\\d|\\s*\\||\\s*티켓명|\\s*예매|$)`, 'i'));
+  if (m) return m[1];
+  return '';
+}
+
+/* 공연명 — '티켓명/공연명' 라벨 → 〈…〉·[…] → '뮤지컬 스위니토드' 형태 순서 */
+function parseReceiptTitle(lines) {
+  const zone = lines.slice(0, 10).join(' ');
+  const labelled = ocrLabelValue(lines, ['티켓명', '공연명', '작품명', '상품명'], 0);
+  let title = ocrTitleFromChunk(labelled);
+  if (!title) title = ocrTitleFromChunk(zone);
+  if (!title) {
+    for (const line of lines.slice(0, 14)) {
+      if (!new RegExp(`(?:${OCR_GENRES})`).test(line)) continue;
+      if (line.length > 45 || OCR_VENUE_HINT.test(line) || line.includes('•')) continue;
+      title = line;
+      break;
+    }
+  }
+  return ocrCleanTitle(title);
+}
+
 function parseReceiptText(raw) {
-  const text = String(raw || '').replace(/\r/g, '');
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  return {
-    date: parseReceiptDate(text),
-    time: parseReceiptTime(text),
-    price: parseReceiptPrice(lines),
-    bookingNo: parseReceiptBookingNo(text),
-    vendor: parseReceiptVendor(text),
+  const text = ocrFixGluedDates(String(raw || '').replace(/\r/g, ''));
+  const lines = ocrCleanLines(text);
+  const dateHit = parseReceiptDate(lines);
+  const bookingNo = parseReceiptBookingNo(lines, text);
+  const parsed = {
+    title: parseReceiptTitle(lines),
+    date: dateHit.value,
+    time: parseReceiptTime(lines, dateHit),
     venue: parseReceiptVenue(lines),
     seat: parseReceiptSeat(lines),
+    vendor: parseReceiptVendor(text, bookingNo),
+    discount: parseReceiptDiscount(lines),
+    price: parseReceiptPrice(lines),
+    bookingNo,
+    booker: parseReceiptBooker(lines),
+  };
+  parsed.found = OCR_RECEIPT_FIELDS.filter((key) => parsed[key]);
+  return parsed;
+}
+
+/* 폼(일정 폼·전환 시트)에 읽은 값을 채운다. 사람이 직접 넣은 값은 건드리지 않고,
+   OCR이 넣었던 값(ocrAuto)과 날짜 기본값(ocrDefault)은 새 결과로 덮어쓴다. */
+function receiptFieldSelectors(formEl) {
+  if ($('#convForm', formEl)) {
+    return {
+      seat: '#cSeat', vendor: '#cVendor', discount: '#cDiscount', price: '#cPrice',
+      bookingNo: '#cBookingNo', booker: '#cBooker',
+    };
+  }
+  return {
+    title: '#fTitle', date: '#fDate', time: '#fTime', venue: '#fVenue', seat: '#fSeat',
+    vendor: '#fVendor', discount: '#fDiscount', price: '#fPrice', bookingNo: '#fBookingNo', booker: '#fBooker',
   };
 }
 
-function applyParsedToForm(parsed, formEl) {
+function applyReceiptFields(parsed, formEl, { overwrite = false } = {}) {
+  const map = receiptFieldSelectors(formEl);
   const filled = [];
-  const fill = (sel, value, label, format = null) => {
-    if (!value) return;
+  for (const key of OCR_RECEIPT_FIELDS) {
+    const sel = map[key];
+    if (!sel) continue;
+    const value = parsed[key];
+    if (value === undefined || value === null || value === '') continue;
     const el = $(sel, formEl);
-    if (!el) return;
+    if (!el) continue;
+    const next = key === 'price' ? Number(value).toLocaleString('ko-KR') : String(value);
     const current = String(el.value || '').trim();
-    if (current && current !== '0') return; // 이미 넣은 값은 건드리지 않는다
-    el.value = format ? format(value) : value;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    filled.push(label);
-  };
-  fill('#fDate', parsed.date, '날짜');
-  fill('#fTime', parsed.time, '시간');
-  fill('#fPrice', parsed.price, '금액', (v) => Number(v).toLocaleString('ko-KR'));
-  fill('#fVendor', parsed.vendor, '예매처');
-  fill('#fBookingNo', parsed.bookingNo, '예매번호');
-  fill('#fVenue', parsed.venue, '공연장');
-  fill('#fSeat', parsed.seat, '좌석');
+    const ours = el.dataset.ocrAuto || '';
+    const untouched = !current || current === '0' || current === ours || current === (el.dataset.ocrDefault || '');
+    if (!overwrite && !untouched) continue;
+    if (current !== next) {
+      el.value = next;
+      el.dataset.ocrAuto = next;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    filled.push(key);
+  }
   return filled;
+}
+
+function applyParsedToForm(parsed, formEl) {
+  return applyReceiptFields(parsed, formEl);
+}
+
+/* 자동으로 채운 항목 이름 — 날짜·시간은 '일시'로 묶어 보여 준다 */
+function receiptFilledText(keys) {
+  const set = new Set(keys);
+  const parts = [];
+  if (set.has('title')) parts.push('공연명');
+  if (set.has('date') && set.has('time')) parts.push('일시');
+  else {
+    if (set.has('date')) parts.push('날짜');
+    if (set.has('time')) parts.push('시간');
+  }
+  for (const key of ['venue', 'seat', 'vendor', 'discount', 'price', 'bookingNo', 'booker']) {
+    if (set.has(key)) parts.push(OCR_FIELD_LABELS[key]);
+  }
+  return parts;
+}
+
+function receiptScanDoneText(keys) {
+  const parts = receiptFilledText(keys);
+  if (!parts.length) return '';
+  return `✅ ${parts.join(' · ')} 자동 채움 — 틀린 부분만 고쳐서 저장해 주세요.`;
 }
 
 function ocrErrorMessage(err) {
@@ -1854,19 +2179,22 @@ async function ocrSpaceParse(blob, key) {
   return (json.ParsedResults || []).map((r) => r.ParsedText || '').join('\n');
 }
 
-async function runReceiptOcr(blob, formEl) {
+async function runReceiptOcr(blob, formEl, { onDone = null } = {}) {
   const box = $('#ocrScan', formEl);
-  if (!box || !blob) return;
+  if (!box || !blob) { if (onDone) onDone(); return []; }
   const key = state.settings['ocr.key'] || await db.settingGet('ocr.key', '');
-  if (!key) { setScan(box, 'hide'); return; }
-  setScan(box, 'loading', '⏳ 내역서를 읽는 중…');
+  if (!key) { setScan(box, 'hide'); if (onDone) onDone(); return []; }
+  setScan(box, 'loading', '⏳ 내역서에서 공연명·일시·좌석·금액을 읽는 중…');
+  try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
+  let filled = [];
   try {
     const text = await ocrSpaceParse(blob, key);
     const parsed = parseReceiptText(text);
-    const filled = applyParsedToForm(parsed, formEl);
-    if (filled.length) {
-      setScan(box, 'done', `✅ 내역서에서 ${filled.join(' · ')}을(를) 채웠어요. 나머지 빈 칸은 직접 채워 주세요.`);
-      toast(`${filled.join('·')} 자동 입력`, '🧾');
+    filled = applyParsedToForm(parsed, formEl);
+    const doneText = receiptScanDoneText(filled);
+    if (doneText) {
+      setScan(box, 'done', doneText);
+      toast(`${receiptFilledText(filled).join('·')} 자동 입력`, '🧾');
     } else if (text.trim()) {
       setScan(box, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
     } else {
@@ -1875,7 +2203,10 @@ async function runReceiptOcr(blob, formEl) {
   } catch (err) {
     console.warn('[OCR]', err);
     setScan(box, 'fail', ocrErrorMessage(err));
+  } finally {
+    if (onDone) onDone();
   }
+  return filled;
 }
 
 /* ── OCR 무료 키 튜토리얼 ────────────────────────────────────────── */
@@ -1945,7 +2276,7 @@ async function saveOcrKeyFromTutorial() {
   const pending = state.ocrPending;
   state.ocrPending = null;
   if (pending && pending.blob && pending.formEl && document.body.contains(pending.formEl)) {
-    runReceiptOcr(pending.blob, pending.formEl);
+    runReceiptOcr(pending.blob, pending.formEl, { onDone: pending.onDone || null });
   }
 }
 
