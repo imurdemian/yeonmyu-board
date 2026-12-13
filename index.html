@@ -125,29 +125,58 @@
     <section class="panel" id="panel-seats" role="tabpanel" aria-labelledby="tab-seats" hidden>
       <div class="section-head">
         <h2>💺 좌석표·지출</h2>
-        <span class="pill soon">3~4단계에서 열려요</span>
+        <span class="pill">지출 정산 · 좌석표 · 정산 이미지</span>
       </div>
-      <div class="stats-grid" id="seatStats"></div>
-      <div class="soon-card">
-        <div class="soon-emoji" aria-hidden="true">💺</div>
-        <h3>좌석표 정산과 지출 정산</h3>
-        <p>공식 좌석배치도 위에 내가 앉은 자리와 배우별 관람 횟수를 얹어 한 장의 이미지로 만들어요.</p>
-        <ul class="feature-list">
-          <li>공식 계정이 올린 좌석배치도 그대로 옮기기 (예매처별·등급별)</li>
-          <li>작품별 소계 · 회차별 지출 상세</li>
-          <li>포스터 배경 + 좌석 히트맵 + 배우별 관람 횟수 PNG 자동 생성</li>
-        </ul>
-        <p class="muted-small">지금은 위 통계처럼 등록된 일정의 결제 금액을 바로 계산해 보여 드려요.</p>
+
+      <div class="exp-filters">
+        <label class="mini-select"><span>기간</span><select id="expPeriod" aria-label="지출 기간"></select></label>
+        <label class="mini-select"><span>작품</span><select id="expShow" aria-label="지출 작품"></select></label>
       </div>
+
+      <div class="stats-grid" id="expSummary"></div>
+      <p class="exp-note" id="expNote"></p>
+
+      <div class="card exp-card">
+        <div id="expByShow"></div>
+        <div id="expByTicket"></div>
+      </div>
+
       <div id="expenseList" class="record-list"></div>
+
+      <div class="section-head sub">
+        <h2>좌석표 정산</h2>
+        <span class="pill" id="seatMeta"></span>
+      </div>
+      <div class="seat-toolbar">
+        <label class="mini-select"><span>작품</span><select id="seatShowSel" aria-label="좌석표 작품"></select></label>
+      </div>
+      <div class="seatmap-card">
+        <div class="seatmap-body" id="seatMap"></div>
+        <div class="seat-detail" id="seatDetail"></div>
+      </div>
+
+      <div class="section-head sub">
+        <h2>정산 이미지</h2>
+        <span class="pill" id="pngMeta"></span>
+      </div>
+      <div class="png-card">
+        <p class="png-lead">위에서 고른 <b>기간·작품</b> 기준으로 정산 요약 한 장을 만들어요. 예매번호·예매자·연락처는 이미지에 들어가지 않아요.</p>
+        <div class="png-preview" id="pngPreview"></div>
+        <div class="png-actions">
+          <button type="button" class="btn soft sm" id="btnPngRegen">🔄 다시 만들기</button>
+          <button type="button" class="btn primary sm" id="btnPngSave">💾 PNG 저장</button>
+          <button type="button" class="btn ghost sm" id="btnPngShare">📤 공유</button>
+        </div>
+      </div>
     </section>
 
     <!-- ── 양도·양수 ────────────────────────────────────────────── -->
     <section class="panel" id="panel-transfer" role="tabpanel" aria-labelledby="tab-transfer" hidden>
       <div class="section-head">
         <h2>🔄 양도·양수·나눔</h2>
-        <span class="pill soon">4단계에서 완성</span>
+        <span class="pill">양도는 지출에서 빼고, 나눔 양도만 넣어요</span>
       </div>
+      <div class="stats-grid" id="transferSummary"></div>
       <div class="filter-row" id="transferFilters" role="tablist" aria-label="양도·양수·나눔 필터"></div>
       <div id="transferList" class="record-list"></div>
       <div class="soon-card" id="transferEmpty">
@@ -164,7 +193,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 3단계</span>
+    <span>연뮤 정산판 v2 · 4단계</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
   </footer>

@@ -1,13 +1,17 @@
 /* =========================================================================
-   연뮤 정산판 v2 — 화면 로직 (3단계)
+   연뮤 정산판 v2 — 화면 로직 (4단계)
    포스터 달력 · 예정/실예매 구분 · 관극 카드(캐보·후기·도장 적립) ·
    작품별 도장판 · 내역서 OCR 연동 · 설정/백업/복원
    ＋ 공연정보 페이지(이벤트 달력·출연진/페어 필터·회차→관람 예정 등록) ·
      공용 카탈로그 병합 · 공연 직접 등록/JSON 공유
+   ＋ 지출 정산(기간·작품 필터, 양도/양수/나눔 규칙) · 공식 좌석배치도 마킹 ·
+     정산 이미지(PNG) 생성·저장·공유
    ========================================================================= */
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
+import { layoutForVenue, seatKeysFor, seatLabel, rowText } from './seatmap.js';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -70,6 +74,11 @@ function fmtDateDot(iso) {
   if (!d) return '';
   return `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
 }
+/* 금액 표시 — 0원도 그대로 보여야 하는 곳(지출 정산)에서 쓴다 */
+function moneyText(n) {
+  return `${(Number(n) || 0).toLocaleString('ko-KR')}원`;
+}
+
 function fmtMoney(n) {
   const num = Number(n);
   if (!Number.isFinite(num) || num <= 0) return '';
@@ -115,6 +124,11 @@ const state = {
   pickTransferKind: 'out',
   pickShare: false,
   transferFilter: 'all',
+  /* 4단계 — 지출·좌석표·정산 이미지 */
+  expPeriod: 'all',
+  expShow: 'all',
+  seatShow: null,
+  png: null,
   pending: { receipt: null, seat: null },
   objectUrls: [],
   photos: { receipt: null, seat: null }, // 폼에서 보여 줄 미리보기 URL
@@ -149,7 +163,19 @@ const els = {
   dayTitle: $('#dayTitle'),
   dayCount: $('#dayCount'),
   dayList: $('#dayList'),
-  seatStats: $('#seatStats'),
+  expPeriod: $('#expPeriod'),
+  expShow: $('#expShow'),
+  expSummary: $('#expSummary'),
+  expNote: $('#expNote'),
+  expByShow: $('#expByShow'),
+  expByTicket: $('#expByTicket'),
+  seatShowSel: $('#seatShowSel'),
+  seatMeta: $('#seatMeta'),
+  seatMap: $('#seatMap'),
+  seatDetail: $('#seatDetail'),
+  pngPreview: $('#pngPreview'),
+  pngMeta: $('#pngMeta'),
+  transferSummary: $('#transferSummary'),
   stampSummary: $('#stampSummary'),
   stampsList: $('#stampsList'),
   stampsEmpty: $('#stampsEmpty'),
@@ -446,10 +472,11 @@ function renderDayPanel(byDate, posterUrl) {
   els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl })).join('');
 }
 
-function recordCardHTML(rec, { posterUrl = null } = {}) {
+function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } = {}) {
   const st = STATUS[rec.status] || STATUS.planned;
   const badgeLabel = rec.status === 'transfer' ? transferLabel(rec) : st.label;
   const bits = [];
+  if (showDate) bits.push(fmtDateDot(rec.date));
   if (rec.venue) bits.push(rec.venue);
   if (rec.seat) bits.push(rec.seat);
   const price = fmtMoney(rec.price);
@@ -467,6 +494,7 @@ function recordCardHTML(rec, { posterUrl = null } = {}) {
         <span class="badge ${st.cls}">${esc(badgeLabel)}</span>
         ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
         ${price ? `<span class="rc-price">${price}</span>` : ''}
+        ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
       </span>
       <span class="rc-title">${esc(rec.showTitle || '제목 없음')}</span>
       <span class="rc-sub">${esc(sub)}</span>
@@ -2540,7 +2568,7 @@ function parseReceiptCoupon(lines, vendor) {
 }
 
 /* ── 연락처 뒤 4자리 ───────────────────────────────────────────────
-   `010-8981-7054` · `01089817054` · `010 8981 7054` 처럼 휴대폰 번호가 읽히면
+   `010-0000-0000` · `01000000000` · `010 0000 0000` 처럼 휴대폰 번호가 읽히면
    뒤 4자리를, `연락처` 라벨 옆에 4자리만 적혀 있으면 그 값을 쓴다.
    판매자 연락처(네이버 내역서)는 예매자 번호가 아니므로 건너뛴다. */
 const OCR_PHONE_LABEL = /^(연락처|휴대폰|휴대전화|핸드폰|전화번호)\s*[:：]?$/;
@@ -2555,7 +2583,7 @@ function parseReceiptPhone4(lines) {
     const m = line.match(OCR_MOBILE);
     if (m) return m[3];
   }
-  /* 2) `연락처 7054` 처럼 라벨 옆에 네 자리만 적힌 줄 */
+  /* 2) `연락처 5678` 처럼 라벨 옆에 네 자리만 적힌 줄 */
   for (const { line } of rows) {
     const m = line.match(/^(?:연락처|휴대폰|휴대전화|핸드폰|전화번호)\s*[:：]?\s*(\d{4})(?!\d)/);
     if (m) return m[1];
@@ -2568,7 +2596,7 @@ function parseReceiptPhone4(lines) {
     const m = next.match(OCR_MOBILE);
     if (m) return m[3];
   }
-  /* 4) 예스24 내역서 맨 위에 예매자가 적어 둔 네 자리(예: `7054`).
+  /* 4) 예스24 내역서 맨 위에 예매자가 적어 둔 네 자리(예: `5678`).
         앞쪽에서 "네 자리만 있는 줄"이 **하나뿐**일 때만 쓴다. */
   const early = rows.slice(0, 10).map(({ line }) => line.trim()).filter((line) => /^\d{4}$/.test(line));
   if (early.length === 1) return early[0];
@@ -4385,41 +4413,562 @@ function isStandalone() {
     || window.navigator.standalone === true;
 }
 
-/* ── 좌석표·지출 탭 (4단계에서 확장) ─────────────────────────────── */
-function renderSeatPanel() {
-  const booked = state.records.filter((r) => r.status === 'booked');
-  const planned = state.records.filter((r) => r.status === 'planned');
-  const transfers = state.records.filter((r) => r.status === 'transfer');
-  const inMoney = booked.reduce((sum, r) => sum + (Number(r.price) || 0), 0)
-    + transfers.filter((r) => r.transferKind === 'in').reduce((sum, r) => sum + (Number(r.price) || 0), 0);
-  const cards = [
-    ['실예매', `${booked.length}<small>건</small>`],
-    ['관람 예정', `${planned.length}<small>건</small>`],
-    ['양도·양수', `${transfers.length}<small>건</small>`],
-    ['결제 합계', inMoney ? `${inMoney.toLocaleString('ko-KR')}<small>원</small>` : '0<small>원</small>'],
-  ];
-  els.seatStats.innerHTML = cards.map(([k, v]) => `<div class="stat-card"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+/* ── 좌석표·지출 탭 ───────────────────────────────────────────────── */
+/* 지출 규칙 (해나 님 판 개편본과 동일)
+     · 실예매(booked)          → 지출 합계에 포함
+     · 양수(take)              → 포함 (나눔 양수는 0원)
+     · 양도(give)              → 달력·관극 카드·지출에서 제외
+     · 나눔 양도(give+share)   → 지출 합계에 금액 그대로 포함
+     · 관람 예정(planned)      → 확정 지출에서 제외 (참고 표시만) */
+function showKeyOf(rec) {
+  return recordShowId(rec) || `title:${String(rec.showTitle || '').trim().toLowerCase()}`;
+}
 
-  const withMoney = booked.filter((r) => Number(r.price) > 0).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (withMoney.length) {
-    els.expenseList.innerHTML = `<div class="section-head" style="padding-top:4px"><h2 style="font-size:14.5px">지출 기록</h2><span class="pill">${withMoney.length}건</span></div>`
-      + withMoney.map((rec) => {
-        const bits = [fmtDateLong(rec.date)];
-        if (rec.seat) bits.push(rec.seat);
-        return `<button type="button" class="record-card" data-id="${esc(rec.id)}">
-          <span class="rc-thumb empty" aria-hidden="true">💺</span>
-          <span class="rc-main">
-            <span class="rc-top"><span class="rc-price">${fmtMoney(rec.price)}</span><span class="rc-time">${esc(rec.vendor || '')}</span></span>
-            <span class="rc-title">${esc(rec.showTitle)}</span>
-            <span class="rc-sub">${esc(bits.join(' · '))}</span>
-          </span>
-        </button>`;
-      }).join('');
+function expenseInfoOf(rec) {
+  const price = Number(rec.price) || 0;
+  if (rec.status === 'booked') return { included: true, amount: price, kind: 'booked', label: '' };
+  if (rec.status === 'transfer') {
+    const dir = rec.transferKind;
+    if (dir === 'in') {
+      return rec.transferShare
+        ? { included: true, amount: 0, kind: 'takeShare', label: '나눔 양수 · 0원' }
+        : { included: true, amount: price, kind: 'take', label: '양수' };
+    }
+    if (dir === 'out') {
+      return rec.transferShare
+        ? { included: true, amount: price, kind: 'giveShare', label: '나눔 양도 · 지출 반영' }
+        : { included: false, amount: 0, kind: 'give', label: '양도 · 지출 제외' };
+    }
+    return { included: false, amount: 0, kind: 'share', label: '나눔 · 지출 제외' };
+  }
+  return { included: false, amount: 0, kind: rec.status || 'planned', label: '관람 예정 · 지출 제외' };
+}
+
+function monthKeyOf(rec) {
+  return String(rec.date || '').slice(0, 7);
+}
+
+function monthsWithRecords() {
+  const map = new Map();
+  for (const rec of state.records) {
+    const key = monthKeyOf(rec);
+    if (!/^\d{4}-\d{2}$/.test(key)) continue;
+    map.set(key, (map.get(key) || 0) + 1);
+  }
+  return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+}
+
+function monthLabel(key) {
+  const [y, m] = String(key).split('-');
+  return `${y}년 ${Number(m)}월`;
+}
+
+function periodText() {
+  return state.expPeriod === 'all' ? '전체 기간' : monthLabel(state.expPeriod);
+}
+
+function recordsInExpenseFilter() {
+  return state.records.filter((rec) => {
+    if (state.expPeriod !== 'all' && monthKeyOf(rec) !== state.expPeriod) return false;
+    if (state.expShow !== 'all' && showKeyOf(rec) !== state.expShow) return false;
+    return true;
+  });
+}
+
+function expenseSet() {
+  const recs = recordsInExpenseFilter();
+  const rows = recs.map((rec) => ({ rec, info: expenseInfoOf(rec) }));
+  const paid = rows.filter((x) => x.info.included);
+  const total = paid.reduce((sum, x) => sum + x.info.amount, 0);
+  const count = paid.length;
+  const planned = rows.filter((x) => x.rec.status === 'planned');
+  return {
+    rows,
+    paid,
+    total,
+    count,
+    average: count ? Math.round(total / count) : 0,
+    plannedCount: planned.length,
+    plannedAmount: planned.reduce((sum, x) => sum + (Number(x.rec.price) || 0), 0),
+  };
+}
+
+function showTitleOf(key) {
+  if (key.startsWith('title:')) return key.slice(6);
+  const show = showById(key);
+  return (show && show.title) || key;
+}
+
+function renderExpenseFilters() {
+  if (!els.expPeriod) return;
+  const months = monthsWithRecords();
+  if (state.expPeriod !== 'all' && !months.some(([k]) => k === state.expPeriod)) state.expPeriod = 'all';
+  els.expPeriod.innerHTML = [
+    `<option value="all">전체 기간</option>`,
+    ...months.map(([key, n]) => `<option value="${key}">${esc(monthLabel(key))} (${n})</option>`),
+  ].join('');
+  els.expPeriod.value = state.expPeriod;
+
+  /* 작품 목록은 지출·좌석 기록이 있는 작품만 */
+  const map = new Map();
+  for (const rec of state.records) {
+    const key = showKeyOf(rec);
+    if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', count: 0 });
+    map.get(key).count += 1;
+  }
+  const shows = Array.from(map.values()).sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'));
+  if (state.expShow !== 'all' && !shows.some((s) => s.key === state.expShow)) state.expShow = 'all';
+  els.expShow.innerHTML = [
+    `<option value="all">전체 작품</option>`,
+    ...shows.map((s) => `<option value="${esc(s.key)}">${esc(s.title)} (${s.count})</option>`),
+  ].join('');
+  els.expShow.value = state.expShow;
+}
+
+function renderExpenseSummary(set) {
+  const cards = [
+    ['총 지출', `${Number(set.total).toLocaleString('ko-KR')}<small>원</small>`],
+    ['정산 대상', `${set.count}<small>회</small>`],
+    ['회차 평균', `${Number(set.average).toLocaleString('ko-KR')}<small>원</small>`],
+  ];
+  els.expSummary.innerHTML = cards
+    .map(([k, v]) => `<div class="stat-card"><span class="k">${k}</span><span class="v">${v}</span></div>`)
+    .join('');
+  const bits = [];
+  if (set.plannedCount) bits.push(`관람 예정 <b>${set.plannedCount}건</b> · ${moneyText(set.plannedAmount)}은 확정 지출에서 빠져요`);
+  else bits.push('관람 예정 일정은 확정 지출에서 빠져요');
+  const gives = set.rows.filter((x) => x.info.kind === 'give');
+  if (gives.length) bits.push(`양도 <b>${gives.length}건</b>은 지출에서 빠져요`);
+  const shareOut = set.rows.filter((x) => x.info.kind === 'giveShare');
+  if (shareOut.length) bits.push(`나눔 양도 <b>${shareOut.length}건</b>은 금액 그대로 지출에 넣었어요`);
+  els.expNote.innerHTML = bits.join(' · ');
+}
+
+function renderExpenseByShow(set) {
+  const map = new Map();
+  for (const { rec, info } of set.paid) {
+    const key = showKeyOf(rec);
+    if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', count: 0, total: 0 });
+    const item = map.get(key);
+    item.count += 1;
+    item.total += info.amount;
+  }
+  const list = Array.from(map.values()).sort((a, b) => b.total - a.total);
+  if (!list.length) {
+    els.expByShow.innerHTML = '';
+    return;
+  }
+  const max = Math.max(...list.map((x) => x.total), 1);
+  els.expByShow.innerHTML = `
+    <div class="exp-bars-head"><h3>작품별 지출</h3><span class="pill">${list.length}작품</span></div>
+    ${list.map((x) => {
+    const pct = set.total ? Math.round((x.total / set.total) * 100) : 0;
+    return `<div class="exp-bar-row">
+        <div class="exp-bar-top">
+          <span class="eb-title">${esc(x.title)}</span>
+          <span class="eb-amount">${x.count}회 · <b>${moneyText(x.total)}</b></span>
+        </div>
+        <div class="exp-bar"><i style="width:${Math.max(2, Math.round((x.total / max) * 100))}%"></i></div>
+        <span class="eb-pct">${pct}%</span>
+      </div>`;
+  }).join('')}`;
+}
+
+function renderExpenseByTicket(set) {
+  const map = new Map();
+  for (const { rec, info } of set.paid) {
+    if (info.kind === 'takeShare') continue;
+    const label = ticketTypeOf(rec) || '권종 미기재';
+    if (!map.has(label)) map.set(label, { label, count: 0, total: 0 });
+    const item = map.get(label);
+    item.count += 1;
+    item.total += info.amount;
+  }
+  const list = Array.from(map.values()).sort((a, b) => b.total - a.total).slice(0, 6);
+  if (!list.length) {
+    els.expByTicket.innerHTML = '';
+    return;
+  }
+  els.expByTicket.innerHTML = `
+    <div class="exp-bars-head"><h3>권종 · 할인</h3><span class="pill">${list.length}종</span></div>
+    <div class="ticket-chips">${list.map((x) => `<span class="ticket-chip">${esc(x.label)} <b>${x.count}회</b> · ${moneyText(x.total)}</span>`).join('')}</div>`;
+}
+
+function expenseRowHTML(rec) {
+  const info = expenseInfoOf(rec);
+  const bits = [fmtDateLong(rec.date)];
+  if (rec.seat) bits.push(rec.seat);
+  const priceText = info.included
+    ? `${moneyText(info.amount)}`
+    : (info.kind === 'planned' ? '예정' : '지출 제외');
+  const note = info.label ? `<span class="exp-tag ${info.kind}">${esc(info.label)}</span>` : '';
+  return `<button type="button" class="record-card exp-row${info.included ? '' : ' muted'}" data-id="${esc(rec.id)}">
+      <span class="rc-thumb empty" aria-hidden="true">${info.kind === 'planned' ? '🗓️' : rec.status === 'transfer' ? '🔄' : '💺'}</span>
+      <span class="rc-main">
+        <span class="rc-top">
+          <span class="rc-price">${priceText}</span>
+          ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
+          ${note}
+        </span>
+        <span class="rc-title">${esc(rec.showTitle || '제목 없음')}</span>
+        <span class="rc-sub">${esc(bits.join(' · '))}</span>
+      </span>
+    </button>`;
+}
+
+function renderExpenseList(set) {
+  const rows = set.rows.slice().sort((a, b) => String(b.rec.date || '').localeCompare(String(a.rec.date || '')));
+  if (!rows.length) {
+    els.expenseList.innerHTML = '<div class="empty-inline">이 조건에 맞는 기록이 없어요.<br>기간이나 작품을 <b>전체</b>로 바꿔 보세요.</div>';
+    return;
+  }
+  els.expenseList.innerHTML = `<div class="exp-bars-head"><h3>지출 내역</h3><span class="pill">${rows.length}건</span></div>`
+    + rows.map(({ rec }) => expenseRowHTML(rec)).join('');
+}
+
+/* ── ② 좌석표 정산 ───────────────────────────────────────────────── */
+function seatRecordsFor(showKey) {
+  return state.records.filter((rec) => {
+    if (showKeyOf(rec) !== showKey) return false;
+    if (!String(rec.seat || '').trim()) return false;
+    if (rec.status === 'booked') return true;
+    if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
+    return false;
+  });
+}
+
+function showsWithSeats() {
+  const map = new Map();
+  for (const rec of state.records) {
+    if (!String(rec.seat || '').trim()) continue;
+    if (!(rec.status === 'booked' || rec.status === 'transfer')) continue;
+    const key = showKeyOf(rec);
+    if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', venue: rec.venue || '', count: 0 });
+    map.get(key).count += 1;
+  }
+  return Array.from(map.values()).sort((a, b) => b.count - a.count);
+}
+
+function renderSeatShowPicker(shows) {
+  if (!els.seatShowSel) return;
+  if (!shows.length) {
+    els.seatShowSel.innerHTML = '<option>좌석 기록 없음</option>';
+    els.seatShowSel.disabled = true;
+    state.seatShow = null;
+    return;
+  }
+  els.seatShowSel.disabled = false;
+  if (!shows.some((s) => s.key === state.seatShow)) state.seatShow = shows[0].key;
+  els.seatShowSel.innerHTML = shows
+    .map((s) => `<option value="${esc(s.key)}">${esc(s.title)} (${s.count}석)</option>`)
+    .join('');
+  els.seatShowSel.value = state.seatShow;
+}
+
+function seatRoundsHTML(recs) {
+  return recs.map((rec) => {
+    const done = rec.date < todayISO();
+    return `<button type="button" class="seat-round-row" data-id="${esc(rec.id)}">
+        <span class="srr-state ${done ? 'done' : 'soon'}">${done ? '관람 완료' : '관람 예정'}</span>
+        <span class="srr-main">
+          <span class="srr-top"><b>${esc(fmtDateDot(rec.date))}</b> ${esc(rec.time || '')}
+            ${rec.status === 'transfer' ? `<span class="badge ${STATUS.transfer.cls}">${esc(transferLabel(rec))}</span>` : ''}</span>
+          <span class="srr-sub">${esc(rec.seat || '')}${rec.price ? ` · ${fmtMoney(rec.price)}` : ''}</span>
+        </span>
+        <span class="srr-arrow" aria-hidden="true">›</span>
+      </button>`;
+  }).join('');
+}
+
+function seatSummaryListHTML(recs) {
+  /* 공식 배치도가 없는 공연장: 구역/열/좌석별 내 좌석 목록 + 빈도 */
+  const map = new Map();
+  for (const rec of recs) {
+    const key = String(rec.seat || '').trim();
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(rec);
+  }
+  const rows = Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko'));
+  return `<div class="seat-key-list">${rows.map(([key, list]) => {
+    const done = list.filter((r) => r.date < todayISO()).length;
+    return `<button type="button" class="seat-key-chip" data-seat-key="${esc(key)}">
+        <span class="skc-name">${esc(key)}</span>
+        <span class="skc-meta">${list.length}회${done ? ` · 완료 ${done}` : ''} · ${moneyText(list.reduce((s, r) => s + (Number(r.price) || 0), 0))}</span>
+      </button>`;
+  }).join('')}</div>`;
+}
+
+function renderSeatMap(recs) {
+  const show = state.seatShow ? (showById(state.seatShow) || null) : null;
+  const title = show ? show.title : (recs[0] && recs[0].showTitle) || '';
+  const venue = (show && show.venue) || (recs[0] && recs[0].venue) || '';
+  const layout = layoutForVenue(venue);
+  const marks = new Map();
+  const unplaced = [];
+
+  if (!layout) {
+    els.seatMeta.textContent = venue ? `${venue} · 좌석 ${recs.length}석` : `좌석 ${recs.length}석`;
+    els.seatMap.className = 'seatmap-body generic';
+    els.seatMap.innerHTML = `${seatSummaryListHTML(recs)}
+      <p class="seatmap-hint">이 공연장의 공식 좌석배치도가 아직 없어 구역·열·좌석별 목록으로 보여 드려요. 좌석을 누르면 회차가 열려요.</p>`;
+    els.seatDetail.innerHTML = '';
+    els.seatMap.onclick = (ev) => {
+      const chip = ev.target.closest('[data-seat-key]');
+      if (!chip) return;
+      const list = recs.filter((r) => String(r.seat || '').trim() === chip.dataset.seatKey);
+      $$('.seat-key-chip.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
+      chip.classList.add('is-selected');
+      if (list.length === 1) { openDetail(list[0].id); return; }
+      els.seatDetail.innerHTML = `<div class="seat-detail-head">
+          <strong>${esc(chip.dataset.seatKey)}</strong>
+          <span class="muted-small">${list.length}회 · ${moneyText(list.reduce((s, r) => s + (Number(r.price) || 0), 0))}</span>
+        </div>${seatRoundsHTML(list)}`;
+    };
+    return;
+  }
+
+  for (const rec of recs) {
+    const keys = seatKeysFor(layout, rec.seat);
+    if (!keys.length) { unplaced.push(rec); continue; }
+    for (const key of keys) {
+      const prev = marks.get(key);
+      const kind = rec.date < todayISO() ? 'done' : 'soon';
+      marks.set(key, { kind: prev && prev.kind === 'done' ? 'done' : kind, recs: (prev ? prev.recs : []).concat(rec) });
+    }
+  }
+
+  els.seatMeta.textContent = `${layout.name} · 좌석 ${marks.size || recs.length}석`;
+  els.seatMap.className = 'seatmap-body';
+  const floorsHTML = layout.floors.map((floor) => `
+    <div class="seatmap-floor">
+      <div class="seat-floor-label"><span class="seat-floor-pill">${esc(floor.label)}</span></div>
+      <div class="seatmap-scroll"><div class="seatmap-inner">
+        ${floor.rows.map((row) => {
+    if (row.gapRow) return '<div class="seat-aisle-y" aria-hidden="true"></div>';
+    const cells = row.cells.map((cell) => {
+      if (cell.gap != null) {
+        return `<span class="seat-blank${cell.aisle ? ' aisle' : ''}" style="width:${cell.gap}em" aria-hidden="true"></span>`;
+      }
+      const key = layout.key(floor.label, row.label, cell);
+      const mark = marks.get(key);
+      const label = seatLabel(layout, key);
+      if (!mark) {
+        return `<span class="seat-box" aria-hidden="true">${cell.num}</span>`;
+      }
+      return `<button type="button" class="seat-box ${mark.kind}" data-seat="${esc(key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}">${cell.num}</button>`;
+    }).join('');
+    return `<div class="seat-row"><span class="seat-row-label">${esc(rowText(row.label))}</span>${cells}<span class="seat-row-label">${esc(rowText(row.label))}</span></div>`;
+  }).join('')}
+      </div></div>
+    </div>`).join('');
+  els.seatMap.innerHTML = floorsHTML
+    + (unplaced.length
+      ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(r.seat)).join(', ')}</p>`
+      : '');
+  els.seatDetail.innerHTML = `<div class="seat-legend">
+      <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
+      <span class="lg"><i class="seat-dot soon"></i>관람 예정</span>
+      <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>
+    </div>
+    <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
+
+  /* 좌석 선택 → 회차 목록 */
+  els.seatMap.onclick = (ev) => {
+    const box = ev.target.closest('[data-seat]');
+    if (!box) return;
+    const key = box.dataset.seat;
+    const mark = marks.get(key);
+    if (!mark) return;
+    $$('.seat-box.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
+    box.classList.add('is-selected');
+    if (mark.recs.length === 1) {
+      openDetail(mark.recs[0].id);
+      return;
+    }
+    els.seatDetail.innerHTML = `<div class="seat-detail-head">
+        <strong>${esc(seatLabel(layout, key))}</strong>
+        <span class="muted-small">${mark.recs.length}회 · ${fmtMoney(mark.recs.reduce((s, r) => s + (Number(r.price) || 0), 0))}</span>
+      </div>${seatRoundsHTML(mark.recs)}`;
+    els.seatDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+}
+
+function renderSeatSection() {
+  const shows = showsWithSeats();
+  renderSeatShowPicker(shows);
+  if (!state.seatShow) {
+    els.seatMap.className = 'seatmap-body generic';
+    els.seatMap.innerHTML = '<div class="empty-inline">좌석이 적힌 실예매·양수 기록이 아직 없어요.<br>관극 카드에 좌석을 적으면 여기에 자리가 찍혀요.</div>';
+    els.seatDetail.innerHTML = '';
+    els.seatMeta.textContent = '';
+    return;
+  }
+  const recs = seatRecordsFor(state.seatShow);
+  renderSeatMap(recs);
+}
+
+/* ── ③ 정산 이미지(PNG) ──────────────────────────────────────────── */
+function settleModel() {
+  const set = expenseSet();
+  const byShow = new Map();
+  for (const { rec, info } of set.paid) {
+    const key = showKeyOf(rec);
+    if (!byShow.has(key)) byShow.set(key, { title: rec.showTitle || '제목 없음', count: 0, total: 0 });
+    const item = byShow.get(key);
+    item.count += 1;
+    item.total += info.amount;
+  }
+  const total = set.total || 1;
+  const shows = Array.from(byShow.values())
+    .sort((a, b) => b.total - a.total)
+    .map((s) => ({ ...s, share: s.total / total }));
+
+  const byTicketMap = new Map();
+  for (const { rec, info } of set.paid) {
+    if (info.kind === 'takeShare') continue;
+    const label = ticketTypeOf(rec) || '권종 미기재';
+    if (!byTicketMap.has(label)) byTicketMap.set(label, { label, count: 0, total: 0 });
+    const item = byTicketMap.get(label);
+    item.count += 1;
+    item.total += info.amount;
+  }
+  const byTicket = Array.from(byTicketMap.values()).sort((a, b) => b.total - a.total);
+
+  /* 좌석 — 작품 하나만 보고 있으면 그 작품의 공식 배치도에 마킹, 아니면 좌석 요약 */
+  const showLabel = state.expShow === 'all' ? '전체 작품' : showTitleOf(state.expShow);
+  let seatMap = null;
+  let seatList = [];
+  const seatPool = set.paid.map((x) => x.rec).filter((r) => String(r.seat || '').trim());
+  const seatShowKeys = Array.from(new Set(seatPool.map((r) => showKeyOf(r))));
+  if (state.expShow !== 'all') {
+    const venueRec = seatPool[0] || set.rows.map((x) => x.rec).find((r) => r.venue) || null;
+    const show = showById(state.expShow);
+    const venue = (show && show.venue) || (venueRec && venueRec.venue) || '';
+    const layout = layoutForVenue(venue);
+    const recs = seatRecordsFor(state.expShow).filter((r) => {
+      if (state.expPeriod !== 'all' && monthKeyOf(r) !== state.expPeriod) return false;
+      return true;
+    });
+    if (layout && recs.length) {
+      const marks = new Map();
+      const labels = [];
+      for (const rec of recs) {
+        for (const key of seatKeysFor(layout, rec.seat)) {
+          const kind = rec.date < todayISO() ? 'done' : 'soon';
+          const prev = marks.get(key);
+          marks.set(key, prev === 'done' ? 'done' : kind);
+          const label = seatLabel(layout, key);
+          if (!labels.includes(label)) labels.push(label);
+        }
+      }
+      seatMap = { layout, marks, seats: labels };
+    } else {
+      seatList = [{ title: showLabel, seats: recs.map((r) => String(r.seat || '').trim()).filter(Boolean) }];
+    }
   } else {
-    els.expenseList.innerHTML = '';
+    const map = new Map();
+    for (const rec of seatPool) {
+      const key = showKeyOf(rec);
+      if (!map.has(key)) map.set(key, { title: rec.showTitle || '제목 없음', seats: [] });
+      const item = map.get(key);
+      const seat = String(rec.seat || '').trim();
+      if (seat && !item.seats.includes(seat)) item.seats.push(seat);
+    }
+    seatList = Array.from(map.values());
+  }
+
+  const seatCount = seatMap ? seatMap.seats.length : seatList.reduce((s, r) => s + r.seats.length, 0);
+  return {
+    stamp: `${new Date().getFullYear()}.${pad2(new Date().getMonth() + 1)}.${pad2(new Date().getDate())} 기준`,
+    periodLabel: periodText(),
+    showLabel,
+    count: set.count,
+    total: set.total,
+    average: set.average,
+    plannedCount: set.plannedCount,
+    plannedAmount: set.plannedAmount,
+    byShow: shows,
+    byTicket,
+    seatMap,
+    seatList,
+    seatNote: seatCount ? `${seatCount}석` : '',
+  };
+}
+
+function pngFileName() {
+  const period = state.expPeriod === 'all' ? '전체' : state.expPeriod.replace('-', '');
+  const show = state.expShow === 'all' ? '전체작품' : showTitleOf(state.expShow);
+  const safe = String(show).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30);
+  return `연뮤_정산_${period}_${safe}.png`;
+}
+
+function renderSettlePNG() {
+  if (!els.pngPreview) return;
+  let built;
+  try {
+    built = drawSettlePNG(settleModel());
+  } catch (err) {
+    console.error(err);
+    els.pngPreview.innerHTML = '<p class="empty-inline">정산 이미지를 만들지 못했어요.</p>';
+    state.png = null;
+    return;
+  }
+  state.png = built;
+  els.pngPreview.innerHTML = `<img src="${built.dataUrl}" alt="정산 요약 이미지 미리보기">`;
+  els.pngMeta.textContent = `${built.width} × ${built.height}px · PNG`;
+}
+
+async function savePng() {
+  if (!state.png) {
+    toast('정산 이미지를 아직 만들지 못했어요.', '⚠️');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = state.png.dataUrl;
+  a.download = pngFileName();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('정산 이미지를 저장했어요.', '💾');
+}
+
+async function sharePng() {
+  if (!state.png) {
+    toast('정산 이미지를 아직 만들지 못했어요.', '⚠️');
+    return;
+  }
+  const blob = await canvasToBlob(state.png.canvas);
+  if (!blob) { toast('공유할 이미지를 만들지 못했어요.', '⚠️'); return; }
+  const file = new File([blob], pngFileName(), { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: '연뮤 정산', text: '관극 정산 이미지' });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    const dataUrl = state.png.dataUrl;
+    await navigator.clipboard.writeText(dataUrl);
+    toast('이 브라우저는 이미지 공유를 지원하지 않아 [💾 PNG 저장]을 눌러 주세요.', '📤');
+  } catch (_) {
+    toast('이 브라우저는 이미지 공유를 지원하지 않아 [💾 PNG 저장]을 사용해 주세요.', '📤');
   }
 }
 
+function renderSeatPanel() {
+  renderExpenseFilters();
+  const set = expenseSet();
+  renderExpenseSummary(set);
+  renderExpenseByShow(set);
+  renderExpenseByTicket(set);
+  renderExpenseList(set);
+  renderSeatSection();
+  if (state.tab === 'seats') renderSettlePNG();
+}
+
+/* ── 🔄 양도·양수·나눔 탭 ────────────────────────────────────────── */
 function transferMatches(rec, filter) {
   if (filter === 'all') return true;
   if (filter === 'share') return rec.transferKind === 'share' || !!rec.transferShare;
@@ -4435,6 +4984,21 @@ function renderTransferPanel() {
     in: all.filter((r) => transferMatches(r, 'in')).length,
     share: all.filter((r) => transferMatches(r, 'share')).length,
   };
+  const sum = (list) => list.reduce((s, r) => s + (Number(r.price) || 0), 0);
+  const outAll = all.filter((r) => r.transferKind === 'out');
+  const inAll = all.filter((r) => r.transferKind === 'in');
+  const givePaid = outAll.filter((r) => !r.transferShare);
+  const giveShared = outAll.filter((r) => r.transferShare);
+  const takeShared = inAll.filter((r) => r.transferShare);
+
+  if (els.transferSummary) {
+    els.transferSummary.innerHTML = `
+      <div class="stat-card"><span class="k">양도</span><span class="v">${outAll.length}<small>건</small></span><span class="s">${moneyText(sum(outAll))}</span></div>
+      <div class="stat-card"><span class="k">양수</span><span class="v">${inAll.length}<small>건</small></span><span class="s">${moneyText(sum(inAll))}</span></div>
+      <div class="stat-card"><span class="k">나눔</span><span class="v">${counts.share}<small>건</small></span><span class="s">${giveShared.length ? `양도 ${giveShared.length}건 지출 반영` : '지출 제외'}</span></div>
+      <div class="stat-card"><span class="k">지출 반영</span><span class="v">${(sum(giveShared) + sum(inAll) - sum(takeShared)).toLocaleString('ko-KR')}<small>원</small></span><span class="s">${givePaid.length ? `양도 ${givePaid.length}건 제외` : '양도 제외'}</span></div>`;
+  }
+
   if (els.transferFilters) {
     els.transferFilters.innerHTML = TRANSFER_FILTERS.map(([key, label]) => {
       const on = key === state.transferFilter;
@@ -4443,13 +5007,22 @@ function renderTransferPanel() {
   }
   const list = all.filter((r) => transferMatches(r, state.transferFilter));
   if (list.length) {
-    els.transferList.innerHTML = list.map((rec) => recordCardHTML(rec)).join('');
+    els.transferList.innerHTML = list.map((rec) => recordCardHTML(rec, { note: transferExpenseNote(rec), showDate: true })).join('');
   } else if (all.length) {
     els.transferList.innerHTML = '<div class="empty-inline">이 조건에 맞는 기록이 없어요.<br>위에서 <b>전체</b>를 눌러 보세요.</div>';
   } else {
     els.transferList.innerHTML = '';
   }
   els.transferEmpty.hidden = all.length > 0;
+}
+
+/* 양도·양수 카드 아래에 붙는 지출 안내 */
+function transferExpenseNote(rec) {
+  const info = expenseInfoOf(rec);
+  if (info.kind === 'takeShare') return '나눔 양수 · 지출 0원';
+  if (info.kind === 'giveShare') return '나눔 양도 · 지출 포함';
+  if (info.kind === 'take') return '양수 · 지출 포함';
+  return '지출 제외';
 }
 
 /* ── 탭 ───────────────────────────────────────────────────────────── */
@@ -4618,6 +5191,38 @@ function bindEvents() {
     });
   }
 
+  /* 지출 필터 · 좌석표 작품 · 정산 이미지 */
+  if (els.expPeriod) {
+    els.expPeriod.addEventListener('change', () => {
+      state.expPeriod = els.expPeriod.value;
+      renderSeatPanel();
+    });
+  }
+  if (els.expShow) {
+    els.expShow.addEventListener('change', () => {
+      state.expShow = els.expShow.value;
+      renderSeatPanel();
+    });
+  }
+  if (els.seatShowSel) {
+    els.seatShowSel.addEventListener('change', () => {
+      state.seatShow = els.seatShowSel.value;
+      renderSeatSection();
+    });
+  }
+  if (els.seatDetail) {
+    els.seatDetail.addEventListener('click', (ev) => {
+      const row = ev.target.closest('[data-id]');
+      if (row) openDetail(row.dataset.id);
+    });
+  }
+  const pngRegen = $('#btnPngRegen');
+  if (pngRegen) pngRegen.addEventListener('click', () => { renderSettlePNG(); toast('정산 이미지를 다시 만들었어요.', '🖼️'); });
+  const pngSave = $('#btnPngSave');
+  if (pngSave) pngSave.addEventListener('click', savePng);
+  const pngShare = $('#btnPngShare');
+  if (pngShare) pngShare.addEventListener('click', sharePng);
+
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Tab') {
       const overlay = !els.lightbox.hidden ? els.lightbox
@@ -4715,6 +5320,11 @@ window.YMB = {
   parseReceiptCoupon,
   openRecordForm,
   runReceiptOcr,
+  /* 4단계 — 지출·좌석표·정산 이미지 */
+  settleModel,
+  renderSettlePNG,
+  savePng,
+  shares: { seatKeysFor, layoutForVenue },
 };
 
 init();
