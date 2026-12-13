@@ -725,6 +725,31 @@ function ticketTypeFromInput(value) {
   return text === OCR_TICKETTYPE_FALLBACK ? '' : text;
 }
 
+/* 연락처 4자리 — 숫자만 남기고 마지막 네 자리를 쓴다 */
+function phone4FromInput(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length > 4 ? digits.slice(-4) : digits;
+}
+
+/* 4자리 칸은 숫자만 받고, 번호를 통째로 붙여 넣으면 뒤 4자리만 남긴다 */
+function bindPhone4Input(selector, root) {
+  const el = $(selector, root || document);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    const next = phone4FromInput(el.value);
+    if (el.value !== next) el.value = next;
+  });
+  el.addEventListener('paste', (ev) => {
+    const clip = ev.clipboardData || window.clipboardData;
+    const text = clip && typeof clip.getData === 'function' ? clip.getData('text') : '';
+    const digits = String(text || '').replace(/\D/g, '');
+    if (digits.length <= 4) return;
+    ev.preventDefault();
+    el.value = phone4FromInput(digits);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 /* '직접 입력'이 적힌 칸은 누르면 통째로 골라져 바로 고쳐 쓸 수 있게 한다 */
 function bindTicketTypeFallback(selector, root) {
   const el = $(selector, root || document);
@@ -831,16 +856,21 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
           <label for="fCoupon">할인쿠폰</label>
           <input type="text" id="fCoupon" placeholder="예: [네이버] 2,500원 할인" value="${esc(r.coupon || '')}">
         </div>
+        <div class="field">
+          <label for="fBookingNo">예매번호</label>
+          <input type="text" id="fBookingNo" placeholder="예매처에서 받은 번호" value="${esc(r.bookingNo || '')}">
+        </div>
         <div class="field-row">
-          <div class="field">
-            <label for="fBookingNo">예매번호</label>
-            <input type="text" id="fBookingNo" placeholder="예매처에서 받은 번호" value="${esc(r.bookingNo || '')}">
-          </div>
           <div class="field">
             <label for="fBooker">예매자</label>
             <input type="text" id="fBooker" placeholder="예매한 사람 이름" value="${esc(r.booker || '')}">
           </div>
+          <div class="field">
+            <label for="fBookerPhone4">연락처 4자리</label>
+            <input type="text" id="fBookerPhone4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="뒤 4자리" value="${esc(r.bookerPhone4 || '')}">
+          </div>
         </div>
+        <p class="field-hint">예매자 옆에는 예매할 때 쓴 휴대폰 번호 뒤 4자리를 적어 두세요. 내역서에 번호가 있으면 자동으로 채워요.</p>
         <div class="field">
           <label>내역서 · 좌석표 이미지</label>
           <div class="attach-grid" id="attachGrid"></div>
@@ -897,6 +927,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       const dateEl = $('#fDate', bodyEl);
       if (!isEdit && dateEl) dateEl.dataset.ocrDefault = dateEl.value;
       bindTicketTypeFallback('#fTicketType', bodyEl);
+      bindPhone4Input('#fBookerPhone4', bodyEl);
       if (prefill) {
         const result = applyPrefillToForm(prefill, bodyEl);
         const doneText = receiptScanDoneText(result.filled, result);
@@ -1105,6 +1136,7 @@ async function saveRecord(formEl) {
     price: priceRaw ? Number(priceRaw) : 0,
     bookingNo: ($('#fBookingNo', formEl).value || '').trim(),
     booker: ($('#fBooker', formEl).value || '').trim(),
+    bookerPhone4: phone4FromInput($('#fBookerPhone4', formEl).value),
     memo: ($('#fMemo', formEl).value || '').trim(),
     receiptImage: state.pending.receipt || null,
     seatImage: state.pending.seat || null,
@@ -1174,14 +1206,18 @@ function openConvertSheet(rec) {
           <label for="cCoupon">할인쿠폰</label>
           <input type="text" id="cCoupon" placeholder="예: [네이버] 2,500원 할인" value="${esc(rec.coupon || '')}">
         </div>
+        <div class="field">
+          <label for="cBookingNo">예매번호</label>
+          <input type="text" id="cBookingNo" placeholder="예매처에서 받은 번호" value="${esc(rec.bookingNo || '')}">
+        </div>
         <div class="field-row">
-          <div class="field">
-            <label for="cBookingNo">예매번호</label>
-            <input type="text" id="cBookingNo" placeholder="예매처에서 받은 번호" value="${esc(rec.bookingNo || '')}">
-          </div>
           <div class="field">
             <label for="cBooker">예매자</label>
             <input type="text" id="cBooker" placeholder="예매한 사람 이름" value="${esc(rec.booker || '')}">
+          </div>
+          <div class="field">
+            <label for="cBookerPhone4">연락처 4자리</label>
+            <input type="text" id="cBookerPhone4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="뒤 4자리" value="${esc(rec.bookerPhone4 || '')}">
           </div>
         </div>
         <div class="field">
@@ -1205,6 +1241,7 @@ function openConvertSheet(rec) {
         priceEl.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
       });
       bindTicketTypeFallback('#cTicketType', bodyEl);
+      bindPhone4Input('#cBookerPhone4', bodyEl);
 
       $('#fileReceipt', bodyEl).addEventListener('change', async (ev) => {
         const blob = await readFileAsBlob(ev.currentTarget, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
@@ -1247,6 +1284,7 @@ function openConvertSheet(rec) {
             price: priceRaw ? Number(priceRaw) : 0,
             bookingNo: ($('#cBookingNo', bodyEl).value || '').trim(),
             booker: ($('#cBooker', bodyEl).value || '').trim(),
+            bookerPhone4: phone4FromInput($('#cBookerPhone4', bodyEl).value),
             receiptImage: state.pending.receipt || null,
             seatImage: state.pending.seat || null,
             updatedAt: new Date().toISOString(),
@@ -1305,7 +1343,10 @@ function openDetail(id) {
   if (rec.coupon) rows.push(['할인쿠폰', rec.coupon]);
   if (rec.bookingNo) rows.push(['예매번호', rec.bookingNo]);
   if (Number(rec.price) > 0) rows.push(['결제 금액', fmtMoney(rec.price)]);
-  if (rec.booker) rows.push(['예매자', rec.booker]);
+  const booker4 = String(rec.bookerPhone4 || '').replace(/\D/g, '').slice(-4);
+  if (rec.booker && booker4) rows.push(['예매자', `${rec.booker} (${booker4})`]);
+  else if (rec.booker) rows.push(['예매자', rec.booker]);
+  else if (booker4) rows.push(['연락처 4자리', booker4]);
 
   const posterBlob = show.poster || rec.receiptImage || null;
   const posterUrl = posterBlob ? trackUrl(URL.createObjectURL(posterBlob)) : '';
@@ -1748,10 +1789,11 @@ const OCR_GENRES = '가족뮤지컬|어린이뮤지컬|뮤직콘서트|뮤지컬
 const OCR_DATE_LABELS = ['관람일시', '관람 일시', '공연일시', '공연 일시', '관람일', '관람 일', '공연일', '관람날짜', '관람시간', '관람이'];
 const OCR_DATE_SKIP = ['예매일', '예매 일', '예약일', '결제일', '발매', '취소', '취소기한', '취소마감', '작성일', '예매일자', '문의'];
 const OCR_VENUE_HINT = /(디큐브|링크아트|대학로|TOM|아트홀|극장|공연장|아트센터|블루스퀘어|샤롯데|예술의전당|세종문화|유니플렉스|충무아트|홀|센터)/i;
-const OCR_RECEIPT_FIELDS = ['title', 'date', 'time', 'venue', 'seat', 'vendor', 'ticketType', 'coupon', 'price', 'bookingNo', 'booker'];
+const OCR_RECEIPT_FIELDS = ['title', 'date', 'time', 'venue', 'seat', 'vendor', 'ticketType', 'coupon', 'price', 'bookingNo', 'booker', 'bookerPhone4'];
 const OCR_FIELD_LABELS = {
   title: '공연명', date: '날짜', time: '시간', venue: '공연장', seat: '좌석',
   vendor: '예매처', ticketType: '권종명', coupon: '할인쿠폰', price: '금액', bookingNo: '예매번호', booker: '예매자',
+  bookerPhone4: '연락처 4자리',
 };
 
 function ocrCleanLines(raw) {
@@ -2180,10 +2222,15 @@ function parseReceiptTicketType(lines, vendor) {
     if (value) return ocrCleanTicketType(value);
   }
   if (vendor === 'NOL(인터파크)') {
-    const value = ocrCollectRow(lines, /^가격\s*등급/, { maxLines: 1 });
+    /* 놀의 권종명은 오직 `가격 등급`(`가격등급`) 라벨 값이다.
+       라벨이 없으면 쿠폰·할인 문구나 다른 표의 `권종` 칸으로 대신 채우지 않고
+       빈 값으로 돌려 폼이 `직접 입력`을 띄우게 한다. */
+    const gradeLabel = /^가\s*격\s*등\s*급/;
+    const value = ocrCollectRow(lines, gradeLabel, { maxLines: 1 });
     if (value) return ocrCleanTicketType(value);
-    const column = ocrTableColumnValue(lines, /^가격\s*등급$/, /\d/);
+    const column = ocrTableColumnValue(lines, /^가\s*격\s*등\s*급$/, /\d/);
     if (column) return ocrCleanTicketType(column);
+    return '';
   }
   if (vendor === '예스24') {
     const value = ocrCollectRow(lines, /^할인\s*금액/, { maxLines: 1 });
@@ -2237,6 +2284,38 @@ function parseReceiptCoupon(lines, vendor) {
   }
   const value = ocrCollectRow(lines, /^할인\s*쿠폰/, { maxLines: 3, stripAmount: false });
   return ocrCleanCoupon(value);
+}
+
+/* ── 연락처 뒤 4자리 ───────────────────────────────────────────────
+   `010-8981-7054` · `01089817054` · `010 8981 7054` 처럼 휴대폰 번호가 읽히면
+   뒤 4자리를, `연락처` 라벨 옆에 4자리만 적혀 있으면 그 값을 쓴다.
+   판매자 연락처(네이버 내역서)는 예매자 번호가 아니므로 건너뛴다. */
+const OCR_PHONE_LABEL = /^(연락처|휴대폰|휴대전화|핸드폰|전화번호)\s*[:：]?$/;
+const OCR_MOBILE = /(?:^|[^\d])(01[016789])\D{0,2}(\d{3,4})\D{0,2}(\d{4})(?!\d)/;
+
+function parseReceiptPhone4(lines) {
+  const rows = lines
+    .map((line) => ({ line }))
+    .filter(({ line }) => !/판매자\s*연락처/.test(line));
+  /* 1) 휴대폰 번호가 통째로 읽힌 줄 */
+  for (const { line } of rows) {
+    const m = line.match(OCR_MOBILE);
+    if (m) return m[3];
+  }
+  /* 2) `연락처 7054` 처럼 라벨 옆에 네 자리만 적힌 줄 */
+  for (const { line } of rows) {
+    const m = line.match(/^(?:연락처|휴대폰|휴대전화|핸드폰|전화번호)\s*[:：]?\s*(\d{4})(?!\d)/);
+    if (m) return m[1];
+  }
+  /* 3) `연락처` 라벨과 네 자리가 줄로 갈라 읽힌 경우 (바로 다음 줄만 본다) */
+  for (let i = 0; i < rows.length - 1; i += 1) {
+    if (!OCR_PHONE_LABEL.test(rows[i].line.trim())) continue;
+    const next = rows[i + 1].line.trim();
+    if (/^\d{4}$/.test(next)) return next;
+    const m = next.match(OCR_MOBILE);
+    if (m) return m[3];
+  }
+  return '';
 }
 
 function parseReceiptBooker(lines) {
@@ -2310,6 +2389,7 @@ function parseReceiptText(raw) {
     price: parseReceiptPrice(lines, vendor),
     bookingNo,
     booker: parseReceiptBooker(lines),
+    bookerPhone4: parseReceiptPhone4(lines),
   };
   parsed.found = OCR_RECEIPT_FIELDS.filter((key) => parsed[key]);
   return parsed;
@@ -2321,13 +2401,13 @@ function receiptFieldSelectors(formEl) {
   if ($('#convForm', formEl)) {
     return {
       seat: '#cSeat', vendor: '#cVendor', ticketType: '#cTicketType', coupon: '#cCoupon',
-      price: '#cPrice', bookingNo: '#cBookingNo', booker: '#cBooker',
+      price: '#cPrice', bookingNo: '#cBookingNo', booker: '#cBooker', bookerPhone4: '#cBookerPhone4',
     };
   }
   return {
     title: '#fTitle', date: '#fDate', time: '#fTime', venue: '#fVenue', seat: '#fSeat',
     vendor: '#fVendor', ticketType: '#fTicketType', coupon: '#fCoupon',
-    price: '#fPrice', bookingNo: '#fBookingNo', booker: '#fBooker',
+    price: '#fPrice', bookingNo: '#fBookingNo', booker: '#fBooker', bookerPhone4: '#fBookerPhone4',
   };
 }
 
@@ -2388,7 +2468,7 @@ function receiptFilledText(keys) {
     if (set.has('date')) parts.push('날짜');
     if (set.has('time')) parts.push('시간');
   }
-  for (const key of ['venue', 'seat', 'vendor', 'ticketType', 'coupon', 'price', 'bookingNo', 'booker']) {
+  for (const key of ['venue', 'seat', 'vendor', 'ticketType', 'coupon', 'price', 'bookingNo', 'booker', 'bookerPhone4']) {
     if (set.has(key)) parts.push(OCR_FIELD_LABELS[key]);
   }
   return parts;
