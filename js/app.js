@@ -134,6 +134,7 @@ const els = {
   reviewOverlay: $('#reviewOverlay'),
   lightbox: $('#lightbox'),
   lightboxImg: $('#lightboxImg'),
+  lightboxOps: $('#lightboxOps'),
   toastWrap: $('#toastWrap'),
   calGrid: $('#calGrid'),
   monthLabel: $('#btnThisMonth'),
@@ -603,6 +604,8 @@ function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 12000
 
 /* 내역서 사진 저장용 — 가로 폭을 지키고(최소 1080px) 용량은 넉넉히 */
 const RECEIPT_IMAGE_OPTS = { maxW: 1600, quality: 0.86, maxBytes: 1400000, minWidth: 1080, minQuality: 0.55 };
+/* 좌석표 사진 저장용 — 좌석 배치가 읽히도록 가로 1400px까지 */
+const SEAT_IMAGE_OPTS = { maxW: 1400, quality: 0.85, maxBytes: 1200000 };
 
 /* ── 일정 추가: 종류 고르기 ──────────────────────────────────────── */
 function openAddChooser() {
@@ -1329,6 +1332,26 @@ function reviewHasContent(rv) {
   return !!(Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim());
 }
 
+/* 관극 카드의 내역서·좌석표 칸 하나. 사진이 없으면 그 자리에서 바로 등록할 수 있는 칸을 그린다. */
+function photoSlotHtml(key, url, label, icon) {
+  if (!url) {
+    return `<button type="button" class="img-add" data-photo-add="${key}">
+        <span class="ia-ico" aria-hidden="true">${icon}</span>
+        <span class="ia-label">${label} 등록</span>
+        <span class="ia-hint">사진 선택</span>
+      </button>`;
+  }
+  return `<div class="img-slot" data-slot="${key}">
+      <button type="button" class="img-card" data-zoom="${key}" aria-label="${label} 크게 보기">
+        <img src="${url}" alt="${label}"><span class="img-tag">${label}</span>
+      </button>
+      <div class="img-ops">
+        <button type="button" class="img-op" data-photo-change="${key}">변경</button>
+        <button type="button" class="img-op del" data-photo-del="${key}">지우기</button>
+      </div>
+    </div>`;
+}
+
 function readOnlyStars(rv) {
   return REVIEW_AXES.map((ax) => {
     const v = Number(rv[ax.key]) || 0;
@@ -1409,8 +1432,12 @@ function openDetail(id) {
       </div>
 
       <div class="card-actions">
-        <button type="button" class="btn ghost sm" data-act="receipt" ${receiptUrl ? '' : 'disabled'}>🧾 내역서 보기</button>
-        <button type="button" class="btn ghost sm" data-act="seatimg" ${seatUrl ? '' : 'disabled'}>💺 좌석 보기</button>
+        ${receiptUrl
+          ? '<button type="button" class="btn ghost sm" data-act="receipt">🧾 내역서 보기</button>'
+          : '<button type="button" class="btn soft sm" data-photo-add="receipt">🧾 내역서 등록</button>'}
+        ${seatUrl
+          ? '<button type="button" class="btn ghost sm" data-act="seatimg">💺 좌석표 보기</button>'
+          : '<button type="button" class="btn soft sm" data-photo-add="seat">💺 좌석표 등록</button>'}
       </div>
 
       <button type="button" class="detail-link" data-act="showinfo">
@@ -1455,21 +1482,97 @@ function openDetail(id) {
       </div>
 
       ${rec.memo ? `<div class="field"><label>관극 메모</label><div class="memo-box">${esc(rec.memo)}</div></div>` : ''}
-      ${(rec.receiptImage || rec.seatImage) ? `
-        <div class="field"><label>첨부 이미지</label>
-          <div class="img-grid">
-            ${rec.receiptImage ? `<button type="button" class="img-card" data-zoom="${receiptUrl}"><img src="${receiptUrl}" alt="내역서"><span class="img-tag">내역서</span></button>` : ''}
-            ${rec.seatImage ? `<button type="button" class="img-card" data-zoom="${seatUrl}"><img src="${seatUrl}" alt="좌석표"><span class="img-tag">좌석표</span></button>` : ''}
-          </div>
-        </div>` : ''}
+      <div class="card-sec" id="photoSec">
+        <div class="card-sec-head">
+          <span class="card-sec-title">🖼️ 내역서 · 좌석표</span>
+          <span class="photo-count">${[receiptUrl, seatUrl].filter(Boolean).length} / 2 등록</span>
+        </div>
+        <div class="img-grid">
+          ${photoSlotHtml('receipt', receiptUrl, '내역서', '🧾')}
+          ${photoSlotHtml('seat', seatUrl, '좌석표', '💺')}
+        </div>
+        <p class="field-hint">예매 뒤에 생긴 좌석표 사진은 여기서 바로 붙이고, 바꾸고, 지울 수 있어요.</p>
+        <input type="file" id="detailFileReceipt" accept="image/*">
+        <input type="file" id="detailFileSeat" accept="image/*">
+      </div>
       <input type="hidden" id="detailId" value="${esc(rec.id)}">`,
     foot: `
       <button type="button" class="btn ghost" data-act="close">닫기</button>
       <button type="button" class="btn danger-soft" data-act="del">삭제</button>
       <button type="button" class="btn primary" data-act="edit">수정</button>`,
     onMount: ({ bodyEl, footEl }) => {
+      /* ── 내역서·좌석표 사후 등록·변경·삭제 ─────────────────────────── */
+      const labelOf = (key) => (key === 'receipt' ? '내역서' : '좌석표');
+      const fileInputOf = (key) => $(key === 'receipt' ? '#detailFileReceipt' : '#detailFileSeat', bodyEl);
+      const pickPhoto = (key) => {
+        const input = fileInputOf(key);
+        if (input) input.click();
+      };
+      const reopen = () => {
+        closeModal();
+        openDetail(rec.id);
+      };
+      const savePhoto = async (key, blob) => {
+        const patch = key === 'receipt' ? { receiptImage: blob } : { seatImage: blob };
+        await db.put('records', { ...rec, ...patch, updatedAt: new Date().toISOString() });
+        await loadAll();
+        renderAll();
+        reopen();
+        toast(`${labelOf(key)}를 저장했어요.`, key === 'receipt' ? '🧾' : '💺');
+      };
+      const removePhoto = async (key) => {
+        const patch = key === 'receipt' ? { receiptImage: null } : { seatImage: null };
+        await db.put('records', { ...rec, ...patch, updatedAt: new Date().toISOString() });
+        await loadAll();
+        renderAll();
+        reopen();
+        toast(`${labelOf(key)}를 지웠어요.`, '🗑️');
+      };
+      /* 지우기는 한 번 더 묻는다 — 관극 카드 모달은 그대로 두고 그 자리에서 확인 */
+      const askDeletePhoto = (key) => {
+        const slot = bodyEl.querySelector(`.img-slot[data-slot="${key}"]`);
+        const ops = slot && slot.querySelector('.img-ops');
+        if (!ops || ops.querySelector('[data-confirm-yes]')) return;
+        ops.innerHTML = `<span class="img-confirm-txt">${labelOf(key)} 지울까요?</span>
+          <button type="button" class="img-op" data-confirm-no>취소</button>
+          <button type="button" class="img-op del" data-confirm-yes>지우기</button>`;
+        ops.querySelector('[data-confirm-no]').addEventListener('click', reopen);
+        ops.querySelector('[data-confirm-yes]').addEventListener('click', () => removePhoto(key));
+      };
+      const openPhoto = (key) => {
+        const url = key === 'receipt' ? receiptUrl : seatUrl;
+        if (!url) { pickPhoto(key); return; }
+        openLightbox(url, {
+          label: labelOf(key),
+          onChange: () => pickPhoto(key),
+          onDelete: () => askDeletePhoto(key),
+        });
+      };
+
+      bodyEl.addEventListener('click', (ev) => {
+        const add = ev.target.closest('[data-photo-add]');
+        if (add) { pickPhoto(add.dataset.photoAdd); return; }
+        const chg = ev.target.closest('[data-photo-change]');
+        if (chg) { pickPhoto(chg.dataset.photoChange); return; }
+        const del = ev.target.closest('[data-photo-del]');
+        if (del) { askDeletePhoto(del.dataset.photoDel); }
+      });
+      ['receipt', 'seat'].forEach((key) => {
+        const input = fileInputOf(key);
+        if (!input) return;
+        input.addEventListener('change', async () => {
+          const blob = await readFileAsBlob(input, key === 'receipt' ? RECEIPT_IMAGE_OPTS : SEAT_IMAGE_OPTS);
+          if (!blob) return;
+          await savePhoto(key, blob);
+        });
+      });
+
       bodyEl.querySelectorAll('[data-zoom]').forEach((btn) => {
-        btn.addEventListener('click', () => openLightbox(btn.dataset.zoom));
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.zoom;
+          if (key === 'receipt' || key === 'seat') openPhoto(key);
+          else openLightbox(key);
+        });
       });
       footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
       footEl.querySelector('[data-act="edit"]').addEventListener('click', () => {
@@ -1493,9 +1596,9 @@ function openDetail(id) {
       });
 
       const receiptBtn = bodyEl.querySelector('[data-act="receipt"]');
-      if (receiptBtn && receiptUrl) receiptBtn.addEventListener('click', () => openLightbox(receiptUrl));
+      if (receiptBtn && receiptUrl) receiptBtn.addEventListener('click', () => openPhoto('receipt'));
       const seatBtn = bodyEl.querySelector('[data-act="seatimg"]');
-      if (seatBtn && seatUrl) seatBtn.addEventListener('click', () => openLightbox(seatUrl));
+      if (seatBtn && seatUrl) seatBtn.addEventListener('click', () => openPhoto('seat'));
 
       const convertBtn = bodyEl.querySelector('[data-act="convert"]');
       if (convertBtn) convertBtn.addEventListener('click', () => openConvertSheet(rec));
@@ -3090,15 +3193,45 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
 }
 
 /* ── 이미지 크게 보기 ─────────────────────────────────────────────── */
-function openLightbox(url) {
+/* 이미지 크게 보기. `변경`/`지우기`를 넘기면 사진을 보면서 바로 바꾸거나 지울 수 있다. */
+function openLightbox(url, { label = '', onChange = null, onDelete = null } = {}) {
   if (!url) return;
   els.lightboxImg.src = url;
+  els.lightboxImg.alt = label ? `${label} 크게 보기` : '첨부 이미지 크게 보기';
+
+  const ops = els.lightboxOps;
+  ops.innerHTML = '';
+  if (label) {
+    const tag = document.createElement('span');
+    tag.className = 'lb-label';
+    tag.textContent = label;
+    ops.appendChild(tag);
+  }
+  const addOp = (text, cls, fn) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `lb-op${cls ? ` ${cls}` : ''}`;
+    btn.textContent = text;
+    btn.addEventListener('click', () => {
+      closeLightbox();
+      fn();
+    });
+    ops.appendChild(btn);
+  };
+  if (typeof onChange === 'function') addOp('🔄 변경', '', onChange);
+  if (typeof onDelete === 'function') addOp('🗑️ 지우기', 'del', onDelete);
+  ops.hidden = !ops.children.length;
+
   els.lightbox.hidden = false;
   lockScroll();
 }
 function closeLightbox() {
   els.lightbox.hidden = true;
   els.lightboxImg.removeAttribute('src');
+  if (els.lightboxOps) {
+    els.lightboxOps.innerHTML = '';
+    els.lightboxOps.hidden = true;
+  }
   lockScroll();
 }
 

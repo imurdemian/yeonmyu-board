@@ -1025,6 +1025,41 @@ span.detail-poster {
   font-size: 10px;
   font-weight: 700;
 }
+/* 관극 카드에서 내역서·좌석표를 사후 등록·변경·삭제하는 칸 */
+.img-slot { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.img-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.img-op {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-sub);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.img-op:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--text); }
+.img-op.del { color: var(--danger); }
+.img-op.del:hover { border-color: var(--danger); background: var(--danger-soft); }
+.img-confirm-txt { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--danger); text-align: center; }
+.img-add {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  aspect-ratio: 3 / 4;
+  padding: 8px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  text-align: center;
+  cursor: pointer;
+}
+.img-add:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.img-add .ia-ico { font-size: 22px; }
+.img-add .ia-label { font-size: 12px; font-weight: 800; }
+.img-add .ia-hint { font-size: 10.5px; }
+.photo-count { font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
 .memo-box {
   padding: 11px 13px;
   border-radius: 12px;
@@ -1139,11 +1174,11 @@ span.detail-poster {
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(8, 8, 6, 0.94);
+  background: rgba(8, 8, 6, 0.98);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 16px 16px 78px;
   animation: fade-in 0.16s ease;
 }
 .lightbox img {
@@ -1163,6 +1198,29 @@ span.detail-poster {
   font-size: 16px;
   cursor: pointer;
 }
+/* 라이트박스 안에서 바로 사진 바꾸기·지우기 */
+.lightbox-ops {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: 0;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(8, 8, 6, 0.92), rgba(8, 8, 6, 0.55));
+}
+.lb-label { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.82); }
+.lb-op {
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 9px 15px;
+  cursor: pointer;
+}
+.lb-op:hover { background: rgba(255, 255, 255, 0.26); }
+.lb-op.del { background: rgba(220, 60, 40, 0.34); }
+.lb-op.del:hover { background: rgba(220, 60, 40, 0.48); }
 
 /* ── 토스트 ───────────────────────────────────────────────────────── */
 .toast-wrap {
