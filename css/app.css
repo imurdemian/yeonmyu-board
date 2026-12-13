@@ -849,6 +849,54 @@ select {
   box-shadow: var(--shadow-sm);
 }
 
+/* 나눔 함께 선택 · 양도·양수 탭 필터 */
+.share-row { display: flex; align-items: center; gap: 9px; margin-top: 8px; flex-wrap: wrap; }
+.chip-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.chip-toggle[aria-pressed="true"] {
+  border-color: var(--transfer);
+  background: var(--transfer-soft);
+  color: var(--transfer);
+}
+.share-hint { font-size: 11px; color: var(--text-sub); line-height: 1.35; }
+
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 10px; }
+.filter-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.filter-chip b { font-weight: 800; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.filter-chip[aria-selected="true"] {
+  border-color: var(--transfer);
+  background: var(--transfer-soft);
+  color: var(--transfer);
+}
+.filter-chip[aria-selected="true"] b { opacity: 1; }
+
 /* 첨부 */
 .attach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .attach-tile {
