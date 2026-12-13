@@ -1,10 +1,13 @@
 /* =========================================================================
-   연뮤 정산판 v2 — 화면 로직 (2단계)
+   연뮤 정산판 v2 — 화면 로직 (3단계)
    포스터 달력 · 예정/실예매 구분 · 관극 카드(캐보·후기·도장 적립) ·
    작품별 도장판 · 내역서 OCR 연동 · 설정/백업/복원
+   ＋ 공연정보 페이지(이벤트 달력·출연진/페어 필터·회차→관람 예정 등록) ·
+     공용 카탈로그 병합 · 공연 직접 등록/JSON 공유
    ========================================================================= */
 
 import * as db from './db.js';
+import * as cat from './catalog.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -118,6 +121,10 @@ const state = {
   ocrPending: null,  // 튜토리얼에서 키를 저장하면 바로 읽을 내역서
   review: { recId: null, mode: 'edit', stars: { acting: 0, sight: 0, sound: 0 } },
   boardDraft: null,
+  /* 3단계 */
+  showPage: null,           // { showId, backTo, month:{y,m}, cast:[], pickDate:'', showPast:false }
+  showSearch: '',
+  catalog: { status: 'idle', syncedAt: null, added: 0, updated: 0, total: 0, error: null },
 };
 
 /* ── DOM ──────────────────────────────────────────────────────────── */
@@ -150,6 +157,9 @@ const els = {
   transferFilters: $('#transferFilters'),
   transferEmpty: $('#transferEmpty'),
   expenseList: $('#expenseList'),
+  showPage: $('#showPage'),
+  showPageBody: $('#showPageBody'),
+  spTitle: $('#spTitle'),
 };
 
 /* ── 토스트 · 모달 ────────────────────────────────────────────────── */
@@ -170,7 +180,8 @@ let modalCleanup = null;
 
 function lockScroll() {
   const anyOpen = !els.overlay.hidden || !els.ocrOverlay.hidden
-    || !els.reviewOverlay.hidden || !els.lightbox.hidden;
+    || !els.reviewOverlay.hidden || !els.lightbox.hidden
+    || !!(els.showPage && !els.showPage.hidden);
   document.body.classList.toggle('modal-open', anyOpen);
 }
 
@@ -235,7 +246,10 @@ function revokeObjectUrls() {
    (매번 만들고 해제하면 그리는 순간 이미지 요청이 끊겨 콘솔에 오류가 남는다) */
 const posterCache = new Map(); // showId -> { blob, url }
 function posterUrlFor(show) {
-  if (!show || !show.id || !show.poster) return '';
+  if (!show) return '';
+  /* 3단계: 공용 카탈로그 포스터는 경로 문자열로 온다 (Blob 이 아님) */
+  if (!show.poster) return show.posterUrl || '';
+  if (!show.id) return '';
   const hit = posterCache.get(show.id);
   if (hit && hit.blob === show.poster) return hit.url;
   if (hit) {
@@ -1083,10 +1097,13 @@ function renderAttachTiles(grid) {
 
 async function ensureShowForTitle(title, fields = {}) {
   const now = new Date().toISOString();
-  let show = state.shows.find((s) => String(s.title).trim().toLowerCase() === title.toLowerCase());
+  /* 별칭(예: '윌삼')으로 적어도 같은 작품으로 묶는다 — 카탈로그 작품과 기록이 갈라지지 않게 */
+  let show = cat.matchShowByTitle(state.shows, title)
+    || state.shows.find((s) => String(s.title).trim().toLowerCase() === title.toLowerCase());
   if (!show) {
     show = {
       id: newId('show'),
+      origin: 'user',
       title,
       venue: fields.venue || '',
       periodStart: '',
@@ -1094,8 +1111,9 @@ async function ensureShowForTitle(title, fields = {}) {
       runtimeMin: null,
       poster: null,
       cast: [],
-      schedule: [],
+      performances: [],
       events: [],
+      schedule: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -1604,7 +1622,13 @@ function openDetail(id) {
       if (convertBtn) convertBtn.addEventListener('click', () => openConvertSheet(rec));
 
       bodyEl.querySelector('[data-act="showinfo"]').addEventListener('click', () => {
-        openShowSheet(show.id, { backTo: rec.id });
+        /* 3단계: 작품 페이지(이벤트 달력·회차·출연진 필터)로 바로 이어진다 */
+        if (show.id) {
+          closeModal();
+          openShowPage(show.id, { backTo: null, fromRecord: rec.id });
+        } else {
+          openShowSheet('', { backTo: rec.id });
+        }
       });
 
       bodyEl.querySelector('[data-act="review"]').addEventListener('click', () => openReview(rec.id, rv ? 'view' : 'edit'));
@@ -1651,6 +1675,8 @@ function openShowSheet(showId, { backTo = null } = {}) {
   const castText = Array.isArray(show.cast)
     ? show.cast.map((c) => (typeof c === 'string' ? c : c && c.name)).filter(Boolean).join(', ')
     : '';
+  const linksText = (Array.isArray(show.officialLinks) ? show.officialLinks : [])
+    .map((l) => `${l.label || ''}|${l.url || ''}`.replace(/^\|/, '')).join('\n');
   const posterUrl = show.poster ? trackUrl(URL.createObjectURL(show.poster)) : '';
 
   const back = () => {
@@ -1659,9 +1685,9 @@ function openShowSheet(showId, { backTo = null } = {}) {
   };
 
   openModal({
-    title: '🔗 공연 정보',
+    title: show.id ? '✏️ 작품 정보' : '＋ 공연 직접 등록',
     body: `
-      <p class="set-note">작품 공통 정보예요. 여기서 넣은 포스터가 달력과 관극 카드에 쓰여요.</p>
+      <p class="set-note">작품 공통 정보예요. 여기서 넣은 포스터가 달력과 관극 카드에 쓰이고, <b>공연정보 페이지</b>의 이벤트·회차와 이어져요.</p>
       <form class="form" id="showForm" novalidate>
         <div class="field">
           <label>포스터</label>
@@ -1679,6 +1705,10 @@ function openShowSheet(showId, { backTo = null } = {}) {
         <div class="field">
           <label for="sTitle">공연명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
           <input type="text" id="sTitle" value="${esc(show.title || '')}" required>
+        </div>
+        <div class="field">
+          <label for="sSubtitle">부제</label>
+          <input type="text" id="sSubtitle" placeholder="예: 10주년, 6년 만의 재연" value="${esc(show.subtitle || '')}">
         </div>
         <div class="field">
           <label for="sVenue">공연장</label>
@@ -1701,7 +1731,12 @@ function openShowSheet(showId, { backTo = null } = {}) {
         <div class="field">
           <label for="sCast">출연진</label>
           <input type="text" id="sCast" placeholder="이름을 쉼표로 (예: 서만석, 피렐리)" value="${esc(castText)}">
-          <p class="field-hint">관극 카드 아래에 배우 이름 칩으로 보여요.</p>
+          <p class="field-hint">관극 카드 아래에 배우 이름 칩으로 보여요. 공연정보 페이지의 출연진·페어 필터도 이 목록을 써요.</p>
+        </div>
+        <div class="field">
+          <label for="sLinks">공식 링크 <span class="field-hint" style="display:inline;font-weight:500">(한 줄에 하나 · 라벨|주소)</span></label>
+          <textarea id="sLinks" rows="3" placeholder="X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
+          <p class="field-hint">공연정보 페이지 위쪽에 바로가기 칩으로 붙고, 누르면 공식 계정·예매처가 열려요.</p>
         </div>
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
@@ -1754,15 +1789,31 @@ function openShowSheet(showId, { backTo = null } = {}) {
         btn.disabled = true;
         try {
           const now = new Date().toISOString();
+          const links = String($('#sLinks', bodyEl).value || '')
+            .split('\n').map((line) => line.trim()).filter(Boolean)
+            .map((line) => {
+              const cut = line.indexOf('|');
+              const label = cut >= 0 ? line.slice(0, cut).trim() : '';
+              const url = cut >= 0 ? line.slice(cut + 1).trim() : line;
+              return { label: label || url, url };
+            })
+            .filter((l) => /^https?:\/\//i.test(l.url));
+          const perf = Array.isArray(show.performances) ? show.performances : [];
+          const events = Array.isArray(show.events) ? show.events : [];
           const row = {
             ...show,
             id: show.id || newId('show'),
+            origin: show.origin || 'user',
             title,
+            subtitle: ($('#sSubtitle', bodyEl).value || '').trim(),
             venue: ($('#sVenue', bodyEl).value || '').trim(),
             periodStart: ($('#sFrom', bodyEl).value || '').trim(),
             periodEnd: ($('#sTo', bodyEl).value || '').trim(),
             runtimeMin: $('#sRuntime', bodyEl).value ? Number($('#sRuntime', bodyEl).value) : null,
             cast: ($('#sCast', bodyEl).value || '').split(',').map((n) => n.trim()).filter(Boolean).map((name) => ({ name })),
+            officialLinks: links,
+            performances: perf,
+            events,
             poster,
             createdAt: show.createdAt || now,
             updatedAt: now,
@@ -3192,6 +3243,780 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
   });
 }
 
+/* ══ 3단계: 공연정보 페이지 · 공용 카탈로그 ═════════════════════════ */
+
+function normTime(value) {
+  const s = String(value == null ? '' : value).trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return '';
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
+function fmtPeriod(show) {
+  const a = show && show.periodStart ? show.periodStart : '';
+  const b = show && show.periodEnd ? show.periodEnd : '';
+  const dotted = (iso) => {
+    const d = parseISO(iso);
+    return d ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : iso;
+  };
+  if (a && b) return `${dotted(a)} ~ ${dotted(b)}`;
+  return a || b || '기간 미정';
+}
+
+function showRuntimeText(show) {
+  if (!show) return '';
+  if (show.runtimeText) return show.runtimeText;
+  if (show.runtimeMin) return `${show.runtimeMin}분`;
+  return '';
+}
+
+function showCastNames(show) {
+  const out = [];
+  const push = (value) => {
+    const name = String(typeof value === 'string' ? value : (value && value.name) || '').trim();
+    if (name && !out.includes(name)) out.push(name);
+  };
+  (Array.isArray(show.cast) ? show.cast : []).forEach(push);
+  (Array.isArray(show.performances) ? show.performances : []).forEach((p) => (Array.isArray(p.cast) ? p.cast : []).forEach(push));
+  return out;
+}
+
+function myRecordsFor(show) {
+  if (!show || !show.id) return [];
+  return state.records.filter((r) => recordShowId(r) === show.id);
+}
+
+function recordForPerformance(show, perf) {
+  const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
+  const exact = recs.find((r) => r.date === perf.date && normTime(r.time) === normTime(perf.time));
+  if (exact) return exact;
+  return recs.find((r) => r.date === perf.date && !normTime(r.time)) || null;
+}
+
+/* ── 공연정보 페이지 ─────────────────────────────────────────────── */
+function openShowPage(showId, { backTo = null, fromRecord = null } = {}) {
+  const show = showById(showId);
+  if (!show) { toast('작품 정보를 찾지 못했어요.', '⚠️'); return; }
+  const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer').slice()
+    .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
+  const today = todayISO();
+  const next = recs.find((r) => r.date && r.date >= today);
+  let anchor = (next && next.date) || '';
+  if (!anchor && show.periodStart && show.periodEnd && show.periodStart <= today && today <= show.periodEnd) anchor = today;
+  if (!anchor) anchor = show.periodStart || today;
+  const d = parseISO(anchor) || new Date();
+  state.showPage = {
+    showId: show.id,
+    backTo,
+    fromRecord,
+    month: { y: d.getFullYear(), m: d.getMonth() },
+    cast: [],
+    pickDate: '',
+    showPast: false,
+  };
+  els.showPage.hidden = false;
+  els.showPage.scrollTop = 0;
+  lockScroll();
+  renderShowPage({ keepScroll: false });
+}
+
+function closeShowPage() {
+  const sp = state.showPage;
+  els.showPage.hidden = true;
+  els.showPageBody.innerHTML = '';
+  state.showPage = null;
+  lockScroll();
+  if (sp && sp.fromRecord) openDetail(sp.fromRecord);
+}
+
+function renderShowPage({ keepScroll = true } = {}) {
+  if (!state.showPage || els.showPage.hidden) return;
+  const show = showById(state.showPage.showId);
+  if (!show) { closeShowPage(); return; }
+  const scrollTop = keepScroll ? els.showPage.scrollTop : 0;
+  els.spTitle.textContent = show.title || '공연정보';
+  els.showPageBody.innerHTML = spHeroHTML(show) + spEventsHTML(show) + spCastHTML(show) + spPerfHTML(show) + spFootHTML(show);
+  if (keepScroll) els.showPage.scrollTop = scrollTop;
+  else els.showPage.scrollTop = 0;
+}
+
+function spHeroHTML(show) {
+  const posterUrl = posterUrlFor(show);
+  const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
+  const planned = recs.filter((r) => r.status === 'planned').length;
+  const booked = recs.filter((r) => r.status === 'booked').length;
+  const links = (Array.isArray(show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
+  const meta = [];
+  if (show.venue) meta.push(`<span class="sp-line">📍 ${esc(show.venue)}</span>`);
+  const bits = [fmtPeriod(show)];
+  if (showRuntimeText(show)) bits.push(showRuntimeText(show));
+  meta.push(`<span class="sp-line">🗓 ${esc(bits.join(' · '))}</span>`);
+  const mine = recs.length
+    ? `<div class="sp-mine">${booked ? `<span class="sp-mine-chip booked">관람 ${booked}회</span>` : ''}${planned ? `<span class="sp-mine-chip planned">예정 ${planned}회</span>` : ''}</div>`
+    : '<p class="sp-hint">아직 내 관극 기록이 없어요. 아래 회차를 누르면 <b>관람 예정</b>으로 달력에 담겨요.</p>';
+  return `
+  <section class="sp-hero">
+    <div class="sp-poster">
+      ${posterUrl
+        ? `<img src="${esc(posterUrl)}" alt="${esc(show.title)} 포스터">`
+        : `<span aria-hidden="true">🎭</span>`}
+    </div>
+    <div class="sp-meta">
+      <p class="sp-kicker">🎭 공연정보</p>
+      <h3 class="sp-name">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</h3>
+      ${meta.join('')}
+      ${links.length ? `<div class="sp-links">${links.map((l) => `<a class="sp-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : '<p class="sp-hint">공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.</p>'}
+      ${mine}
+    </div>
+  </section>`;
+}
+
+function spEventsHTML(show) {
+  const { y, m } = state.showPage.month;
+  const prefix = `${y}-${pad2(m + 1)}`;
+  const pickDate = state.showPage.pickDate;
+  const events = Array.isArray(show.events) ? show.events : [];
+  const byDate = new Map();
+  for (const ev of events) {
+    for (const date of Array.isArray(ev.dates) ? ev.dates : []) {
+      if (!byDate.has(date)) byDate.set(date, []);
+      byDate.get(date).push(ev);
+    }
+  }
+  const mine = new Map();
+  for (const rec of myRecordsFor(show)) {
+    if (rec.status === 'transfer' || !rec.date) continue;
+    const done = rec.status === 'booked' && isShowTimeReached(rec);
+    if (mine.get(rec.date) === 'done') continue;
+    mine.set(rec.date, done ? 'done' : 'upcoming');
+  }
+  const first = new Date(y, m, 1);
+  const start = new Date(y, m, 1 - first.getDay());
+  const today = todayISO();
+  let cells = '';
+  for (let i = 0; i < 42; i += 1) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const iso = isoOf(d);
+    const evs = byDate.get(iso) || [];
+    const my = mine.get(iso);
+    const cls = ['ecell'];
+    if (d.getMonth() !== m) cls.push('out');
+    if (iso === today) cls.push('today');
+    if (evs.length) cls.push('has-ev');
+    if (my) cls.push('has-mine', my);
+    if (iso === pickDate) cls.push('picked');
+    cells += `<button type="button" class="${cls.join(' ')}" data-date="${iso}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${my ? ', 내 관극 회차' : ''}">
+      <span class="enum">${d.getDate()}</span>
+      ${evs.length ? `<span class="edots">${evs.slice(0, 3).map((e) => `<i class="${e.source === 'user' ? 'user' : ''}"></i>`).join('')}</span>` : ''}
+      ${my ? '<span class="estar" aria-hidden="true">★</span>' : ''}
+    </button>`;
+  }
+
+  let listEvents = events.slice();
+  if (pickDate) listEvents = listEvents.filter((ev) => (ev.dates || []).includes(pickDate));
+  else listEvents = listEvents.filter((ev) => (ev.dates || []).some((d) => String(d).startsWith(prefix)) || String(ev.dateStart || '').startsWith(prefix));
+  listEvents.sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || String(a.title).localeCompare(String(b.title), 'ko'));
+
+  const cards = listEvents.map((ev) => {
+    const span = ev.dateStart && ev.dateEnd && ev.dateStart !== ev.dateEnd
+      ? `${fmtDateDot(ev.dateStart)}~${fmtDateDot(ev.dateEnd)}`
+      : fmtDateDot(ev.dateStart || (ev.dates || [])[0] || '');
+    return `
+    <article class="evcard${ev.source === 'user' ? ' is-user' : ''}" data-event-card="${esc(ev.id)}">
+      <div class="evcard-top">
+        <span class="evcard-when">${esc(span)}</span>
+        <span class="evcard-title">${esc(ev.title)}</span>
+      </div>
+      ${[ev.place, ev.timeText].filter(Boolean).length ? `<p class="evcard-meta">${esc([ev.place, ev.timeText].filter(Boolean).join(' · '))}</p>` : ''}
+      ${ev.desc ? `<p class="evcard-desc">${esc(ev.desc)}</p>` : ''}
+      <div class="evcard-ops">
+        ${ev.url ? `<a class="ev-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : '<span class="ev-link is-off">원문 링크 없음</span>'}
+        <button type="button" class="ev-edit" data-event-edit="${esc(ev.id)}" aria-label="이벤트 수정">✏️</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  return `
+  <section class="sp-sec" id="spEvents">
+    <div class="sp-sec-head">
+      <h4>🎉 이벤트 달력 <span class="sp-count">${events.length}건</span></h4>
+      <div class="sp-monthnav">
+        <button type="button" class="icon-btn sm" data-mnav="-1" aria-label="이전 달">‹</button>
+        <button type="button" class="sp-month-label" data-act="thismonth" title="이번 달로">${y}년 ${m + 1}월</button>
+        <button type="button" class="icon-btn sm" data-mnav="1" aria-label="다음 달">›</button>
+      </div>
+    </div>
+    <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+    <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트 달력">${cells}</div>
+    <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span></p>
+    ${pickDate ? `<button type="button" class="sp-pickclear" data-act="pickclear">${fmtDateDot(pickDate)} 이벤트만 보는 중 ✕</button>` : ''}
+    <div class="evlist">${cards || `<p class="sp-empty">${pickDate ? '이 날은 공식 이벤트 공지가 없어요.' : '이 달에는 공식 이벤트 공지가 없어요.'}</p>`}</div>
+    <button type="button" class="btn ghost sm block" data-act="addevent">＋ 이벤트 직접 등록</button>
+  </section>`;
+}
+
+function spCastHTML(show) {
+  const perf = Array.isArray(show.performances) ? show.performances : [];
+  const counts = new Map();
+  for (const p of perf) for (const n of Array.isArray(p.cast) ? p.cast : []) counts.set(n, (counts.get(n) || 0) + 1);
+  const names = showCastNames(show).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b, 'ko'));
+  if (!names.length) {
+    return `
+    <section class="sp-sec">
+      <div class="sp-sec-head"><h4>🎭 출연진 · 페어 필터</h4></div>
+      <p class="sp-empty">아직 출연진 정보가 없어요. ✏️ 작품 정보에서 출연진을 넣거나 <b>＋ 회차 직접 등록</b>으로 채워 주세요.</p>
+    </section>`;
+  }
+  const sel = state.showPage.cast;
+  return `
+  <section class="sp-sec" id="spCast">
+    <div class="sp-sec-head">
+      <h4>🎭 출연진 · 페어 필터 ${sel.length ? `<span class="sp-count">${sel.length}명 선택</span>` : ''}</h4>
+      ${sel.length ? '<button type="button" class="btn ghost sm" data-act="castreset">초기화</button>' : ''}
+    </div>
+    <div class="sp-chips">
+      ${names.map((n) => `<button type="button" class="chip-toggle sp-cast" data-cast="${esc(n)}" aria-pressed="${sel.includes(n) ? 'true' : 'false'}">${esc(n)}${counts.get(n) ? ` <b>${counts.get(n)}</b>` : ''}</button>`).join('')}
+    </div>
+    <p class="sp-hint">${sel.length > 1 ? `두 배우가 <b>함께</b> 나오는 회차만 보여 줘요.` : '한 명을 고르면 그 배우의 회차만, 두 명 이상 고르면 함께 나오는 회차만 보여 줘요.'}</p>
+  </section>`;
+}
+
+function spPerfHTML(show) {
+  const all = (Array.isArray(show.performances) ? show.performances : []).slice()
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const sel = state.showPage.cast;
+  const matched = sel.length
+    ? all.filter((p) => sel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n)))
+    : all;
+  const today = todayISO();
+  const shown = state.showPage.showPast ? matched : matched.filter((p) => p.date >= today);
+  const pastHidden = matched.length - matched.filter((p) => p.date >= today).length;
+  let lastMonth = '';
+  const rows = shown.map((p) => {
+    const rec = recordForPerformance(show, p);
+    const d = parseISO(p.date);
+    const monthKey = String(p.date).slice(0, 7);
+    let head = '';
+    if (monthKey !== lastMonth) {
+      lastMonth = monthKey;
+      head = `<div class="perf-month">${d ? `${d.getFullYear()}년 ${d.getMonth() + 1}월` : monthKey}</div>`;
+    }
+    const cast = Array.isArray(p.cast) ? p.cast.join(' · ') : '';
+    const isPast = p.date < today;
+    const action = rec
+      ? `<span class="perf-act is-mine">${rec.status === 'planned' ? '📅 내 관극 카드' : '🎫 내 관극 카드'}</span>`
+      : '<span class="perf-act">👁️ 예정</span>';
+    return `${head}
+    <button type="button" class="perf${isPast ? ' is-past' : ''}${rec ? ' is-registered' : ''}" data-perf="${esc(p.date)}|${esc(p.time)}" aria-label="${esc(fmtDateLong(p.date))} ${esc(p.time)} ${rec ? '내 관극 카드 열기' : '관람 예정으로 등록'}">
+      <span class="perf-when"><b>${esc(fmtDateDot(p.date))} ${d ? `(${WEEKDAYS[d.getDay()]})` : ''}</b><span>${esc(p.time)}</span></span>
+      <span class="perf-cast">${esc(cast || '출연진 미공개')}${p.badge ? `<span class="perf-badge">${esc(p.badge)}</span>` : ''}</span>
+      ${action}
+    </button>`;
+  }).join('');
+
+  const schedule = show.schedule && typeof show.schedule === 'object' ? show.schedule : null;
+  const emptyText = matched.length
+    ? '지금은 남은 회차가 없어요. 아래 <b>지난 회차 포함</b>을 누르면 전체 회차를 볼 수 있어요.'
+    : (sel.length ? '선택한 배우가 함께 나오는 회차가 없어요. 필터를 초기화해 보세요.' : '아직 등록된 회차가 없어요. <b>＋ 회차 직접 등록</b>으로 채워 주세요.');
+
+  return `
+  <section class="sp-sec" id="spPerf">
+    <div class="sp-sec-head">
+      <h4>🗓 회차 <span class="sp-count">${shown.length}${shown.length !== matched.length ? ` / ${matched.length}` : ''}개</span></h4>
+      <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
+    </div>
+    ${schedule && (schedule.published || schedule.note) ? `<p class="sp-hint">공개 ${esc(schedule.published || '')}${schedule.note ? ` · ${esc(schedule.note)}` : ''}${schedule.sourceUrl ? ` · <a href="${esc(schedule.sourceUrl)}" target="_blank" rel="noopener noreferrer">출처 ↗</a>` : ''}</p>` : ''}
+    <div class="perf-list">${rows || `<p class="sp-empty">${emptyText}</p>`}</div>
+    ${matched.length ? `<button type="button" class="sp-pastlink" data-act="pasttoggle">${state.showPage.showPast ? '앞으로의 회차만 보기' : `지난 회차 포함 (${pastHidden}개)`}</button>` : ''}
+  </section>`;
+}
+
+function spFootHTML(show) {
+  return `
+  <section class="sp-foot">
+    <button type="button" class="btn ghost sm" data-act="export">📤 공연 JSON 내보내기</button>
+    <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
+    <p class="sp-hint">내보낸 JSON에는 작품 정보·이벤트·회차만 담겨요. 내 관극 기록·좌석·금액은 들어가지 않아요.</p>
+  </section>`;
+}
+
+/* ── 회차 → 관람 예정 등록 ──────────────────────────────────────── */
+async function registerPlanned(show, perf) {
+  const existing = recordForPerformance(show, perf);
+  if (existing) { openDetail(existing.id); return; }
+  const now = new Date().toISOString();
+  const row = {
+    id: newId('rec'),
+    showId: show.id,
+    showTitle: show.title,
+    status: 'planned',
+    transferKind: null,
+    transferShare: false,
+    date: perf.date,
+    time: normTime(perf.time) || String(perf.time || ''),
+    venue: show.venue || '',
+    seat: '',
+    vendor: '',
+    ticketType: '',
+    coupon: '',
+    price: 0,
+    bookingNo: '',
+    booker: '',
+    bookerPhone4: '',
+    cast: Array.isArray(perf.cast) ? perf.cast.slice() : [],
+    memo: '',
+    receiptImage: null,
+    seatImage: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  try {
+    await db.put('records', row);
+    const d = parseISO(row.date);
+    if (d) { state.view = { y: d.getFullYear(), m: d.getMonth() }; state.selectedDate = row.date; }
+    await loadAll();
+    renderAll();
+    toast(`${fmtDateDot(row.date)} ${row.time} 관람 예정으로 담았어요. 달력에 흑백 점선으로 보여요.`, '👁️');
+  } catch (err) {
+    console.error(err);
+    toast('등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+  }
+}
+
+/* ── 작품 목록(공연정보 목록 시트) ──────────────────────────────── */
+function openShowList() {
+  openModal({
+    title: '🎭 공연정보',
+    body: `
+      <div class="sl-tools">
+        <input type="search" id="showSearch" placeholder="작품명·공연장 검색" autocomplete="off" value="${esc(state.showSearch || '')}">
+        <button type="button" class="btn soft sm" data-act="sync">🔄 카탈로그</button>
+      </div>
+      <p class="field-hint" id="catalogNote"></p>
+      <div class="sl-list" id="slList"></div>`,
+    foot: '<button type="button" class="btn ghost" data-act="addshow">＋ 공연 직접 등록</button>'
+      + '<button type="button" class="btn ghost" data-act="import">📥 JSON 가져오기</button>'
+      + '<button type="button" class="btn primary" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const search = $('#showSearch', bodyEl);
+      search.addEventListener('input', () => {
+        state.showSearch = search.value;
+        renderShowListInto(bodyEl);
+      });
+      bodyEl.addEventListener('click', (ev) => {
+        const sync = ev.target.closest('[data-act="sync"]');
+        if (sync) { syncCatalog({ manual: true }).then(() => renderShowListInto(bodyEl)); return; }
+        const row = ev.target.closest('[data-show]');
+        if (row) {
+          const id = row.dataset.show;
+          if (state.showPage) closeShowPage();
+          closeModal();
+          openShowPage(id, {});
+        }
+      });
+      footEl.querySelector('[data-act="addshow"]').addEventListener('click', () => openShowSheet('', {}));
+      footEl.querySelector('[data-act="import"]').addEventListener('click', () => importShowJsonFromPicker());
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+      renderShowListInto(bodyEl);
+    },
+  });
+}
+
+function renderShowListInto(bodyEl) {
+  const list = $( '#slList', bodyEl);
+  const note = $('#catalogNote', bodyEl);
+  if (!list) return;
+  const q = String(state.showSearch || '').trim().toLowerCase();
+  const rows = state.shows.map((show) => {
+    const mine = myRecordsFor(show).filter((r) => r.status !== 'transfer').length;
+    return { show, mine };
+  }).filter(({ show }) => {
+    if (!q) return true;
+    const hay = [show.title, show.subtitle, show.shortTitle, show.venue, ...(Array.isArray(show.aliases) ? show.aliases : [])]
+      .filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  }).sort((a, b) => (b.mine - a.mine) || String(a.show.title).localeCompare(String(b.show.title), 'ko'));
+
+  list.innerHTML = rows.length ? rows.map(({ show, mine }) => {
+    const url = posterUrlFor(show);
+    const bits = [show.venue, fmtPeriod(show)].filter(Boolean);
+    return `
+    <button type="button" class="sl-row" data-show="${esc(show.id)}">
+      <span class="sl-poster">${url ? `<img src="${esc(url)}" alt="">` : '<span aria-hidden="true">🎭</span>'}</span>
+      <span class="sl-main">
+        <span class="sl-title">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>
+        <span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span>
+      </span>
+      <span class="sl-side">${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>
+    </button>`;
+  }).join('') : '<p class="sp-empty">찾는 작품이 없어요. <b>＋ 공연 직접 등록</b>으로 추가할 수 있어요.</p>';
+
+  if (note) {
+    const c = state.catalog;
+    if (c.status === 'loading') note.textContent = '공용 카탈로그를 확인하는 중이에요…';
+    else if (c.status === 'ok') note.textContent = `공용 카탈로그 ${c.total}작품 · ${fmtStamp(c.syncedAt)} 확인${c.added || c.updated ? ` (새 작품 ${c.added} · 갱신 ${c.updated})` : ''}`;
+    else if (c.status === 'error') note.textContent = `카탈로그를 받지 못했어요 (${c.error || '오프라인'}). 저장된 정보로 계속 쓸 수 있어요.`;
+    else note.textContent = '공용 카탈로그는 하루 한 번 새로 확인해요. 지금도 내려받을 수 있어요.';
+  }
+}
+
+/* ── 카탈로그 병합 ──────────────────────────────────────────────── */
+async function syncCatalog({ manual = false } = {}) {
+  state.catalog = { ...state.catalog, status: 'loading', error: null };
+  if (!els.overlay.hidden) renderShowListInto(els.modalBody);
+  try {
+    const data = await cat.fetchCatalog();
+    const result = cat.mergeCatalog(state.shows, data.shows);
+    for (const show of result.changed) await db.put('shows', show);
+    const syncedAt = new Date().toISOString();
+    state.catalog = { status: 'ok', syncedAt, added: result.added, updated: result.updated, total: result.total, error: null };
+    await db.settingSet('catalog.lastSyncAt', syncedAt);
+    if (result.changed.length) { await loadAll(); renderAll(); }
+    if (manual) {
+      toast(result.changed.length
+        ? `공연정보를 새로 고쳤어요 — 새 작품 ${result.added} · 갱신 ${result.updated}`
+        : '이미 최신 공연정보예요.', '🎭');
+    }
+    return state.catalog;
+  } catch (err) {
+    console.info('공용 카탈로그를 받지 못했습니다:', err && err.message);
+    state.catalog = { ...state.catalog, status: 'error', error: (err && err.message) || '알 수 없는 오류' };
+    if (manual) toast('공연정보를 받지 못했어요. 저장된 정보로 계속 쓸 수 있어요.', '⚠️');
+    return state.catalog;
+  }
+}
+
+/* ── 이벤트 직접 등록 · 수정 ────────────────────────────────────── */
+function datesBetween(from, to) {
+  if (!from) return [];
+  const end = to && to >= from ? to : from;
+  const out = [];
+  const cur = parseISO(from);
+  const last = parseISO(end);
+  if (!cur || !last) return [];
+  while (cur <= last && out.length < 400) {
+    out.push(isoOf(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out;
+}
+
+function openEventForm({ show, event = null }) {
+  const ev = event || { title: '', dateStart: todayISO(), dateEnd: '', timeText: '', place: show.venue || '', desc: '', url: '' };
+  openModal({
+    title: event ? '✏️ 이벤트 수정' : '＋ 이벤트 직접 등록',
+    body: `
+      <p class="set-note">공식 계정 공지를 보고 직접 적어 두는 칸이에요. <b>${esc(show.title)}</b></p>
+      <form class="form" id="evForm" novalidate>
+        <div class="field">
+          <label for="eTitle">이벤트 이름 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
+          <input type="text" id="eTitle" value="${esc(ev.title || '')}" placeholder="예: 커튼콜 위크, 포토카드 증정">
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="eFrom">시작일 <span aria-hidden="true" style="color:var(--danger)">*</span></label><input type="date" id="eFrom" value="${esc(ev.dateStart || '')}"></div>
+          <div class="field"><label for="eTo">종료일 <span class="field-hint" style="display:inline;font-weight:500">(하루면 비워 두세요)</span></label><input type="date" id="eTo" value="${esc(ev.dateEnd && ev.dateEnd !== ev.dateStart ? ev.dateEnd : '')}"></div>
+        </div>
+        <div class="field"><label for="eWhen">시간·안내 문구</label><input type="text" id="eWhen" value="${esc(ev.timeText || '')}" placeholder="예: 12/15~12/20 · 18:00~"></div>
+        <div class="field"><label for="ePlace">장소</label><input type="text" id="ePlace" value="${esc(ev.place || '')}" placeholder="예: 대학로 TOM 1관"></div>
+        <div class="field"><label for="eDesc">설명</label><textarea id="eDesc" rows="2" placeholder="혜택·조건을 적어 두세요">${esc(ev.desc || '')}</textarea></div>
+        <div class="field"><label for="eUrl">공식 원문 링크</label><input type="url" id="eUrl" inputmode="url" value="${esc(ev.url || '')}" placeholder="https://x.com/…"><p class="field-hint">비워 두면 카드에 <b>원문 링크 없음</b>으로 표시돼요.</p></div>
+      </form>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + (event ? '<button type="button" class="btn danger-soft" data-act="del">삭제</button>' : '')
+      + '<button type="button" class="btn primary" data-act="save">저장</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      const delBtn = footEl.querySelector('[data-act="del"]');
+      if (delBtn) {
+        delBtn.addEventListener('click', async () => {
+          const next = { ...show, events: (show.events || []).filter((e) => e.id !== event.id), updatedAt: new Date().toISOString() };
+          await db.put('shows', next);
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast('이벤트를 지웠어요.', '🗑️');
+        });
+      }
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (evt) => {
+        const title = ($('#eTitle', bodyEl).value || '').trim();
+        const from = ($('#eFrom', bodyEl).value || '').trim();
+        const to = ($('#eTo', bodyEl).value || '').trim();
+        if (!title) { toast('이벤트 이름을 입력해 주세요.', '✏️'); $('#eTitle', bodyEl).focus(); return; }
+        if (!from) { toast('시작일을 골라 주세요.', '📅'); $('#eFrom', bodyEl).focus(); return; }
+        if (to && to < from) { toast('종료일이 시작일보다 앞설 수 없어요.', '📅'); return; }
+        const url = ($('#eUrl', bodyEl).value || '').trim();
+        if (url && !/^https?:\/\//i.test(url)) { toast('원문 링크는 https://로 시작해야 해요.', '🔗'); return; }
+        const dates = datesBetween(from, to || from);
+        const row = {
+          id: (event && event.id) || newId('evt'),
+          title,
+          place: ($('#ePlace', bodyEl).value || '').trim(),
+          timeText: ($('#eWhen', bodyEl).value || '').trim(),
+          desc: ($('#eDesc', bodyEl).value || '').trim(),
+          url,
+          dates,
+          dateStart: dates[0] || from,
+          dateEnd: dates[dates.length - 1] || from,
+          source: event && event.source === 'catalog' ? 'catalog' : 'user',
+          edited: true,
+        };
+        const events = (show.events || []).filter((e) => e.id !== row.id).concat(row);
+        const next = { ...show, events, updatedAt: new Date().toISOString() };
+        const btn = evt.currentTarget;
+        btn.disabled = true;
+        try {
+          await db.put('shows', next);
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast(event ? '이벤트를 고쳤어요.' : '이벤트를 등록했어요.', '🎉');
+        } catch (err) {
+          console.error(err);
+          toast('저장하지 못했어요.', '⚠️');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── 회차·캐스팅 직접 등록 ─────────────────────────────────────── */
+function openPerformanceForm({ show, perf = null }) {
+  const p = perf || { date: todayISO(), time: '', cast: [], badge: '' };
+  openModal({
+    title: perf ? '✏️ 회차 수정' : '＋ 회차·캐스팅 직접 등록',
+    body: `
+      <p class="set-note">공식 캐스팅 일정을 보고 직접 적는 칸이에요. <b>${esc(show.title)}</b></p>
+      <form class="form" id="perfForm" novalidate>
+        <div class="field-row">
+          <div class="field"><label for="pDate">날짜 <span aria-hidden="true" style="color:var(--danger)">*</span></label><input type="date" id="pDate" value="${esc(p.date || '')}"></div>
+          <div class="field"><label for="pTime">시간 <span aria-hidden="true" style="color:var(--danger)">*</span></label><input type="time" id="pTime" value="${esc(normTime(p.time) || '')}"></div>
+        </div>
+        <div class="field"><label for="pCast">출연진</label><input type="text" id="pCast" value="${esc(Array.isArray(p.cast) ? p.cast.join(', ') : '')}" placeholder="역할 순서대로 쉼표로 (예: 원종환, 김지철, 이진우)"><p class="field-hint">한 명이 바뀌어도 그 회차만 고치면 돼요.</p></div>
+        <div class="field"><label for="pBadge">배지</label><input type="text" id="pBadge" value="${esc(p.badge || '')}" placeholder="예: 첫공, 막공, 슈가데이"></div>
+      </form>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + (perf ? '<button type="button" class="btn danger-soft" data-act="del">삭제</button>' : '')
+      + '<button type="button" class="btn primary" data-act="save">저장</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      const delBtn = footEl.querySelector('[data-act="del"]');
+      if (delBtn) {
+        delBtn.addEventListener('click', async () => {
+          const performances = (show.performances || []).filter((x) => !(x.date === perf.date && normTime(x.time) === normTime(perf.time)));
+          await db.put('shows', { ...show, performances, updatedAt: new Date().toISOString() });
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast('회차를 지웠어요.', '🗑️');
+        });
+      }
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (evt) => {
+        const date = ($('#pDate', bodyEl).value || '').trim();
+        const time = normTime($('#pTime', bodyEl).value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('날짜를 골라 주세요.', '📅'); return; }
+        if (!time) { toast('시간을 넣어 주세요.', '🕗'); $('#pTime', bodyEl).focus(); return; }
+        const castNames = ($('#pCast', bodyEl).value || '').split(',').map((n) => n.trim()).filter(Boolean);
+        const badge = ($('#pBadge', bodyEl).value || '').trim();
+        const oldKey = perf ? `${perf.date}|${normTime(perf.time)}` : '';
+        const nextRow = { date, time, cast: castNames, ...(badge ? { badge } : {}) };
+        const performances = (show.performances || [])
+          .filter((x) => `${x.date}|${normTime(x.time)}` !== oldKey && !(x.date === date && normTime(x.time) === time))
+          .concat(nextRow)
+          .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+        const castAll = showCastNames({ ...show, performances });
+        const btn = evt.currentTarget;
+        btn.disabled = true;
+        try {
+          await db.put('shows', { ...show, performances, cast: castAll.map((name) => ({ name })), updatedAt: new Date().toISOString() });
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast(perf ? '회차를 고쳤어요.' : '회차를 등록했어요.', '🗓️');
+        } catch (err) {
+          console.error(err);
+          toast('저장하지 못했어요.', '⚠️');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── 공연 JSON 내보내기 / 가져오기 ─────────────────────────────── */
+function downloadJson(payload, filename) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function safeFileName(text) {
+  return String(text || 'show').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'show';
+}
+
+function exportShowJson(show) {
+  try {
+    const payload = cat.buildShowShare(show);
+    downloadJson(payload, `연뮤공연정보_${safeFileName(show.title)}.json`);
+    toast('공연 정보를 JSON으로 내보냈어요. 이 파일을 그대로 나눠 주세요.', '📤');
+  } catch (err) {
+    console.error(err);
+    toast(err && err.message ? err.message : '내보내지 못했어요.', '⚠️');
+  }
+}
+
+function importShowJsonFromPicker() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json,.json';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+  const done = () => { try { input.remove(); } catch (_) { /* noop */ } };
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    done();
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = cat.parseShowShare(JSON.parse(text));
+      const now = new Date().toISOString();
+      const existing = cat.matchShowByTitle(state.shows, parsed.title);
+      let saved;
+      if (existing) {
+        const { show } = cat.mergeShow(existing, {
+          slug: existing.catalogSlug || `user-${existing.id}`,
+          title: parsed.title,
+          shortTitle: parsed.shortTitle,
+          aliases: parsed.aliases,
+          venue: parsed.venue,
+          periodStart: parsed.periodStart,
+          periodEnd: parsed.periodEnd,
+          runtimeMin: parsed.runtimeMin,
+          runtimeText: parsed.runtimeText,
+          posterUrl: parsed.posterUrl,
+          officialLinks: parsed.officialLinks,
+          roles: parsed.roles,
+          cast: parsed.cast,
+          schedule: parsed.schedule,
+          performances: parsed.performances,
+          events: parsed.events,
+          updatedAt: now,
+        });
+        saved = { ...show, events: mergeUserEvents(show.events, parsed.events) };
+      } else {
+        saved = { ...parsed, id: newId('show'), createdAt: now, updatedAt: now };
+      }
+      await db.put('shows', saved);
+      await loadAll();
+      renderAll();
+      if (!els.overlay.hidden) closeModal();
+      openShowPage(saved.id, {});
+      toast(existing ? '같은 작품 정보에 합쳤어요.' : '공연 정보를 가져왔어요.', '📥');
+    } catch (err) {
+      console.error(err);
+      toast(err && err.message ? err.message : '공연 정보 파일을 읽지 못했어요.', '⚠️');
+    }
+  });
+  input.click();
+}
+
+function mergeUserEvents(current, incoming) {
+  const map = new Map((current || []).map((e) => [e.id, e]));
+  for (const e of incoming || []) {
+    const prev = map.get(e.id);
+    if (prev && (prev.source === 'user' || prev.edited)) continue;
+    map.set(e.id, { ...e, source: 'user' });
+  }
+  return Array.from(map.values()).sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || String(a.title).localeCompare(String(b.title), 'ko'));
+}
+
+/* ── 공연정보 페이지 이벤트 연결 ────────────────────────────────── */
+function bindShowPage() {
+  if (!els.showPage || els.showPageBody.dataset.wired) return;
+  els.showPageBody.dataset.wired = '1';
+  els.showPageBody.addEventListener('click', (ev) => {
+    const sp = state.showPage;
+    if (!sp) return;
+    const show = showById(sp.showId);
+    if (!show) return;
+
+    const editEv = ev.target.closest('[data-event-edit]');
+    if (editEv) {
+      const found = (show.events || []).find((e) => e.id === editEv.dataset.eventEdit);
+      if (found) openEventForm({ show, event: found });
+      return;
+    }
+
+    const cell = ev.target.closest('.ecell');
+    if (cell) {
+      const iso = cell.dataset.date;
+      const has = (show.events || []).some((e) => (e.dates || []).includes(iso));
+      sp.pickDate = sp.pickDate === iso ? '' : iso;
+      const d = parseISO(iso);
+      if (d && d.getMonth() !== sp.month.m) sp.month = { y: d.getFullYear(), m: d.getMonth() };
+      renderShowPage();
+      if (!has) toast('이 날은 공식 이벤트 공지가 없어요.', '🎉');
+      return;
+    }
+
+    const mnav = ev.target.closest('[data-mnav]');
+    if (mnav) {
+      const delta = Number(mnav.dataset.mnav) || 0;
+      const d = new Date(sp.month.y, sp.month.m + delta, 1);
+      sp.month = { y: d.getFullYear(), m: d.getMonth() };
+      sp.pickDate = '';
+      renderShowPage();
+      return;
+    }
+
+    const castBtn = ev.target.closest('[data-cast]');
+    if (castBtn) {
+      const name = castBtn.dataset.cast;
+      sp.cast = sp.cast.includes(name) ? sp.cast.filter((n) => n !== name) : sp.cast.concat(name);
+      renderShowPage();
+      return;
+    }
+
+    const perfRow = ev.target.closest('[data-perf]');
+    if (perfRow) {
+      const [date, time] = String(perfRow.dataset.perf).split('|');
+      const perf = (show.performances || []).find((p) => p.date === date && normTime(p.time) === normTime(time));
+      if (perf) registerPlanned(show, perf);
+      return;
+    }
+
+    const act = ev.target.closest('[data-act]');
+    if (!act) return;
+    switch (act.dataset.act) {
+      case 'close': closeShowPage(); break;
+      case 'edit': openShowSheet(show.id, {}); break;
+      case 'addevent': openEventForm({ show }); break;
+      case 'addperf': openPerformanceForm({ show }); break;
+      case 'castreset': sp.cast = []; renderShowPage(); break;
+      case 'pickclear': sp.pickDate = ''; renderShowPage(); break;
+      case 'pasttoggle': sp.showPast = !sp.showPast; sp.pickDate = ''; renderShowPage(); break;
+      case 'thismonth': {
+        const now = new Date();
+        sp.month = { y: now.getFullYear(), m: now.getMonth() };
+        sp.pickDate = '';
+        renderShowPage();
+        break;
+      }
+      case 'export': exportShowJson(show); break;
+      case 'showlist': openShowList(); break;
+      default: break;
+    }
+  });
+}
+
 /* ── 이미지 크게 보기 ─────────────────────────────────────────────── */
 /* 이미지 크게 보기. `변경`/`지우기`를 넘기면 사진을 보면서 바로 바꾸거나 지울 수 있다. */
 function openLightbox(url, { label = '', onChange = null, onDelete = null } = {}) {
@@ -3650,6 +4475,7 @@ function renderAll() {
   renderTransferPanel();
   updateBrandSub();
   bindPanelActions();
+  if (els.showPage && !els.showPage.hidden) renderShowPage({ keepScroll: true });
 }
 
 function bindPanelActions() {
@@ -3712,6 +4538,14 @@ function bindPanelActions() {
 /* ── 이벤트 연결 ──────────────────────────────────────────────────── */
 function bindEvents() {
   $('#btnAdd').addEventListener('click', openAddChooser);
+  $('#btnShows').addEventListener('click', openShowList);
+  $('#btnShowsCal').addEventListener('click', openShowList);
+  $('#btnShowBack').addEventListener('click', closeShowPage);
+  $('#btnShowEdit').addEventListener('click', () => {
+    if (state.showPage) openShowSheet(state.showPage.showId, {});
+  });
+  $('#btnShowList').addEventListener('click', openShowList);
+  bindShowPage();
   $('#btnPrevMonth').addEventListener('click', () => shiftMonth(-1));
   $('#btnNextMonth').addEventListener('click', () => shiftMonth(1));
   $('#btnThisMonth').addEventListener('click', gotoThisMonth);
@@ -3833,6 +4667,10 @@ async function init() {
   renderAll();
   updateBrandSub();
   registerServiceWorker();
+  /* 공용 카탈로그는 화면을 띄운 뒤 조용히 확인한다 (실패해도 앱은 그대로 동작) */
+  const lastSync = state.settings['catalog.lastSyncAt'] || '';
+  const stale = !lastSync || (Date.now() - new Date(lastSync).getTime()) > 6 * 3600 * 1000;
+  if (stale) syncCatalog().catch(() => {});
 }
 
 function updateBrandSub() {
@@ -3869,6 +4707,9 @@ window.YMB = {
   openSettings,
   openDetail,
   openBoardSheet,
+  openShowPage,
+  openShowList,
+  syncCatalog,
   parseReceiptText,
   parseReceiptTicketType,
   parseReceiptCoupon,

@@ -35,6 +35,9 @@
       </div>
     </div>
     <div class="top-actions">
+      <button type="button" class="icon-btn" id="btnShows" aria-label="공연정보" title="공연정보">
+        <span aria-hidden="true">🎭</span>
+      </button>
       <button type="button" class="icon-btn" id="btnBackup" aria-label="백업과 복원" title="백업·복원">
         <span aria-hidden="true">💾</span>
       </button>
@@ -68,7 +71,10 @@
           <button type="button" class="month-label" id="btnThisMonth" title="이번 달로">2026년 12월</button>
           <button type="button" class="icon-btn sm" id="btnNextMonth" aria-label="다음 달">›</button>
         </div>
-        <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
+        <div class="cal-actions">
+          <button type="button" class="btn soft sm" id="btnShowsCal">🎭 공연정보</button>
+          <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
+        </div>
       </div>
 
       <div class="cal-card">
@@ -158,7 +164,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 2단계</span>
+    <span>연뮤 정산판 v2 · 3단계</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
   </footer>
@@ -242,6 +248,19 @@
       <button type="button" class="btn primary" data-rv="edit">수정</button>
     </div>
   </div>
+</div>
+
+<!-- ── 공연정보 페이지 (3단계: 이벤트 달력 · 출연진 필터 · 회차 → 관람 예정) ── -->
+<div class="showpage" id="showPage" hidden role="dialog" aria-modal="true" aria-labelledby="spTitle">
+  <div class="sp-bar">
+    <button type="button" class="icon-btn sm" id="btnShowBack" aria-label="뒤로">‹</button>
+    <h2 id="spTitle">공연정보</h2>
+    <div class="sp-bar-actions">
+      <button type="button" class="icon-btn sm" id="btnShowEdit" aria-label="작품 정보 수정" title="작품 정보 수정">✏️</button>
+      <button type="button" class="icon-btn sm" id="btnShowList" aria-label="작품 목록" title="작품 목록">☰</button>
+    </div>
+  </div>
+  <div class="sp-body" id="showPageBody"></div>
 </div>
 
 <!-- ── 이미지 크게 보기 ───────────────────────────────────────────── -->

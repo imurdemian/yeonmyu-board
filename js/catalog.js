@@ -1,0 +1,347 @@
+/* =========================================================================
+   연뮤 정산판 v2 · 공용 카탈로그 (3단계)
+   -------------------------------------------------------------------------
+   `catalog/shows.json` 은 작품의 **공식 공연 정보**만 담는다.
+   (제목·공연장·기간·러닝타임·포스터·공식 링크·출연진·회차 캐스팅·공식 이벤트)
+   개인 예매·좌석·금액·후기 같은 기록은 절대 이 파일로 나가지 않는다.
+
+   이 모듈은 순수 함수만 둔다 — 저장(IndexedDB)은 app.js 가 한다.
+   ========================================================================= */
+
+export const CATALOG_PATH = './catalog/shows.json';
+export const CATALOG_SCHEMA = 1;
+
+/* ── 문자열 정규화 ─────────────────────────────────────────────────── */
+export function normalizeTitle(text) {
+  return String(text == null ? '' : text)
+    .replace(/[〈〉《》\[\]『』()（）]/g, ' ')
+    .replace(/[·ㆍ.,!?~\-–—:;"'“”‘’]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+
+function uniq(list) {
+  const out = [];
+  for (const v of list || []) if (v != null && v !== '' && !out.includes(v)) out.push(v);
+  return out;
+}
+
+/* ── 검증 ─────────────────────────────────────────────────────────── */
+function bad(message) {
+  const err = new Error(message);
+  err.code = 'catalog_invalid';
+  throw err;
+}
+
+function asArray(v) {
+  return Array.isArray(v) ? v : [];
+}
+
+/** 카탈로그 파일 전체 검증. 형식이 어긋나면 Error(code='catalog_invalid'). */
+export function validateCatalog(data) {
+  if (!data || typeof data !== 'object') bad('카탈로그 파일을 읽을 수 없습니다.');
+  if (data.kind && data.kind !== 'show-catalog') bad('공연 카탈로그 파일이 아닙니다.');
+  if (Number(data.schemaVersion || 0) > CATALOG_SCHEMA) {
+    bad('더 새로운 형식의 카탈로그입니다. 앱을 새로 고쳐 주세요.');
+  }
+  const shows = asArray(data.shows);
+  if (!shows.length) bad('카탈로그에 작품이 없습니다.');
+  shows.forEach((s, i) => {
+    if (!s || typeof s !== 'object') bad(`${i + 1}번째 작품 정보가 비어 있습니다.`);
+    if (!s.slug) bad(`${i + 1}번째 작품에 slug 가 없습니다.`);
+    if (!s.title) bad(`${s.slug}: 작품명이 없습니다.`);
+    if (s.performances != null && !Array.isArray(s.performances)) bad(`${s.slug}: performances 형식이 올바르지 않습니다.`);
+    if (s.events != null && !Array.isArray(s.events)) bad(`${s.slug}: events 형식이 올바르지 않습니다.`);
+    for (const p of asArray(s.performances)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.date || ''))) bad(`${s.slug}: 회차 날짜가 올바르지 않습니다(${p.date}).`);
+      if (!/^\d{2}:\d{2}$/.test(String(p.time || ''))) bad(`${s.slug}: 회차 시간이 올바르지 않습니다(${p.time}).`);
+    }
+    for (const e of asArray(s.events)) {
+      if (!e.title) bad(`${s.slug}: 이벤트 제목이 없습니다.`);
+      const dates = asArray(e.dates);
+      if (dates.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(String(d)))) bad(`${s.slug}/${e.title}: 이벤트 날짜가 올바르지 않습니다.`);
+    }
+    for (const link of asArray(s.officialLinks)) {
+      if (!/^https?:\/\//i.test(String(link.url || ''))) bad(`${s.slug}: 공식 링크 주소가 올바르지 않습니다.`);
+    }
+  });
+  return true;
+}
+
+/* ── 카탈로그 항목 → 저장소 show ──────────────────────────────────── */
+export function catalogToShow(entry, now = new Date().toISOString()) {
+  const performances = asArray(entry.performances)
+    .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) }))
+    .sort(cmpPerf);
+  const events = asArray(entry.events).map((e) => catalogEvent(e));
+  return {
+    id: `show_cat_${entry.slug}`,
+    catalogSlug: entry.slug,
+    catalogUpdatedAt: entry.updatedAt || '',
+    origin: 'catalog',
+    title: entry.title,
+    subtitle: entry.subtitle || '',
+    shortTitle: entry.shortTitle || '',
+    aliases: uniq(asArray(entry.aliases)),
+    venue: entry.venue || '',
+    periodStart: entry.periodStart || '',
+    periodEnd: entry.periodEnd || '',
+    runtimeMin: Number.isFinite(Number(entry.runtimeMin)) && Number(entry.runtimeMin) > 0 ? Number(entry.runtimeMin) : null,
+    runtimeText: entry.runtimeText || '',
+    poster: null,
+    posterUrl: entry.posterUrl || '',
+    officialLinks: asArray(entry.officialLinks).filter((l) => l && l.url).map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'link' })),
+    roles: asArray(entry.roles).slice(),
+    cast: asArray(entry.cast).slice(),
+    schedule: entry.schedule && typeof entry.schedule === 'object' ? { ...entry.schedule } : null,
+    performances,
+    events,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function catalogEvent(e) {
+  const dates = uniq(asArray(e.dates)).map(String).sort();
+  return {
+    id: e.id || `ev_${(dates[0] || '')}_${normalizeTitle(e.title).replace(/\s/g, '-').slice(0, 24)}`,
+    title: e.title,
+    place: e.place || '',
+    timeText: e.timeText || '',
+    desc: e.desc || '',
+    url: e.url || '',
+    dates,
+    dateStart: e.dateStart || dates[0] || '',
+    dateEnd: e.dateEnd || dates[dates.length - 1] || '',
+    source: 'catalog',
+  };
+}
+
+function cmpPerf(a, b) {
+  return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+}
+
+/* ── 기존 show + 카탈로그 항목 병합 ────────────────────────────────
+   사용자가 직접 고치거나 넣은 값은 절대 덮어쓰지 않는다.
+   비어 있는 칸만 카탈로그 값으로 채우고, 회차·이벤트는 더하기만 한다. */
+export function mergeShow(existing, entry) {
+  const now = new Date().toISOString();
+  if (!existing) return { show: catalogToShow(entry, now), changed: true };
+  const show = { ...existing };
+  let changed = false;
+  const fill = (key, value) => {
+    if (isEmpty(show[key]) && !isEmpty(value)) { show[key] = value; changed = true; }
+  };
+
+  fill('title', entry.title);
+  fill('subtitle', entry.subtitle || '');
+  fill('shortTitle', entry.shortTitle || '');
+  fill('venue', entry.venue || '');
+  fill('periodStart', entry.periodStart || '');
+  fill('periodEnd', entry.periodEnd || '');
+  fill('runtimeText', entry.runtimeText || '');
+  fill('runtimeMin', entry.runtimeMin ? Number(entry.runtimeMin) : null);
+
+  /* 포스터 — 사용자가 올린 이미지(Blob)가 있으면 그대로 둔다 */
+  if (!show.poster && !show.posterUrl && entry.posterUrl) { show.posterUrl = entry.posterUrl; changed = true; }
+
+  const aliases = uniq([...asArray(show.aliases), ...asArray(entry.aliases)]);
+  if (aliases.length !== asArray(show.aliases).length) { show.aliases = aliases; changed = true; }
+
+  const links = asArray(show.officialLinks);
+  if (!links.length && asArray(entry.officialLinks).length) {
+    show.officialLinks = asArray(entry.officialLinks).filter((l) => l && l.url)
+      .map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'link' }));
+    changed = true;
+  }
+
+  const roles = asArray(show.roles);
+  if (!roles.length && asArray(entry.roles).length) { show.roles = asArray(entry.roles).slice(); changed = true; }
+  const cast = uniq([...asArray(show.cast), ...asArray(entry.cast)]);
+  if (cast.length !== asArray(show.cast).length) { show.cast = cast; changed = true; }
+
+  if (!show.schedule && entry.schedule) { show.schedule = { ...entry.schedule }; changed = true; }
+  else if (show.schedule && entry.schedule) {
+    /* 공개 범위·출처는 사실 정보라 최신 카탈로그를 따른다 (사용자가 적은 메모는 유지) */
+    const next = { ...entry.schedule, note: show.schedule.noteUser || entry.schedule.note || '' };
+    if (JSON.stringify(next) !== JSON.stringify(show.schedule)) { show.schedule = next; changed = true; }
+  }
+
+  /* 회차: 같은 날짜·시간은 기존(사용자 수정 포함) 것을 남기고, 없는 회차만 더한다 */
+  const perfMap = new Map(asArray(show.performances).map((p) => [`${p.date} ${p.time}`, p]));
+  for (const p of asArray(entry.performances)) {
+    const key = `${p.date} ${p.time}`;
+    if (perfMap.has(key)) continue;
+    perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) });
+    changed = true;
+  }
+  if (changed && perfMap.size !== asArray(show.performances).length) {
+    show.performances = Array.from(perfMap.values()).sort(cmpPerf);
+  }
+
+  /* 이벤트: 사용자가 직접 넣었거나 고친 이벤트는 그대로, 나머지는 최신 카탈로그로 */
+  const evMap = new Map(asArray(show.events).map((e) => [e.id, e]));
+  for (const e of asArray(entry.events)) {
+    const prev = evMap.get(e.id);
+    if (prev && (prev.source === 'user' || prev.edited)) continue;
+    const next = catalogEvent(e);
+    if (!prev || JSON.stringify(prev) !== JSON.stringify(next)) { evMap.set(e.id, next); changed = true; }
+  }
+  if (changed) {
+    show.events = Array.from(evMap.values()).sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || a.title.localeCompare(b.title, 'ko'));
+  }
+
+  if (show.catalogSlug !== entry.slug) { show.catalogSlug = entry.slug; changed = true; }
+  const stamp = entry.updatedAt || now;
+  if (show.catalogUpdatedAt !== stamp) { show.catalogUpdatedAt = stamp; changed = true; }
+  if (!show.origin) { show.origin = 'catalog'; changed = true; }
+  else if (show.origin === 'user' && show.catalogSlug) { /* 사용자가 만든 작품이 카탈로그와 이어짐 */ }
+  if (changed) show.updatedAt = now;
+  return { show, changed };
+}
+
+/** 카탈로그 항목과 기존 작품을 이어 붙일 짝 찾기 (slug → 제목 → 별칭) */
+export function findMatch(shows, entry) {
+  const list = asArray(shows);
+  const bySlug = list.find((s) => s.catalogSlug && s.catalogSlug === entry.slug);
+  if (bySlug) return bySlug;
+  const title = normalizeTitle(entry.title);
+  const byTitle = list.find((s) => normalizeTitle(s.title) === title);
+  if (byTitle) return byTitle;
+  const names = uniq([entry.title, entry.shortTitle, ...asArray(entry.aliases)].map(normalizeTitle)).filter(Boolean);
+  return list.find((s) => names.includes(normalizeTitle(s.title))) || null;
+}
+
+/** 제목(별칭 포함)으로 이미 저장된 작품 찾기 — 일정 저장 때 중복 작품을 만들지 않는다 */
+export function matchShowByTitle(shows, title) {
+  const want = normalizeTitle(title);
+  if (!want) return null;
+  const list = asArray(shows);
+  const exact = list.find((s) => normalizeTitle(s.title) === want);
+  if (exact) return exact;
+  return list.find((s) => {
+    const names = uniq([s.shortTitle, ...asArray(s.aliases)].map(normalizeTitle));
+    return names.includes(want);
+  }) || null;
+}
+
+/**
+ * 카탈로그 전체 병합 — 저장은 하지 않는다.
+ * @returns {{shows: Array, changed: Array, added: number, updated: number, total: number, unmatched: Array}}
+ */
+export function mergeCatalog(shows, entries) {
+  const next = asArray(shows).slice();
+  const changed = [];
+  const unmatched = [];
+  let added = 0;
+  let updated = 0;
+  for (const entry of asArray(entries)) {
+    const existing = findMatch(next, entry);
+    if (!existing) {
+      const created = catalogToShow(entry);
+      next.push(created);
+      changed.push(created);
+      added += 1;
+      unmatched.push(entry.slug);
+      continue;
+    }
+    const { show, changed: dirty } = mergeShow(existing, entry);
+    if (!dirty) continue;
+    const at = next.findIndex((s) => s.id === existing.id);
+    next[at] = show;
+    changed.push(show);
+    updated += 1;
+  }
+  return { shows: next, changed, added, updated, total: asArray(entries).length, unmatched };
+}
+
+/* ── 네트워크 ─────────────────────────────────────────────────────── */
+export async function fetchCatalog({ url = CATALOG_PATH, timeoutMs = 12000 } = {}) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(url, { cache: 'no-cache', signal: ctrl ? ctrl.signal : undefined });
+    if (!res.ok) throw new Error(`카탈로그를 받지 못했습니다 (HTTP ${res.status})`);
+    const data = await res.json();
+    validateCatalog(data);
+    return data;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/* ── 공연 JSON 내보내기 / 가져오기 ────────────────────────────────── */
+export const SHARE_KIND = 'show-share';
+
+/** 한 작품의 정보(작품 + 이벤트 + 회차)만 담는다. 관극 기록은 담지 않는다. */
+export function buildShowShare(show) {
+  if (!show || !show.title) bad('내보낼 작품 정보가 없습니다.');
+  return {
+    app: 'yeonmyu-board-v2',
+    kind: SHARE_KIND,
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    show: {
+      title: show.title,
+      subtitle: show.subtitle || '',
+      shortTitle: show.shortTitle || '',
+      aliases: asArray(show.aliases),
+      venue: show.venue || '',
+      periodStart: show.periodStart || '',
+      periodEnd: show.periodEnd || '',
+      runtimeMin: show.runtimeMin || null,
+      runtimeText: show.runtimeText || '',
+      posterUrl: show.posterUrl || '',
+      officialLinks: asArray(show.officialLinks),
+      roles: asArray(show.roles),
+      cast: asArray(show.cast),
+      schedule: show.schedule || null,
+      performances: asArray(show.performances).map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}) })),
+      events: asArray(show.events).map((e) => ({
+        id: e.id, title: e.title, place: e.place || '', timeText: e.timeText || '',
+        desc: e.desc || '', url: e.url || '', dates: asArray(e.dates),
+        dateStart: e.dateStart || '', dateEnd: e.dateEnd || '', source: 'user',
+      })),
+    },
+  };
+}
+
+export function parseShowShare(payload) {
+  if (!payload || typeof payload !== 'object') bad('JSON 파일을 읽을 수 없습니다.');
+  if (payload.kind !== SHARE_KIND || !payload.show) bad('공연 정보 JSON 파일이 아닙니다.');
+  const s = payload.show;
+  if (!s.title) bad('공연명이 없는 파일입니다.');
+  const show = {
+    id: '',
+    origin: 'user',
+    title: String(s.title),
+    subtitle: s.subtitle || '',
+    shortTitle: s.shortTitle || '',
+    aliases: uniq(asArray(s.aliases)),
+    venue: s.venue || '',
+    periodStart: s.periodStart || '',
+    periodEnd: s.periodEnd || '',
+    runtimeMin: Number(s.runtimeMin) > 0 ? Number(s.runtimeMin) : null,
+    runtimeText: s.runtimeText || '',
+    poster: null,
+    posterUrl: s.posterUrl || '',
+    officialLinks: asArray(s.officialLinks).filter((l) => l && l.url),
+    roles: asArray(s.roles),
+    cast: asArray(s.cast),
+    schedule: s.schedule && typeof s.schedule === 'object' ? s.schedule : null,
+    performances: asArray(s.performances)
+      .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) && /^\d{2}:\d{2}$/.test(String(p.time || '')))
+      .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}) }))
+      .sort(cmpPerf),
+    events: asArray(s.events).filter((e) => e && e.title).map(catalogEvent),
+    createdAt: '',
+    updatedAt: '',
+  };
+  if (!show.performances.length && !show.events.length && !show.venue) {
+    bad('공연 정보가 비어 있는 파일입니다.');
+  }
+  return show;
+}
