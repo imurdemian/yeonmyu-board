@@ -4948,13 +4948,7 @@ async function sharePng() {
       if (err && err.name === 'AbortError') return;
     }
   }
-  try {
-    const dataUrl = state.png.dataUrl;
-    await navigator.clipboard.writeText(dataUrl);
-    toast('이 브라우저는 이미지 공유를 지원하지 않아 [💾 PNG 저장]을 눌러 주세요.', '📤');
-  } catch (_) {
-    toast('이 브라우저는 이미지 공유를 지원하지 않아 [💾 PNG 저장]을 사용해 주세요.', '📤');
-  }
+  toast('이 브라우저는 이미지 공유를 지원하지 않아요. [💾 PNG 저장]으로 내려받아 첨부해 주세요.', '📤');
 }
 
 function renderSeatPanel() {
