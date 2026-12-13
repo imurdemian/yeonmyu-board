@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연뮤 정산판</title>
+<meta name="description" content="뮤지컬·연극 예매와 관람 기록, 도장판, 좌석표·지출 정산을 한곳에서 관리하는 연뮤 전용 정산판">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f4ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="연뮤 정산판">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
+<link rel="stylesheet" href="./css/app.css">
+<script>
+  /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
+  try {
+    var t = localStorage.getItem('ymv2.theme');
+    if (t === 'light' || t === 'dark' || t === 'auto') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🎭</span>
+      <div class="brand-text">
+        <h1>연뮤 정산판</h1>
+        <p id="brandSub">예매부터 관람 기록까지</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="btnBackup" aria-label="백업과 복원" title="백업·복원">
+        <span aria-hidden="true">💾</span>
+      </button>
+      <button type="button" class="icon-btn" id="btnSettings" aria-label="설정" title="설정">
+        <span aria-hidden="true">⚙️</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabbar" role="tablist" aria-label="메인 탭">
+    <button type="button" class="tab is-active" role="tab" id="tab-calendar" aria-selected="true" aria-controls="panel-calendar" data-tab="calendar">
+      <span class="tab-ico" aria-hidden="true">📅</span><span class="tab-label">달력</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-stamps" aria-selected="false" aria-controls="panel-stamps" data-tab="stamps">
+      <span class="tab-ico" aria-hidden="true">🎟️</span><span class="tab-label">도장판</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-seats" aria-selected="false" aria-controls="panel-seats" data-tab="seats">
+      <span class="tab-ico" aria-hidden="true">💺</span><span class="tab-label">좌석표·지출</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-transfer" aria-selected="false" aria-controls="panel-transfer" data-tab="transfer">
+      <span class="tab-ico" aria-hidden="true">🔄</span><span class="tab-label">양도·양수</span>
+    </button>
+  </nav>
+
+  <main class="main">
+    <!-- ── 달력 ─────────────────────────────────────────────────── -->
+    <section class="panel" id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
+      <div class="cal-toolbar">
+        <div class="month-nav">
+          <button type="button" class="icon-btn sm" id="btnPrevMonth" aria-label="이전 달">‹</button>
+          <button type="button" class="month-label" id="btnThisMonth" title="이번 달로">2026년 12월</button>
+          <button type="button" class="icon-btn sm" id="btnNextMonth" aria-label="다음 달">›</button>
+        </div>
+        <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
+      </div>
+
+      <div class="cal-card">
+        <div class="dow" aria-hidden="true">
+          <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+        </div>
+        <div class="cal-grid" id="calGrid" role="grid" aria-label="월간 달력"></div>
+        <div class="cal-legend" aria-hidden="true">
+          <span class="lg"><i class="dot booked"></i>실예매 · 컬러 포스터</span>
+          <span class="lg"><i class="dot planned"></i>관람 예정 · 흑백</span>
+          <span class="lg"><i class="dot transfer"></i>양도·양수·나눔</span>
+        </div>
+      </div>
+
+      <div class="month-strip" id="monthStrip"></div>
+
+      <div class="day-panel">
+        <div class="day-head">
+          <h2 id="dayTitle">오늘</h2>
+          <span class="day-count" id="dayCount"></span>
+        </div>
+        <div class="record-list" id="dayList"></div>
+      </div>
+    </section>
+
+    <!-- ── 도장판 ───────────────────────────────────────────────── -->
+    <section class="panel" id="panel-stamps" role="tabpanel" aria-labelledby="tab-stamps" hidden>
+      <div class="section-head">
+        <h2>🎟️ 도장판</h2>
+        <button type="button" class="btn primary sm" id="btnNewBoard">＋ 도장판</button>
+      </div>
+      <div class="stamp-summary" id="stampSummary"></div>
+      <div id="stampsList" class="stamp-list"></div>
+      <div class="soon-card" id="stampsEmpty" hidden>
+        <div class="soon-emoji" aria-hidden="true">🎟️</div>
+        <h3>재관람 도장을 모으는 곳</h3>
+        <p>작품별 도장판을 만들면 <b>관람이 끝난 실예매 일정</b>이 회차 순서대로 자동으로 찍혀요. 관극 카드에서도 같은 적립 현황을 볼 수 있어요.</p>
+        <ul class="feature-list">
+          <li>작품마다 도장판 여러 장 · 칸 수 자유 설정</li>
+          <li>혜택 구간(3회·5회·7회 등)과 사용 완료 체크</li>
+          <li>도장판 이미지 첨부 · 관극 카드와 서로 연결</li>
+        </ul>
+        <button type="button" class="btn primary block" id="btnNewBoardEmpty">첫 도장판 만들기</button>
+      </div>
+    </section>
+
+    <!-- ── 좌석표·지출 ──────────────────────────────────────────── -->
+    <section class="panel" id="panel-seats" role="tabpanel" aria-labelledby="tab-seats" hidden>
+      <div class="section-head">
+        <h2>💺 좌석표·지출</h2>
+        <span class="pill soon">3~4단계에서 열려요</span>
+      </div>
+      <div class="stats-grid" id="seatStats"></div>
+      <div class="soon-card">
+        <div class="soon-emoji" aria-hidden="true">💺</div>
+        <h3>좌석표 정산과 지출 정산</h3>
+        <p>공식 좌석배치도 위에 내가 앉은 자리와 배우별 관람 횟수를 얹어 한 장의 이미지로 만들어요.</p>
+        <ul class="feature-list">
+          <li>공식 계정이 올린 좌석배치도 그대로 옮기기 (예매처별·등급별)</li>
+          <li>작품별 소계 · 회차별 지출 상세</li>
+          <li>포스터 배경 + 좌석 히트맵 + 배우별 관람 횟수 PNG 자동 생성</li>
+        </ul>
+        <p class="muted-small">지금은 위 통계처럼 등록된 일정의 결제 금액을 바로 계산해 보여 드려요.</p>
+      </div>
+      <div id="expenseList" class="record-list"></div>
+    </section>
+
+    <!-- ── 양도·양수 ────────────────────────────────────────────── -->
+    <section class="panel" id="panel-transfer" role="tabpanel" aria-labelledby="tab-transfer" hidden>
+      <div class="section-head">
+        <h2>🔄 양도·양수·나눔</h2>
+        <span class="pill soon">4단계에서 완성</span>
+      </div>
+      <div id="transferList" class="record-list"></div>
+      <div class="soon-card" id="transferEmpty">
+        <div class="soon-emoji" aria-hidden="true">🔄</div>
+        <h3>주고받은 티켓을 따로 모아요</h3>
+        <p><b>＋ 일정 추가</b>에서 <b>양도·양수·나눔</b>을 고르면 이곳에 모여요. 양도한 티켓과 받은 티켓을 구분해 기록해 두세요.</p>
+        <ul class="feature-list">
+          <li>양도 · 양수 · 나눔 구분과 상대·금액 메모</li>
+          <li>내역서·좌석표 이미지 함께 보관</li>
+          <li>4단계에서 양도처별 정산과 지출 반영</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>연뮤 정산판 v2 · 2단계</span>
+    <span class="dot-sep" aria-hidden="true">·</span>
+    <span>기록은 이 기기 안에만 저장돼요</span>
+  </footer>
+</div>
+
+<!-- ── 공통 모달 ──────────────────────────────────────────────────── -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <div class="modal-head">
+      <h2 id="modalTitle">제목</h2>
+      <button type="button" class="icon-btn sm" id="btnModalClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<!-- ── OCR 무료 키 튜토리얼 (모달 위에 겹쳐 뜬다) ─────────────────── -->
+<div class="overlay overlay-top" id="ocrOverlay" hidden>
+  <div class="modal modal-ocr" role="dialog" aria-modal="true" aria-labelledby="ocrTitle">
+    <div class="modal-head">
+      <h2 id="ocrTitle">내역서를 자동으로 읽어볼까요?</h2>
+      <button type="button" class="icon-btn sm" id="btnOcrClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="ocr-lead">내역서 사진에서 작품·날짜·시간·좌석·금액을 자동으로 채워 주는 기능이에요.
+        <b>OCR.space 무료 개인 키</b>를 발급받아 넣으면 쓸 수 있어요.</p>
+      <div class="ocr-facts">
+        <span class="fact">월 25,000회 무료</span>
+        <span class="fact">카드 등록 없음</span>
+        <span class="fact">내 키는 내 기기에만</span>
+      </div>
+      <ol class="ocr-steps">
+        <li><b>키 발급 페이지</b>를 열고 이메일만 입력해 무료 키를 받아요.
+          <a class="ocr-link" href="https://ocr.space/ocrapi/freekey" target="_blank" rel="noopener noreferrer">ocr.space/ocrapi/freekey 열기 ↗</a>
+        </li>
+        <li>받은 키를 아래에 붙여넣고 <b>키 저장</b>을 눌러요.</li>
+        <li>내역서를 올리면 작품 일시·금액·예매번호 칸이 자동으로 채워져요.</li>
+      </ol>
+      <div class="field">
+        <label for="ocrKeyInput">무료 개인 키</label>
+        <div class="input-with-btn">
+          <input type="text" id="ocrKeyInput" inputmode="text" autocomplete="off" spellcheck="false" placeholder="발급받은 키 붙여넣기">
+          <button type="button" class="btn soft sm" id="btnOcrPaste" title="붙여넣기">붙여넣기</button>
+        </div>
+        <p class="field-hint">키는 이 기기의 IndexedDB에만 저장되고, 앱을 공유해도 다른 사람에게 전달되지 않아요.</p>
+      </div>
+      <p class="ocr-status" id="ocrStatus" hidden></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="btnOcrSkip">건너뛰고 직접 입력</button>
+      <button type="button" class="btn primary" id="btnOcrSave">키 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 후기 모달 (관극 카드 위에 겹쳐 뜬다) ─────────────────────── -->
+<div class="overlay overlay-top" id="reviewOverlay" hidden>
+  <div class="modal modal-review" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+    <div class="modal-head">
+      <h2 id="rvTitle">후기</h2>
+      <button type="button" class="icon-btn sm" id="btnReviewClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="rv-sub" id="rvSub"></p>
+      <div class="rv-rows" id="rvStars"></div>
+      <div class="field" id="rvMemoEdit">
+        <label for="rvMemo">메모 · 후기</label>
+        <textarea id="rvMemo" maxlength="20000" placeholder="캐스팅·시야·음향, 인상 깊었던 장면…"></textarea>
+        <div class="rv-count" id="rvCount">0 / 20,000자</div>
+      </div>
+      <div class="memo-box rv-memo-view" id="rvMemoView" hidden></div>
+      <p class="ocr-status err" id="rvHint" hidden></p>
+    </div>
+    <div class="modal-foot" id="rvFootEdit">
+      <button type="button" class="btn ghost" data-rv="cancel">취소</button>
+      <button type="button" class="btn primary" data-rv="save">저장</button>
+    </div>
+    <div class="modal-foot" id="rvFootView" hidden>
+      <button type="button" class="btn ghost" data-rv="close">닫기</button>
+      <button type="button" class="btn primary" data-rv="edit">수정</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 이미지 크게 보기 ───────────────────────────────────────────── -->
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lightbox-close" id="btnLightboxClose" aria-label="닫기">✕</button>
+  <img id="lightboxImg" alt="첨부 이미지 크게 보기">
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+<noscript>
+  <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

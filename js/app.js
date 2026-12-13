@@ -1,0 +1,2722 @@
+/* =========================================================================
+   연뮤 정산판 v2 — 화면 로직 (2단계)
+   포스터 달력 · 예정/실예매 구분 · 관극 카드(캐보·후기·도장 적립) ·
+   작품별 도장판 · 내역서 OCR 연동 · 설정/백업/복원
+   ========================================================================= */
+
+import * as db from './db.js';
+
+/* ── 작은 도우미 ──────────────────────────────────────────────────── */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const pad2 = (n) => String(n).padStart(2, '0');
+
+const STATUS = {
+  planned: { label: '관람 예정', emoji: '🗓️', cls: 'planned', desc: '티켓 없이 일정만' },
+  booked: { label: '실예매', emoji: '🎫', cls: 'booked', desc: '예매 완료 · 내역서 있음' },
+  transfer: { label: '양도·양수·나눔', emoji: '🔄', cls: 'transfer', desc: '주고받은 티켓' },
+};
+const STATUS_ORDER = ['planned', 'booked', 'transfer'];
+const TRANSFER_KINDS = { out: '양도', in: '양수', share: '나눔' };
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const REVIEW_AXES = [
+  { key: 'acting', label: '연기' },
+  { key: 'sight', label: '시야' },
+  { key: 'sound', label: '음향' },
+];
+const REVIEW_MAX = 20000;
+const DEFAULT_SLOTS = 7;
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function isoOf(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function parseISO(iso) {
+  if (!iso || typeof iso !== 'string') return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+function fmtDateLong(iso) {
+  const d = parseISO(iso);
+  if (!d) return '날짜 미정';
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;
+}
+function fmtDateDot(iso) {
+  const d = parseISO(iso);
+  if (!d) return '';
+  return `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
+}
+function fmtMoney(n) {
+  const num = Number(n);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  return `${num.toLocaleString('ko-KR')}원`;
+}
+function fmtBytes(bytes) {
+  if (!bytes || bytes < 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+function fmtStamp(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function esc(text) {
+  return String(text == null ? '' : text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function newId(prefix) {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
+function clamp(n, min, max) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return min;
+  return Math.min(max, Math.max(min, Math.round(v)));
+}
+
+/* ── 상태 ─────────────────────────────────────────────────────────── */
+const state = {
+  tab: 'calendar',
+  view: { y: new Date().getFullYear(), m: new Date().getMonth() },
+  selectedDate: todayISO(),
+  records: [],
+  shows: [],
+  stamps: [],
+  settings: {},
+  editingId: null,
+  pickStatus: 'booked',
+  pickTransferKind: 'out',
+  pending: { receipt: null, seat: null },
+  objectUrls: [],
+  photos: { receipt: null, seat: null }, // 폼에서 보여 줄 미리보기 URL
+  ocrPending: null,  // 튜토리얼에서 키를 저장하면 바로 읽을 내역서
+  review: { recId: null, mode: 'edit', stars: { acting: 0, sight: 0, sound: 0 } },
+  boardDraft: null,
+};
+
+/* ── DOM ──────────────────────────────────────────────────────────── */
+const els = {
+  brandSub: $('#brandSub'),
+  overlay: $('#overlay'),
+  modal: $('#modal'),
+  modalTitle: $('#modalTitle'),
+  modalBody: $('#modalBody'),
+  modalFoot: $('#modalFoot'),
+  ocrOverlay: $('#ocrOverlay'),
+  ocrStatus: $('#ocrStatus'),
+  ocrKeyInput: $('#ocrKeyInput'),
+  reviewOverlay: $('#reviewOverlay'),
+  lightbox: $('#lightbox'),
+  lightboxImg: $('#lightboxImg'),
+  toastWrap: $('#toastWrap'),
+  calGrid: $('#calGrid'),
+  monthLabel: $('#btnThisMonth'),
+  monthStrip: $('#monthStrip'),
+  dayTitle: $('#dayTitle'),
+  dayCount: $('#dayCount'),
+  dayList: $('#dayList'),
+  seatStats: $('#seatStats'),
+  stampSummary: $('#stampSummary'),
+  stampsList: $('#stampsList'),
+  stampsEmpty: $('#stampsEmpty'),
+  transferList: $('#transferList'),
+  transferEmpty: $('#transferEmpty'),
+  expenseList: $('#expenseList'),
+};
+
+/* ── 토스트 · 모달 ────────────────────────────────────────────────── */
+function toast(message, icon = '') {
+  $$('.toast', els.toastWrap).forEach((el) => el.remove());
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = icon ? `<span aria-hidden="true">${icon}</span><span>${esc(message)}</span>` : `<span>${esc(message)}</span>`;
+  els.toastWrap.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 300);
+  }, 2400);
+}
+
+let lastFocused = null;
+let modalCleanup = null;
+
+function lockScroll() {
+  const anyOpen = !els.overlay.hidden || !els.ocrOverlay.hidden
+    || !els.reviewOverlay.hidden || !els.lightbox.hidden;
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+
+function openModal({ title, body, foot = '', onMount = null, wide = false, autoFocus = null }) {
+  lastFocused = document.activeElement;
+  els.modalTitle.textContent = title;
+  els.modalBody.innerHTML = body;
+  els.modalBody.scrollTop = 0;
+  els.modalFoot.innerHTML = foot;
+  els.modal.classList.toggle('modal-wide', !!wide);
+  els.overlay.hidden = false;
+  lockScroll();
+  if (typeof onMount === 'function') onMount({ bodyEl: els.modalBody, footEl: els.modalFoot });
+  requestAnimationFrame(() => {
+    /* 입력창 자동 포커스는 폼 모달에서만. 설정처럼 읽기 위주 모달에서 키보드가 올라오지 않게. */
+    const target = autoFocus ? $(autoFocus, els.modalBody) : null;
+    if (target) target.focus({ preventScroll: true });
+    else els.modal.focus({ preventScroll: true });
+  });
+}
+
+function closeModal() {
+  els.overlay.hidden = true;
+  els.modalBody.innerHTML = '';
+  els.modalFoot.innerHTML = '';
+  if (typeof modalCleanup === 'function') { modalCleanup(); modalCleanup = null; }
+  revokeObjectUrls();
+  lockScroll();
+  if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus({ preventScroll: true });
+  lastFocused = null;
+}
+
+function confirmDialog({ title, message, confirmLabel = '확인', danger = false, onConfirm }) {
+  openModal({
+    title,
+    body: `<p class="set-note" style="font-size:13.5px;line-height:1.6;color:var(--text)">${message}</p>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + `<button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-act="ok">${esc(confirmLabel)}</button>`,
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="ok"]').addEventListener('click', async () => {
+        const btn = footEl.querySelector('[data-act="ok"]');
+        btn.disabled = true;
+        try { await onConfirm(); } finally { btn.disabled = false; }
+      });
+    },
+  });
+}
+
+function trackUrl(url) {
+  if (!url) return url;
+  state.objectUrls.push(url);
+  return url;
+}
+function revokeObjectUrls() {
+  for (const url of state.objectUrls) {
+    try { URL.revokeObjectURL(url); } catch (_) { /* noop */ }
+  }
+  state.objectUrls = [];
+}
+/* 포스터 Blob URL 은 화면을 다시 그릴 때마다 새로 만들지 않고, 같은 Blob 이면 재사용한다.
+   (매번 만들고 해제하면 그리는 순간 이미지 요청이 끊겨 콘솔에 오류가 남는다) */
+const posterCache = new Map(); // showId -> { blob, url }
+function posterUrlFor(show) {
+  if (!show || !show.id || !show.poster) return '';
+  const hit = posterCache.get(show.id);
+  if (hit && hit.blob === show.poster) return hit.url;
+  if (hit) {
+    try { URL.revokeObjectURL(hit.url); } catch (_) { /* noop */ }
+  }
+  const url = URL.createObjectURL(show.poster);
+  posterCache.set(show.id, { blob: show.poster, url });
+  return url;
+}
+function prunePosterCache() {
+  const ids = new Set(state.shows.map((s) => s.id));
+  for (const [id, hit] of Array.from(posterCache.entries())) {
+    if (ids.has(id)) continue;
+    try { URL.revokeObjectURL(hit.url); } catch (_) { /* noop */ }
+    posterCache.delete(id);
+  }
+}
+
+const boardImageCache = new Map(); // boardId -> { blob, url }
+function boardImageUrl(board) {
+  if (!board || !board.image || !board.id) return '';
+  const hit = boardImageCache.get(board.id);
+  if (hit && hit.blob === board.image) return hit.url;
+  if (hit) {
+    try { URL.revokeObjectURL(hit.url); } catch (_) { /* noop */ }
+  }
+  const url = URL.createObjectURL(board.image);
+  boardImageCache.set(board.id, { blob: board.image, url });
+  return url;
+}
+function pruneBoardImageCache() {
+  const ids = new Set(state.stamps.map((b) => b.id));
+  for (const [id, hit] of Array.from(boardImageCache.entries())) {
+    if (ids.has(id)) continue;
+    try { URL.revokeObjectURL(hit.url); } catch (_) { /* noop */ }
+    boardImageCache.delete(id);
+  }
+}
+
+/* ── 데이터 ───────────────────────────────────────────────────────── */
+async function loadAll() {
+  const [records, shows, stamps, settings] = await Promise.all([
+    db.getAll('records'),
+    db.getAll('shows'),
+    db.getAll('stamps'),
+    db.settingsAll(),
+  ]);
+  state.records = records.sort((a, b) => `${a.date}${a.time || '99:99'}`.localeCompare(`${b.date}${b.time || '99:99'}`));
+  state.shows = shows.sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'));
+  state.stamps = stamps;
+  state.settings = settings;
+}
+
+function recordsByDate() {
+  const map = new Map();
+  for (const rec of state.records) {
+    if (!rec.date) continue;
+    if (!map.has(rec.date)) map.set(rec.date, []);
+    map.get(rec.date).push(rec);
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')));
+  }
+  return map;
+}
+
+function showById(id) {
+  if (!id) return null;
+  return state.shows.find((s) => s.id === id) || null;
+}
+
+function showFor(rec) {
+  if (!rec) return null;
+  const byId = showById(rec.showId);
+  if (byId) return byId;
+  const title = String(rec.showTitle || '').trim().toLowerCase();
+  if (!title) return null;
+  return state.shows.find((s) => String(s.title || '').trim().toLowerCase() === title) || null;
+}
+
+function recordShowId(rec) {
+  const show = showFor(rec);
+  return (show && show.id) || rec.showId || '';
+}
+
+function isShowTimeReached(rec) {
+  if (!rec || !rec.date) return false;
+  const t = /^\d{2}:\d{2}/.test(String(rec.time || '')) ? String(rec.time).slice(0, 5) : '00:00';
+  const dt = new Date(`${rec.date}T${t}:00`);
+  if (Number.isNaN(dt.getTime())) return false;
+  return Date.now() >= dt.getTime();
+}
+
+/* ── 테마 ─────────────────────────────────────────────────────────── */
+function applyTheme(theme) {
+  const value = ['auto', 'light', 'dark'].includes(theme) ? theme : 'auto';
+  document.documentElement.dataset.theme = value;
+  try { localStorage.setItem('ymv2.theme', value); } catch (_) { /* noop */ }
+  return value;
+}
+
+/* ── 달력 (포스터 배경) ───────────────────────────────────────────── */
+function makePosterResolver() {
+  return (show) => posterUrlFor(show);
+}
+
+function cellArtsHTML(recs, posterUrl) {
+  const shown = recs.slice(0, 3);
+  const arts = shown.map((rec) => {
+    const show = showFor(rec);
+    const url = posterUrl(show);
+    const planned = rec.status === 'planned';
+    const cls = ['art', url ? 'img' : 'text', planned ? 'planned' : ''].filter(Boolean).join(' ');
+    /* 작품명 텍스트 배지는 그날 일정이 하나뿐이라 폭이 넉넉할 때만. 콜라주에서는 색 블록으로 둔다 */
+    if (url) return `<span class="${cls}" style="background-image:url('${url}')"></span>`;
+    const title = String(rec.showTitle || '공연').trim() || '공연';
+    const label = shown.length === 1 ? `<em>${esc(title)}</em>` : '';
+    return `<span class="${cls}">${label}</span>`;
+  }).join('');
+  return `<span class="cell-arts">${arts}</span>`;
+}
+
+function cellTimesHTML(recs) {
+  const chips = recs.slice(0, 2).map((rec) => {
+    const planned = rec.status === 'planned';
+    /* 예정 회차는 시간 대신 '예정' 배지로 — 흑백·점선과 함께 한눈에 구분되게 */
+    const label = planned ? '예정' : (rec.time || (rec.status === 'transfer' ? '양도' : '관람'));
+    const cls = planned ? 'planned' : rec.status === 'transfer' ? 'transfer' : '';
+    return `<span class="tchip ${cls}">${esc(label)}</span>`;
+  }).join('');
+  return `<span class="cell-times">${chips}</span>`;
+}
+
+function renderCalendar() {
+  prunePosterCache();
+  const { y, m } = state.view;
+  const byDate = recordsByDate();
+  const posterUrl = makePosterResolver();
+  els.monthLabel.textContent = `${y}년 ${m + 1}월`;
+
+  const first = new Date(y, m, 1);
+  const start = new Date(y, m, 1 - first.getDay());
+  const today = todayISO();
+
+  els.calGrid.innerHTML = '';
+  for (let i = 0; i < 42; i += 1) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const iso = isoOf(d);
+    const recs = byDate.get(iso) || [];
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell';
+    cell.dataset.date = iso;
+    cell.setAttribute('role', 'gridcell');
+    if (d.getMonth() !== m) cell.classList.add('out');
+    if (d.getDay() === 0) cell.classList.add('sun');
+    if (d.getDay() === 6) cell.classList.add('sat');
+    if (iso === today) cell.classList.add('today');
+    if (iso === state.selectedDate) cell.classList.add('sel');
+    const plannedCount = recs.filter((r) => r.status === 'planned').length;
+    const statusNote = recs.length
+      ? `, 일정 ${recs.length}건${plannedCount ? ` (예정 ${plannedCount}건)` : ''}`
+      : '';
+    cell.setAttribute('aria-label', `${d.getMonth() + 1}월 ${d.getDate()}일${statusNote}`);
+    cell.setAttribute('aria-pressed', iso === state.selectedDate ? 'true' : 'false');
+
+    if (recs.length) {
+      cell.classList.add('has-art');
+      const cnt = recs.length >= 2 ? `<span class="cell-cnt">${recs.length}</span>` : '';
+      cell.innerHTML = `${cellArtsHTML(recs, posterUrl)}<span class="num">${d.getDate()}</span>${cnt}${cellTimesHTML(recs)}`;
+    } else {
+      cell.innerHTML = `<span class="num">${d.getDate()}</span><span class="marks"></span>`;
+    }
+    els.calGrid.appendChild(cell);
+  }
+
+  renderDayPanel(byDate, posterUrl);
+  renderMonthStrip();
+}
+
+function renderDayPanel(byDate, posterUrl) {
+  const iso = state.selectedDate;
+  const recs = byDate.get(iso) || [];
+  const today = todayISO();
+  const d = parseISO(iso);
+  const label = d ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})` : '날짜';
+  els.dayTitle.textContent = iso === today ? `오늘 · ${label}` : label;
+  els.dayCount.textContent = recs.length ? `${recs.length}건` : '일정 없음';
+
+  if (!recs.length) {
+    els.dayList.innerHTML = `<div class="empty-inline">이 날은 등록된 일정이 없어요.<br><b>＋ 일정 추가</b>로 첫 관극을 채워 보세요.</div>`;
+    return;
+  }
+  els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl })).join('');
+}
+
+function recordCardHTML(rec, { posterUrl = null } = {}) {
+  const st = STATUS[rec.status] || STATUS.planned;
+  const bits = [];
+  if (rec.venue) bits.push(rec.venue);
+  if (rec.seat) bits.push(rec.seat);
+  if (rec.status === 'transfer' && rec.transferKind) bits.unshift(TRANSFER_KINDS[rec.transferKind] || '양도');
+  const price = fmtMoney(rec.price);
+  const sub = bits.length ? bits.join(' · ') : (st.desc || '');
+  const show = showFor(rec);
+  const url = posterUrl && show ? posterUrl(show) : '';
+  const thumb = url
+    ? `<img class="rc-thumb${rec.status === 'planned' ? ' is-planned' : ''}" src="${url}" alt="">`
+    : `<span class="rc-thumb empty" aria-hidden="true">${st.emoji}</span>`;
+  return `
+  <button type="button" class="record-card" data-id="${esc(rec.id)}">
+    ${thumb}
+    <span class="rc-main">
+      <span class="rc-top">
+        <span class="badge ${st.cls}">${st.label}</span>
+        ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
+        ${price ? `<span class="rc-price">${price}</span>` : ''}
+      </span>
+      <span class="rc-title">${esc(rec.showTitle || '제목 없음')}</span>
+      <span class="rc-sub">${esc(sub)}</span>
+    </span>
+  </button>`;
+}
+
+function monthRecords() {
+  const { y, m } = state.view;
+  const prefix = `${y}-${pad2(m + 1)}`;
+  return state.records.filter((r) => String(r.date || '').startsWith(prefix));
+}
+
+function renderMonthStrip() {
+  const recs = monthRecords();
+  if (!recs.length) {
+    els.monthStrip.innerHTML = '<span class="stat-pill">이번 달 일정 <b>0</b>건</span>';
+    return;
+  }
+  const counts = { planned: 0, booked: 0, transfer: 0 };
+  let total = 0;
+  for (const r of recs) {
+    if (counts[r.status] != null) counts[r.status] += 1;
+    if (r.status !== 'transfer' || r.transferKind === 'in') {
+      total += Number(r.price) || 0;
+    }
+  }
+  const pills = [
+    `<span class="stat-pill"><i class="dot booked"></i>실예매 <b>${counts.booked}</b>건</span>`,
+    `<span class="stat-pill"><i class="dot planned"></i>관람 예정 <b>${counts.planned}</b>건</span>`,
+    `<span class="stat-pill"><i class="dot transfer"></i>양도·양수 <b>${counts.transfer}</b>건</span>`,
+  ];
+  if (total > 0) pills.push(`<span class="stat-pill">이번 달 결제 <b>${total.toLocaleString('ko-KR')}원</b></span>`);
+  els.monthStrip.innerHTML = pills.join('');
+}
+
+function shiftMonth(delta) {
+  const d = new Date(state.view.y, state.view.m + delta, 1);
+  state.view = { y: d.getFullYear(), m: d.getMonth() };
+  const today = parseISO(todayISO());
+  if (today && today.getFullYear() === d.getFullYear() && today.getMonth() === d.getMonth()) {
+    state.selectedDate = todayISO();
+  } else {
+    state.selectedDate = isoOf(new Date(d.getFullYear(), d.getMonth(), 1));
+  }
+  renderCalendar();
+}
+
+function gotoThisMonth() {
+  const now = new Date();
+  state.view = { y: now.getFullYear(), m: now.getMonth() };
+  state.selectedDate = todayISO();
+  renderCalendar();
+}
+
+/* ── 이미지 고르기 · 압축 ─────────────────────────────────────────── */
+function pickImageFile({ maxW = 1400, quality = 0.85, maxBytes = 1200000 } = {}) {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    const done = (value) => { try { input.remove(); } catch (_) { /* noop */ } resolve(value); };
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      if (!file) { done(null); return; }
+      if (!file.type.startsWith('image/')) {
+        toast('이미지 파일만 붙일 수 있어요.', '⚠️');
+        done(null);
+        return;
+      }
+      try { done(await compressImageFile(file, { maxW, quality, maxBytes })); }
+      catch (err) {
+        console.error(err);
+        toast('사진을 읽지 못했어요. 다른 사진으로 해보세요.', '⚠️');
+        done(null);
+      }
+    }, { once: true });
+    input.click();
+  });
+}
+
+async function readFileAsBlob(input, opts) {
+  const file = input.files && input.files[0];
+  try { input.value = ''; } catch (_) { /* noop */ }
+  if (!file) return null;
+  if (!file.type.startsWith('image/')) {
+    toast('이미지 파일만 붙일 수 있어요.', '⚠️');
+    return null;
+  }
+  try {
+    return await compressImageFile(file, opts);
+  } catch (err) {
+    console.error(err);
+    toast('사진을 읽지 못했어요. 다른 사진으로 해보세요.', '⚠️');
+    return null;
+  }
+}
+
+function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 1200000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('이미지를 열지 못했습니다.'));
+      img.onload = () => {
+        let scale = img.width > maxW ? maxW / img.width : 1;
+        let q = quality;
+        const finish = (blob) => (blob ? resolve(blob) : reject(new Error('이미지를 변환하지 못했습니다.')));
+        const step = (attempt) => {
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            if (!blob) { finish(null); return; }
+            if (blob.size <= maxBytes || attempt >= 5) { finish(blob); return; }
+            if (q > 0.62) q -= 0.08; else scale *= 0.8;
+            step(attempt + 1);
+          }, 'image/jpeg', q);
+        };
+        step(0);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ── 일정 추가: 종류 고르기 ──────────────────────────────────────── */
+function openAddChooser() {
+  const options = STATUS_ORDER.map((key) => {
+    const st = STATUS[key];
+    const desc = key === 'planned'
+      ? '보고 싶은 회차를 먼저 잡아 둘 때 · 티켓 없음'
+      : key === 'booked'
+        ? '예매를 마쳤을 때 · 내역서·좌석표 첨부'
+        : '티켓을 양도·양수·나눔 했을 때';
+    return `
+      <button type="button" class="status-opt" role="radio" aria-checked="false" data-status="${key}">
+        <span class="so-emoji" aria-hidden="true">${st.emoji}</span>
+        <span class="so-text"><span class="so-title">${st.label}</span><span class="so-desc">${desc}</span></span>
+        <span class="so-check" aria-hidden="true">›</span>
+      </button>`;
+  }).join('');
+
+  openModal({
+    title: '일정 추가',
+    body: `
+      <p class="set-note">연뮤 관극 기록만 담아요. 어떤 기록인지 먼저 골라 주세요.</p>
+      <div class="status-pick" role="radiogroup" aria-label="일정 종류">${options}</div>
+      <p class="field-hint">고른 뒤 작품·날짜를 넣으면 달력에 바로 표시돼요. <b>관람 예정</b>은 흑백, <b>실예매</b>는 컬러 포스터로 보여요.</p>`,
+    foot: '<button type="button" class="btn ghost block" data-act="cancel">취소</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      bodyEl.querySelectorAll('[data-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const status = btn.dataset.status;
+          closeModal();
+          openRecordForm({ status });
+        });
+      });
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+    },
+  });
+}
+
+/* ── 일정 폼 ──────────────────────────────────────────────────────── */
+function openRecordForm({ status: initialStatus = 'booked', record = null } = {}) {
+  state.editingId = record ? record.id : null;
+  state.pickStatus = record ? record.status : initialStatus;
+  state.pickTransferKind = (record && record.transferKind) || 'out';
+  state.pending = {
+    receipt: record ? record.receiptImage || null : null,
+    seat: record ? record.seatImage || null : null,
+  };
+  const isEdit = !!record;
+  const r = record || {};
+  const datalist = state.shows.map((s) => `<option value="${esc(s.title)}"></option>`).join('');
+
+  const statusOptions = STATUS_ORDER.map((key) => {
+    const st = STATUS[key];
+    return `
+      <button type="button" class="status-opt" role="radio" aria-checked="${key === state.pickStatus}" data-status="${key}">
+        <span class="so-emoji" aria-hidden="true">${st.emoji}</span>
+        <span class="so-text"><span class="so-title">${st.label}</span><span class="so-desc">${st.desc}</span></span>
+        <span class="so-check" aria-hidden="true">✓</span>
+      </button>`;
+  }).join('');
+
+  const kindSeg = Object.entries(TRANSFER_KINDS).map(([key, label]) => (
+    `<button type="button" data-kind="${key}" aria-pressed="${key === state.pickTransferKind}">${label}</button>`
+  )).join('');
+
+  openModal({
+    title: isEdit ? '일정 수정' : '새 일정',
+    body: `
+      <form class="form" id="recForm" novalidate>
+        <div class="field">
+          <label>일정 종류</label>
+          <div class="status-pick" role="radiogroup" aria-label="일정 종류" id="statusPick">${statusOptions}</div>
+        </div>
+        <div class="field" id="kindField" ${state.pickStatus === 'transfer' ? '' : 'hidden'}>
+          <label>양도·양수·나눔 구분</label>
+          <div class="seg" id="kindSeg">${kindSeg}</div>
+        </div>
+        <div class="field">
+          <label for="fTitle">작품명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
+          <input type="text" id="fTitle" list="showTitles" autocomplete="off" placeholder="예: 윌리엄과 윌리엄의 윌리엄들" value="${esc(r.showTitle || '')}" required>
+          <datalist id="showTitles">${datalist}</datalist>
+          <p class="field-hint">처음 넣는 작품은 공연 정보에도 함께 저장돼요. 포스터는 관극 카드의 <b>공연정보</b>에서 올릴 수 있어요.</p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fDate">날짜 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
+            <input type="date" id="fDate" value="${esc(r.date || state.selectedDate || todayISO())}" required>
+          </div>
+          <div class="field">
+            <label for="fTime">시간</label>
+            <input type="time" id="fTime" value="${esc(r.time || '')}">
+          </div>
+        </div>
+        <div class="field">
+          <label for="fVenue">공연장</label>
+          <input type="text" id="fVenue" placeholder="예: 대학로 TOM 1관" value="${esc(r.venue || '')}">
+        </div>
+        <div class="field">
+          <label for="fSeat">좌석</label>
+          <input type="text" id="fSeat" placeholder="예: R석 1층 C열 3번" value="${esc(r.seat || '')}">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fVendor">예매처</label>
+            <input type="text" id="fVendor" placeholder="예: 예스24" value="${esc(r.vendor || '')}">
+          </div>
+          <div class="field">
+            <label for="fDiscount">할인</label>
+            <input type="text" id="fDiscount" placeholder="예: 재관 40%" value="${esc(r.discount || '')}">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="fPrice">결제 금액</label>
+            <div class="money-wrap">
+              <input type="text" id="fPrice" inputmode="numeric" placeholder="0" value="${r.price ? Number(r.price).toLocaleString('ko-KR') : ''}">
+              <span class="won">원</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fBookingNo">예매번호</label>
+            <input type="text" id="fBookingNo" placeholder="예매처에서 받은 번호" value="${esc(r.bookingNo || '')}">
+          </div>
+        </div>
+        <div class="field">
+          <label for="fBooker">예매자</label>
+          <input type="text" id="fBooker" placeholder="예매한 사람 이름" value="${esc(r.booker || '')}">
+        </div>
+        <div class="field">
+          <label>내역서 · 좌석표 이미지</label>
+          <div class="attach-grid" id="attachGrid"></div>
+          <div class="ocr-scan" id="ocrScan" hidden></div>
+          <p class="field-hint">내역서를 붙이면 <b>일시·금액·예매번호</b>를 자동으로 읽어 채워요. 용량은 자동으로 줄여서 보관해요.</p>
+          <input type="file" id="fileReceipt" accept="image/*">
+          <input type="file" id="fileSeat" accept="image/*">
+        </div>
+        <div class="field">
+          <label for="fMemo">관극 메모</label>
+          <textarea id="fMemo" placeholder="캐스팅, 함께 본 사람, 기억해 둘 것…">${esc(r.memo || '')}</textarea>
+          <p class="field-hint">별점 후기는 관극 카드에서 <b>후기 작성</b>으로 따로 남겨요.</p>
+        </div>
+      </form>`,
+    foot: `
+      <button type="button" class="btn ghost" data-act="cancel">취소</button>
+      <button type="button" class="btn primary" data-act="save">${isEdit ? '수정 저장' : '저장'}</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      const attachGrid = $('#attachGrid', bodyEl);
+      renderAttachTiles(attachGrid);
+
+      const formEl = $('#recForm', bodyEl);
+      formEl.addEventListener('submit', (ev) => ev.preventDefault());
+
+      bodyEl.querySelectorAll('#statusPick [data-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pickStatus = btn.dataset.status;
+          bodyEl.querySelectorAll('#statusPick [data-status]').forEach((b) => {
+            b.setAttribute('aria-checked', b.dataset.status === state.pickStatus ? 'true' : 'false');
+          });
+          $('#kindField', bodyEl).hidden = state.pickStatus !== 'transfer';
+        });
+      });
+
+      bodyEl.querySelectorAll('#kindSeg [data-kind]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pickTransferKind = btn.dataset.kind;
+          bodyEl.querySelectorAll('#kindSeg [data-kind]').forEach((b) => {
+            b.setAttribute('aria-pressed', b.dataset.kind === state.pickTransferKind ? 'true' : 'false');
+          });
+        });
+      });
+
+      const priceEl = $('#fPrice', bodyEl);
+      priceEl.addEventListener('input', () => {
+        const digits = priceEl.value.replace(/[^\d]/g, '');
+        priceEl.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+      });
+
+      const receiptInput = $('#fileReceipt', bodyEl);
+      const seatInput = $('#fileSeat', bodyEl);
+      receiptInput.addEventListener('change', async () => {
+        const blob = await readFileAsBlob(receiptInput, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
+        if (!blob) return;
+        state.pending.receipt = blob;
+        renderAttachTiles(attachGrid);
+        await maybeShowOcrTutorial();
+        const key = state.settings['ocr.key'] || '';
+        if (key) await runReceiptOcr(blob, bodyEl);
+        else state.ocrPending = { blob, formEl: bodyEl };
+      });
+      seatInput.addEventListener('change', async () => {
+        const blob = await readFileAsBlob(seatInput, { maxW: 1400, quality: 0.85, maxBytes: 1200000 });
+        if (!blob) return;
+        state.pending.seat = blob;
+        renderAttachTiles(attachGrid);
+      });
+
+      modalCleanup = () => {
+        if (state.photos.receipt) URL.revokeObjectURL(state.photos.receipt);
+        if (state.photos.seat) URL.revokeObjectURL(state.photos.seat);
+        state.photos = { receipt: null, seat: null };
+        state.ocrPending = null;
+      };
+
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        try {
+          const ok = await saveRecord(bodyEl);
+          if (ok) closeModal();
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+function renderAttachTiles(grid) {
+  const makeTile = (key, icon, label) => {
+    const blob = state.pending[key];
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'attach-tile' + (blob ? ' has-img' : '');
+    tile.dataset.attach = key;
+    tile.setAttribute('aria-label', `${label} ${blob ? '바꾸기' : '추가'}`);
+    if (blob) {
+      if (state.photos[key]) URL.revokeObjectURL(state.photos[key]);
+      const url = URL.createObjectURL(blob);
+      state.photos[key] = url;
+      tile.innerHTML = `<img src="${url}" alt="${label} 미리보기"><span class="at-done">✓ ${label}</span>`
+        + `<span class="at-remove" role="button" tabindex="0" data-remove="${key}" aria-label="${label} 지우기">✕</span>`;
+    } else {
+      tile.innerHTML = `<span class="at-ico" aria-hidden="true">${icon}</span><span class="at-label">${label} 추가</span><span class="at-hint">사진 선택</span>`;
+    }
+    const dropImage = () => {
+      state.pending[key] = null;
+      renderAttachTiles(grid);
+    };
+    tile.addEventListener('click', (ev) => {
+      const removeBtn = ev.target.closest('[data-remove]');
+      if (removeBtn) {
+        ev.stopPropagation();
+        dropImage();
+        return;
+      }
+      const input = key === 'receipt' ? $('#fileReceipt') : $('#fileSeat');
+      if (input) input.click();
+    });
+    tile.addEventListener('keydown', (ev) => {
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('[data-remove]')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dropImage();
+      }
+    });
+    return tile;
+  };
+  grid.innerHTML = '';
+  grid.appendChild(makeTile('receipt', '🧾', '내역서'));
+  grid.appendChild(makeTile('seat', '💺', '좌석표'));
+}
+
+async function ensureShowForTitle(title, fields = {}) {
+  const now = new Date().toISOString();
+  let show = state.shows.find((s) => String(s.title).trim().toLowerCase() === title.toLowerCase());
+  if (!show) {
+    show = {
+      id: newId('show'),
+      title,
+      venue: fields.venue || '',
+      periodStart: '',
+      periodEnd: '',
+      runtimeMin: null,
+      poster: null,
+      cast: [],
+      schedule: [],
+      events: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    await db.put('shows', show);
+  } else if (fields.venue && !show.venue) {
+    show.venue = fields.venue;
+    show.updatedAt = now;
+    await db.put('shows', show);
+  }
+  return show;
+}
+
+async function saveRecord(formEl) {
+  const title = ($('#fTitle', formEl).value || '').trim();
+  const date = ($('#fDate', formEl).value || '').trim();
+  if (!title) {
+    toast('작품명을 입력해 주세요.', '✏️');
+    $('#fTitle', formEl).focus();
+    return false;
+  }
+  if (!date) {
+    toast('날짜를 골라 주세요.', '📅');
+    $('#fDate', formEl).focus();
+    return false;
+  }
+  const priceRaw = ($('#fPrice', formEl).value || '').replace(/[^\d]/g, '');
+  const now = new Date().toISOString();
+  const existing = state.editingId ? state.records.find((r) => r.id === state.editingId) : null;
+
+  const record = {
+    ...(existing || {}),
+    id: existing ? existing.id : newId('rec'),
+    status: state.pickStatus,
+    transferKind: state.pickStatus === 'transfer' ? state.pickTransferKind : null,
+    showTitle: title,
+    date,
+    time: ($('#fTime', formEl).value || '').trim(),
+    venue: ($('#fVenue', formEl).value || '').trim(),
+    seat: ($('#fSeat', formEl).value || '').trim(),
+    vendor: ($('#fVendor', formEl).value || '').trim(),
+    discount: ($('#fDiscount', formEl).value || '').trim(),
+    price: priceRaw ? Number(priceRaw) : 0,
+    bookingNo: ($('#fBookingNo', formEl).value || '').trim(),
+    booker: ($('#fBooker', formEl).value || '').trim(),
+    memo: ($('#fMemo', formEl).value || '').trim(),
+    receiptImage: state.pending.receipt || null,
+    seatImage: state.pending.seat || null,
+    createdAt: existing ? existing.createdAt : now,
+    updatedAt: now,
+  };
+
+  try {
+    const show = await ensureShowForTitle(title, { venue: record.venue });
+    record.showId = show.id;
+    await db.put('records', record);
+    await loadAll();
+    const d = parseISO(record.date);
+    if (d) {
+      state.view = { y: d.getFullYear(), m: d.getMonth() };
+      state.selectedDate = record.date;
+    }
+    renderAll();
+    const wasPlanned = existing && existing.status === 'planned';
+    toast(
+      existing ? '일정을 수정했어요.' : '달력에 일정을 담았어요.',
+      wasPlanned && record.status === 'booked' ? '🎫' : existing ? '✏️' : '✅',
+    );
+    requestAnimationFrame(() => {
+      els.dayTitle.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return true;
+  } catch (err) {
+    console.error(err);
+    toast('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+    return false;
+  }
+}
+
+/* ── 예매 완료로 전환 ─────────────────────────────────────────────── */
+function openConvertSheet(rec) {
+  state.pending = { receipt: rec.receiptImage || null, seat: rec.seatImage || null };
+  openModal({
+    title: '🎫 예매 완료로 전환',
+    body: `
+      <p class="set-note"><b>${esc(rec.showTitle)}</b> · ${esc(fmtDateLong(rec.date))}${rec.time ? ` ${esc(rec.time)}` : ''}<br>
+        예매 정보를 넣으면 달력에서 <b>컬러 포스터</b>로 바뀌고, 도장판 적립 대상이 돼요.</p>
+      <form class="form" id="convForm" novalidate>
+        <div class="field">
+          <label for="cSeat">좌석</label>
+          <input type="text" id="cSeat" placeholder="예: R석 1층 C열 3번" value="${esc(rec.seat || '')}">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cVendor">예매처</label>
+            <input type="text" id="cVendor" placeholder="예: 예스24" value="${esc(rec.vendor || '')}">
+          </div>
+          <div class="field">
+            <label for="cDiscount">할인</label>
+            <input type="text" id="cDiscount" placeholder="예: 재관 40%" value="${esc(rec.discount || '')}">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cPrice">결제 금액</label>
+            <div class="money-wrap">
+              <input type="text" id="cPrice" inputmode="numeric" placeholder="0" value="${rec.price ? Number(rec.price).toLocaleString('ko-KR') : ''}">
+              <span class="won">원</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cBookingNo">예매번호</label>
+            <input type="text" id="cBookingNo" placeholder="예매처에서 받은 번호" value="${esc(rec.bookingNo || '')}">
+          </div>
+        </div>
+        <div class="field">
+          <label for="cBooker">예매자</label>
+          <input type="text" id="cBooker" placeholder="예매한 사람 이름" value="${esc(rec.booker || '')}">
+        </div>
+        <div class="field">
+          <label>내역서 · 좌석표 이미지</label>
+          <div class="attach-grid" id="attachGrid"></div>
+          <div class="ocr-scan" id="ocrScan" hidden></div>
+          <input type="file" id="fileReceipt" accept="image/*">
+          <input type="file" id="fileSeat" accept="image/*">
+        </div>
+      </form>`,
+    foot: `
+      <button type="button" class="btn ghost" data-act="cancel">취소</button>
+      <button type="button" class="btn primary" data-act="save">전환</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      const attachGrid = $('#attachGrid', bodyEl);
+      renderAttachTiles(attachGrid);
+
+      const priceEl = $('#cPrice', bodyEl);
+      priceEl.addEventListener('input', () => {
+        const digits = priceEl.value.replace(/[^\d]/g, '');
+        priceEl.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+      });
+
+      $('#fileReceipt', bodyEl).addEventListener('change', async (ev) => {
+        const blob = await readFileAsBlob(ev.currentTarget, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
+        if (!blob) return;
+        state.pending.receipt = blob;
+        renderAttachTiles(attachGrid);
+        await maybeShowOcrTutorial();
+        const key = state.settings['ocr.key'] || '';
+        if (key) await runReceiptOcr(blob, bodyEl);
+        else state.ocrPending = { blob, formEl: bodyEl };
+      });
+      $('#fileSeat', bodyEl).addEventListener('change', async (ev) => {
+        const blob = await readFileAsBlob(ev.currentTarget, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
+        if (!blob) return;
+        state.pending.seat = blob;
+        renderAttachTiles(attachGrid);
+      });
+
+      modalCleanup = () => {
+        if (state.photos.receipt) URL.revokeObjectURL(state.photos.receipt);
+        if (state.photos.seat) URL.revokeObjectURL(state.photos.seat);
+        state.photos = { receipt: null, seat: null };
+        state.ocrPending = null;
+      };
+
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        try {
+          const priceRaw = ($('#cPrice', bodyEl).value || '').replace(/[^\d]/g, '');
+          const next = {
+            ...rec,
+            status: 'booked',
+            transferKind: null,
+            seat: ($('#cSeat', bodyEl).value || '').trim(),
+            vendor: ($('#cVendor', bodyEl).value || '').trim(),
+            discount: ($('#cDiscount', bodyEl).value || '').trim(),
+            price: priceRaw ? Number(priceRaw) : 0,
+            bookingNo: ($('#cBookingNo', bodyEl).value || '').trim(),
+            booker: ($('#cBooker', bodyEl).value || '').trim(),
+            receiptImage: state.pending.receipt || null,
+            seatImage: state.pending.seat || null,
+            updatedAt: new Date().toISOString(),
+          };
+          await db.put('records', next);
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast('실예매로 전환했어요. 달력에 컬러로 표시돼요.', '🎫');
+          openDetail(next.id);
+        } catch (err) {
+          console.error(err);
+          toast('전환하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── 관극 카드 (상세) ─────────────────────────────────────────────── */
+function reviewHasContent(rv) {
+  if (!rv) return false;
+  return !!(Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim());
+}
+
+function readOnlyStars(rv) {
+  return REVIEW_AXES.map((ax) => {
+    const v = Number(rv[ax.key]) || 0;
+    const stars = [1, 2, 3, 4, 5].map((n) => `<span class="rv-star${n <= v ? ' on' : ''}">★</span>`).join('');
+    return `<div class="rv-row"><span class="rv-label">${ax.label}</span><span class="rv-stars">${stars}</span></div>`;
+  }).join('');
+}
+
+function openDetail(id) {
+  const rec = state.records.find((r) => r.id === id);
+  if (!rec) return;
+  const st = STATUS[rec.status] || STATUS.planned;
+  const show = showFor(rec) || {};
+  const rv = reviewHasContent(rec.review) ? rec.review : null;
+  const castNames = Array.isArray(show.cast)
+    ? show.cast.map((c) => (typeof c === 'string' ? c : c && c.name)).filter(Boolean)
+    : [];
+
+  const rows = [];
+  rows.push(['공연명', rec.showTitle || '제목 없음']);
+  rows.push(['일시', `${fmtDateLong(rec.date)}${rec.time ? ` ${rec.time}` : ''}`]);
+  if (rec.venue) rows.push(['공연장', rec.venue]);
+  if (rec.status === 'transfer' && rec.transferKind) rows.push(['구분', TRANSFER_KINDS[rec.transferKind] || '양도']);
+  if (rec.seat) rows.push(['좌석', rec.seat]);
+  const vendorLine = [rec.vendor, rec.discount].filter(Boolean).join(' · ');
+  if (vendorLine) rows.push(['예매처·할인', vendorLine]);
+  if (rec.bookingNo) rows.push(['예매번호', rec.bookingNo]);
+  if (Number(rec.price) > 0) rows.push(['결제 금액', fmtMoney(rec.price)]);
+  if (rec.booker) rows.push(['예매자', rec.booker]);
+
+  const posterBlob = show.poster || rec.receiptImage || null;
+  const posterUrl = posterBlob ? trackUrl(URL.createObjectURL(posterBlob)) : '';
+  const receiptUrl = rec.receiptImage ? trackUrl(URL.createObjectURL(rec.receiptImage)) : '';
+  const seatUrl = rec.seatImage ? trackUrl(URL.createObjectURL(rec.seatImage)) : '';
+  const castUrl = rec.castImage ? trackUrl(URL.createObjectURL(rec.castImage)) : '';
+
+  const board = stampBoardForShow(show.id);
+  const boardProgress = board ? boardSlotsFor(board.id) : null;
+  const filled = boardProgress ? boardProgress.filter((s) => s.rec).length : 0;
+  const pct = board ? Math.round((filled / Math.max(1, Number(board.slots) || 1)) * 100) : 0;
+
+  const castBlock = castUrl
+    ? `<button type="button" class="cast-box" data-zoom="${castUrl}" aria-label="캐스팅 보드 크게 보기">
+         <img src="${castUrl}" alt="${esc(rec.showTitle)} 캐스팅 보드">
+       </button>`
+    : `<label class="cast-empty" for="castFile">
+         <span class="ce-ico" aria-hidden="true">🖼️</span>
+         <span>캐보(캐스팅 보드) 등록</span>
+         <span class="ce-sub">공연장 캐스팅 보드 사진을 올려 두면 여기에 보여요</span>
+       </label>`;
+
+  openModal({
+    title: '관극 카드',
+    wide: true,
+    body: `
+      <div class="detail-hero">
+        ${posterUrl
+          ? `<img class="detail-poster${rec.status === 'planned' ? ' is-planned' : ''}" src="${posterUrl}" alt="${esc(rec.showTitle)} 포스터">`
+          : `<span class="detail-poster" aria-hidden="true">${st.emoji}</span>`}
+        <div class="detail-head">
+          <div class="rc-top"><span class="badge ${st.cls}">${st.label}</span>${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}</div>
+          <div class="detail-title">${esc(rec.showTitle)}</div>
+          <div class="detail-meta">${esc(fmtDateLong(rec.date))}${rec.venue ? ` · ${esc(rec.venue)}` : ''}</div>
+        </div>
+      </div>
+
+      ${rec.status === 'planned'
+        ? `<button type="button" class="btn primary block" data-act="convert">🎫 예매 완료로 전환</button>`
+        : ''}
+
+      <div class="detail-rows">
+        ${rows.map(([k, v]) => `<div class="detail-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')}
+      </div>
+
+      <div class="card-actions">
+        <button type="button" class="btn ghost sm" data-act="receipt" ${receiptUrl ? '' : 'disabled'}>🧾 내역서 보기</button>
+        <button type="button" class="btn ghost sm" data-act="seatimg" ${seatUrl ? '' : 'disabled'}>💺 좌석 보기</button>
+      </div>
+
+      <button type="button" class="detail-link" data-act="showinfo">
+        <span>🔗 공연정보 연동
+          <span class="dl-sub">포스터·공연장·출연진을 고치고, 3단계 작품 페이지로 이어져요</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+
+      <div class="card-sec">
+        <div class="card-sec-head">
+          <span class="card-sec-title">🎬 캐스팅 보드</span>
+          ${castUrl ? '<label class="btn sm" for="castFile" style="font-size:12px">📷 캐보 수정</label>' : ''}
+        </div>
+        ${castBlock}
+        ${castNames.length ? `<div class="cast-chips">${castNames.map((n) => `<span class="cast-chip">${esc(n)}</span>`).join('')}</div>` : ''}
+        ${!castNames.length && !castUrl && show.id ? '<p class="field-hint">출연진은 공연정보에서 쉼표로 나열해 넣을 수 있어요.</p>' : ''}
+        ${castUrl ? '<button type="button" class="btn ghost sm" data-act="castdel">캐보 지우기</button>' : ''}
+        <input type="file" id="castFile" accept="image/*">
+      </div>
+
+      <div class="card-sec">
+        <div class="card-sec-head">
+          <span class="card-sec-title">📖 후기</span>
+          <button type="button" class="btn ghost sm" data-act="review">${rv ? '📖 후기 보기' : '✍️ 후기 작성'}</button>
+        </div>
+        ${rv
+          ? `<div class="rv-rows">${readOnlyStars(rv)}</div>
+             ${String(rv.memo || '').trim() ? `<div class="memo-box">${esc(rv.memo)}</div>` : '<p class="field-hint">메모는 비어 있어요.</p>'}`
+          : '<p class="field-hint">연기·시야·음향 별점과 메모를 20,000자까지 남길 수 있어요.</p>'}
+      </div>
+
+      <div class="card-sec">
+        <div class="card-sec-head">
+          <span class="card-sec-title">🎟️ 도장판 적립</span>
+          <button type="button" class="btn ghost sm" data-act="board">${board ? '도장판 보기' : '도장판 만들기'}</button>
+        </div>
+        ${board
+          ? `<div class="mini-bar-row"><span>${filled} / ${board.slots}칸</span><span class="mini-progress"><i style="width:${pct}%"></i></span></div>
+             <p class="field-hint">관람이 끝난 실예매 회차가 순서대로 자동 적립돼요.${isShowTimeReached(rec) ? '' : ' 이 회차는 관람 후에 찍혀요.'}</p>`
+          : '<p class="field-hint">이 작품의 도장판을 만들면 지난 회차가 자동으로 찍혀요.</p>'}
+      </div>
+
+      ${rec.memo ? `<div class="field"><label>관극 메모</label><div class="memo-box">${esc(rec.memo)}</div></div>` : ''}
+      ${(rec.receiptImage || rec.seatImage) ? `
+        <div class="field"><label>첨부 이미지</label>
+          <div class="img-grid">
+            ${rec.receiptImage ? `<button type="button" class="img-card" data-zoom="${receiptUrl}"><img src="${receiptUrl}" alt="내역서"><span class="img-tag">내역서</span></button>` : ''}
+            ${rec.seatImage ? `<button type="button" class="img-card" data-zoom="${seatUrl}"><img src="${seatUrl}" alt="좌석표"><span class="img-tag">좌석표</span></button>` : ''}
+          </div>
+        </div>` : ''}
+      <input type="hidden" id="detailId" value="${esc(rec.id)}">`,
+    foot: `
+      <button type="button" class="btn ghost" data-act="close">닫기</button>
+      <button type="button" class="btn danger-soft" data-act="del">삭제</button>
+      <button type="button" class="btn primary" data-act="edit">수정</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      bodyEl.querySelectorAll('[data-zoom]').forEach((btn) => {
+        btn.addEventListener('click', () => openLightbox(btn.dataset.zoom));
+      });
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="edit"]').addEventListener('click', () => {
+        closeModal();
+        openRecordForm({ status: rec.status, record: rec });
+      });
+      footEl.querySelector('[data-act="del"]').addEventListener('click', () => {
+        confirmDialog({
+          title: '이 기록을 지울까요?',
+          message: `<b>${esc(rec.showTitle)}</b> · ${esc(fmtDateLong(rec.date))}<br>내역서·좌석표·캐보·후기도 함께 지워져요. 되돌릴 수 없어요.`,
+          confirmLabel: '삭제',
+          danger: true,
+          onConfirm: async () => {
+            await db.remove('records', rec.id);
+            await loadAll();
+            closeModal();
+            renderAll();
+            toast('기록을 지웠어요.', '🗑️');
+          },
+        });
+      });
+
+      const receiptBtn = bodyEl.querySelector('[data-act="receipt"]');
+      if (receiptBtn && receiptUrl) receiptBtn.addEventListener('click', () => openLightbox(receiptUrl));
+      const seatBtn = bodyEl.querySelector('[data-act="seatimg"]');
+      if (seatBtn && seatUrl) seatBtn.addEventListener('click', () => openLightbox(seatUrl));
+
+      const convertBtn = bodyEl.querySelector('[data-act="convert"]');
+      if (convertBtn) convertBtn.addEventListener('click', () => openConvertSheet(rec));
+
+      bodyEl.querySelector('[data-act="showinfo"]').addEventListener('click', () => {
+        openShowSheet(show.id, { backTo: rec.id });
+      });
+
+      bodyEl.querySelector('[data-act="review"]').addEventListener('click', () => openReview(rec.id, rv ? 'view' : 'edit'));
+
+      bodyEl.querySelector('[data-act="board"]').addEventListener('click', () => {
+        if (board) {
+          closeModal();
+          focusBoard(board.id);
+        } else {
+          openBoardSheet({ presetShowId: show.id });
+        }
+      });
+
+      const castInput = $('#castFile', bodyEl);
+      castInput.addEventListener('change', async () => {
+        const blob = await readFileAsBlob(castInput, { maxW: 1280, quality: 0.84, maxBytes: 1100000 });
+        if (!blob) return;
+        await db.put('records', { ...rec, castImage: blob, updatedAt: new Date().toISOString() });
+        await loadAll();
+        closeModal();
+        openDetail(rec.id);
+        toast('캐보를 저장했어요.', '🖼️');
+      });
+      const castDel = bodyEl.querySelector('[data-act="castdel"]');
+      if (castDel) {
+        castDel.addEventListener('click', async () => {
+          await db.put('records', { ...rec, castImage: null, updatedAt: new Date().toISOString() });
+          await loadAll();
+          closeModal();
+          openDetail(rec.id);
+          toast('캐보를 지웠어요.', '🗑️');
+        });
+      }
+    },
+  });
+}
+
+/* ── 공연 정보 시트 ───────────────────────────────────────────────── */
+function openShowSheet(showId, { backTo = null } = {}) {
+  const show = showById(showId) || {
+    id: '', title: '', venue: '', periodStart: '', periodEnd: '', runtimeMin: null,
+    poster: null, cast: [],
+  };
+  const castText = Array.isArray(show.cast)
+    ? show.cast.map((c) => (typeof c === 'string' ? c : c && c.name)).filter(Boolean).join(', ')
+    : '';
+  const posterUrl = show.poster ? trackUrl(URL.createObjectURL(show.poster)) : '';
+
+  const back = () => {
+    closeModal();
+    if (backTo) openDetail(backTo);
+  };
+
+  openModal({
+    title: '🔗 공연 정보',
+    body: `
+      <p class="set-note">작품 공통 정보예요. 여기서 넣은 포스터가 달력과 관극 카드에 쓰여요.</p>
+      <form class="form" id="showForm" novalidate>
+        <div class="field">
+          <label>포스터</label>
+          <div class="poster-row">
+            <label class="poster-pick" for="posterFile" aria-label="포스터 ${posterUrl ? '바꾸기' : '등록'}">
+              ${posterUrl ? `<img src="${posterUrl}" alt="포스터 미리보기">` : '<span aria-hidden="true">🖼️</span><span>포스터<br>등록</span>'}
+            </label>
+            <div class="field" style="gap:6px">
+              <p class="field-hint" style="margin:0">세로 포스터를 올리면 달력 칸 배경과 관극 카드에 그대로 보여요. 포스터가 없으면 작품명 배지로 표시돼요.</p>
+              ${posterUrl ? '<button type="button" class="btn ghost sm" data-act="posterdel">포스터 지우기</button>' : ''}
+            </div>
+          </div>
+          <input type="file" id="posterFile" accept="image/*">
+        </div>
+        <div class="field">
+          <label for="sTitle">공연명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
+          <input type="text" id="sTitle" value="${esc(show.title || '')}" required>
+        </div>
+        <div class="field">
+          <label for="sVenue">공연장</label>
+          <input type="text" id="sVenue" placeholder="예: 대학로 TOM 1관" value="${esc(show.venue || '')}">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="sFrom">공연 시작</label>
+            <input type="date" id="sFrom" value="${esc(show.periodStart || '')}">
+          </div>
+          <div class="field">
+            <label for="sTo">공연 종료</label>
+            <input type="date" id="sTo" value="${esc(show.periodEnd || '')}">
+          </div>
+        </div>
+        <div class="field">
+          <label for="sRuntime">러닝타임 (분)</label>
+          <input type="number" id="sRuntime" min="0" max="600" step="5" placeholder="예: 150" value="${show.runtimeMin ? Number(show.runtimeMin) : ''}">
+        </div>
+        <div class="field">
+          <label for="sCast">출연진</label>
+          <input type="text" id="sCast" placeholder="이름을 쉼표로 (예: 서만석, 피렐리)" value="${esc(castText)}">
+          <p class="field-hint">관극 카드 아래에 배우 이름 칩으로 보여요.</p>
+        </div>
+      </form>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
+      + '<button type="button" class="btn primary" data-act="save">저장</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      let poster = show.poster || null;
+      const tile = $('.poster-pick', bodyEl);
+      const redrawTile = () => {
+        if (poster) {
+          const url = trackUrl(URL.createObjectURL(poster));
+          tile.innerHTML = `<img src="${url}" alt="포스터 미리보기">`;
+          tile.dataset.preview = url;
+          if (!bodyEl.querySelector('[data-act="posterdel"]')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn ghost sm';
+            btn.dataset.act = 'posterdel';
+            btn.textContent = '포스터 지우기';
+            tile.closest('.poster-row').lastElementChild.appendChild(btn);
+            wirePosterDel();
+          }
+        } else {
+          if (tile.dataset.preview) URL.revokeObjectURL(tile.dataset.preview);
+          tile.innerHTML = '<span aria-hidden="true">🖼️</span><span>포스터<br>등록</span>';
+          const del = bodyEl.querySelector('[data-act="posterdel"]');
+          if (del) del.remove();
+        }
+      };
+      const posterInput = $('#posterFile', bodyEl);
+      posterInput.addEventListener('change', async () => {
+        const blob = await readFileAsBlob(posterInput, { maxW: 1000, quality: 0.86, maxBytes: 1100000 });
+        if (!blob) return;
+        poster = blob;
+        redrawTile();
+      });
+
+      function wirePosterDel() {
+        const del = bodyEl.querySelector('[data-act="posterdel"]');
+        if (!del || del.dataset.wired) return;
+        del.dataset.wired = '1';
+        del.addEventListener('click', () => { poster = null; redrawTile(); });
+      }
+      wirePosterDel();
+
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', back);
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+        const title = ($('#sTitle', bodyEl).value || '').trim();
+        if (!title) { toast('공연명을 입력해 주세요.', '✏️'); return; }
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        try {
+          const now = new Date().toISOString();
+          const row = {
+            ...show,
+            id: show.id || newId('show'),
+            title,
+            venue: ($('#sVenue', bodyEl).value || '').trim(),
+            periodStart: ($('#sFrom', bodyEl).value || '').trim(),
+            periodEnd: ($('#sTo', bodyEl).value || '').trim(),
+            runtimeMin: $('#sRuntime', bodyEl).value ? Number($('#sRuntime', bodyEl).value) : null,
+            cast: ($('#sCast', bodyEl).value || '').split(',').map((n) => n.trim()).filter(Boolean).map((name) => ({ name })),
+            poster,
+            createdAt: show.createdAt || now,
+            updatedAt: now,
+          };
+          await db.put('shows', row);
+
+          /* 이름을 바꾸면 이 작품의 일정·도장판 제목도 함께 맞춘다 */
+          if (show.id && show.title !== title) {
+            for (const rec of state.records.filter((r) => r.showId === row.id)) {
+              await db.put('records', { ...rec, showTitle: title, updatedAt: now });
+            }
+            for (const board of state.stamps.filter((b) => b.showId === row.id)) {
+              await db.put('stamps', { ...board, showTitle: title, updatedAt: now });
+            }
+          }
+
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast('공연 정보를 저장했어요.', '🎭');
+          if (backTo) openDetail(backTo);
+        } catch (err) {
+          console.error(err);
+          toast('저장하지 못했어요.', '⚠️');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── 후기 모달 ────────────────────────────────────────────────────── */
+function renderReviewStars(editable) {
+  const host = $('#rvStars');
+  if (!host) return;
+  const { stars } = state.review;
+  host.innerHTML = REVIEW_AXES.map((ax) => {
+    const val = Number(stars[ax.key]) || 0;
+    const items = [1, 2, 3, 4, 5].map((n) => (editable
+      ? `<button type="button" class="rv-star${n <= val ? ' on' : ''}" data-star="${ax.key}:${n}" aria-label="${ax.label} ${n}점">★</button>`
+      : `<span class="rv-star${n <= val ? ' on' : ''}">★</span>`)).join('');
+    return `<div class="rv-row"><span class="rv-label">${ax.label}</span><span class="rv-stars">${items}</span></div>`;
+  }).join('');
+  if (editable) {
+    host.querySelectorAll('[data-star]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [key, n] = b.dataset.star.split(':');
+        const next = Number(n);
+        state.review.stars[key] = state.review.stars[key] === next ? 0 : next;
+        renderReviewStars(true);
+        const hint = $('#rvHint');
+        if (hint) hint.hidden = true;
+      });
+    });
+  }
+}
+
+function setReviewMode(view) {
+  state.review.mode = view ? 'view' : 'edit';
+  renderReviewStars(!view);
+  $('#rvMemoEdit').hidden = view;
+  $('#rvMemoView').hidden = !view;
+  $('#rvFootEdit').hidden = view;
+  $('#rvFootView').hidden = !view;
+}
+
+function openReview(recId, mode) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return;
+  const saved = rec.review || {};
+  state.review = {
+    recId,
+    mode: 'edit',
+    stars: {
+      acting: Number(saved.acting) || 0,
+      sight: Number(saved.sight) || 0,
+      sound: Number(saved.sound) || 0,
+    },
+  };
+  $('#rvTitle').textContent = `${mode === 'view' ? '📖 후기 보기' : '✍️ 후기 작성'} · ${rec.showTitle || '관극'}`;
+  $('#rvSub').textContent = `${String(rec.date || '').replace(/-/g, '.')} ${rec.time || ''} · 별점은 비워 두어도 저장돼요. 메모는 20,000자까지 쓸 수 있어요.`;
+  const memo = String(saved.memo || '');
+  $('#rvMemo').value = memo;
+  $('#rvMemoView').textContent = memo.trim() || '메모는 비어 있어요.';
+  $('#rvCount').textContent = `${memo.length.toLocaleString('ko-KR')} / 20,000자`;
+  $('#rvHint').hidden = true;
+  setReviewMode(mode === 'view');
+  els.reviewOverlay.hidden = false;
+  lockScroll();
+  if (mode !== 'view') requestAnimationFrame(() => $('#rvMemo').focus({ preventScroll: true }));
+}
+
+function closeReview() {
+  els.reviewOverlay.hidden = true;
+  lockScroll();
+}
+
+async function saveReviewFromModal() {
+  const { recId, stars } = state.review;
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) { closeReview(); return; }
+  const memo = String($('#rvMemo').value || '').slice(0, REVIEW_MAX);
+  const anyStar = REVIEW_AXES.some((ax) => Number(stars[ax.key]) > 0);
+  if (!anyStar && !memo.trim()) {
+    const hint = $('#rvHint');
+    hint.textContent = '별점이나 메모 중 하나는 넣어 주세요.';
+    hint.hidden = false;
+    return;
+  }
+  const review = {
+    acting: Number(stars.acting) || 0,
+    sight: Number(stars.sight) || 0,
+    sound: Number(stars.sound) || 0,
+    memo,
+    updatedAt: new Date().toISOString(),
+  };
+  await db.put('records', { ...rec, review, updatedAt: new Date().toISOString() });
+  await loadAll();
+  closeReview();
+  closeModal();
+  openDetail(recId);
+  toast('후기를 저장했어요.', '📖');
+}
+
+/* ── OCR: 내역서 자동 읽기 ───────────────────────────────────────── */
+function setScan(box, stateName, message) {
+  if (!box) return;
+  if (stateName === 'hide') { box.hidden = true; box.textContent = ''; return; }
+  box.hidden = false;
+  box.className = `ocr-scan ${stateName}`;
+  box.textContent = message;
+}
+
+function pad2num(n) { return String(n).padStart(2, '0'); }
+
+function parseReceiptDate(text) {
+  let m = text.match(/(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/);
+  if (m) {
+    const y = Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${y}-${pad2num(mo)}-${pad2num(d)}`;
+  }
+  m = text.match(/(?:^|\D)(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?:\D|$)/);
+  if (m) {
+    const y = 2000 + Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${y}-${pad2num(mo)}-${pad2num(d)}`;
+  }
+  return '';
+}
+
+function parseReceiptTime(text) {
+  const re = /(오전|오후|AM|PM)?\s*(\d{1,2})\s*[:시]\s*(\d{2})\s*분?/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    let h = Number(m[2]);
+    const mi = Number(m[3]);
+    if (mi > 59 || h > 23) continue;
+    const mer = (m[1] || '').toLowerCase();
+    if ((mer === '오후' || mer === 'pm') && h < 12) h += 12;
+    if ((mer === '오전' || mer === 'am') && h === 12) h = 0;
+    return `${pad2num(h)}:${pad2num(mi)}`;
+  }
+  return '';
+}
+
+function parseReceiptPrice(lines) {
+  const keys = ['결제금액', '결제 금액', '총액', '합계', '승인금액', '결제', '금액'];
+  for (const line of lines) {
+    if (!keys.some((k) => line.includes(k))) continue;
+    const nums = (line.match(/\d[\d,]{2,}/g) || []).map((s) => Number(s.replace(/,/g, '')))
+      .filter((n) => n >= 1000 && n <= 5000000);
+    if (nums.length) return Math.max(...nums);
+  }
+  const m = textMoneyMatch(lines);
+  return m;
+}
+
+function textMoneyMatch(lines) {
+  let best = 0;
+  for (const line of lines) {
+    const m = line.match(/(\d[\d,]{3,})\s*원/);
+    if (!m) continue;
+    const v = Number(m[1].replace(/,/g, ''));
+    if (v >= 1000 && v <= 5000000) best = Math.max(best, v);
+  }
+  return best;
+}
+
+function parseReceiptBookingNo(text) {
+  let m = text.match(/(?:예매|예약)\s*번호\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]{5,})/i);
+  if (m) return m[1].replace(/\s/g, '');
+  m = text.match(/(?:예매|예약)\s*NO\.?\s*[:：]?\s*([A-Za-z0-9\-]{6,})/i);
+  if (m) return m[1].replace(/\s/g, '');
+  return '';
+}
+
+function parseReceiptVendor(text) {
+  const table = [
+    [/인터파크|NOL|놀\s*티켓/i, 'NOL(인터파크)'],
+    [/티켓링크/i, '티켓링크'],
+    [/예스\s*24|YES\s*24/i, '예스24'],
+    [/멜론\s*티켓|멜론티켓/i, '멜론티켓'],
+    [/네이버\s*예약/i, '네이버 예약'],
+    [/플레이티켓/i, '플레이티켓'],
+  ];
+  for (const [re, label] of table) if (re.test(text)) return label;
+  return '';
+}
+
+function parseReceiptVenue(lines) {
+  for (const line of lines) {
+    const m = line.match(/(?:공연장|장소|공연\s*장소)\s*[:：]?\s*(.+)$/);
+    if (m) {
+      const value = m[1].replace(/\s{2,}/g, ' ').trim();
+      if (value.length >= 2) return value.slice(0, 40);
+    }
+  }
+  return '';
+}
+
+function parseReceiptSeat(lines) {
+  for (const line of lines) {
+    if (!/(열|번)/.test(line)) continue;
+    const m = line.match(/([A-Za-z가-힣]{0,2}석)?\s*(\d\s*층)?\s*([A-Za-z가-힣]{1,2}\s*열)?\s*(\d{1,4}\s*번)/);
+    if (!m) continue;
+    const parts = [m[1], m[2], m[3], m[4]]
+      .filter(Boolean)
+      .map((s) => String(s).replace(/\s+/g, ' ').trim());
+    if (parts.length >= 2) return parts.join(' ');
+  }
+  return '';
+}
+
+function parseReceiptText(raw) {
+  const text = String(raw || '').replace(/\r/g, '');
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  return {
+    date: parseReceiptDate(text),
+    time: parseReceiptTime(text),
+    price: parseReceiptPrice(lines),
+    bookingNo: parseReceiptBookingNo(text),
+    vendor: parseReceiptVendor(text),
+    venue: parseReceiptVenue(lines),
+    seat: parseReceiptSeat(lines),
+  };
+}
+
+function applyParsedToForm(parsed, formEl) {
+  const filled = [];
+  const fill = (sel, value, label, format = null) => {
+    if (!value) return;
+    const el = $(sel, formEl);
+    if (!el) return;
+    const current = String(el.value || '').trim();
+    if (current && current !== '0') return; // 이미 넣은 값은 건드리지 않는다
+    el.value = format ? format(value) : value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    filled.push(label);
+  };
+  fill('#fDate', parsed.date, '날짜');
+  fill('#fTime', parsed.time, '시간');
+  fill('#fPrice', parsed.price, '금액', (v) => Number(v).toLocaleString('ko-KR'));
+  fill('#fVendor', parsed.vendor, '예매처');
+  fill('#fBookingNo', parsed.bookingNo, '예매번호');
+  fill('#fVenue', parsed.venue, '공연장');
+  fill('#fSeat', parsed.seat, '좌석');
+  return filled;
+}
+
+function ocrErrorMessage(err) {
+  const msg = String((err && err.message) || '');
+  if (/E413/i.test(msg)) return '사진 용량이 커서 읽지 못했어요. 조금 작게 찍거나 직접 입력해 주세요.';
+  if (/E501|429|한도|rate/i.test(msg)) {
+    return '무료 키의 요청 한도를 넘었어요. 잠시 뒤 다시 시도하거나 직접 입력해 주세요.';
+  }
+  if (/E5\d\d|apikey|api\s*key|unauthor|invalid|forbidden|403|401/i.test(msg)) {
+    return '무료 키가 올바르지 않거나 한도를 넘었어요. 설정에서 키를 확인해 주세요. 직접 입력도 언제나 됩니다.';
+  }
+  if (/abort|timeout|시간/i.test(msg)) return '읽는 데 시간이 너무 오래 걸렸어요. 직접 입력해 주세요.';
+  if (/failed to fetch|network|load failed|cors/i.test(msg)) return 'OCR 서버에 닿지 못했어요(오프라인일 수 있어요). 직접 입력해 주세요.';
+  return '내역서를 읽지 못했어요. 직접 입력해 주세요.';
+}
+
+async function ocrSpaceParse(blob, key) {
+  const body = new FormData();
+  body.append('apikey', key);
+  body.append('language', 'kor');
+  body.append('isOverlayRequired', 'false');
+  body.append('detectOrientation', 'true');
+  body.append('scale', 'true');
+  body.append('OCREngine', '2');
+  body.append('file', blob, 'receipt.jpg');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  let res;
+  try {
+    res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+  if (res.status === 429) throw new Error('E501: 분당/월 요청 한도 초과');
+  if (res.status === 413) throw new Error('E413: 파일 용량 초과');
+  if (!res.ok) throw new Error(`OCR 서버 응답 ${res.status}`);
+  const json = await res.json();
+  if (json.IsErroredOnProcessing) {
+    const msg = Array.isArray(json.ErrorMessage) ? json.ErrorMessage[0] : json.ErrorMessage;
+    throw new Error(msg || 'OCR 처리에 실패했어요.');
+  }
+  return (json.ParsedResults || []).map((r) => r.ParsedText || '').join('\n');
+}
+
+async function runReceiptOcr(blob, formEl) {
+  const box = $('#ocrScan', formEl);
+  if (!box || !blob) return;
+  const key = state.settings['ocr.key'] || await db.settingGet('ocr.key', '');
+  if (!key) { setScan(box, 'hide'); return; }
+  setScan(box, 'loading', '⏳ 내역서를 읽는 중…');
+  try {
+    const text = await ocrSpaceParse(blob, key);
+    const parsed = parseReceiptText(text);
+    const filled = applyParsedToForm(parsed, formEl);
+    if (filled.length) {
+      setScan(box, 'done', `✅ 내역서에서 ${filled.join(' · ')}을(를) 채웠어요. 나머지 빈 칸은 직접 채워 주세요.`);
+      toast(`${filled.join('·')} 자동 입력`, '🧾');
+    } else if (text.trim()) {
+      setScan(box, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
+    } else {
+      setScan(box, 'fail', '내역서에서 글자를 찾지 못했어요. 사진을 밝게 다시 찍거나 직접 입력해 주세요.');
+    }
+  } catch (err) {
+    console.warn('[OCR]', err);
+    setScan(box, 'fail', ocrErrorMessage(err));
+  }
+}
+
+/* ── OCR 무료 키 튜토리얼 ────────────────────────────────────────── */
+async function maybeShowOcrTutorial() {
+  try {
+    const key = state.settings['ocr.key'] || await db.settingGet('ocr.key', '');
+    const seen = await db.settingGet('ocr.tutorialSeen', false);
+    if (key || seen) return;
+    openOcrTutorial();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function openOcrTutorial() {
+  els.ocrKeyInput.value = '';
+  els.ocrStatus.hidden = true;
+  els.ocrStatus.classList.remove('err');
+  els.ocrOverlay.hidden = false;
+  lockScroll();
+  requestAnimationFrame(() => els.ocrKeyInput.focus({ preventScroll: true }));
+}
+
+function closeOcrTutorial() {
+  els.ocrOverlay.hidden = true;
+  lockScroll();
+}
+
+function normalizeOcrKey(value) {
+  return String(value || '').replace(/^\s*ocrspace\s*:/i, '').trim();
+}
+
+async function saveOcrKeyFromTutorial() {
+  const raw = normalizeOcrKey(els.ocrKeyInput.value);
+  if (!raw) {
+    els.ocrStatus.hidden = false;
+    els.ocrStatus.classList.add('err');
+    els.ocrStatus.textContent = '키를 붙여넣거나, 아래에서 ‘건너뛰고 직접 입력’을 눌러 주세요.';
+    return;
+  }
+  await db.settingSet('ocr.key', raw);
+  await db.settingSet('ocr.tutorialSeen', true);
+  await db.settingSet('ocr.savedAt', new Date().toISOString());
+  state.settings = await db.settingsAll();
+  closeOcrTutorial();
+  toast('무료 키를 저장했어요. 이제 내역서를 자동으로 읽어요.', '🔑');
+  const pending = state.ocrPending;
+  state.ocrPending = null;
+  if (pending && pending.blob && pending.formEl && document.body.contains(pending.formEl)) {
+    runReceiptOcr(pending.blob, pending.formEl);
+  }
+}
+
+function skipOcrTutorial() {
+  db.settingSet('ocr.tutorialSeen', true)
+    .then(() => db.settingsAll())
+    .then((s) => { state.settings = s; })
+    .catch(() => {});
+  closeOcrTutorial();
+  toast('직접 입력으로 진행할게요. 키는 설정에서 언제든 넣을 수 있어요.', '✏️');
+}
+
+/* ── 도장판 ───────────────────────────────────────────────────────── */
+function boardSlotsFor(boardId) {
+  const map = allBoardSlots();
+  return map.get(boardId) || [];
+}
+
+/* 작품 하나의 도장판들을 만든 순서대로 이어 붙여, 지난 실예매 회차를 순서대로 찍는다 */
+function allBoardSlots() {
+  const out = new Map();
+  const byShow = new Map();
+  for (const b of state.stamps) {
+    if (!byShow.has(b.showId)) byShow.set(b.showId, []);
+    byShow.get(b.showId).push(b);
+  }
+  for (const [showId, list] of byShow) {
+    const boards = list.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      || String(a.id).localeCompare(String(b.id)));
+    const pool = bookedPastRecords(showId);
+    const used = new Set();
+    for (const board of boards) {
+      const slots = [];
+      const total = Math.max(1, Number(board.slots) || DEFAULT_SLOTS);
+      const skip = Array.isArray(board.skip) ? board.skip : [];
+      for (let n = 1; n <= total; n += 1) {
+        const rec = pool.find((r) => !used.has(r.id) && !skip.includes(r.id));
+        if (rec) used.add(rec.id);
+        slots.push({ n, rec: rec || null });
+      }
+      out.set(board.id, slots);
+    }
+  }
+  return out;
+}
+
+function bookedPastRecords(showId) {
+  if (!showId) return [];
+  return state.records
+    .filter((r) => recordShowId(r) === showId && r.status === 'booked' && isShowTimeReached(r))
+    .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
+}
+
+function stampBoardForShow(showId) {
+  if (!showId) return null;
+  const list = state.stamps.filter((b) => b.showId === showId)
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  return list[0] || null;
+}
+
+function boardStamps(boardId) {
+  return boardSlotsFor(boardId).filter((s) => s.rec).length;
+}
+
+function renderStampsPanel() {
+  pruneBoardImageCache();
+  const boards = state.stamps.slice().sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
+    || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const slotsMap = allBoardSlots();
+
+  const shows = new Set(boards.map((b) => b.showId));
+  let totalStamps = 0;
+  for (const b of boards) totalStamps += (slotsMap.get(b.id) || []).filter((s) => s.rec).length;
+
+  els.stampSummary.innerHTML = boards.length
+    ? [
+      `<span class="stat-pill">도장판 <b>${boards.length}</b>장</span>`,
+      `<span class="stat-pill">작품 <b>${shows.size}</b>개</span>`,
+      `<span class="stat-pill">모은 도장 <b>${totalStamps}</b>개</span>`,
+    ].join('')
+    : '<span class="stat-pill">아직 만든 도장판이 없어요</span>';
+
+  els.stampsEmpty.hidden = boards.length > 0;
+  if (!boards.length) { els.stampsList.innerHTML = ''; return; }
+
+  els.stampsList.innerHTML = boards.map((board) => {
+    const slots = slotsMap.get(board.id) || [];
+    const filled = slots.filter((s) => s.rec).length;
+    const total = slots.length;
+    const grid = slots.map((slot) => {
+      if (slot.rec) {
+        return `<button type="button" class="stamp-slot on" data-rec="${esc(slot.rec.id)}" title="${esc(fmtDateLong(slot.rec.date))} 관극 카드">
+          <span class="sn">✓</span><span class="sd">${esc(fmtDateDot(slot.rec.date))}</span>
+        </button>`;
+      }
+      return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
+    }).join('');
+
+    const msList = (board.milestones || []).slice()
+      .sort((a, b) => Number(a.at) - Number(b.at))
+      .map((ms) => {
+        const reached = filled >= Number(ms.at);
+        const used = (board.used || []).includes(Number(ms.at));
+        return `<div class="ms-row${reached ? ' reached' : ''}">
+          <span class="ms-at">${Number(ms.at)}회</span>
+          <span class="ms-label">${esc(ms.label || '혜택')}</span>
+          ${reached
+            ? `<input type="checkbox" data-ms="${Number(ms.at)}" ${used ? 'checked' : ''} aria-label="${Number(ms.at)}회 혜택 사용 완료">`
+            : '<span class="ms-state">아직</span>'}
+        </div>`;
+      }).join('');
+
+    const imageUrl = boardImageUrl(board);
+    const latest = slots.slice().reverse().find((s) => s.rec);
+
+    return `<div class="stamp-board" data-board="${esc(board.id)}">
+      <div class="sb-head">
+        <div>
+          <div class="sb-title">🎟️ ${esc(board.title || `${board.showTitle || '작품'} 도장판`)}</div>
+          <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립</div>
+        </div>
+        <span class="sb-count">${filled} / ${total}</span>
+      </div>
+      <div class="sb-grid">${grid}</div>
+      ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
+      ${imageUrl ? `<img class="sb-img" src="${imageUrl}" alt="도장판 이미지" data-zoom="${imageUrl}">` : ''}
+      <div class="sb-actions">
+        <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
+        <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
+        <button type="button" class="btn danger-soft sm" data-board-del="${esc(board.id)}">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function focusBoard(boardId) {
+  switchTab('stamps');
+  requestAnimationFrame(() => {
+    const el = els.stampsList.querySelector(`[data-board="${boardId}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
+function openBoardSheet({ board = null, presetShowId = null } = {}) {
+  const isEdit = !!board;
+  const shows = state.shows.slice();
+  if (!shows.length && !isEdit) {
+    toast('먼저 일정을 하나 등록해 주세요. 작품이 생기면 도장판을 만들 수 있어요.', '📅');
+    return;
+  }
+  const selectedShowId = board ? board.showId : (presetShowId || (shows[0] && shows[0].id) || '');
+  const showOptions = shows.map((s) => `<option value="${esc(s.id)}" ${s.id === selectedShowId ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
+  const milestones = Array.isArray(board && board.milestones) && board.milestones.length
+    ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || '') }))
+    : [{ at: 3, label: '' }];
+  const skip = Array.isArray(board && board.skip) ? board.skip.slice() : [];
+  const pool = board ? bookedPastRecords(board.showId) : [];
+  const imageUrl = board && board.image ? trackUrl(URL.createObjectURL(board.image)) : '';
+  state.boardDraft = { image: (board && board.image) || null, milestones, skip };
+
+  const msRowsHTML = (list) => list.map((m, i) => `
+    <div class="ms-edit-row" data-ms-row="${i}">
+      <input type="number" class="ms-at-input" min="1" max="99" inputmode="numeric" value="${Number(m.at) || ''}" aria-label="혜택 회차">
+      <input type="text" class="ms-label-input" maxlength="40" placeholder="혜택 이름 (예: 40% 할인권)" value="${esc(m.label)}">
+      <button type="button" class="icon-btn sm" data-ms-del="${i}" aria-label="이 혜택 구간 지우기">✕</button>
+    </div>`).join('');
+
+  openModal({
+    title: isEdit ? '도장판 수정' : '도장판 만들기',
+    body: `
+      <form class="form" id="boardForm" novalidate>
+        ${isEdit
+          ? `<p class="set-note"><b>${esc(board.showTitle || '')}</b> · ${esc(board.title || '도장판')}</p>`
+          : `<div class="field">
+               <label for="bShow">작품</label>
+               <select id="bShow">${showOptions}<option value="__new">＋ 새 작품 직접 입력</option></select>
+             </div>
+             <div class="field" id="bNewWrap" hidden>
+               <label for="bNewTitle">새 작품명</label>
+               <input type="text" id="bNewTitle" placeholder="예: 윌리엄과 윌리엄의 윌리엄들">
+             </div>`}
+        <div class="field">
+          <label for="bTitle">도장판 이름</label>
+          <input type="text" id="bTitle" maxlength="60" value="${esc(board ? board.title || '' : '')}" placeholder="비우면 ‘작품명 도장판’으로 저장해요">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="bSlots">도장 칸 수</label>
+            <input type="number" id="bSlots" min="1" max="30" inputmode="numeric" value="${board ? Number(board.slots) || DEFAULT_SLOTS : DEFAULT_SLOTS}">
+          </div>
+          <div class="field">
+            <label>적립 기준</label>
+            <p class="field-hint" style="margin-top:9px">관람이 끝난 <b>실예매</b> 회차가 순서대로 자동 적립돼요.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label>도장판 이미지 (선택)</label>
+          <div class="poster-row">
+            <label class="poster-pick" for="boardFile" aria-label="도장판 이미지 ${imageUrl ? '바꾸기' : '등록'}">
+              ${imageUrl ? `<img src="${imageUrl}" alt="도장판 미리보기">` : '<span aria-hidden="true">🎟️</span><span>이미지<br>등록</span>'}
+            </label>
+            <p class="field-hint" style="margin:0">공식 도장판·혜택 안내 이미지를 올려 두면 카드에서 크게 볼 수 있어요.</p>
+          </div>
+          <input type="file" id="boardFile" accept="image/*">
+        </div>
+        <div class="field">
+          <label>혜택 구간</label>
+          <div class="ms-edit" id="msList">${msRowsHTML(milestones)}</div>
+          <button type="button" class="btn ghost sm" data-act="msadd">＋ 혜택 구간 추가</button>
+          <p class="field-hint">예: 3회 → 40% 할인권, 5회 → 폴라로이드. 회차에 닿으면 카드에서 <b>사용 완료</b>를 체크할 수 있어요.</p>
+        </div>
+        ${isEdit && pool.length ? `
+          <div class="field">
+            <label>자동 적립 제외</label>
+            <div class="ms-edit">
+              ${pool.map((r) => `<label class="ms-row">
+                <input type="checkbox" data-skip="${esc(r.id)}" ${skip.includes(r.id) ? 'checked' : ''}>
+                <span class="ms-label">${esc(fmtDateLong(r.date))} ${esc(r.time || '')}</span>
+                <span class="ms-state">${esc(r.seat || '')}</span>
+              </label>`).join('')}
+            </div>
+            <p class="field-hint">이 도장판에서 빼고 싶은 회차를 골라 주세요.</p>
+          </div>` : ''}
+      </form>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + `<button type="button" class="btn primary" data-act="save">${isEdit ? '수정 저장' : '만들기'}</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      const msList = $('#msList', bodyEl);
+      let draft = state.boardDraft;
+
+      const redrawMs = () => { msList.innerHTML = msRowsHTML(draft.milestones); wireMs(); };
+      const wireMs = () => {
+        msList.querySelectorAll('[data-ms-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            readMs();
+            draft.milestones.splice(Number(btn.dataset.msDel), 1);
+            if (!draft.milestones.length) draft.milestones.push({ at: 1, label: '' });
+            redrawMs();
+          });
+        });
+      };
+      const readMs = () => {
+        draft.milestones = $$('.ms-edit-row', msList).map((row) => ({
+          at: Number($('.ms-at-input', row).value) || 0,
+          label: ($('.ms-label-input', row).value || '').trim(),
+        }));
+      };
+      wireMs();
+      bodyEl.querySelector('[data-act="msadd"]').addEventListener('click', () => {
+        readMs();
+        draft.milestones.push({ at: draft.milestones.length ? Math.max(...draft.milestones.map((m) => m.at || 0)) + 1 : 3, label: '' });
+        redrawMs();
+      });
+
+      const showSelect = $('#bShow', bodyEl);
+      if (showSelect) {
+        showSelect.addEventListener('change', () => {
+          $('#bNewWrap', bodyEl).hidden = showSelect.value !== '__new';
+        });
+      }
+
+      const boardInput = $('#boardFile', bodyEl);
+      boardInput.addEventListener('change', async () => {
+        const blob = await readFileAsBlob(boardInput, { maxW: 1200, quality: 0.85, maxBytes: 1100000 });
+        if (!blob) return;
+        draft.image = blob;
+        const tile = $('.poster-pick', bodyEl);
+        tile.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="도장판 미리보기">`;
+      });
+
+      bodyEl.querySelectorAll('[data-skip]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const id = cb.dataset.skip;
+          const idx = draft.skip.indexOf(id);
+          if (cb.checked && idx < 0) draft.skip.push(id);
+          if (!cb.checked && idx >= 0) draft.skip.splice(idx, 1);
+        });
+      });
+
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        try {
+          readMs();
+          const now = new Date().toISOString();
+          let showId = board ? board.showId : '';
+          let showTitle = board ? board.showTitle : '';
+          if (!isEdit) {
+            const pick = $('#bShow', bodyEl).value;
+            if (pick === '__new') {
+              const title = ($('#bNewTitle', bodyEl).value || '').trim();
+              if (!title) { toast('새 작품명을 입력해 주세요.', '✏️'); btn.disabled = false; return; }
+              const show = await ensureShowForTitle(title, {});
+              showId = show.id;
+              showTitle = show.title;
+            } else {
+              const show = showById(pick);
+              if (!show) { toast('작품을 골라 주세요.', '🎭'); btn.disabled = false; return; }
+              showId = show.id;
+              showTitle = show.title;
+            }
+          }
+          const slots = clamp($('#bSlots', bodyEl).value, 1, 30);
+          const milestones = state.boardDraft.milestones
+            .filter((m) => m.at >= 1 && m.label)
+            .map((m) => ({ at: clamp(m.at, 1, 99), label: m.label }));
+          const title = ($('#bTitle', bodyEl).value || '').trim() || `${showTitle} 도장판`;
+
+          const row = {
+            ...(board || {}),
+            id: board ? board.id : newId('stamp'),
+            showId,
+            showTitle,
+            title,
+            slots,
+            milestones,
+            used: (board && Array.isArray(board.used) ? board.used : []).filter((at) => milestones.some((m) => m.at === Number(at))),
+            skip: isEdit ? state.boardDraft.skip : [],
+            image: state.boardDraft.image || null,
+            createdAt: board ? board.createdAt : now,
+            updatedAt: now,
+          };
+          await db.put('stamps', row);
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast(isEdit ? '도장판을 수정했어요.' : '도장판을 만들었어요.', '🎟️');
+          switchTab('stamps');
+          focusBoard(row.id);
+        } catch (err) {
+          console.error(err);
+          toast('도장판을 저장하지 못했어요.', '⚠️');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── 이미지 크게 보기 ─────────────────────────────────────────────── */
+function openLightbox(url) {
+  if (!url) return;
+  els.lightboxImg.src = url;
+  els.lightbox.hidden = false;
+  lockScroll();
+}
+function closeLightbox() {
+  els.lightbox.hidden = true;
+  els.lightboxImg.removeAttribute('src');
+  lockScroll();
+}
+
+/* ── 설정 · 백업 ──────────────────────────────────────────────────── */
+async function openSettings(focusSection = null) {
+  let summary;
+  try {
+    summary = await db.storageSummary();
+  } catch (err) {
+    console.error(err);
+    summary = { counts: { shows: 0, records: 0, stamps: 0, settings: 0 }, bytes: 0, quota: null, usage: null };
+  }
+  const imageCount = state.records.reduce((n, r) => n + (r.receiptImage ? 1 : 0) + (r.seatImage ? 1 : 0) + (r.castImage ? 1 : 0), 0)
+    + state.shows.reduce((n, s) => n + (s.poster ? 1 : 0), 0)
+    + state.stamps.reduce((n, b) => n + (b.image ? 1 : 0), 0);
+  const lastBackup = state.settings['backup.lastAt'] ? fmtStamp(state.settings['backup.lastAt']) : '아직 없음';
+  const theme = state.settings['ui.theme'] || 'auto';
+  const ocrKey = state.settings['ocr.key'] || '';
+  const keyTail = ocrKey ? ocrKey.slice(-4) : '';
+
+  const body = `
+    <div class="settings">
+      <section class="set-section">
+        <h3>저장 현황</h3>
+        <div class="set-card">
+          <div class="count-grid">
+            <div class="count-cell"><div class="cn">${summary.counts.shows}</div><div class="ck">공연</div></div>
+            <div class="count-cell"><div class="cn">${summary.counts.records}</div><div class="ck">일정</div></div>
+            <div class="count-cell"><div class="cn">${summary.counts.stamps}</div><div class="ck">도장판</div></div>
+            <div class="count-cell"><div class="cn">${imageCount}</div><div class="ck">이미지</div></div>
+          </div>
+          <div class="storage-line">앱 데이터 약 <b>${fmtBytes(summary.bytes)}</b>${summary.usage ? ` · 브라우저 저장소 ${fmtBytes(summary.usage)} 사용 중` : ''}</div>
+          <p class="set-note">모든 기록은 이 기기의 IndexedDB에 저장돼요. 기기를 옮기거나 브라우저를 정리하기 전에 JSON으로 백업해 두세요.</p>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>화면 테마</h3>
+        <div class="set-card">
+          <div class="seg" id="themeSeg">
+            <button type="button" data-theme-value="auto" aria-pressed="${theme === 'auto'}">자동</button>
+            <button type="button" data-theme-value="light" aria-pressed="${theme === 'light'}">라이트</button>
+            <button type="button" data-theme-value="dark" aria-pressed="${theme === 'dark'}">다크</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>OCR 무료 개인 키</h3>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-main">
+              <div class="sr-label">내역서 자동 읽기
+                <span class="key-state ${ocrKey ? 'on' : 'off'}">${ocrKey ? '등록됨' : '미등록'}</span>
+              </div>
+              <div class="sr-desc">OCR.space 무료 키 · 월 25,000회 · 카드 등록 없음</div>
+            </div>
+          </div>
+          <div class="input-with-btn">
+            <input type="text" id="setOcrKey" placeholder="발급받은 무료 키 붙여넣기" value="" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn soft sm" id="btnSetOcrKey">${ocrKey ? '교체' : '저장'}</button>
+          </div>
+          <div class="set-actions">
+            <a class="btn ghost sm" href="https://ocr.space/ocrapi/freekey" target="_blank" rel="noopener noreferrer" style="text-decoration:none">무료 키 발급 ↗</a>
+            ${ocrKey ? '<button type="button" class="btn danger-soft sm" id="btnOcrKeyDelete">키 삭제</button>' : ''}
+            <button type="button" class="btn ghost sm" id="btnOcrTutorialAgain">튜토리얼 다시 보기</button>
+          </div>
+          <p class="set-note">${ocrKey ? `저장된 키 끝자리 <b>${esc(keyTail)}</b> · ` : ''}키는 이 기기에만 저장되고 앱 파일에는 들어가지 않아요. 앱을 공유해도 다른 사람에게 전달되지 않아요.</p>
+        </div>
+      </section>
+
+      <section class="set-section" id="setBackup">
+        <h3>백업 · 복원</h3>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-main">
+              <div class="sr-label">JSON 백업</div>
+              <div class="sr-desc">마지막 백업 · ${esc(lastBackup)}</div>
+            </div>
+          </div>
+          <div class="set-actions">
+            <button type="button" class="btn primary sm" id="btnExport">JSON 내보내기</button>
+            <button type="button" class="btn ghost sm" id="btnImport">JSON 불러오기</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json">
+          <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(파일의 항목만 바꾸고 나머지는 유지)을 고를 수 있어요.</p>
+          <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>데이터 관리</h3>
+        <div class="set-card">
+          <div class="sr-main">
+            <div class="sr-label">모든 데이터 삭제</div>
+            <div class="sr-desc">공연·일정·이미지·도장판·설정을 이 기기에서 지워요.</div>
+          </div>
+          <div class="set-actions">
+            <button type="button" class="btn danger-soft sm" id="btnReset">초기화</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>앱 정보</h3>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-main">
+              <div class="sr-label">연뮤 정산판 v2</div>
+              <div class="sr-desc">2단계 · 포스터 달력 · 관극 카드 · 도장판 (schema ${db.SCHEMA_VERSION})</div>
+            </div>
+          </div>
+          ${isStandalone()
+            ? '<p class="set-note">지금 앱으로 실행 중이에요. 홈 화면 아이콘으로 열면 주소창 없이 뜹니다.</p>'
+            : installPrompt
+              ? '<button type="button" class="btn ghost sm" id="btnInstall">홈 화면에 앱으로 설치</button>'
+              : '<p class="set-note">브라우저 메뉴의 <b>홈 화면에 추가</b>로 앱처럼 열 수 있어요.</p>'}
+          <p class="set-note">공개용 정적 웹앱이에요. 앱 소스에는 개인 예매 정보나 OCR 키가 들어 있지 않아요.</p>
+        </div>
+      </section>
+    </div>`;
+
+  openModal({
+    title: '설정 · 백업',
+    body,
+    foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+
+      bodyEl.querySelectorAll('#themeSeg [data-theme-value]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const value = applyTheme(btn.dataset.themeValue);
+          await db.settingSet('ui.theme', value);
+          state.settings = await db.settingsAll();
+          bodyEl.querySelectorAll('#themeSeg [data-theme-value]').forEach((b) => {
+            b.setAttribute('aria-pressed', b.dataset.themeValue === value ? 'true' : 'false');
+          });
+        });
+      });
+
+      const keyInput = $('#setOcrKey', bodyEl);
+      $('#btnSetOcrKey', bodyEl).addEventListener('click', async () => {
+        const value = normalizeOcrKey(keyInput.value);
+        if (!value) { toast('키를 입력해 주세요.', '🔑'); keyInput.focus(); return; }
+        await db.settingSet('ocr.key', value);
+        await db.settingSet('ocr.savedAt', new Date().toISOString());
+        state.settings = await db.settingsAll();
+        toast('OCR 무료 키를 저장했어요.', '🔑');
+        rerenderSettings(bodyEl);
+      });
+      const delBtn = $('#btnOcrKeyDelete', bodyEl);
+      if (delBtn) {
+        delBtn.addEventListener('click', async () => {
+          await db.settingDelete('ocr.key');
+          state.settings = await db.settingsAll();
+          toast('키를 지웠어요.', '🗑️');
+          rerenderSettings(bodyEl);
+        });
+      }
+      $('#btnOcrTutorialAgain', bodyEl).addEventListener('click', openOcrTutorial);
+
+      $('#btnExport', bodyEl).addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        btn.textContent = '내보내는 중…';
+        try {
+          const payload = await db.exportPayload();
+          const json = JSON.stringify(payload, null, 2);
+          const blob = new Blob([json], { type: 'application/json' });
+          const d = new Date();
+          const name = `yeonmyu-board-backup-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.json`;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          await db.settingSet('backup.lastAt', new Date().toISOString());
+          state.settings = await db.settingsAll();
+          toast(`백업 파일을 내려받았어요 (${fmtBytes(blob.size)})`, '💾');
+          const desc = $('#setBackup .sr-desc', bodyEl);
+          if (desc) desc.textContent = `마지막 백업 · ${fmtStamp(new Date().toISOString())}`;
+        } catch (err) {
+          console.error(err);
+          toast('백업 파일을 만들지 못했어요.', '⚠️');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'JSON 내보내기';
+        }
+      });
+
+      const importInput = $('#importFile', bodyEl);
+      $('#btnImport', bodyEl).addEventListener('click', () => importInput.click());
+      importInput.addEventListener('change', async () => {
+        const file = importInput.files && importInput.files[0];
+        importInput.value = '';
+        if (!file) return;
+        await startImport(file);
+      });
+
+      $('#btnReset', bodyEl).addEventListener('click', () => {
+        const counts = summary.counts;
+        confirmDialog({
+          title: '모든 데이터를 지울까요?',
+          message: `공연 <b>${counts.shows}</b>개 · 일정 <b>${counts.records}</b>건 · 도장판 <b>${counts.stamps}</b>장 · 이미지 <b>${imageCount}</b>장이 이 기기에서 사라져요.<br>되돌릴 수 없으니 먼저 JSON으로 백업해 두세요.`,
+          confirmLabel: '모두 삭제',
+          danger: true,
+          onConfirm: async () => {
+            await db.clearAll();
+            applyTheme('auto');
+            await loadAll();
+            closeModal();
+            renderAll();
+            toast('모든 데이터를 지웠어요.', '🧹');
+          },
+        });
+      });
+
+      const installBtn = $('#btnInstall', bodyEl);
+      if (installBtn && installPrompt) {
+        installBtn.addEventListener('click', async () => {
+          installPrompt.prompt();
+          try { await installPrompt.userChoice; } catch (_) { /* noop */ }
+          installPrompt = null;
+          installBtn.disabled = true;
+          installBtn.textContent = '설치 창을 닫았어요';
+        });
+      }
+
+      if (focusSection) {
+        const target = bodyEl.querySelector(`#${focusSection}`);
+        if (target) setTimeout(() => target.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+      }
+    },
+  });
+}
+
+function rerenderSettings(bodyEl) {
+  const scroll = bodyEl.scrollTop;
+  openSettings();
+  requestAnimationFrame(() => {
+    if (els.modalBody) els.modalBody.scrollTop = scroll;
+  });
+}
+
+async function startImport(file) {
+  let payload;
+  try {
+    const text = await file.text();
+    payload = JSON.parse(text);
+    db.validatePayload(payload);
+  } catch (err) {
+    console.error(err);
+    toast(err && err.message ? err.message : '백업 파일을 읽지 못했어요.', '⚠️');
+    return;
+  }
+  const counts = db.countPayload(payload);
+  const exported = payload.exportedAt ? fmtStamp(payload.exportedAt) : '날짜 정보 없음';
+  const rows = [
+    ['일정', counts.records], ['공연', counts.shows], ['도장판', counts.stamps],
+  ].map(([k, v]) => `<b>${k} ${v}</b>`).join(' · ');
+
+  openModal({
+    title: '백업 불러오기',
+    body: `
+      <p class="set-note" style="font-size:13px;color:var(--text)">
+        <b>${esc(file.name)}</b><br>${esc(exported)} 백업 · ${rows}
+      </p>
+      <div class="field">
+        <label>불러오는 방법</label>
+        <div class="status-pick" id="importMode" role="radiogroup" aria-label="불러오는 방법">
+          <button type="button" class="status-opt" role="radio" aria-checked="true" data-mode="replace">
+            <span class="so-emoji" aria-hidden="true">♻️</span>
+            <span class="so-text"><span class="so-title">덮어쓰기</span><span class="so-desc">지금 데이터를 모두 지우고 백업 내용으로 복원</span></span>
+            <span class="so-check" aria-hidden="true">✓</span>
+          </button>
+          <button type="button" class="status-opt" role="radio" aria-checked="false" data-mode="merge">
+            <span class="so-emoji" aria-hidden="true">➕</span>
+            <span class="so-text"><span class="so-title">병합</span><span class="so-desc">같은 항목은 백업 것으로 바꾸고, 나머지는 남기기</span></span>
+            <span class="so-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </div>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + '<button type="button" class="btn primary" data-act="run">불러오기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      let mode = 'replace';
+      bodyEl.querySelectorAll('#importMode [data-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          mode = btn.dataset.mode;
+          bodyEl.querySelectorAll('#importMode [data-mode]').forEach((b) => {
+            b.setAttribute('aria-checked', b.dataset.mode === mode ? 'true' : 'false');
+          });
+        });
+      });
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', () => {
+        closeModal();
+        openSettings('setBackup');
+      });
+      footEl.querySelector('[data-act="run"]').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        btn.textContent = '불러오는 중…';
+        try {
+          await db.importPayload(payload, { mode });
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast(`백업을 복원했어요 · 일정 ${counts.records}건`, '📥');
+          openSettings('setBackup');
+        } catch (err) {
+          console.error(err);
+          toast('복원하지 못했어요. 파일을 확인해 주세요.', '⚠️');
+          btn.disabled = false;
+          btn.textContent = '불러오기';
+        }
+      });
+    },
+  });
+}
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+}
+
+/* ── 좌석표·지출 탭 (4단계에서 확장) ─────────────────────────────── */
+function renderSeatPanel() {
+  const booked = state.records.filter((r) => r.status === 'booked');
+  const planned = state.records.filter((r) => r.status === 'planned');
+  const transfers = state.records.filter((r) => r.status === 'transfer');
+  const inMoney = booked.reduce((sum, r) => sum + (Number(r.price) || 0), 0)
+    + transfers.filter((r) => r.transferKind === 'in').reduce((sum, r) => sum + (Number(r.price) || 0), 0);
+  const cards = [
+    ['실예매', `${booked.length}<small>건</small>`],
+    ['관람 예정', `${planned.length}<small>건</small>`],
+    ['양도·양수', `${transfers.length}<small>건</small>`],
+    ['결제 합계', inMoney ? `${inMoney.toLocaleString('ko-KR')}<small>원</small>` : '0<small>원</small>'],
+  ];
+  els.seatStats.innerHTML = cards.map(([k, v]) => `<div class="stat-card"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+
+  const withMoney = booked.filter((r) => Number(r.price) > 0).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (withMoney.length) {
+    els.expenseList.innerHTML = `<div class="section-head" style="padding-top:4px"><h2 style="font-size:14.5px">지출 기록</h2><span class="pill">${withMoney.length}건</span></div>`
+      + withMoney.map((rec) => {
+        const bits = [fmtDateLong(rec.date)];
+        if (rec.seat) bits.push(rec.seat);
+        return `<button type="button" class="record-card" data-id="${esc(rec.id)}">
+          <span class="rc-thumb empty" aria-hidden="true">💺</span>
+          <span class="rc-main">
+            <span class="rc-top"><span class="rc-price">${fmtMoney(rec.price)}</span><span class="rc-time">${esc(rec.vendor || '')}</span></span>
+            <span class="rc-title">${esc(rec.showTitle)}</span>
+            <span class="rc-sub">${esc(bits.join(' · '))}</span>
+          </span>
+        </button>`;
+      }).join('');
+  } else {
+    els.expenseList.innerHTML = '';
+  }
+}
+
+function renderTransferPanel() {
+  const list = state.records.filter((r) => r.status === 'transfer')
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  els.transferList.innerHTML = list.map((rec) => recordCardHTML(rec)).join('');
+  els.transferEmpty.hidden = list.length > 0;
+}
+
+/* ── 탭 ───────────────────────────────────────────────────────────── */
+function switchTab(tab) {
+  state.tab = tab;
+  $$('.tab').forEach((btn) => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  const panels = { calendar: '#panel-calendar', stamps: '#panel-stamps', seats: '#panel-seats', transfer: '#panel-transfer' };
+  Object.entries(panels).forEach(([key, sel]) => {
+    const panel = $(sel);
+    if (panel) panel.hidden = key !== tab;
+  });
+  renderAll();
+}
+
+function renderAll() {
+  renderCalendar();
+  renderStampsPanel();
+  renderSeatPanel();
+  renderTransferPanel();
+  updateBrandSub();
+  bindPanelActions();
+}
+
+function bindPanelActions() {
+  /* 도장판 카드의 버튼·도장·이미지 (매 렌더마다 다시 붙인다) */
+  if (!els.stampsList.dataset.wired) {
+    els.stampsList.addEventListener('click', async (ev) => {
+      const zoom = ev.target.closest('[data-zoom]');
+      if (zoom) { openLightbox(zoom.dataset.zoom); return; }
+      const slot = ev.target.closest('[data-rec]');
+      if (slot && slot.dataset.rec) { openDetail(slot.dataset.rec); return; }
+      const card = ev.target.closest('[data-board-card]');
+      if (card) {
+        if (card.dataset.boardCard) openDetail(card.dataset.boardCard);
+        return;
+      }
+      const edit = ev.target.closest('[data-board-edit]');
+      if (edit) {
+        const board = state.stamps.find((b) => b.id === edit.dataset.boardEdit);
+        if (board) openBoardSheet({ board });
+        return;
+      }
+      const del = ev.target.closest('[data-board-del]');
+      if (del) {
+        const board = state.stamps.find((b) => b.id === del.dataset.boardDel);
+        if (!board) return;
+        confirmDialog({
+          title: '도장판을 지울까요?',
+          message: `<b>${esc(board.title || board.showTitle || '도장판')}</b>과 적립 현황·첨부 이미지가 사라져요. 관극 기록은 그대로 남아요.`,
+          confirmLabel: '삭제',
+          danger: true,
+          onConfirm: async () => {
+            await db.remove('stamps', board.id);
+            await loadAll();
+            closeModal();
+            renderAll();
+            toast('도장판을 지웠어요.', '🗑️');
+          },
+        });
+      }
+    });
+    els.stampsList.dataset.wired = '1';
+    els.stampsList.addEventListener('change', async (ev) => {
+      const cb = ev.target.closest('[data-ms]');
+      if (!cb) return;
+      const holder = cb.closest('[data-board]');
+      const board = holder && state.stamps.find((b) => b.id === holder.dataset.board);
+      if (!board) return;
+      const at = Number(cb.dataset.ms);
+      const used = new Set(Array.isArray(board.used) ? board.used.map(Number) : []);
+      if (cb.checked) used.add(at); else used.delete(at);
+      const next = { ...board, used: Array.from(used).sort((a, b) => a - b), updatedAt: new Date().toISOString() };
+      await db.put('stamps', next);
+      state.stamps = state.stamps.map((b) => (b.id === next.id ? next : b));
+      renderStampsPanel();
+      toast(cb.checked ? '혜택 사용 완료로 표시했어요.' : '혜택 사용 표시를 풀었어요.', '🎁');
+    });
+  }
+}
+
+/* ── 이벤트 연결 ──────────────────────────────────────────────────── */
+function bindEvents() {
+  $('#btnAdd').addEventListener('click', openAddChooser);
+  $('#btnPrevMonth').addEventListener('click', () => shiftMonth(-1));
+  $('#btnNextMonth').addEventListener('click', () => shiftMonth(1));
+  $('#btnThisMonth').addEventListener('click', gotoThisMonth);
+  $('#btnSettings').addEventListener('click', () => openSettings());
+  $('#btnBackup').addEventListener('click', () => openSettings('setBackup'));
+  $('#btnModalClose').addEventListener('click', closeModal);
+  $('#btnOcrClose').addEventListener('click', closeOcrTutorial);
+  $('#btnOcrSkip').addEventListener('click', skipOcrTutorial);
+  $('#btnOcrSave').addEventListener('click', saveOcrKeyFromTutorial);
+  $('#btnOcrPaste').addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      els.ocrKeyInput.value = (text || '').trim();
+      els.ocrKeyInput.focus();
+    } catch (_) {
+      els.ocrKeyInput.focus();
+    }
+  });
+  $('#btnLightboxClose').addEventListener('click', closeLightbox);
+  els.lightbox.addEventListener('click', (ev) => {
+    if (ev.target === els.lightbox) closeLightbox();
+  });
+
+  /* 후기 모달 */
+  $('#btnReviewClose').addEventListener('click', closeReview);
+  $('#rvFootEdit [data-rv="cancel"]').addEventListener('click', closeReview);
+  $('#rvFootEdit [data-rv="save"]').addEventListener('click', saveReviewFromModal);
+  $('#rvFootView [data-rv="close"]').addEventListener('click', closeReview);
+  $('#rvFootView [data-rv="edit"]').addEventListener('click', () => setReviewMode(false));
+  $('#rvMemo').addEventListener('input', (ev) => {
+    const len = String(ev.currentTarget.value || '').length;
+    $('#rvCount').textContent = `${len.toLocaleString('ko-KR')} / 20,000자`;
+  });
+
+  els.overlay.addEventListener('click', (ev) => {
+    if (ev.target === els.overlay) closeModal();
+  });
+
+  const newBoard = () => openBoardSheet({});
+  $('#btnNewBoard').addEventListener('click', newBoard);
+  $('#btnNewBoardEmpty').addEventListener('click', newBoard);
+
+  $$('.tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  els.calGrid.addEventListener('click', (ev) => {
+    const cell = ev.target.closest('.cell');
+    if (!cell) return;
+    const iso = cell.dataset.date;
+    const d = parseISO(iso);
+    if (d && d.getMonth() !== state.view.m) state.view = { y: d.getFullYear(), m: d.getMonth() };
+    state.selectedDate = iso;
+    renderCalendar();
+  });
+
+  const onRecordClick = (ev) => {
+    const card = ev.target.closest('.record-card[data-id]');
+    if (!card) return;
+    openDetail(card.dataset.id);
+  };
+  els.dayList.addEventListener('click', onRecordClick);
+  els.transferList.addEventListener('click', onRecordClick);
+  els.expenseList.addEventListener('click', onRecordClick);
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Tab') {
+      const overlay = !els.lightbox.hidden ? els.lightbox
+        : !els.reviewOverlay.hidden ? els.reviewOverlay
+          : !els.ocrOverlay.hidden ? els.ocrOverlay
+            : !els.overlay.hidden ? els.overlay : null;
+      if (!overlay) return;
+      const focusables = $$('a[href], button:not([disabled]), input:not([disabled]):not([type="file"]), select, textarea, [tabindex]:not([tabindex="-1"])', overlay)
+        .filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || document.activeElement === els.modal)) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus();
+      }
+      return;
+    }
+    if (ev.key !== 'Escape') return;
+    if (!els.lightbox.hidden) { closeLightbox(); return; }
+    if (!els.reviewOverlay.hidden) { closeReview(); return; }
+    if (!els.ocrOverlay.hidden) { closeOcrTutorial(); return; }
+    if (!els.overlay.hidden) { closeModal(); }
+  });
+}
+
+/* ── 시작 ─────────────────────────────────────────────────────────── */
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  installPrompt = ev;
+});
+
+async function init() {
+  try {
+    await db.openDb();
+    await loadAll();
+    applyTheme(state.settings['ui.theme'] || 'auto');
+  } catch (err) {
+    console.error(err);
+    toast('이 브라우저에서는 저장소를 열지 못했어요. 시크릿 모드인지 확인해 주세요.', '⚠️');
+  }
+  bindEvents();
+  renderAll();
+  updateBrandSub();
+  registerServiceWorker();
+}
+
+function updateBrandSub() {
+  const upcoming = state.records
+    .filter((r) => r.date && r.date >= todayISO() && r.status !== 'transfer')
+    .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`))[0];
+  if (!upcoming) {
+    els.brandSub.textContent = '예매부터 관람 기록까지';
+    return;
+  }
+  const d = parseISO(upcoming.date);
+  const diff = Math.round((d - parseISO(todayISO())) / 86400000);
+  const when = diff === 0 ? '오늘' : diff === 1 ? '내일' : `${diff}일 뒤`;
+  els.brandSub.textContent = `${when} · ${upcoming.showTitle}`;
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol === 'file:') return;
+  const register = () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.info('서비스 워커 등록을 건너뜁니다:', err && err.message);
+    });
+  };
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
+}
+
+/* 테스트·디버그용 손잡이 (앱 동작에는 영향 없음) */
+window.YMB = {
+  db,
+  state,
+  refresh: async () => { await loadAll(); renderAll(); },
+  openSettings,
+  openDetail,
+  openBoardSheet,
+  parseReceiptText,
+  runReceiptOcr,
+};
+
+init();
