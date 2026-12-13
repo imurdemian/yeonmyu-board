@@ -1003,7 +1003,7 @@ span.detail-poster {
 }
 .detail-row .k { color: var(--text-sub); flex: 0 0 auto; font-size: 12px; }
 .detail-row .v { text-align: right; font-weight: 600; word-break: break-word; }
-.img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
 .img-card {
   position: relative;
   border: 1px solid var(--border);
