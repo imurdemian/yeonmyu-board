@@ -552,7 +552,12 @@ async function readFileAsBlob(input, opts) {
   }
 }
 
-function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 1200000 } = {}) {
+/* 내역서·좌석표처럼 글자를 읽어야 하는 사진은 **가로 폭**이 중요하다.
+   세로로 긴 모바일 캡처(예: 1080×4200)를 `max(width, height)`나 용량만 보고 줄이면
+   가로가 300~400px까지 쪼그라들어 한글 OCR이 뭉개진다.
+   그래서 용량이 넘칠 때는 ① JPEG 품질을 먼저 낮추고 ② 그래도 넘칠 때만 가로 폭을
+   줄이며 ③ `minWidth` 아래로는 내려가지 않는다(원본보다 크게 늘리지도 않는다). */
+function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 1200000, minWidth = 0, minQuality = 0.55 } = {}) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
@@ -560,9 +565,15 @@ function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 12000
       const img = new Image();
       img.onerror = () => reject(new Error('이미지를 열지 못했습니다.'));
       img.onload = () => {
-        let scale = img.width > maxW ? maxW / img.width : 1;
+        let scale = img.width > maxW ? maxW / img.width : 1; // 원본보다 크게 늘리지 않는다
+        const floorScale = Math.min(1, Math.max(1, minWidth) / img.width); // 가로 폭 하한
         let q = quality;
-        const finish = (blob) => (blob ? resolve(blob) : reject(new Error('이미지를 변환하지 못했습니다.')));
+        const finish = (blob) => {
+          if (!blob) { reject(new Error('이미지를 변환하지 못했습니다.')); return; }
+          /* 원본 파일을 들고 있으면 OCR에는 원본을 그대로 보낼 수 있다 */
+          try { blob.sourceFile = file; } catch (_) { /* noop */ }
+          resolve(blob);
+        };
         const step = (attempt) => {
           const w = Math.max(1, Math.round(img.width * scale));
           const h = Math.max(1, Math.round(img.height * scale));
@@ -575,8 +586,10 @@ function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 12000
           ctx.drawImage(img, 0, 0, w, h);
           canvas.toBlob((blob) => {
             if (!blob) { finish(null); return; }
-            if (blob.size <= maxBytes || attempt >= 5) { finish(blob); return; }
-            if (q > 0.62) q -= 0.08; else scale *= 0.8;
+            if (blob.size <= maxBytes || attempt >= 8) { finish(blob); return; }
+            if (q > minQuality + 0.001) q = Math.max(minQuality, q - 0.07);
+            else if (scale > floorScale + 0.001) scale = Math.max(floorScale, scale * 0.9);
+            else { finish(blob); return; } // 더 줄일 수 없으면 그대로 쓴다
             step(attempt + 1);
           }, 'image/jpeg', q);
         };
@@ -587,6 +600,9 @@ function compressImageFile(file, { maxW = 1400, quality = 0.85, maxBytes = 12000
     reader.readAsDataURL(file);
   });
 }
+
+/* 내역서 사진 저장용 — 가로 폭을 지키고(최소 1080px) 용량은 넉넉히 */
+const RECEIPT_IMAGE_OPTS = { maxW: 1600, quality: 0.86, maxBytes: 1400000, minWidth: 1080, minQuality: 0.55 };
 
 /* ── 일정 추가: 종류 고르기 ──────────────────────────────────────── */
 function openAddChooser() {
@@ -674,7 +690,7 @@ async function startReceiptIntake({ status }) {
     }
   }
 
-  const blob = await pickImageFile({ maxW: 1400, quality: 0.85, maxBytes: 950000 });
+  const blob = await pickImageFile(RECEIPT_IMAGE_OPTS);
   if (!blob) {
     /* 사진을 고르지 않으면 빈 폼이라도 바로 열어 준다 */
     openRecordForm({ status });
@@ -972,7 +988,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       const receiptInput = $('#fileReceipt', bodyEl);
       const seatInput = $('#fileSeat', bodyEl);
       receiptInput.addEventListener('change', async () => {
-        const blob = await readFileAsBlob(receiptInput, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
+        const blob = await readFileAsBlob(receiptInput, RECEIPT_IMAGE_OPTS);
         if (!blob) return;
         state.pending.receipt = blob;
         renderAttachTiles(attachGrid);
@@ -1244,7 +1260,7 @@ function openConvertSheet(rec) {
       bindPhone4Input('#cBookerPhone4', bodyEl);
 
       $('#fileReceipt', bodyEl).addEventListener('change', async (ev) => {
-        const blob = await readFileAsBlob(ev.currentTarget, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
+        const blob = await readFileAsBlob(ev.currentTarget, RECEIPT_IMAGE_OPTS);
         if (!blob) return;
         state.pending.receipt = blob;
         renderAttachTiles(attachGrid);
@@ -1982,14 +1998,39 @@ function parseReceiptVendor(text, bookingNo) {
   return '';
 }
 
-function parseReceiptVenue(lines) {
-  let value = ocrLabelValue(lines, ['관람장소', '공연장소', '공연장', '장소'], 1);
-  value = value
+const OCR_VENUE_LABELS = ['관람장소', '공연장소', '공연장', '관람자소', '관람 장소', '공연홀', '장소'];
+
+function ocrCleanVenue(value) {
+  return String(value || '')
+    .replace(new RegExp(`^(?:${OCR_GENRES})\\s*[•·\\-▶>]?\\s*`), '')
     .replace(/\s*(약도|익도|약\s*도|위치\s*보기|좌석\s*위치.*)$/g, '')
     .replace(/\s*(좌석|예매|결제)\s*[:：]?\s*.*$/, '')
-    .replace(/^[<>·|:\s]+|[<>·|:\s]+$/g, '')
+    .replace(/^[<>•·|:：▶︎\s]+/, '')
+    .replace(/[<>•·|:：\]\)〉》▶︎\s]+$/, '')
+    .replace(/\s{2,}/g, ' ')
     .trim();
-  if (value.length >= 2 && value.length <= 40 && !/^\d{4}/.test(value)) return value;
+}
+
+function ocrLooksLikeVenue(value) {
+  const text = String(value || '');
+  if (text.length < 2 || text.length > 40) return false;
+  if (/^\d{4}/.test(text)) return false;
+  if (/(예매|결제|취소|수수료|티켓|좌석|열\s*\d+\s*번|\d{1,2}\s*[:：]\s*\d{2})/.test(text)) return false;
+  return OCR_VENUE_HINT.test(text) || /(?:극장|홀|아트센터|씨어터|시어터|1관|2관|3관)$/.test(text);
+}
+
+function parseReceiptVenue(lines) {
+  let value = ocrCleanVenue(ocrLabelValue(lines, OCR_VENUE_LABELS, 1));
+  if (ocrLooksLikeVenue(value)) return value;
+  /* 라벨을 못 읽었거나 라벨이 없는 내역서 — 제목 근처에서 공연장처럼 생긴 줄을 찾는다
+     (예스24: 제목 아래 `대학로 TOM 1관`, 놀: 제목 아래 `뮤지컬• 디큐브 링크아트센터`) */
+  for (const line of lines.slice(0, 12)) {
+    const cells = line.split('|').map((cell) => cell.trim()).filter(Boolean);
+    for (const cell of cells) {
+      const candidate = ocrCleanVenue(cell);
+      if (ocrLooksLikeVenue(candidate)) return candidate;
+    }
+  }
   return '';
 }
 
@@ -1999,6 +2040,8 @@ const OCR_SEAT_PATTERNS = [
   [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'floorZone'],
   [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeZone'],
   [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeFloorRow'],
+  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*(\\d{1,3})\\s*번?`), 'gradeFloorLetter'],
+  [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*(\\d{1,3})\\s*번?`), 'floorLetter'],
   [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*열\\s*(\\d{1,3})\\s*번?`), 'floorRow'],
   [/([A-Z])\s*열\s*(\d{1,3})\s*번/, 'rowOnly'],
 ];
@@ -2008,38 +2051,64 @@ function ocrGrade(word) {
   return value.endsWith('석') ? value : `${value}석`;
 }
 
+/* 등급 이름 — `R석`·`R`·`기억석`·`VIP석` 모두 */
+const OCR_SEAT_GRADE = '(?:VIP|R|S|A|B|OP|프리미엄|일반|전석|[가-힣]{1,4}석)석?';
+const OCR_SEAT_CELL_GRADE = new RegExp(`^${OCR_SEAT_GRADE}$`);
+
 function ocrSeatFromLine(line) {
+  let text = String(line || '');
+  /* `R석 | 1층 E열 011번` — 등급과 좌석이 다른 칸으로 읽힌 표(네이버 예매) */
+  const cells = text.split('|').map((cell) => cell.trim()).filter(Boolean);
+  if (cells.length > 1 && OCR_SEAT_CELL_GRADE.test(cells[0]) && /(\d\s*층|열|번)/.test(cells[1])) {
+    text = `${cells[0]} ${cells[1]}`;
+  }
+  /* `기억석 1층 A열 9번` — 목록에 없는 등급 이름(기억석 등)도 등급으로 떼어 둔다 */
+  let grade = '';
+  const head = text.match(new RegExp(`^\\s*(${OCR_SEAT_GRADE})\\s+(.+)$`));
+  if (head && /(\d\s*층|[A-Z]\s*(?:구역|블록|열)|\d{1,3}\s*번)/.test(head[2])) {
+    grade = ocrGrade(head[1]);
+    text = head[2];
+  }
+  const withGrade = (seat) => (grade && seat && !seat.startsWith(grade) ? `${grade} ${seat}` : seat);
   for (const [pattern, kind] of OCR_SEAT_PATTERNS) {
-    const m = line.match(pattern);
+    const m = text.match(pattern);
     if (!m) continue;
     if (kind === 'gradeFloorZone') {
-      return `${ocrGrade(m[1])} ${m[2]}층 ${m[3]}${m[4]} ${Number(m[5])}열 ${Number(m[6])}번`;
+      return withGrade(`${ocrGrade(m[1])} ${m[2]}층 ${m[3]}${m[4]} ${Number(m[5])}열 ${Number(m[6])}번`);
     }
     if (kind === 'floorZone') {
-      return `${m[1]}층 ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`;
+      return withGrade(`${m[1]}층 ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`);
     }
     if (kind === 'gradeZone') {
-      return `${ocrGrade(m[1])} ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`;
+      return withGrade(`${ocrGrade(m[1])} ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`);
     }
     if (kind === 'gradeFloorRow') {
-      return `${ocrGrade(m[1])} ${m[2]}층 ${m[3]}열 ${Number(m[4])}번`;
+      return withGrade(`${ocrGrade(m[1])} ${m[2]}층 ${m[3]}열 ${Number(m[4])}번`);
+    }
+    if (kind === 'gradeFloorLetter') {
+      return withGrade(`${ocrGrade(m[1])} ${m[2]}층 ${m[3]}열 ${Number(m[4])}번`);
+    }
+    if (kind === 'floorLetter') {
+      return withGrade(`${m[1]}층 ${m[2]}열 ${Number(m[3])}번`);
     }
     if (kind === 'floorRow') {
-      return `${m[1]}층 ${m[2]}열 ${Number(m[3])}번`;
+      return withGrade(`${m[1]}층 ${m[2]}열 ${Number(m[3])}번`);
     }
-    return `${m[1]}열 ${Number(m[2])}번`;
+    return withGrade(`${m[1]}열 ${Number(m[2])}번`);
   }
   return '';
 }
 
 function parseReceiptSeat(lines, vendor) {
   if (vendor === '네이버 예매') {
-    /* 네이버는 `내역` 아래 `R석 1층 E 011번`처럼 열 글자를 빠뜨려 읽히기도 한다 */
-    const hit = ocrFindRow(lines, /^내역$/);
+    /* 네이버는 `내역` 아래 `R석 1층 E열 011번` (등급과 좌석이 다른 칸으로 갈라져 읽히기도 한다) */
+    const hit = ocrFindRow(lines, /^내역/);
     const zone = hit ? lines.slice(hit.idx, hit.idx + 4) : lines;
     for (const line of zone) {
-      const m = line.match(/(?:(VIP|R|S|A|B|OP|프리미엄|일반)석\s*)?(\d)\s*층\s*([A-Z])\s*열?\s*(\d{1,3})\s*번/);
-      if (m) return `${m[1] ? `${ocrGrade(m[1])} ` : ''}${m[2]}층 ${m[3]}열 ${Number(m[4])}번`;
+      if (!/(\d\s*층|열|번)/.test(line)) continue;
+      if (/^합\s*계|수수료|쿠폰|결제/.test(line)) continue;
+      const seat = ocrSeatFromLine(line);
+      if (seat) return seat;
     }
   }
   let best = '';
@@ -2115,10 +2184,13 @@ function ocrCollectRow(lines, re, { maxLines = 2, stripAmount = true } = {}) {
   if (!hit) return '';
   let value = '';
   let rest = hit.rest;
-  if (rest && OCR_AMOUNT_LINE.test(rest)) rest = '';
+  /* 라벨 옆에 금액만 있는 줄(`할인금액 28,000원`) — 값은 읽혔지만 권종명 같은 글자는 없다.
+     이때 다른 줄을 뒤져 값을 끌어오면 옆 줄 쿠폰 문구를 집게 되므로 더 찾지 않는다. */
+  const amountOnly = !!(rest && OCR_AMOUNT_LINE.test(rest));
+  if (amountOnly) return '';
   if (rest) value = stripAmount ? ocrStripAmount(rest) : rest;
   /* 라벨이 여러 줄 썰인 뒤 값이 같은 순서로 오는 표(놀) — 라벨 줄 수만큼 건너뛰어 값을 찾는다 */
-  if (!value) {
+  if (!value && !amountOnly) {
     let start = hit.idx;
     while (start - 1 >= 0 && OCR_ROW_LABELS.test(lines[start - 1])) start -= 1;
     let end = hit.idx;
@@ -2150,12 +2222,29 @@ function ocrCollectRow(lines, re, { maxLines = 2, stripAmount = true } = {}) {
   return value;
 }
 
+/* 값 끝에 붙은 안내용 괄호를 떼어 낸다 — 혜영 님 기준 "표시에서 괄호는 무시".
+     놀 `일반(14세이상관람가)`            → `일반`
+     네이버 `R석 50% 할인권 소지자(1인1매/할인권실물지참)` → `R석 50% 할인권 소지자`
+     `NOL 카드 할인(1인4매) 10%` 처럼 숫자가 붙은 할인 정보는 괄호가 끝이 아니라 그대로 둔다. */
+function ocrStripTrailingParens(value) {
+  let out = String(value || '').trim();
+  for (let i = 0; i < 3; i += 1) {
+    const m = out.match(/^(.*\S)\s*[\(（]\s*[^()（）]*\s*[\)）]\s*$/);
+    if (!m) break;
+    const head = m[1].trim();
+    if (head.length < 2) break;
+    out = head;
+  }
+  return out;
+}
+
 function ocrCleanTicketType(value) {
-  const text = String(value || '')
+  const text = ocrStripTrailingParens(String(value || '')
     .replace(/\s*\|.*$/, '')
     .replace(/^[\s·:：\-—]+|[\s·:：\-—]+$/g, '')
+    .replace(/\s*[\(（]\s*[^()（）]*$/, '') // 줄이 끊겨 닫는 괄호를 못 읽은 조각
     .replace(/\s{2,}/g, ' ')
-    .trim();
+    .trim());
   return text.length >= 2 ? text.slice(0, 40) : '';
 }
 
@@ -2233,12 +2322,14 @@ function parseReceiptTicketType(lines, vendor) {
     return '';
   }
   if (vendor === '예스24') {
+    /* 예스24 권종명은 `할인금액 28,000원(프리뷰 할인)`의 괄호 안만 쓴다.
+       괄호가 없으면 금액이나 다른 줄을 권종명으로 끌어오지 않고 비워 둔다(→ `직접 입력`). */
     const value = ocrCollectRow(lines, /^할인\s*금액/, { maxLines: 1 });
-    const inner = (value.match(/\(([^)]{2,})\)/) || [])[1];
+    const inner = (value.match(/\(([^()]{2,})\)/) || [])[1];
     if (inner) return ocrCleanTicketType(inner);
-    if (value) return ocrCleanTicketType(value);
-    const column = ocrTableColumnValue(lines, /^할인$|^권종$/, /열\s*\d*\s*번|원/);
+    const column = ocrTableColumnValue(lines, /^권종$|^권종명$/, /열\s*\d*\s*번|원/);
     if (column) return ocrCleanTicketType(column);
+    return '';
   }
   if (vendor === '티켓링크') {
     const column = ocrTableColumnValue(lines, /^권종$|^권종명$/, /열\s*\d*\s*번|원/);
@@ -2257,14 +2348,22 @@ function parseReceiptCoupon(lines, vendor) {
   if (vendor === '네이버 예매') {
     const hit = ocrFindRow(lines, /^쿠폰/);
     if (!hit) return '';
-    let value = hit.rest && !OCR_AMOUNT_LINE.test(hit.rest) ? hit.rest : '';
+    const isAmount = (cell) => /^[-–−]?\s*[\d,]{3,}\s*(원|₩|g|G)?$/.test(cell);
+    /* 표로 읽힌 줄: `쿠폰 쿠폰적용 0pay | -10,000` — 두 번째 칸이 쿠폰 금액이다 */
+    const cells = hit.rest.split('|').map((cell) => cell.trim()).filter(Boolean);
+    let value = cells.length && cells[0] && !isAmount(cells[0]) ? cells[0] : '';
+    let amount = 0;
+    for (let i = 1; i < cells.length; i += 1) {
+      if (!isAmount(cells[i])) continue;
+      amount = ocrMoneyOf(cells[i]);
+      if (amount) break;
+    }
     /* 앞 줄에 이미 쓰인 금액(수수료가 밀려 온 값)은 쿠폰 금액이 아니다 */
     const seen = new Set();
     for (let i = 0; i < hit.idx; i += 1) {
       for (const m of lines[i].matchAll(/[\d,]{3,}/g)) seen.add(m[0].replace(/,/g, ''));
     }
-    let amount = 0;
-    for (let n = 1; n <= 3 && hit.idx + n < lines.length; n += 1) {
+    for (let n = 1; n <= 3 && !amount && hit.idx + n < lines.length; n += 1) {
       const line = lines[hit.idx + n].trim();
       if (!line || OCR_SECTION_LABELS.test(line) || OCR_ROW_LABELS.test(line)) break;
       if (!value) {
@@ -2272,11 +2371,11 @@ function parseReceiptCoupon(lines, vendor) {
         value = line;
         continue;
       }
-      const m = line.match(/^([\d,]{3,})\s*(원|₩|g|G)?$/);
+      const m = line.match(/^(?:.*\|)?\s*([-–−]?\s*[\d,]{3,})\s*(원|₩|g|G)?$/);
       if (!m) continue;
-      const digits = m[1].replace(/,/g, '');
+      const digits = m[1].replace(/[^\d]/g, '');
       if (seen.has(digits)) continue;
-      amount = Number(digits);
+      amount = ocrMoneyOf(m[1]);
       break;
     }
     if (amount) value = ocrJoinPart(value, `(-${amount.toLocaleString('ko-KR')}원)`);
@@ -2315,6 +2414,10 @@ function parseReceiptPhone4(lines) {
     const m = next.match(OCR_MOBILE);
     if (m) return m[3];
   }
+  /* 4) 예스24 내역서 맨 위에 예매자가 적어 둔 네 자리(예: `7054`).
+        앞쪽에서 "네 자리만 있는 줄"이 **하나뿐**일 때만 쓴다. */
+  const early = rows.slice(0, 10).map(({ line }) => line.trim()).filter((line) => /^\d{4}$/.test(line));
+  if (early.length === 1) return early[0];
   return '';
 }
 
@@ -2497,7 +2600,22 @@ function ocrErrorMessage(err) {
   return '내역서를 읽지 못했어요. 직접 입력해 주세요.';
 }
 
+/* OCR.space 무료 키는 파일 1MB까지 — 그 아래로 맞추되 가로 폭은 지킨다 */
+const OCR_IMAGE_LIMIT = 950 * 1024;
+const OCR_UPLOAD_OPTS = { maxW: 2400, quality: 0.9, maxBytes: OCR_IMAGE_LIMIT, minWidth: 1000, minQuality: 0.5 };
+
+/* OCR에 보낼 이미지: 원본이 한도 안이면 원본 그대로(가장 잘 읽힌다),
+   넘치면 원본에서 다시 줄인다 — 이미 줄인 사진을 또 줄이지 않는다. */
+async function blobForOcr(blob) {
+  const src = (blob && blob.sourceFile) || blob;
+  if (!src) return null;
+  if (src.size <= OCR_IMAGE_LIMIT) return src;
+  return compressImageFile(src, OCR_UPLOAD_OPTS);
+}
+
 async function ocrSpaceParse(blob, key) {
+  const upload = await blobForOcr(blob);
+  if (!upload) throw new Error('내역서 사진을 열지 못했어요.');
   const body = new FormData();
   body.append('apikey', key);
   body.append('language', 'kor');
@@ -2505,7 +2623,10 @@ async function ocrSpaceParse(blob, key) {
   body.append('detectOrientation', 'true');
   body.append('scale', 'true');
   body.append('OCREngine', '2');
-  body.append('file', blob, 'receipt.jpg');
+  /* isTable: 라벨과 값을 한 줄씩 짝지어 돌려준다 — 예매자명·공연장·좌석처럼
+     라벨과 값이 위아래로 갈라지던 내역서가 이 값으로 크게 좋아졌다(2026-12-14 검증). */
+  body.append('isTable', 'true');
+  body.append('file', upload, 'receipt.jpg');
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
