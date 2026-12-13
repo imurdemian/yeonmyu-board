@@ -1002,7 +1002,50 @@ span.detail-poster {
   font-size: 13px;
 }
 .detail-row .k { color: var(--text-sub); flex: 0 0 auto; font-size: 12px; }
-.detail-row .v { text-align: right; font-weight: 600; word-break: break-word; }
+.detail-row .v { text-align: right; font-weight: 600; word-break: break-word; white-space: pre-line; line-height: 1.5; }
+/* 관극 카드 사진 칸 — 크게 보기만 안내 */
+.img-card .img-zoom {
+  position: absolute; right: 6px; bottom: 6px;
+  padding: 3px 7px; border-radius: 999px;
+  background: rgba(15, 14, 12, 0.62); color: #fff;
+  font-size: 9.5px; font-weight: 700;
+}
+/* ── 좌석 · 권종 여러 줄 입력 ───────────────────────────────────── */
+.seat-rows { display: flex; flex-direction: column; gap: 5px; }
+.seat-line { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 30px; gap: 5px; align-items: center; }
+.seat-line .sl-seat, .seat-line .sl-type {
+  width: 100%; min-width: 0;
+  padding: 9px 10px;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  font-size: 13px; font-family: inherit;
+}
+.seat-line .sl-type { font-size: 12.5px; }
+.seat-line .sl-del {
+  appearance: none; cursor: pointer;
+  width: 30px; height: 34px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted);
+  font-size: 12px; font-weight: 800;
+}
+.seat-line .sl-del:hover { color: var(--danger); border-color: var(--danger); }
+.seat-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+/* ── 배역별 출연진 ─────────────────────────────────────────────── */
+.cast-roles { display: flex; flex-direction: column; gap: 8px; }
+.cast-role-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 7px; align-items: start; }
+.cast-role-name { font-size: 10.5px; font-weight: 800; color: var(--text-sub); padding-top: 6px; word-break: keep-all; }
+.cast-birth { font-size: 8px; font-weight: 700; opacity: 0.5; margin-left: 3px; }
+/* ── 배우별 관람 횟수 ─────────────────────────────────────────── */
+.cast-count-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.cast-count-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 9px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.cast-count-chip .ccc-name { font-weight: 800; }
+.cast-count-chip .ccc-role { font-size: 9px; font-weight: 700; color: var(--text-muted); }
+.cast-count-chip .ccc-n { font-size: 10.5px; font-weight: 800; color: var(--accent-ink); }
+.cast-count-more { font-size: 10.5px; color: var(--text-muted); align-self: center; }
 .img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .img-card {
   position: relative;
@@ -1838,20 +1881,29 @@ span.rv-star { cursor: default; }
 .sp-month-label:hover { background: var(--surface-2); }
 
 /* ── 이벤트 달력 ────────────────────────────────────────────────── */
-.ecal-dow, .ecal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ecal-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ecal { display: flex; flex-direction: column; gap: 3px; }
 .ecal-dow span {
   text-align: center; font-size: 10px; font-weight: 800; color: var(--text-muted); padding: 2px 0;
 }
 .ecal-dow .sun { color: #d24b4b; }
 .ecal-dow .sat { color: #3f6fbf; }
 html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .sun { color: #ff9a9a; }
+/* 한 주 — 날짜 칸(1행) 아래에 이벤트 띠를 줄(lane)로 쌓는다 */
+.eweek {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 3px; row-gap: 2px;
+  align-items: stretch;
+}
 .ecell {
   position: relative;
   appearance: none; cursor: pointer;
-  min-height: 40px;
+  grid-row: 1;
+  min-height: 34px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   padding: 3px 1px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: var(--surface-2);
   color: var(--text);
@@ -1864,34 +1916,66 @@ html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .
 .ecell.has-mine.upcoming { border-style: dashed; }
 .ecell.picked { background: var(--accent-soft-2); border-color: var(--accent); }
 .ecell .enum { font-size: 11.5px; font-weight: 800; line-height: 1; }
-.ecell .edots { display: flex; gap: 2px; height: 4px; align-items: center; }
-.ecell .edots i { width: 4px; height: 4px; border-radius: 999px; background: var(--accent); display: block; }
-.ecell .edots i.user { background: var(--transfer); }
 .ecell .estar { position: absolute; top: 1px; right: 3px; font-size: 9px; line-height: 1; }
 .ecell.has-mine.done .estar { color: var(--gold); }
 .ecell.has-mine.upcoming .estar { color: #2f8fd0; }
 html[data-theme="dark"] .ecell.has-mine.upcoming .estar,
-html[data-theme="auto"] .ecell.has-mine.upcoming .estar { color: #7cc4f0; }
-.ecal-legend {
-  display: flex; flex-wrap: wrap; gap: 4px 10px;
-  font-size: 10px; color: var(--text-muted); font-weight: 600;
-}
-.ecal-legend > span { display: inline-flex; align-items: center; gap: 3px; }
-.ecal-legend .lg-ev { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); display: inline-block; }
-.ecal-legend .lg-ev.user { background: var(--transfer); }
-.ecal-legend .lg-star { font-size: 10px; line-height: 1; }
-.ecal-legend .lg-star.gold { color: var(--gold); }
-.ecal-legend .lg-star.sky { color: #2f8fd0; }
-.ecal-legend .lg-mine { color: #d0453f; }
-.sp-pickclear {
-  align-self: flex-start;
+html[data-theme="auto"] html .ecell.has-mine.upcoming .estar { color: #7cc4f0; }
+/* 이벤트 띠 — 기간만큼 칸을 가로지르고, 겹치면 윗줄로 올라간다 */
+.ebar {
   appearance: none; cursor: pointer;
-  font-size: 11px; font-weight: 800;
-  padding: 5px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-ink);
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  display: block; min-width: 0;
+  height: 14px; padding: 0 4px;
+  border: 0; border-left: 2px solid var(--accent); border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-ink);
+  font-family: inherit; font-size: 9px; font-weight: 700; line-height: 14px;
+  text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.evlist { display: flex; flex-direction: column; gap: 7px; }
+.ebar.is-user {
+  border-left-color: var(--transfer);
+  background: color-mix(in srgb, var(--transfer) 16%, transparent);
+  color: var(--transfer);
+}
+.ebar:hover { filter: brightness(0.96); }
+.ebar .ebar-t { pointer-events: none; }
+.evlist { display: flex; flex-direction: column; gap: 6px; }
+.evrow {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  transition: background 0.2s ease;
+}
+.evrow.is-user { border-left-color: var(--transfer); }
+.evrow.is-flash { background: var(--accent-soft); }
+.evrow-when {
+  font-size: 10px; font-weight: 800; color: var(--accent-ink);
+  font-variant-numeric: tabular-nums; line-height: 1.4;
+  word-break: keep-all;
+}
+.evrow.is-user .evrow-when { color: var(--transfer); }
+.evrow-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.evrow-title { font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; word-break: keep-all; }
+.evrow-meta { font-size: 10.5px; color: var(--text-sub); word-break: keep-all; }
+.evrow-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; word-break: keep-all; }
+.evrow-ops { display: flex; align-items: center; gap: 4px; align-self: start; }
+/* 아직 채우지 못한 정보 배너 */
+.ev-missing {
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 10px 11px; border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 34%, transparent);
+}
+.ev-missing-title { font-size: 12px; font-weight: 800; color: var(--gold); }
+.ev-missing-list { margin: 0; padding-left: 16px; font-size: 11px; color: var(--text-sub); line-height: 1.55; }
+.ev-missing-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.ev-offer-sub { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--text-muted); }
+.ev-offer-list { margin: 10px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--text-sub); line-height: 1.6; }
+.sl-badge.is-warn { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 .evcard {
   display: flex; flex-direction: column; gap: 4px;
   padding: 9px 10px;

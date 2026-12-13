@@ -9,7 +9,7 @@
    ========================================================================= */
 
 export const CATALOG_PATH = './catalog/shows.json';
-export const CATALOG_SCHEMA = 1;
+export const CATALOG_SCHEMA = 2;
 
 /* ── 문자열 정규화 ─────────────────────────────────────────────────── */
 export function normalizeTitle(text) {
@@ -67,6 +67,12 @@ export function validateCatalog(data) {
     for (const link of asArray(s.officialLinks)) {
       if (!/^https?:\/\//i.test(String(link.url || ''))) bad(`${s.slug}: 공식 링크 주소가 올바르지 않습니다.`);
     }
+    if (s.castRoles != null && (typeof s.castRoles !== 'object' || Array.isArray(s.castRoles))) {
+      bad(`${s.slug}: castRoles 형식이 올바르지 않습니다.`);
+    }
+    if (s.actorBirthYear != null && (typeof s.actorBirthYear !== 'object' || Array.isArray(s.actorBirthYear))) {
+      bad(`${s.slug}: actorBirthYear 형식이 올바르지 않습니다.`);
+    }
   });
   return true;
 }
@@ -96,6 +102,9 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     officialLinks: asArray(entry.officialLinks).filter((l) => l && l.url).map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'link' })),
     roles: asArray(entry.roles).slice(),
     cast: asArray(entry.cast).slice(),
+    castRoles: castRolesOf(entry),
+    actorBirthYear: birthMapOf(entry),
+    castNote: entry.castNote || '',
     schedule: entry.schedule && typeof entry.schedule === 'object' ? { ...entry.schedule } : null,
     performances,
     events,
@@ -122,6 +131,32 @@ function catalogEvent(e) {
 
 function cmpPerf(a, b) {
   return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+}
+
+/* 기록의 이름·배역 정보 — `castRoles`(배역→배우)와 `actorBirthYear`(배우→출생연도) */
+function castRolesOf(entry) {
+  const out = {};
+  const raw = entry && entry.castRoles;
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [role, actors] of Object.entries(raw)) {
+    const key = String(role || '').trim();
+    if (!key) continue;
+    const list = uniq(asArray(actors).map((n) => String(n || '').trim()).filter(Boolean));
+    if (list.length) out[key] = list;
+  }
+  return out;
+}
+
+function birthMapOf(entry) {
+  const out = {};
+  const raw = entry && entry.actorBirthYear;
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [name, year] of Object.entries(raw)) {
+    const key = String(name || '').trim();
+    const value = Number(year);
+    if (key && Number.isFinite(value) && value > 1900 && value < 2030) out[key] = value;
+  }
+  return out;
 }
 
 /* ── 기존 show + 카탈로그 항목 병합 ────────────────────────────────
@@ -162,6 +197,19 @@ export function mergeShow(existing, entry) {
   if (!roles.length && asArray(entry.roles).length) { show.roles = asArray(entry.roles).slice(); changed = true; }
   const cast = uniq([...asArray(show.cast), ...asArray(entry.cast)]);
   if (cast.length !== asArray(show.cast).length) { show.cast = cast; changed = true; }
+
+  /* 배역별 배우·출생연도 — 사실 정보라 최신 카탈로그를 따르되 사용자가 더한 값은 남긴다 */
+  const incomingRoles = castRolesOf(entry);
+  if (Object.keys(incomingRoles).length) {
+    const mergedRoles = { ...incomingRoles, ...(show.castRoles || {}) };
+    if (JSON.stringify(mergedRoles) !== JSON.stringify(show.castRoles || {})) { show.castRoles = mergedRoles; changed = true; }
+  }
+  const incomingBirth = birthMapOf(entry);
+  if (Object.keys(incomingBirth).length) {
+    const mergedBirth = { ...incomingBirth, ...(show.actorBirthYear || {}) };
+    if (JSON.stringify(mergedBirth) !== JSON.stringify(show.actorBirthYear || {})) { show.actorBirthYear = mergedBirth; changed = true; }
+  }
+  if (!show.castNote && entry.castNote) { show.castNote = entry.castNote; changed = true; }
 
   if (!show.schedule && entry.schedule) { show.schedule = { ...entry.schedule }; changed = true; }
   else if (show.schedule && entry.schedule) {
@@ -298,6 +346,9 @@ export function buildShowShare(show) {
       officialLinks: asArray(show.officialLinks),
       roles: asArray(show.roles),
       cast: asArray(show.cast),
+      castRoles: show.castRoles && typeof show.castRoles === 'object' ? show.castRoles : {},
+      actorBirthYear: show.actorBirthYear && typeof show.actorBirthYear === 'object' ? show.actorBirthYear : {},
+      castNote: show.castNote || '',
       schedule: show.schedule || null,
       performances: asArray(show.performances).map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}) })),
       events: asArray(show.events).map((e) => ({
@@ -331,6 +382,9 @@ export function parseShowShare(payload) {
     officialLinks: asArray(s.officialLinks).filter((l) => l && l.url),
     roles: asArray(s.roles),
     cast: asArray(s.cast),
+    castRoles: s.castRoles && typeof s.castRoles === 'object' ? s.castRoles : {},
+    actorBirthYear: s.actorBirthYear && typeof s.actorBirthYear === 'object' ? s.actorBirthYear : {},
+    castNote: s.castNote || '',
     schedule: s.schedule && typeof s.schedule === 'object' ? s.schedule : null,
     performances: asArray(s.performances)
       .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) && /^\d{2}:\d{2}$/.test(String(p.time || '')))

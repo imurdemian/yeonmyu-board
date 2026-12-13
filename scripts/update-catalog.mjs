@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const CATALOG_PATH = process.env.CATALOG_PATH || path.join(ROOT, 'catalog', 'shows.json');
-const SCHEMA = 1;
+const SCHEMA = 2;
 const MAX_POSTER_BYTES = 400 * 1024;
 
 const argv = new Set(process.argv.slice(2));
@@ -91,6 +91,29 @@ function validate(data) {
       if (!e.url) warn(`${eTag}: 원문 링크가 없습니다 — 앱에서 '원문 링크 없음'으로 표시됩니다.`);
     }
     if (s.schedule && s.schedule.sourceUrl && !isHttp(s.schedule.sourceUrl)) fail(`${tag}: schedule.sourceUrl 오류`);
+
+    /* 배역·나이 메타데이터 (스키마 2) */
+    if (s.castRoles != null) {
+      if (typeof s.castRoles !== 'object' || Array.isArray(s.castRoles)) fail(`${tag}: castRoles 는 {배역: [배우]} 객체여야 합니다.`);
+      else {
+        const known = new Set(asArray(s.cast).map((n) => String(n).trim()));
+        for (const [role, actors] of Object.entries(s.castRoles)) {
+          if (!role) fail(`${tag}: castRoles 에 빈 배역 이름이 있습니다.`);
+          if (!asArray(actors).length) warn(`${tag}/${role}: 배우가 없습니다.`);
+          for (const a of asArray(actors)) {
+            if (known.size && !known.has(String(a).trim())) warn(`${tag}/${role}: cast 목록에 없는 배우 (${a})`);
+          }
+        }
+      }
+    }
+    if (s.actorBirthYear != null) {
+      if (typeof s.actorBirthYear !== 'object' || Array.isArray(s.actorBirthYear)) fail(`${tag}: actorBirthYear 는 {배우: 연도} 객체여야 합니다.`);
+      else {
+        for (const [name, year] of Object.entries(s.actorBirthYear)) {
+          if (!(Number(year) > 1900 && Number(year) < 2030)) fail(`${tag}/${name}: actorBirthYear 범위 오류 (${year})`);
+        }
+      }
+    }
   }
 }
 

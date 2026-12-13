@@ -173,6 +173,9 @@ const els = {
   seatMeta: $('#seatMeta'),
   seatMap: $('#seatMap'),
   seatDetail: $('#seatDetail'),
+  seatCast: $('#seatCast'),
+  castMeta: $('#castMeta'),
+  castHint: $('#castHint'),
   pngPreview: $('#pngPreview'),
   pngMeta: $('#pngMeta'),
   transferSummary: $('#transferSummary'),
@@ -478,7 +481,8 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } =
   const bits = [];
   if (showDate) bits.push(fmtDateDot(rec.date));
   if (rec.venue) bits.push(rec.venue);
-  if (rec.seat) bits.push(rec.seat);
+  const seatText = seatTextOf(rec);
+  if (seatText) bits.push(seatText);
   const price = fmtMoney(rec.price);
   const sub = bits.length ? bits.join(' · ') : (st.desc || '');
   const show = showFor(rec);
@@ -786,6 +790,213 @@ function ticketTypeFromInput(value) {
   return text === OCR_TICKETTYPE_FALLBACK ? '' : text;
 }
 
+/* ── 좌석 · 권종 (한 번에 두 매 이상) ────────────────────────────────
+   예전 기록은 `seat`·`ticketType` 한 칸짜리 문자열이다. 두 장 이상 예매하면
+   좌석마다 권종이 다를 수 있어 `seatItems: [{ seat, ticketType }, …]`를 함께 쓴다.
+   단일 문자열 기록도 seatItemsOf()가 한 줄짜리 배열로 바꿔 읽으므로 저장·표시·
+   좌석표 마킹이 모두 같은 길로 흐른다(100% 하위 호환). */
+function seatItemsOf(rec) {
+  if (!rec) return [];
+  if (Array.isArray(rec.seatItems) && rec.seatItems.length) {
+    const items = rec.seatItems
+      .map((it) => ({
+        seat: String((it && it.seat) || '').trim(),
+        ticketType: ticketTypeFromInput((it && it.ticketType) || ''),
+      }))
+      .filter((it) => it.seat || it.ticketType);
+    if (items.length) return items;
+  }
+  const seat = String(rec.seat || '').trim();
+  const ticketType = ticketTypeOf(rec);
+  if (!seat && !ticketType) return [];
+  return [{ seat, ticketType }];
+}
+
+/* 좌석 문자열 전체 — 좌석표 마킹·카드 요약에 쓴다 (여러 매면 ' · '로 잇는다) */
+function seatTextOf(rec) {
+  return seatItemsOf(rec).map((it) => it.seat).filter(Boolean).join(' · ');
+}
+
+/* 권종명 목록 — 좌석마다 다르면 여러 개, 같으면 하나 */
+function ticketTypesOf(rec) {
+  const out = [];
+  for (const it of seatItemsOf(rec)) {
+    const value = String(it.ticketType || '').trim();
+    if (value && !out.includes(value)) out.push(value);
+  }
+  if (!out.length) {
+    const legacy = ticketTypeOf(rec);
+    if (legacy) out.push(legacy);
+  }
+  return out;
+}
+
+/* 저장용 권종명 — 한 가지면 그 값, 섞여 있으면 ' · '로 잇는다 */
+function ticketTypeStoreValue(items) {
+  const list = [];
+  for (const it of items || []) {
+    const value = String((it && it.ticketType) || '').trim();
+    if (value && !list.includes(value)) list.push(value);
+  }
+  return list.join(' · ');
+}
+
+/* 1층 B열 12번 · 1층 B열 13번 → 1층 B열 12번 · 13번 (같은 열일 때만 줄인다) */
+function collapseSeatNums(seats) {
+  const list = (seats || []).map((s) => String(s || '').trim()).filter(Boolean);
+  if (list.length <= 1) return list[0] || '';
+  const parts = list.map((s) => {
+    const m = s.match(/^(.*?)(\d{1,3})\s*번\s*$/);
+    return m ? { pre: m[1].replace(/\s+$/, ''), num: m[2] } : null;
+  });
+  if (parts.every(Boolean) && parts.every((p) => p.pre === parts[0].pre)) {
+    return `${parts[0].pre} ${parts[0].num}번${parts.slice(1).map((p) => ` · ${p.num}번`).join('')}`;
+  }
+  return list.join(' · ');
+}
+
+/* 관극 카드에 보여 줄 좌석·권종 — 좌석별 권종이 다르면 좌석마다 짝지어 보여 준다 */
+function seatDisplayOf(rec) {
+  const items = seatItemsOf(rec);
+  const seats = items.map((it) => it.seat).filter(Boolean);
+  const types = ticketTypesOf(rec);
+  const perSeat = types.length > 1;
+  if (perSeat) {
+    return {
+      seatText: '',
+      typeText: '',
+      pairs: items.filter((it) => it.seat).map((it) => `${it.seat} · ${it.ticketType || '권종 미기재'}`),
+      count: seats.length,
+    };
+  }
+  const seatText = seats.length
+    ? `${collapseSeatNums(seats)}${seats.length > 1 ? ` (${seats.length}매)` : ''}`
+    : '';
+  return { seatText, typeText: types[0] || '', pairs: null, count: seats.length };
+}
+
+/* ── 좌석 · 권종 입력 줄 (폼·전환 시트가 함께 쓴다) ─────────────────── */
+function seatRowsIdOf(prefix) {
+  return prefix === 'c' ? 'convSeatRows' : 'seatRows';
+}
+
+function seatRowHTML({ seat = '', ticketType = '' } = {}, { first = false, prefix = 'f' } = {}) {
+  return `<div class="seat-line">
+      <input type="text" class="sl-seat"${first ? ` id="${prefix}Seat"` : ''} autocomplete="off"
+        placeholder="좌석 (예: R석 1층 B열 12번)" value="${esc(seat)}">
+      <input type="text" class="sl-type"${first ? ` id="${prefix}TicketType"` : ''} autocomplete="off"
+        placeholder="권종명 (예: 프리뷰 할인)" value="${esc(ticketType)}">
+      <button type="button" class="sl-del" data-act="seatdel" aria-label="이 좌석 줄 빼기" title="이 줄 빼기">✕</button>
+    </div>`;
+}
+
+function seatRowsHTML(items, prefix = 'f') {
+  const list = Array.isArray(items) && items.length ? items : [{ seat: '', ticketType: '' }];
+  return `<div class="seat-rows" id="${seatRowsIdOf(prefix)}" data-prefix="${prefix}">
+      ${list.map((it, i) => seatRowHTML(it, { first: i === 0, prefix })).join('')}
+    </div>
+    <div class="seat-tools">
+      <button type="button" class="btn soft sm" data-act="seatadd">＋ 좌석 추가</button>
+      <button type="button" class="btn ghost sm" data-act="seatcopy">동일 권종 적용</button>
+    </div>`;
+}
+
+function seatLinesOf(box) {
+  return box ? $$('.seat-line', box) : [];
+}
+
+function seatItemsFromRows(box) {
+  const items = seatLinesOf(box)
+    .map((line) => ({
+      seat: String((line.querySelector('.sl-seat') || {}).value || '').trim(),
+      ticketType: ticketTypeFromInput((line.querySelector('.sl-type') || {}).value),
+    }))
+    .filter((it) => it.seat || it.ticketType);
+  /* 좌석이 적힌 줄이 있으면 빈 줄(권종만 남은 줄)은 저장하지 않는다 */
+  if (items.some((it) => it.seat)) return items.filter((it) => it.seat);
+  return items;
+}
+
+/* 줄을 다시 그린다. `ocrAuto`면 OCR이 채운 값으로 표시해 두어 사람이 고친 값과 구분한다 */
+function renderSeatRows(box, items, { ocrAuto = false } = {}) {
+  if (!box) return;
+  const prefix = box.dataset.prefix || 'f';
+  const list = Array.isArray(items) && items.length ? items : [{ seat: '', ticketType: '' }];
+  box.innerHTML = list.map((it, i) => seatRowHTML(it, { first: i === 0, prefix })).join('');
+  if (ocrAuto) {
+    $$('input', box).forEach((el) => { if (el.value) el.dataset.ocrAuto = el.value; });
+  }
+}
+
+/* 폼 안의 좌석 줄 조작 — 추가·삭제·첫 줄 권종 복사 */
+function bindSeatRows(bodyEl, prefix = 'f') {
+  const box = $(`#${seatRowsIdOf(prefix)}`, bodyEl);
+  if (!box) return;
+  bodyEl.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'seatadd') {
+      const prev = seatLinesOf(box).slice(-1)[0];
+      const prevType = prev ? ticketTypeFromInput((prev.querySelector('.sl-type') || {}).value) : '';
+      const wrap = document.createElement('div');
+      wrap.innerHTML = seatRowHTML({ seat: '', ticketType: prevType });
+      const line = wrap.firstElementChild;
+      box.appendChild(line);
+      const seatInput = line.querySelector('.sl-seat');
+      if (seatInput) seatInput.focus();
+      return;
+    }
+    if (act === 'seatdel') {
+      const line = btn.closest('.seat-line');
+      if (!line) return;
+      const lines = seatLinesOf(box);
+      if (lines.length <= 1) {
+        $$('input', line).forEach((el) => { el.value = ''; delete el.dataset.ocrAuto; });
+        return;
+      }
+      line.remove();
+      /* 첫 줄이 빠지면 남은 첫 줄이 #fSeat·#fTicketType 자리를 이어받는다 */
+      const first = seatLinesOf(box)[0];
+      if (first) {
+        const s = first.querySelector('.sl-seat');
+        const t = first.querySelector('.sl-type');
+        if (s && !s.id) s.id = `${prefix}Seat`;
+        if (t && !t.id) t.id = `${prefix}TicketType`;
+      }
+      return;
+    }
+    if (act === 'seatcopy') {
+      const lines = seatLinesOf(box);
+      if (!lines.length) return;
+      const value = ticketTypeFromInput((lines[0].querySelector('.sl-type') || {}).value);
+      lines.slice(1).forEach((line) => {
+        const input = line.querySelector('.sl-type');
+        if (input) input.value = value;
+      });
+      toast(value ? `첫 줄 권종 ‘${value}’을 아래 줄에 똑같이 넣었어요.` : '첫 줄에 권종명을 먼저 적어 주세요.', '🎟️');
+    }
+  });
+}
+
+/* OCR이 읽은 좌석별 권종을 폼에 채운다 (사람이 이미 적은 값은 건드리지 않는다) */
+function applySeatItemsToForm(items, formEl, { overwrite = false } = {}) {
+  const box = $('#seatRows', formEl) || $('#convSeatRows', formEl);
+  if (!box || !Array.isArray(items) || !items.length) return false;
+  const touched = seatLinesOf(box).some((line) => {
+    const s = line.querySelector('.sl-seat');
+    const t = line.querySelector('.sl-type');
+    return [s, t].some((el) => {
+      if (!el) return false;
+      const value = String(el.value || '').trim();
+      return value && value !== (el.dataset.ocrAuto || '') && value !== OCR_TICKETTYPE_FALLBACK;
+    });
+  });
+  if (!overwrite && touched) return false;
+  renderSeatRows(box, items, { ocrAuto: true });
+  return true;
+}
+
 /* 연락처 4자리 — 숫자만 남기고 마지막 네 자리를 쓴다 */
 function phone4FromInput(value) {
   const digits = String(value || '').replace(/\D/g, '');
@@ -892,8 +1103,9 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
           <input type="text" id="fVenue" placeholder="예: 대학로 TOM 1관" value="${esc(r.venue || '')}">
         </div>
         <div class="field">
-          <label for="fSeat">좌석</label>
-          <input type="text" id="fSeat" placeholder="예: R석 1층 C열 3번" value="${esc(r.seat || '')}">
+          <label>좌석 · 권종명</label>
+          ${seatRowsHTML(seatItemsOf(r), 'f')}
+          <p class="field-hint">2매 이상이면 <b>＋ 좌석 추가</b>로 줄을 늘리고, 좌석마다 다른 권종이면 그 줄에 따로 적어 주세요. 좌석 등급·할인권 이름은 <b>권종명</b> 칸에 넣어요.</p>
         </div>
         <div class="field-row">
           <div class="field">
@@ -907,11 +1119,6 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
               <span class="won">원</span>
             </div>
           </div>
-        </div>
-        <div class="field">
-          <label for="fTicketType">권종명</label>
-          <input type="text" id="fTicketType" placeholder="예: R석 50% 할인권 소지자" value="${esc(ticketTypeOf(r))}">
-          <p class="field-hint">좌석 등급이나 할인권 이름이에요. 내역서에서 구분하지 못하면 이 칸에 <b>직접 입력</b>이라고 적혀요.</p>
         </div>
         <div class="field">
           <label for="fCoupon">할인쿠폰</label>
@@ -955,6 +1162,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
 
       const formEl = $('#recForm', bodyEl);
       formEl.addEventListener('submit', (ev) => ev.preventDefault());
+      bindSeatRows(bodyEl, 'f');
 
       bodyEl.querySelectorAll('#statusPick [data-status]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1170,6 +1378,7 @@ async function saveRecord(formEl) {
   const priceRaw = ($('#fPrice', formEl).value || '').replace(/[^\d]/g, '');
   const now = new Date().toISOString();
   const existing = state.editingId ? state.records.find((r) => r.id === state.editingId) : null;
+  const seatItems = seatItemsFromRows($('#seatRows', formEl));
 
   /* 양도·양수 중 하나 + 나눔을 함께 저장할 수 있다. 방향 없이 나눔만이면 예전과 같이 `share`로 남긴다. */
   let transferKind = null;
@@ -1194,9 +1403,10 @@ async function saveRecord(formEl) {
     date,
     time: ($('#fTime', formEl).value || '').trim(),
     venue: ($('#fVenue', formEl).value || '').trim(),
-    seat: ($('#fSeat', formEl).value || '').trim(),
+    seat: seatItems.map((it) => it.seat).filter(Boolean).join(' · '),
+    seatItems,
     vendor: ($('#fVendor', formEl).value || '').trim(),
-    ticketType: ticketTypeFromInput($('#fTicketType', formEl).value),
+    ticketType: ticketTypeStoreValue(seatItems),
     coupon: ($('#fCoupon', formEl).value || '').trim(),
     price: priceRaw ? Number(priceRaw) : 0,
     bookingNo: ($('#fBookingNo', formEl).value || '').trim(),
@@ -1226,6 +1436,11 @@ async function saveRecord(formEl) {
       existing ? '일정을 수정했어요.' : '달력에 일정을 담았어요.',
       wasPlanned && record.status === 'booked' ? '🎫' : existing ? '✏️' : '✅',
     );
+    /* 처음 담는 작품에 이벤트 달력이 없으면 지금 만들지 묻는다 (모달이 닫힌 뒤에 띄운다) */
+    if (!existing) {
+      const savedShow = showById(record.showId) || state.shows.find((s) => s.id === record.showId);
+      if (savedShow) setTimeout(() => offerEventCalendar(savedShow), 80);
+    }
     requestAnimationFrame(() => {
       els.dayTitle.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1247,8 +1462,9 @@ function openConvertSheet(rec) {
         예매 정보를 넣으면 달력에서 <b>컬러 포스터</b>로 바뀌고, 도장판 적립 대상이 돼요.</p>
       <form class="form" id="convForm" novalidate>
         <div class="field">
-          <label for="cSeat">좌석</label>
-          <input type="text" id="cSeat" placeholder="예: R석 1층 C열 3번" value="${esc(rec.seat || '')}">
+          <label>좌석 · 권종명</label>
+          ${seatRowsHTML(seatItemsOf(rec), 'c')}
+          <p class="field-hint">2매 이상이면 <b>＋ 좌석 추가</b>로 줄을 늘려 좌석마다 권종을 적을 수 있어요.</p>
         </div>
         <div class="field-row">
           <div class="field">
@@ -1262,10 +1478,6 @@ function openConvertSheet(rec) {
               <span class="won">원</span>
             </div>
           </div>
-        </div>
-        <div class="field">
-          <label for="cTicketType">권종명</label>
-          <input type="text" id="cTicketType" placeholder="예: R석 50% 할인권 소지자" value="${esc(ticketTypeOf(rec))}">
         </div>
         <div class="field">
           <label for="cCoupon">할인쿠폰</label>
@@ -1299,6 +1511,7 @@ function openConvertSheet(rec) {
     onMount: ({ bodyEl, footEl }) => {
       const attachGrid = $('#attachGrid', bodyEl);
       renderAttachTiles(attachGrid);
+      bindSeatRows(bodyEl, 'c');
 
       const priceEl = $('#cPrice', bodyEl);
       priceEl.addEventListener('input', () => {
@@ -1338,13 +1551,15 @@ function openConvertSheet(rec) {
         btn.disabled = true;
         try {
           const priceRaw = ($('#cPrice', bodyEl).value || '').replace(/[^\d]/g, '');
+          const seatItems = seatItemsFromRows($('#convSeatRows', bodyEl));
           const next = {
             ...rec,
             status: 'booked',
             transferKind: null,
-            seat: ($('#cSeat', bodyEl).value || '').trim(),
+            seat: seatItems.map((it) => it.seat).filter(Boolean).join(' · '),
+            seatItems,
             vendor: ($('#cVendor', bodyEl).value || '').trim(),
-            ticketType: ticketTypeFromInput($('#cTicketType', bodyEl).value),
+            ticketType: ticketTypeStoreValue(seatItems),
             coupon: ($('#cCoupon', bodyEl).value || '').trim(),
             price: priceRaw ? Number(priceRaw) : 0,
             bookingNo: ($('#cBookingNo', bodyEl).value || '').trim(),
@@ -1378,7 +1593,9 @@ function reviewHasContent(rv) {
   return !!(Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim());
 }
 
-/* 관극 카드의 내역서·좌석표 칸 하나. 사진이 없으면 그 자리에서 바로 등록할 수 있는 칸을 그린다. */
+/* 관극 카드의 내역서·좌석표 칸 하나.
+   사진이 없으면 그 자리에서 바로 등록만 할 수 있고, 사진이 있으면 크게 보기만 한다.
+   사진 교체·삭제는 `수정` 폼에서만 한다(카드에서는 바꾸지 않는다). */
 function photoSlotHtml(key, url, label, icon) {
   if (!url) {
     return `<button type="button" class="img-add" data-photo-add="${key}">
@@ -1390,11 +1607,8 @@ function photoSlotHtml(key, url, label, icon) {
   return `<div class="img-slot" data-slot="${key}">
       <button type="button" class="img-card" data-zoom="${key}" aria-label="${label} 크게 보기">
         <img src="${url}" alt="${label}"><span class="img-tag">${label}</span>
+        <span class="img-zoom" aria-hidden="true">🔍 크게 보기</span>
       </button>
-      <div class="img-ops">
-        <button type="button" class="img-op" data-photo-change="${key}">변경</button>
-        <button type="button" class="img-op del" data-photo-del="${key}">지우기</button>
-      </div>
     </div>`;
 }
 
@@ -1421,10 +1635,14 @@ function openDetail(id) {
   rows.push(['일시', `${fmtDateLong(rec.date)}${rec.time ? ` ${rec.time}` : ''}`]);
   if (rec.venue) rows.push(['공연장', rec.venue]);
   if (rec.status === 'transfer' && (rec.transferKind || rec.transferShare)) rows.push(['구분', transferLabel(rec)]);
-  if (rec.seat) rows.push(['좌석', rec.seat]);
+  const seatInfo = seatDisplayOf(rec);
+  if (seatInfo.pairs) {
+    if (seatInfo.pairs.length) rows.push(['좌석 · 권종', seatInfo.pairs.join('\n')]);
+  } else {
+    if (seatInfo.seatText) rows.push(['좌석', seatInfo.seatText]);
+    if (seatInfo.typeText) rows.push(['권종명', seatInfo.typeText]);
+  }
   if (rec.vendor) rows.push(['예매처', rec.vendor]);
-  const ticketType = ticketTypeOf(rec);
-  if (ticketType) rows.push(['권종명', ticketType]);
   if (rec.coupon) rows.push(['할인쿠폰', rec.coupon]);
   if (rec.bookingNo) rows.push(['예매번호', rec.bookingNo]);
   if (Number(rec.price) > 0) rows.push(['결제 금액', fmtMoney(rec.price)]);
@@ -1547,7 +1765,7 @@ function openDetail(id) {
       <button type="button" class="btn danger-soft" data-act="del">삭제</button>
       <button type="button" class="btn primary" data-act="edit">수정</button>`,
     onMount: ({ bodyEl, footEl }) => {
-      /* ── 내역서·좌석표 사후 등록·변경·삭제 ─────────────────────────── */
+      /* ── 내역서·좌석표 사후 등록 (카드에서는 등록과 크게 보기만) ──────── */
       const labelOf = (key) => (key === 'receipt' ? '내역서' : '좌석표');
       const fileInputOf = (key) => $(key === 'receipt' ? '#detailFileReceipt' : '#detailFileSeat', bodyEl);
       const pickPhoto = (key) => {
@@ -1566,42 +1784,15 @@ function openDetail(id) {
         reopen();
         toast(`${labelOf(key)}를 저장했어요.`, key === 'receipt' ? '🧾' : '💺');
       };
-      const removePhoto = async (key) => {
-        const patch = key === 'receipt' ? { receiptImage: null } : { seatImage: null };
-        await db.put('records', { ...rec, ...patch, updatedAt: new Date().toISOString() });
-        await loadAll();
-        renderAll();
-        reopen();
-        toast(`${labelOf(key)}를 지웠어요.`, '🗑️');
-      };
-      /* 지우기는 한 번 더 묻는다 — 관극 카드 모달은 그대로 두고 그 자리에서 확인 */
-      const askDeletePhoto = (key) => {
-        const slot = bodyEl.querySelector(`.img-slot[data-slot="${key}"]`);
-        const ops = slot && slot.querySelector('.img-ops');
-        if (!ops || ops.querySelector('[data-confirm-yes]')) return;
-        ops.innerHTML = `<span class="img-confirm-txt">${labelOf(key)} 지울까요?</span>
-          <button type="button" class="img-op" data-confirm-no>취소</button>
-          <button type="button" class="img-op del" data-confirm-yes>지우기</button>`;
-        ops.querySelector('[data-confirm-no]').addEventListener('click', reopen);
-        ops.querySelector('[data-confirm-yes]').addEventListener('click', () => removePhoto(key));
-      };
       const openPhoto = (key) => {
         const url = key === 'receipt' ? receiptUrl : seatUrl;
         if (!url) { pickPhoto(key); return; }
-        openLightbox(url, {
-          label: labelOf(key),
-          onChange: () => pickPhoto(key),
-          onDelete: () => askDeletePhoto(key),
-        });
+        openLightbox(url, { label: labelOf(key) });
       };
 
       bodyEl.addEventListener('click', (ev) => {
         const add = ev.target.closest('[data-photo-add]');
-        if (add) { pickPhoto(add.dataset.photoAdd); return; }
-        const chg = ev.target.closest('[data-photo-change]');
-        if (chg) { pickPhoto(chg.dataset.photoChange); return; }
-        const del = ev.target.closest('[data-photo-del]');
-        if (del) { askDeletePhoto(del.dataset.photoDel); }
+        if (add) pickPhoto(add.dataset.photoAdd);
       });
       ['receipt', 'seat'].forEach((key) => {
         const input = fileInputOf(key);
@@ -2309,6 +2500,94 @@ function parseReceiptSeat(lines, vendor) {
   return best;
 }
 
+/* ── 여러 매 예매 — 좌석별로 나누어 읽기 ─────────────────────────────
+   `1층 B열 12번, 1층 B열 13번`처럼 한 줄에 두 좌석이 읽히거나,
+   `12번 · 13번`처럼 앞 좌석의 층·구역·열을 이어받는 표기를 모두 살린다.
+   표(칸)로 읽힌 내역서는 `좌석` 칸과 `권종` 칸을 줄마다 짝지어 준다. */
+function ocrSeatContextOf(seatText) {
+  const text = String(seatText || '');
+  const grade = (text.match(new RegExp(`^(${OCR_SEAT_GRADE})\\s`)) || [])[1] || '';
+  const floor = (text.match(/(\d)\s*층/) || [])[1] || '';
+  const zone = (text.match(/([A-E])\s*(?:구역|블록)/) || [])[1] || '';
+  const row = (text.match(/([A-Z])\s*열/) || [])[1] || (text.match(/(\d{1,2})\s*열/) || [])[1] || '';
+  return { grade, floor, zone, row };
+}
+
+function ocrSeatFromNumber(num, ctx) {
+  if (!ctx || !(ctx.row || ctx.floor || ctx.zone)) return '';
+  const parts = [];
+  if (ctx.grade) parts.push(ctx.grade);
+  if (ctx.floor) parts.push(`${ctx.floor}층`);
+  if (ctx.zone) parts.push(`${ctx.zone}구역`);
+  if (ctx.row) parts.push(`${ctx.row}열`);
+  parts.push(`${Number(num)}번`);
+  return parts.join(' ');
+}
+
+/* 줄마다 좌석 표기를 모두 뽑는다 (순서 유지·중복 제거) */
+function ocrSeatsFromLines(lines) {
+  const seats = [];
+  const ctx = { grade: '', floor: '', zone: '', row: '' };
+  const pushSeat = (seat) => {
+    const clean = String(seat || '').trim();
+    if (!clean) return;
+    if (!seats.includes(clean)) seats.push(clean);
+    const next = ocrSeatContextOf(clean);
+    for (const key of Object.keys(ctx)) if (next[key]) ctx[key] = next[key];
+  };
+  for (const line of lines) {
+    const raw = String(line || '').trim();
+    if (!raw) continue;
+    if (!/(\d\s*층|[A-Z]\s*(?:구역|블록|열)|\d{1,3}\s*번)/.test(raw)) continue;
+    if (/^(합\s*계|결제|수수료|쿠폰|취소|예매\s*번호|티켓\s*번호|할인)/.test(raw)) continue;
+    for (const chunk of raw.split(/\s*[,·]\s*|\s+및\s+/)) {
+      const piece = chunk.trim();
+      if (!piece) continue;
+      const seat = ocrSeatFromLine(piece);
+      if (seat) { pushSeat(seat); continue; }
+      /* 층·구역·열 없이 번호만 남은 조각 — 앞 좌석의 문맥을 이어받는다 */
+      const num = piece.match(/^(\d{1,3})\s*번?$/);
+      if (num) {
+        const carried = ocrSeatFromNumber(num[1], ctx);
+        if (carried) pushSeat(carried);
+      }
+    }
+  }
+  return seats;
+}
+
+/* 표 형식 내역서: 좌석 칸과 권종 칸을 같은 줄에서 짝짓는다 */
+function ocrSeatTicketTable(lines) {
+  const pairs = new Map();
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!lines[i].includes('|')) continue;
+    const head = ocrCells(lines[i]);
+    if (head.length < 2) continue;
+    const typeCol = head.findIndex((cell) => /^권\s*종(명)?$|^할인$|^가\s*격\s*등\s*급$/.test(cell));
+    if (typeCol < 0) continue;
+    const seatCol = head.findIndex((cell) => /^좌\s*석/.test(cell));
+    for (let n = 1; n <= 6 && i + n < lines.length; n += 1) {
+      const row = ocrCells(lines[i + n]);
+      if (row.length < 2) break;
+      if (!row.some((cell) => /\d/.test(cell))) break;
+      const seatCell = seatCol >= 0 ? row[seatCol] : row.join(' ');
+      const seat = ocrSeatFromLine(seatCell) || ocrSeatFromLine(row.join(' '));
+      const type = ocrStripAmount(row[typeCol] || '');
+      if (!seat || !type) continue;
+      if (OCR_ROW_LABELS.test(type) || /\d{3,}\s*원/.test(type)) continue;
+      if (!pairs.has(seat)) pairs.set(seat, type);
+    }
+  }
+  return pairs;
+}
+
+function parseReceiptSeatItems(lines, vendor) {
+  const seats = ocrSeatsFromLines(lines);
+  if (seats.length < 2) return [];
+  const tableTypes = ocrSeatTicketTable(lines);
+  return seats.map((seat) => ({ seat, ticketType: ocrStripAmount(tableTypes.get(seat) || '').trim() }));
+}
+
 /* ── 권종명 · 할인쿠폰 ───────────────────────────────────────────────
    같은 자리를 예매처마다 다른 곳에서 읽는다.
      네이버 예매 · 결제금액 섹션의 `기본` 줄      (예: R석 50% 할인권 소지자(1인1매/할인권실물지참))
@@ -2397,6 +2676,9 @@ function ocrCollectRow(lines, re, { maxLines = 2, stripAmount = true } = {}) {
       continue;
     }
     if (OCR_AMOUNT_LINE.test(line)) break;
+    /* 다음 줄이 또 다른 라벨(+금액) 줄이면 값을 더 붙이지 않는다
+       (`가격 등급 프리뷰 할인` 다음의 `총 결제 금액 83,000원` 같은 줄) */
+    if (/^(총\s*결제\s*금액|결제\s*금액|결제금액|합계|할인\s*금액|할인금액|티켓\s*금액|티켓금액|예매\s*수수료|수수료|쿠폰|배송료)(?=\s|$|[\d,(])/.test(line)) break;
     if (line.includes('|') && /\|\s*[-–−]?[\d,]{3,}\s*(원|₩|₴)?\s*$/.test(line)) break; // 금액 칸이 있는 줄
     value = ocrJoinPart(value, stripAmount ? ocrStripAmount(line) : line);
     if (!ocrParenOpen(value)) break;
@@ -2662,14 +2944,21 @@ function parseReceiptText(raw) {
   const dateHit = parseReceiptDate(lines);
   const bookingNo = parseReceiptBookingNo(lines, text);
   const vendor = parseReceiptVendor(text, bookingNo);
+  const seatItems = parseReceiptSeatItems(lines, vendor);
+  const ticketType = parseReceiptTicketType(lines, vendor);
   const parsed = {
     title: parseReceiptTitle(lines),
     date: dateHit.value,
     time: parseReceiptTime(lines, dateHit),
     venue: parseReceiptVenue(lines),
-    seat: parseReceiptSeat(lines, vendor),
+    seat: seatItems.length
+      ? seatItems.map((it) => it.seat).join(' · ')
+      : parseReceiptSeat(lines, vendor),
+    seatItems: seatItems.length
+      ? seatItems.map((it) => ({ seat: it.seat, ticketType: it.ticketType || ticketType || '' }))
+      : [],
     vendor,
-    ticketType: parseReceiptTicketType(lines, vendor),
+    ticketType,
     coupon: parseReceiptCoupon(lines, vendor),
     price: parseReceiptPrice(lines, vendor),
     bookingNo,
@@ -2717,6 +3006,11 @@ function applyReceiptFields(parsed, formEl, { overwrite = false } = {}) {
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }
     filled.push(key);
+  }
+
+  /* 좌석을 여러 매로 읽었으면 줄을 좌석 수만큼 늘려 채운다 (사람이 적은 값은 그대로) */
+  if (Array.isArray(parsed.seatItems) && parsed.seatItems.length > 1) {
+    applySeatItemsToForm(parsed.seatItems, formEl, { overwrite });
   }
 
   /* 권종명을 가려내지 못했으면 빈 칸 대신 `직접 입력`을 띄워 바로 고쳐 쓰게 한다 */
@@ -3309,6 +3603,83 @@ function showCastNames(show) {
   return out;
 }
 
+/* ── 배역 → 배우 ───────────────────────────────────────────────────
+   카탈로그의 `castRoles`(배역별 배우)를 먼저 쓰고, 없으면 공식 회차 캐스팅에서
+   `roles` 순서대로 읽어 만든다(샤이닝처럼 배역을 돌아가며 맡는 배우는
+   가장 많이 맡은 배역을 대표 배역으로 삼는다). */
+function castRolesOf(show) {
+  if (!show) return null;
+  if (show.castRoles && typeof show.castRoles === 'object' && Object.keys(show.castRoles).length) {
+    return show.castRoles;
+  }
+  const roles = Array.isArray(show.roles) ? show.roles : [];
+  const perfs = Array.isArray(show.performances) ? show.performances : [];
+  if (!roles.length || !perfs.length) return null;
+  const tally = new Map();
+  for (const perf of perfs) {
+    const cast = Array.isArray(perf.cast) ? perf.cast : [];
+    if (cast.length !== roles.length) continue;
+    cast.forEach((name, i) => {
+      const key = String(name || '').trim();
+      if (!key) return;
+      if (!tally.has(key)) tally.set(key, new Map());
+      const row = tally.get(key);
+      row.set(roles[i], (row.get(roles[i]) || 0) + 1);
+    });
+  }
+  if (!tally.size) return null;
+  const map = {};
+  for (const [name, row] of tally) {
+    const role = Array.from(row.entries()).sort((a, b) => b[1] - a[1])[0][0];
+    if (!map[role]) map[role] = [];
+    if (!map[role].includes(name)) map[role].push(name);
+  }
+  return map;
+}
+
+/* 배역 순서 → 그 배역 안에서 나이 많은 순(출생연도 오름차순).
+   출생연도를 모르는 배우는 확인된 배우 뒤에 공식 캐스팅 순서대로 둔다. */
+function sortCastByAge(show, names) {
+  const birth = (show && show.actorBirthYear) || {};
+  const official = new Map();
+  (Array.isArray(show && show.cast) ? show.cast : []).forEach((value, i) => {
+    const name = String(typeof value === 'string' ? value : (value && value.name) || '').trim();
+    if (name && !official.has(name)) official.set(name, i);
+  });
+  return names.slice().sort((a, b) => {
+    const ya = Number(birth[a]) || 0;
+    const yb = Number(birth[b]) || 0;
+    if (ya && yb && ya !== yb) return ya - yb;
+    if (ya && !yb) return -1;
+    if (!ya && yb) return 1;
+    const oa = official.has(a) ? official.get(a) : 999;
+    const ob = official.has(b) ? official.get(b) : 999;
+    if (oa !== ob) return oa - ob;
+    return String(a).localeCompare(String(b), 'ko');
+  });
+}
+
+/* 배역별 그룹 — 없으면 배역 이름 없이 한 줄 */
+function showCastGroups(show) {
+  const names = showCastNames(show);
+  if (!names.length) return [];
+  const roles = castRolesOf(show);
+  if (!roles) return [{ role: '', actors: sortCastByAge(show, names) }];
+  const order = Array.isArray(show.roles) && show.roles.length ? show.roles.slice() : Object.keys(roles);
+  for (const key of Object.keys(roles)) if (!order.includes(key)) order.push(key);
+  const groups = [];
+  const placed = new Set();
+  for (const role of order) {
+    const list = (roles[role] || []).filter((n) => names.includes(n));
+    if (!list.length) continue;
+    list.forEach((n) => placed.add(n));
+    groups.push({ role, actors: sortCastByAge(show, list) });
+  }
+  const rest = names.filter((n) => !placed.has(n));
+  if (rest.length) groups.push({ role: '그 외', actors: sortCastByAge(show, rest) });
+  return groups;
+}
+
 function myRecordsFor(show) {
   if (!show || !show.id) return [];
   return state.records.filter((r) => recordShowId(r) === show.id);
@@ -3399,6 +3770,90 @@ function spHeroHTML(show) {
   </section>`;
 }
 
+/* ── 아직 채우지 못한 작품 정보 ────────────────────────────────────
+   이벤트 달력이 비어 있는 작품은 나중에라도 이어서 채울 수 있게 배너로 알린다. */
+function showEventGaps(show) {
+  const gaps = [];
+  if (!(Array.isArray(show.events) && show.events.length)) gaps.push('공식 이벤트 공지를 아직 넣지 않았어요');
+  if (!(Array.isArray(show.performances) && show.performances.length)) gaps.push('회차·캐스팅 스케줄이 비어 있어요');
+  if (!(Array.isArray(show.cast) && show.cast.length)) gaps.push('출연진이 비어 있어요');
+  if (!show.poster && !show.posterUrl && !posterUrlFor(show)) gaps.push('공식 포스터가 아직 없어요');
+  return gaps;
+}
+
+function missingBannerHTML(show) {
+  const gaps = showEventGaps(show);
+  if (!gaps.length) return '';
+  return `<div class="ev-missing">
+      <div class="ev-missing-title">⚠️ 아직 채우지 못한 정보가 있어요</div>
+      <ul class="ev-missing-list">${gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+      <div class="ev-missing-actions">
+        <button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>
+        <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
+        <button type="button" class="btn ghost sm" data-act="edit">＋ 작품 정보 입력</button>
+      </div>
+    </div>`;
+}
+
+/* 일정을 새로 담은 직후, 이벤트 달력이 없는 작품이면 지금 만들지 묻는다 */
+function offerEventCalendar(show) {
+  if (!show || !show.id) return;
+  if (Array.isArray(show.events) && show.events.length) return;
+  openModal({
+    title: '🎉 이벤트 달력이 아직 없어요',
+    body: `
+      <p class="set-note"><b>${esc(show.title)}</b>의 공식 이벤트·회차 정보가 아직 없어요.<br>
+        지금 바로 이벤트 달력을 만드시겠어요?<br>
+        <span class="ev-offer-sub">나중에 <b>🎭 공연정보</b>에서도 언제든 만들 수 있어요.</span></p>
+      <ul class="ev-offer-list">
+        <li><b>지금 만들기</b> — 이벤트 이름·기간·공식 원문 링크를 바로 넣어요</li>
+        <li><b>나중에 만들기</b> — 달력에 그대로 두고, 공연정보의 ⚠️ 배너에서 이어서 만들어요</li>
+      </ul>`,
+    foot: `<button type="button" class="btn ghost" data-act="later">나중에 만들기</button>
+      <button type="button" class="btn primary" data-act="now">지금 만들기</button>`,
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="later"]').addEventListener('click', () => {
+        closeModal();
+        toast('공연정보의 ⚠️ 배너에서 언제든 이벤트 달력을 만들 수 있어요.', '🎭');
+      });
+      footEl.querySelector('[data-act="now"]').addEventListener('click', () => {
+        closeModal();
+        openEventForm({ show });
+      });
+    },
+  });
+}
+
+/* 이벤트 하나를 달력 위 띠(bar)로 그리기 위해 기간을 낸다.
+   연속된 기간(dateStart~dateEnd)은 한 줄 띠로, 띄엄띄엄한 날짜는 하루씩 띠로. */
+function eventIsContiguous(dates) {
+  const list = (dates || []).map(String).filter(Boolean).sort();
+  if (list.length < 2) return list.length === 1;
+  const a = parseISO(list[0]);
+  const b = parseISO(list[list.length - 1]);
+  if (!a || !b) return false;
+  const span = Math.round((b - a) / 86400000) + 1;
+  return span === new Set(list).size;
+}
+
+function spEventBars(events) {
+  const out = [];
+  for (const ev of events) {
+    const dates = (Array.isArray(ev.dates) ? ev.dates : []).map(String).filter(Boolean).sort();
+    const from = ev.dateStart || dates[0] || '';
+    const to = ev.dateEnd || dates[dates.length - 1] || from;
+    if (!from) continue;
+    if (to > from && (!dates.length || eventIsContiguous(dates))) {
+      out.push({ ev, start: from, end: to });
+    } else if (dates.length) {
+      for (const d of dates) out.push({ ev, start: d, end: d });
+    } else {
+      out.push({ ev, start: from, end: to });
+    }
+  }
+  return out;
+}
+
 function spEventsHTML(show) {
   const { y, m } = state.showPage.month;
   const prefix = `${y}-${pad2(m + 1)}`;
@@ -3421,46 +3876,108 @@ function spEventsHTML(show) {
   const first = new Date(y, m, 1);
   const start = new Date(y, m, 1 - first.getDay());
   const today = todayISO();
-  let cells = '';
-  for (let i = 0; i < 42; i += 1) {
-    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    const iso = isoOf(d);
-    const evs = byDate.get(iso) || [];
-    const my = mine.get(iso);
-    const cls = ['ecell'];
-    if (d.getMonth() !== m) cls.push('out');
-    if (iso === today) cls.push('today');
-    if (evs.length) cls.push('has-ev');
-    if (my) cls.push('has-mine', my);
-    if (iso === pickDate) cls.push('picked');
-    cells += `<button type="button" class="${cls.join(' ')}" data-date="${iso}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${my ? ', 내 관극 회차' : ''}">
-      <span class="enum">${d.getDate()}</span>
-      ${evs.length ? `<span class="edots">${evs.slice(0, 3).map((e) => `<i class="${e.source === 'user' ? 'user' : ''}"></i>`).join('')}</span>` : ''}
-      ${my ? '<span class="estar" aria-hidden="true">★</span>' : ''}
-    </button>`;
+  const gridDates = [];
+  for (let i = 0; i < 42; i += 1) gridDates.push(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+  const indexOfISO = (iso) => {
+    const d = parseISO(iso);
+    if (!d) return -1;
+    return Math.round((d - start) / 86400000);
+  };
+
+  /* ── 주(week)마다 띠를 줄(lane)로 나눠 겹치지 않게 놓는다 ─────────── */
+  const weekLanes = [[], [], [], [], [], []];
+  for (const bar of spEventBars(events)) {
+    let i0 = indexOfISO(bar.start);
+    let i1 = indexOfISO(bar.end);
+    if (i0 < 0 && i1 < 0) continue;
+    if (i1 < 0) i1 = i0;
+    if (i0 < 0) i0 = i1;
+    if (i0 > 41 || i1 > 41) i1 = Math.min(i1, 41);
+    if (i0 > 41) continue;
+    for (let w = 0; w < 6; w += 1) {
+      const weekStart = w * 7;
+      const weekEnd = weekStart + 6;
+      if (i1 < weekStart || i0 > weekEnd) continue;
+      const c0 = Math.max(i0, weekStart) - weekStart;
+      const c1 = Math.min(i1, weekEnd) - weekStart;
+      const lanes = weekLanes[w];
+      let lane = 0;
+      while (lanes[lane] && lanes[lane].some((seg) => !(c1 < seg.c0 || c0 > seg.c1))) lane += 1;
+      if (!lanes[lane]) lanes[lane] = [];
+      lanes[lane].push({ bar, c0, c1 });
+    }
   }
 
+  const weeksHtml = [];
+  for (let w = 0; w < 6; w += 1) {
+    const lanes = weekLanes[w];
+    const laneCount = lanes.length;
+    const cells = gridDates.slice(w * 7, w * 7 + 7).map((d, ci) => {
+      const iso = isoOf(d);
+      const evs = byDate.get(iso) || [];
+      const my = mine.get(iso);
+      const cls = ['ecell'];
+      if (d.getMonth() !== m) cls.push('out');
+      if (iso === today) cls.push('today');
+      if (evs.length) cls.push('has-ev');
+      if (my) cls.push('has-mine', my);
+      if (iso === pickDate) cls.push('picked');
+      const label = `${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${my ? ', 내 관극 회차' : ''}`;
+      return `<button type="button" class="${cls.join(' ')}" style="grid-column:${ci + 1}" data-date="${iso}" aria-label="${label}">
+      <span class="enum">${d.getDate()}</span>
+      ${my ? '<span class="estar" aria-hidden="true">★</span>' : ''}
+    </button>`;
+    }).join('');
+    const barsHtml = laneCount
+      ? lanes.map((segments, lane) => segments.map(({ bar, c0, c1 }) => {
+        const ev = bar.ev;
+        const spanText = bar.start === bar.end
+          ? fmtDateDot(bar.start)
+          : `${fmtDateDot(bar.start)} ~ ${fmtDateDot(bar.end)}`;
+        const cls = ['ebar'];
+        if (ev.source === 'user') cls.push('is-user');
+        if (c1 - c0 >= 1) cls.push('is-span');
+        return `<button type="button" class="${cls.join(' ')}" style="grid-column:${c0 + 1} / ${c1 + 2}; grid-row:${lane + 2}"
+          data-ebar="${esc(ev.id)}" title="${esc(`${spanText} · ${ev.title}`)}" aria-label="${esc(`${spanText} ${ev.title}`)}">
+          <span class="ebar-t">${esc(ev.title)}</span>
+        </button>`;
+      }).join('')).join('')
+      : '';
+    weeksHtml.push(`<div class="eweek" style="grid-template-rows:auto${laneCount ? ` repeat(${laneCount}, 16px)` : ''}">
+      ${cells}${barsHtml}
+    </div>`);
+  }
+
+  /* ── 달력 아래 목록: 기간 · 제목 · 원문 링크가 한눈에 ─────────────── */
   let listEvents = events.slice();
   if (pickDate) listEvents = listEvents.filter((ev) => (ev.dates || []).includes(pickDate));
-  else listEvents = listEvents.filter((ev) => (ev.dates || []).some((d) => String(d).startsWith(prefix)) || String(ev.dateStart || '').startsWith(prefix));
-  listEvents.sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || String(a.title).localeCompare(String(b.title), 'ko'));
+  else {
+    listEvents = listEvents.filter((ev) => (ev.dates || []).some((d) => String(d).startsWith(prefix))
+      || String(ev.dateStart || '').startsWith(prefix)
+      || String(ev.dateEnd || '').startsWith(prefix));
+  }
+  listEvents.sort((a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || ''))
+    || String(a.title).localeCompare(String(b.title), 'ko'));
 
-  const cards = listEvents.map((ev) => {
-    const span = ev.dateStart && ev.dateEnd && ev.dateStart !== ev.dateEnd
-      ? `${fmtDateDot(ev.dateStart)}~${fmtDateDot(ev.dateEnd)}`
-      : fmtDateDot(ev.dateStart || (ev.dates || [])[0] || '');
+  const rows = listEvents.map((ev) => {
+    const from = ev.dateStart || (ev.dates || [])[0] || '';
+    const to = ev.dateEnd || (ev.dates || []).slice(-1)[0] || from;
+    const span = from && to && from !== to
+      ? `${fmtDateDot(from)} ~ ${fmtDateDot(to)}`
+      : fmtDateDot(from);
+    const meta = [ev.place, ev.timeText].filter(Boolean).join(' · ');
     return `
-    <article class="evcard${ev.source === 'user' ? ' is-user' : ''}" data-event-card="${esc(ev.id)}">
-      <div class="evcard-top">
-        <span class="evcard-when">${esc(span)}</span>
-        <span class="evcard-title">${esc(ev.title)}</span>
-      </div>
-      ${[ev.place, ev.timeText].filter(Boolean).length ? `<p class="evcard-meta">${esc([ev.place, ev.timeText].filter(Boolean).join(' · '))}</p>` : ''}
-      ${ev.desc ? `<p class="evcard-desc">${esc(ev.desc)}</p>` : ''}
-      <div class="evcard-ops">
-        ${ev.url ? `<a class="ev-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : '<span class="ev-link is-off">원문 링크 없음</span>'}
+    <article class="evrow${ev.source === 'user' ? ' is-user' : ''}" data-event-card="${esc(ev.id)}">
+      <span class="evrow-when">${esc(span)}</span>
+      <span class="evrow-body">
+        <span class="evrow-title">${esc(ev.title)}</span>
+        ${meta ? `<span class="evrow-meta">${esc(meta)}</span>` : ''}
+        ${ev.desc ? `<span class="evrow-desc">${esc(ev.desc)}</span>` : ''}
+      </span>
+      <span class="evrow-ops">
+        ${ev.url ? `<a class="ev-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : '<span class="ev-link is-off">원문 없음</span>'}
         <button type="button" class="ev-edit" data-event-edit="${esc(ev.id)}" aria-label="이벤트 수정">✏️</button>
-      </div>
+      </span>
     </article>`;
   }).join('');
 
@@ -3474,11 +3991,12 @@ function spEventsHTML(show) {
         <button type="button" class="icon-btn sm" data-mnav="1" aria-label="다음 달">›</button>
       </div>
     </div>
+    ${missingBannerHTML(show)}
     <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
-    <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트 달력">${cells}</div>
-    <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span></p>
+    <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트 달력">${weeksHtml.join('')}</div>
+    <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문으로</span></p>
     ${pickDate ? `<button type="button" class="sp-pickclear" data-act="pickclear">${fmtDateDot(pickDate)} 이벤트만 보는 중 ✕</button>` : ''}
-    <div class="evlist">${cards || `<p class="sp-empty">${pickDate ? '이 날은 공식 이벤트 공지가 없어요.' : '이 달에는 공식 이벤트 공지가 없어요.'}</p>`}</div>
+    <div class="evlist">${rows || `<p class="sp-empty">${pickDate ? '이 날은 공식 이벤트 공지가 없어요.' : '이 달에는 공식 이벤트 공지가 없어요.'}</p>`}</div>
     <button type="button" class="btn ghost sm block" data-act="addevent">＋ 이벤트 직접 등록</button>
   </section>`;
 }
@@ -3487,8 +4005,8 @@ function spCastHTML(show) {
   const perf = Array.isArray(show.performances) ? show.performances : [];
   const counts = new Map();
   for (const p of perf) for (const n of Array.isArray(p.cast) ? p.cast : []) counts.set(n, (counts.get(n) || 0) + 1);
-  const names = showCastNames(show).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b, 'ko'));
-  if (!names.length) {
+  const groups = showCastGroups(show);
+  if (!groups.length) {
     return `
     <section class="sp-sec">
       <div class="sp-sec-head"><h4>🎭 출연진 · 페어 필터</h4></div>
@@ -3496,16 +4014,21 @@ function spCastHTML(show) {
     </section>`;
   }
   const sel = state.showPage.cast;
+  const birth = (show.actorBirthYear && typeof show.actorBirthYear === 'object') ? show.actorBirthYear : {};
+  const chip = (name) => `<button type="button" class="chip-toggle sp-cast" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${esc(name)}${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}${Number(birth[name]) ? `<span class="cast-birth">${Number(birth[name])}</span>` : ''}</button>`;
   return `
   <section class="sp-sec" id="spCast">
     <div class="sp-sec-head">
       <h4>🎭 출연진 · 페어 필터 ${sel.length ? `<span class="sp-count">${sel.length}명 선택</span>` : ''}</h4>
       ${sel.length ? '<button type="button" class="btn ghost sm" data-act="castreset">초기화</button>' : ''}
     </div>
-    <div class="sp-chips">
-      ${names.map((n) => `<button type="button" class="chip-toggle sp-cast" data-cast="${esc(n)}" aria-pressed="${sel.includes(n) ? 'true' : 'false'}">${esc(n)}${counts.get(n) ? ` <b>${counts.get(n)}</b>` : ''}</button>`).join('')}
+    <div class="cast-roles">
+      ${groups.map((group) => `<div class="cast-role-row">
+        <span class="cast-role-name">${esc(group.role || '출연진')}</span>
+        <span class="sp-chips">${group.actors.map(chip).join('')}</span>
+      </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? `두 배우가 <b>함께</b> 나오는 회차만 보여 줘요.` : '한 명을 고르면 그 배우의 회차만, 두 명 이상 고르면 함께 나오는 회차만 보여 줘요.'}</p>
+    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 보여 줘요.' : '한 명을 골라 그 배우의 회차만, 두 명 이상 고르면 함께 나오는 회차만 보여 줘요. 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요.'}${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
   </section>`;
 }
 
@@ -3668,6 +4191,7 @@ function renderShowListInto(bodyEl) {
   list.innerHTML = rows.length ? rows.map(({ show, mine }) => {
     const url = posterUrlFor(show);
     const bits = [show.venue, fmtPeriod(show)].filter(Boolean);
+    const noEvents = !(Array.isArray(show.events) && show.events.length);
     return `
     <button type="button" class="sl-row" data-show="${esc(show.id)}">
       <span class="sl-poster">${url ? `<img src="${esc(url)}" alt="">` : '<span aria-hidden="true">🎭</span>'}</span>
@@ -3675,7 +4199,7 @@ function renderShowListInto(bodyEl) {
         <span class="sl-title">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>
         <span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span>
       </span>
-      <span class="sl-side">${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>
+      <span class="sl-side">${noEvents ? '<span class="sl-badge is-warn">⚠️ 이벤트 없음</span>' : ''}${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>
     </button>`;
   }).join('') : '<p class="sp-empty">찾는 작품이 없어요. <b>＋ 공연 직접 등록</b>으로 추가할 수 있어요.</p>';
 
@@ -3980,6 +4504,26 @@ function bindShowPage() {
     if (editEv) {
       const found = (show.events || []).find((e) => e.id === editEv.dataset.eventEdit);
       if (found) openEventForm({ show, event: found });
+      return;
+    }
+
+    /* 달력 위 이벤트 띠 → 공식 원문(없으면 목록의 카드로) */
+    const bar = ev.target.closest('[data-ebar]');
+    if (bar) {
+      const found = (show.events || []).find((e) => e.id === bar.dataset.ebar);
+      if (!found) return;
+      if (found.url) {
+        window.open(found.url, '_blank', 'noopener');
+        return;
+      }
+      const card = els.showPageBody.querySelector(`[data-event-card="${found.id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('is-flash');
+        setTimeout(() => card.classList.remove('is-flash'), 1400);
+      } else {
+        toast(`${found.title} — 이 달 목록에는 없어요. 날짜를 눌러 확인해 보세요.`, '🎉');
+      }
       return;
     }
 
@@ -4597,7 +5141,8 @@ function renderExpenseByTicket(set) {
 function expenseRowHTML(rec) {
   const info = expenseInfoOf(rec);
   const bits = [fmtDateLong(rec.date)];
-  if (rec.seat) bits.push(rec.seat);
+  const seatText = seatTextOf(rec);
+  if (seatText) bits.push(seatText);
   const priceText = info.included
     ? `${moneyText(info.amount)}`
     : (info.kind === 'planned' ? '예정' : '지출 제외');
@@ -4630,7 +5175,17 @@ function renderExpenseList(set) {
 function seatRecordsFor(showKey) {
   return state.records.filter((rec) => {
     if (showKeyOf(rec) !== showKey) return false;
-    if (!String(rec.seat || '').trim()) return false;
+    if (!seatTextOf(rec)) return false;
+    if (rec.status === 'booked') return true;
+    if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
+    return false;
+  });
+}
+
+/* 그 작품에서 실제로 돈을 낸 실예매·양수(나눔 양수 포함) — 배우별 관람 횟수의 바탕 */
+function paidRecordsFor(showKey) {
+  return state.records.filter((rec) => {
+    if (showKeyOf(rec) !== showKey) return false;
     if (rec.status === 'booked') return true;
     if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
     return false;
@@ -4640,7 +5195,7 @@ function seatRecordsFor(showKey) {
 function showsWithSeats() {
   const map = new Map();
   for (const rec of state.records) {
-    if (!String(rec.seat || '').trim()) continue;
+    if (!seatTextOf(rec)) continue;
     if (!(rec.status === 'booked' || rec.status === 'transfer')) continue;
     const key = showKeyOf(rec);
     if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', venue: rec.venue || '', count: 0 });
@@ -4673,7 +5228,7 @@ function seatRoundsHTML(recs) {
         <span class="srr-main">
           <span class="srr-top"><b>${esc(fmtDateDot(rec.date))}</b> ${esc(rec.time || '')}
             ${rec.status === 'transfer' ? `<span class="badge ${STATUS.transfer.cls}">${esc(transferLabel(rec))}</span>` : ''}</span>
-          <span class="srr-sub">${esc(rec.seat || '')}${rec.price ? ` · ${fmtMoney(rec.price)}` : ''}</span>
+          <span class="srr-sub">${esc(seatTextOf(rec))}${rec.price ? ` · ${fmtMoney(rec.price)}` : ''}</span>
         </span>
         <span class="srr-arrow" aria-hidden="true">›</span>
       </button>`;
@@ -4684,7 +5239,8 @@ function seatSummaryListHTML(recs) {
   /* 공식 배치도가 없는 공연장: 구역/열/좌석별 내 좌석 목록 + 빈도 */
   const map = new Map();
   for (const rec of recs) {
-    const key = String(rec.seat || '').trim();
+    const key = seatTextOf(rec);
+    if (!key) continue;
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(rec);
   }
@@ -4715,7 +5271,7 @@ function renderSeatMap(recs) {
     els.seatMap.onclick = (ev) => {
       const chip = ev.target.closest('[data-seat-key]');
       if (!chip) return;
-      const list = recs.filter((r) => String(r.seat || '').trim() === chip.dataset.seatKey);
+      const list = recs.filter((r) => seatTextOf(r) === chip.dataset.seatKey);
       $$('.seat-key-chip.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
       chip.classList.add('is-selected');
       if (list.length === 1) { openDetail(list[0].id); return; }
@@ -4728,7 +5284,7 @@ function renderSeatMap(recs) {
   }
 
   for (const rec of recs) {
-    const keys = seatKeysFor(layout, rec.seat);
+    const keys = seatKeysFor(layout, seatTextOf(rec));
     if (!keys.length) { unplaced.push(rec); continue; }
     for (const key of keys) {
       const prev = marks.get(key);
@@ -4763,7 +5319,7 @@ function renderSeatMap(recs) {
     </div>`).join('');
   els.seatMap.innerHTML = floorsHTML
     + (unplaced.length
-      ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(r.seat)).join(', ')}</p>`
+      ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(seatTextOf(r))).join(', ')}</p>`
       : '');
   els.seatDetail.innerHTML = `<div class="seat-legend">
       <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
@@ -4801,99 +5357,157 @@ function renderSeatSection() {
     els.seatMap.innerHTML = '<div class="empty-inline">좌석이 적힌 실예매·양수 기록이 아직 없어요.<br>관극 카드에 좌석을 적으면 여기에 자리가 찍혀요.</div>';
     els.seatDetail.innerHTML = '';
     els.seatMeta.textContent = '';
+    renderSeatCast([]);
     return;
   }
   const recs = seatRecordsFor(state.seatShow);
   renderSeatMap(recs);
+  renderSeatCast(paidRecordsFor(state.seatShow), showById(state.seatShow) || null);
+}
+
+/* ── 배우별 관람 횟수 ───────────────────────────────────────────────
+   그 작품의 실예매·양수(나눔 양수 포함) 기록에서 본 회차의 출연진을 모아 센다.
+   기록에 출연진이 적혀 있으면 그것을, 없으면 같은 날짜·시간 회차의 캐스팅을,
+   회차 정보가 아예 없는 작품만 작품 출연진으로 대신한다. */
+function recordedCastFor(rec) {
+  const own = Array.isArray(rec.cast)
+    ? rec.cast.map((n) => String(typeof n === 'string' ? n : (n && n.name) || '').trim()).filter(Boolean)
+    : [];
+  if (own.length) return own;
+  const show = showFor(rec);
+  if (!show) return [];
+  const perfs = Array.isArray(show.performances) ? show.performances : [];
+  if (perfs.length) {
+    const perf = perfs.find((p) => p.date === rec.date && normTime(p.time) === normTime(rec.time));
+    if (perf && Array.isArray(perf.cast) && perf.cast.length) {
+      return perf.cast.map((n) => String(n || '').trim()).filter(Boolean);
+    }
+    return [];
+  }
+  return showCastNames(show);
+}
+
+function castCountsFor(recs, show = null) {
+  const map = new Map();
+  for (const rec of recs) {
+    const names = Array.from(new Set(recordedCastFor(rec)));
+    for (const name of names) map.set(name, (map.get(name) || 0) + 1);
+  }
+  const rows = Array.from(map.entries()).map(([name, count]) => ({ name, count, role: '' }));
+  if (!show) return rows.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+  /* 배역 순서 → 같은 배역 안에서 나이 많은 순 */
+  const groups = showCastGroups(show);
+  const orderIdx = new Map();
+  const roleOf = new Map();
+  groups.forEach((group, gi) => {
+    group.actors.forEach((name, ai) => {
+      orderIdx.set(name, gi * 1000 + ai);
+      roleOf.set(name, group.role);
+    });
+  });
+  return rows
+    .map((row) => ({ ...row, role: roleOf.get(row.name) || '' }))
+    .sort((a, b) => {
+      const ia = orderIdx.has(a.name) ? orderIdx.get(a.name) : 99999;
+      const ib = orderIdx.has(b.name) ? orderIdx.get(b.name) : 99999;
+      if (ia !== ib) return ia - ib;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+}
+
+function renderSeatCast(recs, show = null) {
+  if (!els.seatCast) return;
+  const rows = castCountsFor(recs, show);
+  if (!rows.length) {
+    els.seatCast.innerHTML = '<div class="empty-inline">아직 배우별로 셀 기록이 없어요.<br>내역서를 넣거나 <b>공연정보</b>에서 회차 출연진을 채우면 자동으로 세어 드려요.</div>';
+    if (els.castMeta) els.castMeta.textContent = '';
+    if (els.castHint) els.castHint.textContent = '';
+    return;
+  }
+  const top = rows.slice(0, 16);
+  els.seatCast.innerHTML = `<div class="cast-count-list">${top.map((row) => `
+      <span class="cast-count-chip"><span class="ccc-name">${esc(row.name)}</span>${row.role ? `<span class="ccc-role">${esc(row.role)}</span>` : ''}<span class="ccc-n">${row.count}회</span></span>`).join('')}
+      ${rows.length > top.length ? `<span class="cast-count-more">외 ${rows.length - top.length}명</span>` : ''}
+    </div>`;
+  if (els.castMeta) els.castMeta.textContent = `${rows.length}명 · ${recs.length}회 기준`;
+  if (els.castHint) els.castHint.textContent = '관람한 회차의 출연진을 그대로 세었어요. 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요.';
 }
 
 /* ── ③ 정산 이미지(PNG) ──────────────────────────────────────────── */
-function settleModel() {
-  const set = expenseSet();
-  const byShow = new Map();
-  for (const { rec, info } of set.paid) {
+/* ── ③ 좌석 정산표(PNG) ────────────────────────────────────────────
+   지출 금액·지출 목록이 아니라 `어느 자리에 앉았는지`를 한 장으로 만든다.
+   기간·작품 필터를 그대로 따르고, 예매번호·예매자·연락처는 넣지 않는다. */
+function seatSettleRecords() {
+  return recordsInExpenseFilter().filter((rec) => rec.status === 'booked'
+    || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share')));
+}
+
+function seatSettleModel() {
+  const recs = seatSettleRecords().slice()
+    .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
+  const showKeys = [];
+  for (const rec of recs) {
     const key = showKeyOf(rec);
-    if (!byShow.has(key)) byShow.set(key, { title: rec.showTitle || '제목 없음', count: 0, total: 0 });
-    const item = byShow.get(key);
-    item.count += 1;
-    item.total += info.amount;
+    if (!showKeys.includes(key)) showKeys.push(key);
   }
-  const total = set.total || 1;
-  const shows = Array.from(byShow.values())
-    .sort((a, b) => b.total - a.total)
-    .map((s) => ({ ...s, share: s.total / total }));
+  let title = '전체 작품';
+  if (state.expShow !== 'all') title = showTitleOf(state.expShow);
+  else if (showKeys.length === 1 && recs[0]) title = recs[0].showTitle || '전체 작품';
+  const singleShow = showKeys.length === 1 ? showById(showKeys[0]) : null;
+  const venue = (state.expShow !== 'all' ? (showById(state.expShow) || {}).venue : '')
+    || (singleShow && singleShow.venue)
+    || (recs.find((r) => r.venue) || {}).venue
+    || '';
+  const today = todayISO();
 
-  const byTicketMap = new Map();
-  for (const { rec, info } of set.paid) {
-    if (info.kind === 'takeShare') continue;
-    const label = ticketTypeOf(rec) || '권종 미기재';
-    if (!byTicketMap.has(label)) byTicketMap.set(label, { label, count: 0, total: 0 });
-    const item = byTicketMap.get(label);
-    item.count += 1;
-    item.total += info.amount;
-  }
-  const byTicket = Array.from(byTicketMap.values()).sort((a, b) => b.total - a.total);
+  let seatCount = 0;
+  for (const rec of recs) seatCount += seatItemsOf(rec).filter((it) => it.seat).length;
 
-  /* 좌석 — 작품 하나만 보고 있으면 그 작품의 공식 배치도에 마킹, 아니면 좌석 요약 */
-  const showLabel = state.expShow === 'all' ? '전체 작품' : showTitleOf(state.expShow);
+  /* 공식 배치도는 작품 하나를 보고 있을 때만 그린다(여러 작품이면 좌석 요약 카드) */
   let seatMap = null;
-  let seatList = [];
-  const seatPool = set.paid.map((x) => x.rec).filter((r) => String(r.seat || '').trim());
-  const seatShowKeys = Array.from(new Set(seatPool.map((r) => showKeyOf(r))));
-  if (state.expShow !== 'all') {
-    const venueRec = seatPool[0] || set.rows.map((x) => x.rec).find((r) => r.venue) || null;
-    const show = showById(state.expShow);
-    const venue = (show && show.venue) || (venueRec && venueRec.venue) || '';
-    const layout = layoutForVenue(venue);
-    const recs = seatRecordsFor(state.expShow).filter((r) => {
-      if (state.expPeriod !== 'all' && monthKeyOf(r) !== state.expPeriod) return false;
-      return true;
-    });
-    if (layout && recs.length) {
-      const marks = new Map();
-      const keys = [];
-      for (const rec of recs) {
-        for (const key of seatKeysFor(layout, rec.seat)) {
-          const kind = rec.date < todayISO() ? 'done' : 'soon';
-          const prev = marks.get(key);
-          marks.set(key, prev === 'done' ? 'done' : kind);
-          if (!keys.includes(key)) keys.push(key);
-        }
+  const layout = singleShow ? layoutForVenue(venue) : null;
+  if (layout) {
+    const marks = new Map();
+    const keys = [];
+    for (const rec of recs) {
+      for (const key of seatKeysFor(layout, seatTextOf(rec))) {
+        const kind = rec.date < today ? 'done' : 'soon';
+        const prev = marks.get(key);
+        marks.set(key, prev === 'done' ? 'done' : kind);
+        if (!keys.includes(key)) keys.push(key);
       }
-      /* 배치도 순서(층 → 열 → 번호)대로 정렬해 읽기 좋게 */
-      const order = new Map(Array.from(layoutIndex(layout).keys()).map((k, i) => [k, i]));
-      keys.sort((a, b) => (order.get(a) ?? 9999) - (order.get(b) ?? 9999));
-      seatMap = { layout, marks, seats: keys.map((k) => seatLabel(layout, k)) };
-    } else {
-      seatList = [{ title: showLabel, seats: recs.map((r) => String(r.seat || '').trim()).filter(Boolean) }];
     }
-  } else {
+    const order = new Map(Array.from(layoutIndex(layout).keys()).map((k, i) => [k, i]));
+    keys.sort((a, b) => (order.get(a) ?? 9999) - (order.get(b) ?? 9999));
+    if (keys.length) seatMap = { layout, marks, seats: keys.map((k) => seatLabel(layout, k)) };
+  }
+
+  const seatCards = [];
+  if (!seatMap) {
     const map = new Map();
-    for (const rec of seatPool) {
+    for (const rec of recs) {
       const key = showKeyOf(rec);
       if (!map.has(key)) map.set(key, { title: rec.showTitle || '제목 없음', seats: [] });
       const item = map.get(key);
-      const seat = String(rec.seat || '').trim();
-      if (seat && !item.seats.includes(seat)) item.seats.push(seat);
+      for (const it of seatItemsOf(rec)) {
+        if (it.seat && !item.seats.includes(it.seat)) item.seats.push(it.seat);
+      }
     }
-    seatList = Array.from(map.values());
+    for (const item of map.values()) seatCards.push(item);
   }
 
-  const seatCount = seatMap ? seatMap.seats.length : seatList.reduce((s, r) => s + r.seats.length, 0);
   return {
     stamp: `${new Date().getFullYear()}.${pad2(new Date().getMonth() + 1)}.${pad2(new Date().getDate())} 기준`,
     periodLabel: periodText(),
-    showLabel,
-    count: set.count,
-    total: set.total,
-    average: set.average,
-    plannedCount: set.plannedCount,
-    plannedAmount: set.plannedAmount,
-    byShow: shows,
-    byTicket,
+    title,
+    venue,
+    scope: [periodText(), title].filter(Boolean).join(' · '),
+    count: recs.length,
+    seatCount,
     seatMap,
-    seatList,
-    seatNote: seatCount ? `${seatCount}석` : '',
+    seatCards,
+    cast: castCountsFor(recs, singleShow),
+    hasData: recs.length > 0,
   };
 }
 
@@ -4901,28 +5515,28 @@ function pngFileName() {
   const period = state.expPeriod === 'all' ? '전체' : state.expPeriod.replace('-', '');
   const show = state.expShow === 'all' ? '전체작품' : showTitleOf(state.expShow);
   const safe = String(show).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30);
-  return `연뮤_정산_${period}_${safe}.png`;
+  return `연뮤_좌석정산_${period}_${safe}.png`;
 }
 
 function renderSettlePNG() {
   if (!els.pngPreview) return;
   let built;
   try {
-    built = drawSettlePNG(settleModel());
+    built = drawSettlePNG(seatSettleModel());
   } catch (err) {
     console.error(err);
-    els.pngPreview.innerHTML = '<p class="empty-inline">정산 이미지를 만들지 못했어요.</p>';
+    els.pngPreview.innerHTML = '<p class="empty-inline">좌석 정산표를 만들지 못했어요.</p>';
     state.png = null;
     return;
   }
   state.png = built;
-  els.pngPreview.innerHTML = `<img src="${built.dataUrl}" alt="정산 요약 이미지 미리보기">`;
+  els.pngPreview.innerHTML = `<img src="${built.dataUrl}" alt="좌석 정산표 미리보기">`;
   els.pngMeta.textContent = `${built.width} × ${built.height}px · PNG`;
 }
 
 async function savePng() {
   if (!state.png) {
-    toast('정산 이미지를 아직 만들지 못했어요.', '⚠️');
+    toast('좌석 정산표를 아직 만들지 못했어요.', '⚠️');
     return;
   }
   const a = document.createElement('a');
@@ -4931,12 +5545,12 @@ async function savePng() {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast('정산 이미지를 저장했어요.', '💾');
+  toast('좌석 정산표를 저장했어요.', '🖼️');
 }
 
 async function sharePng() {
   if (!state.png) {
-    toast('정산 이미지를 아직 만들지 못했어요.', '⚠️');
+    toast('좌석 정산표를 아직 만들지 못했어요.', '⚠️');
     return;
   }
   const blob = await canvasToBlob(state.png.canvas);
@@ -4944,7 +5558,7 @@ async function sharePng() {
   const file = new File([blob], pngFileName(), { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: '연뮤 정산', text: '관극 정산 이미지' });
+      await navigator.share({ files: [file], title: '연뮤 좌석 정산표', text: '관극 좌석 정산표' });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -5317,7 +5931,8 @@ window.YMB = {
   openRecordForm,
   runReceiptOcr,
   /* 4단계 — 지출·좌석표·정산 이미지 */
-  settleModel,
+  settleModel: seatSettleModel,
+  seatSettleModel,
   renderSettlePNG,
   savePng,
   shares: { seatKeysFor, layoutForVenue },

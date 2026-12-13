@@ -1,12 +1,14 @@
 /* =========================================================================
-   연뮤 정산판 v2 — 정산 이미지(PNG) 생성 (4단계)
+   연뮤 정산판 v2 — 좌석 정산표 PNG 생성 (4단계 · 5차 수정)
    -------------------------------------------------------------------------
-   HTML5 Canvas 로 정산 요약 한 장을 그린다.
+   HTML5 Canvas 로 `좌석 정산표` 한 장을 그린다. 지출 금액 목록이 아니라
+   어느 자리에 앉았는지를 모바일·SNS에 그대로 공유할 수 있게 정리한다.
 
-   · 들어가는 것: 기간·작품, 관람 횟수, 총 지출, 평균, 작품별 분포,
-     권종·할인, 좌석표 마킹(또는 좌석 요약), 기준일
-   · 절대 넣지 않는 것: 예매번호 · 예매자 이름 · 연락처 4자리 · 내역서 사진 ·
-     후기/메모 — 불특정 다수(SNS)에 그대로 공유할 수 있게 하기 위해서다.
+   · 들어가는 것: 기간·작품(선택 범위), 총 관람 횟수, 좌석 수,
+     공식 좌석배치도 마킹(또는 작품별 좌석 구역·열 요약 카드),
+     앉은 좌석 목록, 배우별 관람 횟수, 기준일
+   · 절대 넣지 않는 것: 예매번호 · 예매자 이름 · 연락처 4자리 · 금액 ·
+     내역서 사진 · 후기/메모 — 불특정 다수(SNS)에 그대로 공유할 수 있게 하기 위해서다.
    ========================================================================= */
 
 import { rowText } from './seatmap.js';
@@ -24,15 +26,14 @@ const C = {
   line: '#e4e2d7',
   accent: '#3b5bdb',
   accentSoft: '#edf1ff',
+  accentInk: '#2f4bb8',
   gold: '#a9791f',
-  goldSoft: '#fbf2df',
   emptySeat: '#e8e7de',
   done: '#3b5bdb',
   soon: '#d9a13b',
 };
 
 const FONT = (weight, size) => `${weight} ${size}px "Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif`;
-const money = (n) => `${Number(n || 0).toLocaleString('ko-KR')}원`;
 
 function roundRect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -50,6 +51,27 @@ function fitText(ctx, text, maxW) {
   if (ctx.measureText(t).width <= maxW) return t;
   while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
   return `${t}…`;
+}
+
+/* 글을 폭에 맞춰 여러 줄로 접는다 (좌석 목록·작품명) */
+function wrapText(ctx, text, maxW, maxLines = 3) {
+  const words = String(text || '').split(/(\s*·\s*|\s+)/).filter((w) => w && w.trim());
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? `${line}${word}` : word;
+    if (ctx.measureText(next).width > maxW) {
+      if (line) lines.push(line.trim());
+      line = word.trim();
+      if (lines.length >= maxLines) break;
+    } else line = next;
+  }
+  if (line && lines.length < maxLines) lines.push(line.trim());
+  if (lines.length === maxLines) {
+    const last = lines[maxLines - 1];
+    if (ctx.measureText(last).width > maxW) lines[maxLines - 1] = fitText(ctx, last, maxW);
+  }
+  return lines;
 }
 
 /* 좌석표 그리기 — 배치도의 칸을 그대로 그린다 (표시된 좌석만 색을 채운다) */
@@ -124,9 +146,10 @@ export function drawSettlePNG(model) {
     let y = PAD;
 
     /* 머리 */
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = C.accent;
     ctx.font = FONT(700, 11);
-    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
     ctx.fillText('연뮤 정산판', PAD, y + 2);
     ctx.fillStyle = C.muted;
     ctx.font = FONT(500, 11);
@@ -137,27 +160,28 @@ export function drawSettlePNG(model) {
 
     ctx.fillStyle = C.ink;
     ctx.font = FONT(800, 30);
-    ctx.fillText('관극 정산', PAD, y + 22);
+    ctx.fillText('좌석 정산표', PAD, y + 22);
     y += 34;
 
+    /* 선택 범위 — 기간 · 작품 */
     ctx.fillStyle = C.sub;
     ctx.font = FONT(600, 13);
-    ctx.fillText(fitText(ctx, model.periodLabel, W - PAD * 2), PAD, y + 10);
-    if (model.showLabel && model.showLabel !== '전체 작품') {
-      y += 19;
+    ctx.fillText(fitText(ctx, model.scope, W - PAD * 2), PAD, y + 10);
+    y += 19;
+    if (model.venue) {
       ctx.fillStyle = C.muted;
-      ctx.font = FONT(500, 12);
-      ctx.fillText(fitText(ctx, model.showLabel, W - PAD * 2), PAD, y + 8);
+      ctx.font = FONT(500, 11.5);
+      ctx.fillText(fitText(ctx, model.venue, W - PAD * 2), PAD, y + 8);
+      y += 16;
     }
-    y += 30;
+    y += 10;
 
-    /* 숫자 카드 3개 */
+    /* 숫자 카드 2개 — 총 관람 횟수 · 좌석 수 (금액은 넣지 않는다) */
     const gap = 8;
-    const boxW = (W - PAD * 2 - gap * 2) / 3;
+    const boxW = (W - PAD * 2 - gap) / 2;
     const boxes = [
-      ['관람', `${model.count}`, '회'],
-      ['총 지출', `${Number(model.total || 0).toLocaleString('ko-KR')}`, '원'],
-      ['회차 평균', `${Number(model.average || 0).toLocaleString('ko-KR')}`, '원'],
+      ['총 관람', String(model.count), '회'],
+      ['좌석', String(model.seatCount), '석'],
     ];
     const boxH = 66;
     boxes.forEach(([label, value, unit], i) => {
@@ -170,110 +194,37 @@ export function drawSettlePNG(model) {
       ctx.stroke();
       ctx.fillStyle = C.muted;
       ctx.font = FONT(600, 10.5);
-      ctx.textAlign = 'left';
       ctx.fillText(label, bx + 12, y + 19);
       ctx.fillStyle = C.ink;
-      ctx.font = FONT(800, 18);
-      ctx.fillText(value, bx + 12, y + 45);
+      ctx.font = FONT(800, 22);
+      ctx.fillText(value, bx + 12, y + 47);
       const vw = ctx.measureText(value).width;
       ctx.fillStyle = C.sub;
-      ctx.font = FONT(600, 10);
-      ctx.fillText(unit, bx + 12 + vw + 3, y + 45);
+      ctx.font = FONT(600, 10.5);
+      ctx.fillText(unit, bx + 12 + vw + 3, y + 47);
     });
-    y += boxH + 14;
+    y += boxH + 16;
 
-    if (model.plannedCount > 0) {
+    if (!model.hasData) {
       ctx.fillStyle = C.muted;
-      ctx.font = FONT(500, 10.5);
-      ctx.fillText(`관람 예정 ${model.plannedCount}건 · ${money(model.plannedAmount)}은 확정 지출에서 제외`, PAD, y + 8);
-      y += 18;
+      ctx.font = FONT(500, 11);
+      ctx.fillText('이 기간·작품에는 실예매·양수 기록이 없어요.', PAD, y + 8);
+      y += 20;
     }
 
-    /* 작품별 분포 */
-    const shows = model.byShow || [];
-    if (shows.length) {
-      y += 6;
-      ctx.fillStyle = C.ink;
-      ctx.font = FONT(700, 13);
-      ctx.fillText('작품별 지출', PAD, y + 12);
-      ctx.fillStyle = C.muted;
-      ctx.font = FONT(500, 10.5);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${shows.length}작품`, W - PAD, y + 12);
-      ctx.textAlign = 'left';
-      y += 24;
-      const maxTotal = Math.max(...shows.map((s) => s.total), 1);
-      for (const s of shows.slice(0, 7)) {
-        ctx.fillStyle = C.ink;
-        ctx.font = FONT(600, 11.5);
-        ctx.fillText(fitText(ctx, s.title, W - PAD * 2 - 150), PAD, y + 10);
-        ctx.fillStyle = C.sub;
-        ctx.font = FONT(600, 10.5);
-        ctx.textAlign = 'right';
-        ctx.fillText(`${s.count}회 · ${money(s.total)}`, W - PAD, y + 10);
-        ctx.textAlign = 'left';
-        y += 15;
-        const barW = W - PAD * 2;
-        ctx.fillStyle = C.emptySeat;
-        roundRect(ctx, PAD, y, barW, 5, 2.5);
-        ctx.fill();
-        const w = Math.max(3, barW * (s.total / maxTotal));
-        ctx.fillStyle = C.accent;
-        roundRect(ctx, PAD, y, w, 5, 2.5);
-        ctx.fill();
-        ctx.fillStyle = C.muted;
-        ctx.font = FONT(500, 9.5);
-        ctx.textAlign = 'right';
-        ctx.fillText(`${Math.round(s.share * 100)}%`, W - PAD, y + 15);
-        ctx.textAlign = 'left';
-        y += 22;
-      }
-      if (shows.length > 7) {
-        ctx.fillStyle = C.muted;
-        ctx.font = FONT(500, 10);
-        ctx.fillText(`외 ${shows.length - 7}작품`, PAD, y + 9);
-        y += 16;
-      }
-    }
-
-    /* 권종·할인 */
-    const tickets = (model.byTicket || []).filter((t) => t.label).slice(0, 4);
-    if (tickets.length) {
-      y += 4;
-      ctx.fillStyle = C.ink;
-      ctx.font = FONT(700, 12);
-      ctx.fillText('권종 · 할인', PAD, y + 10);
-      y += 18;
-      let cx = PAD;
-      ctx.font = FONT(600, 10);
-      for (const t of tickets) {
-        const text = `${fitText(ctx, t.label, 150)} ${t.count}회`;
-        const tw = ctx.measureText(text).width + 16;
-        if (cx + tw > W - PAD) break;
-        ctx.fillStyle = C.accentSoft;
-        roundRect(ctx, cx, y, tw, 20, 10);
-        ctx.fill();
-        ctx.fillStyle = C.accent;
-        ctx.fillText(text, cx + 8, y + 13.5);
-        cx += tw + 6;
-      }
-      y += 28;
-    }
-
-    /* 좌석 */
-    y += 4;
+    /* ── 좌석 ─────────────────────────────────────────────────── */
     ctx.fillStyle = C.line;
     ctx.fillRect(PAD, y, W - PAD * 2, 1);
     y += 18;
     ctx.fillStyle = C.ink;
-    ctx.font = FONT(700, 12);
-    ctx.fillText('좌석', PAD, y + 10);
+    ctx.font = FONT(700, 13);
+    ctx.fillText(model.seatMap ? '공식 좌석배치도' : '앉은 좌석', PAD, y + 10);
     ctx.fillStyle = C.muted;
     ctx.font = FONT(500, 9.5);
     ctx.textAlign = 'right';
-    ctx.fillText(model.seatNote || '', W - PAD, y + 10);
+    ctx.fillText(model.seatMap ? (model.venue || '') : `${model.seatCards.length}작품`, W - PAD, y + 10);
     ctx.textAlign = 'left';
-    y += 20;
+    y += 22;
 
     if (model.seatMap) {
       const marks = new Map(model.seatMap.marks);
@@ -291,48 +242,98 @@ export function drawSettlePNG(model) {
         ctx.fillText(label, lx + 12, y + 9);
         lx += 12 + ctx.measureText(label).width + 14;
       }
+      ctx.fillStyle = C.emptySeat;
+      roundRect(ctx, lx, y + 1, 8, 8, 2);
+      ctx.fill();
+      ctx.fillStyle = C.sub;
+      ctx.fillText('빈 좌석', lx + 12, y + 9);
       y += 20;
       if (model.seatMap.seats.length) {
         ctx.fillStyle = C.sub;
         ctx.font = FONT(500, 9.5);
-        const text = model.seatMap.seats.slice(0, 6).join(' · ') + (model.seatMap.seats.length > 6 ? ` 외 ${model.seatMap.seats.length - 6}석` : '');
-        /* 두 줄까지 감싼다 */
-        const words = text.split(' · ');
-        let line = '';
-        for (const w of words) {
-          const next = line ? `${line} · ${w}` : w;
-          if (ctx.measureText(next).width > W - PAD * 2) {
-            ctx.fillText(line, PAD, y + 8);
-            y += 13;
-            line = w;
-          } else line = next;
+        const text = model.seatMap.seats.join(' · ');
+        for (const line of wrapText(ctx, text, W - PAD * 2, 4)) {
+          ctx.fillText(line, PAD, y + 8);
+          y += 13;
         }
-        if (line) { ctx.fillText(line, PAD, y + 8); y += 13; }
       }
+    } else if (!model.seatCards.length) {
+      ctx.fillStyle = C.muted;
+      ctx.font = FONT(500, 10.5);
+      ctx.fillText('등록된 좌석이 없어요.', PAD, y + 10);
+      y += 18;
     } else {
-      const rows = model.seatList || [];
-      if (!rows.length) {
-        ctx.fillStyle = C.muted;
-        ctx.font = FONT(500, 10.5);
-        ctx.fillText('등록된 좌석이 없어요.', PAD, y + 10);
-        y += 18;
+      /* 배치도가 없는 공연장·여러 작품 — 작품별 좌석 구역·열 요약 카드 */
+      for (const card of model.seatCards.slice(0, 8)) {
+        ctx.fillStyle = C.card;
+        const lines = wrapText(ctx, card.seats.join(' · ') || '좌석 미기재', W - PAD * 2 - 24, 3);
+        const h = 26 + lines.length * 13;
+        roundRect(ctx, PAD, y, W - PAD * 2, h, 10);
+        ctx.fill();
+        ctx.strokeStyle = C.line;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = C.ink;
+        ctx.font = FONT(700, 11);
+        ctx.fillText(fitText(ctx, card.title, W - PAD * 2 - 24), PAD + 11, y + 16);
+        ctx.fillStyle = C.sub;
+        ctx.font = FONT(500, 9.5);
+        let ly = y + 28;
+        for (const line of lines) {
+          ctx.fillText(line, PAD + 11, ly);
+          ly += 13;
+        }
+        y += h + 6;
       }
-      for (const r of rows.slice(0, 8)) {
+      if (model.seatCards.length > 8) {
+        ctx.fillStyle = C.muted;
+        ctx.font = FONT(500, 10);
+        ctx.fillText(`외 ${model.seatCards.length - 8}작품`, PAD, y + 9);
+        y += 16;
+      }
+    }
+
+    /* ── 배우별 관람 횟수 ─────────────────────────────────────── */
+    const cast = (model.cast || []).slice(0, 10);
+    if (cast.length) {
+      y += 8;
+      ctx.fillStyle = C.line;
+      ctx.fillRect(PAD, y, W - PAD * 2, 1);
+      y += 18;
+      ctx.fillStyle = C.ink;
+      ctx.font = FONT(700, 13);
+      ctx.fillText('배우별 관람 횟수', PAD, y + 10);
+      ctx.fillStyle = C.muted;
+      ctx.font = FONT(500, 9.5);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${model.cast.length}명 · 배역 순서 · 나이순`, W - PAD, y + 10);
+      ctx.textAlign = 'left';
+      y += 24;
+      const maxCount = Math.max(...cast.map((c) => c.count), 1);
+      const barsX = PAD + 96;
+      const barsW = W - PAD - barsX - 44;
+      for (const row of cast) {
         ctx.fillStyle = C.ink;
         ctx.font = FONT(600, 11);
-        ctx.fillText(fitText(ctx, r.title, 200), PAD, y + 10);
+        ctx.fillText(fitText(ctx, row.name, 88), PAD, y + 9);
+        ctx.fillStyle = C.emptySeat;
+        roundRect(ctx, barsX, y + 2, barsW, 7, 3.5);
+        ctx.fill();
+        ctx.fillStyle = C.accent;
+        roundRect(ctx, barsX, y + 2, Math.max(3, barsW * (row.count / maxCount)), 7, 3.5);
+        ctx.fill();
         ctx.fillStyle = C.sub;
-        ctx.font = FONT(500, 10);
+        ctx.font = FONT(700, 10);
         ctx.textAlign = 'right';
-        ctx.fillText(fitText(ctx, r.seats.join(' · '), W - PAD - 210), W - PAD, y + 10);
+        ctx.fillText(`${row.count}회`, W - PAD, y + 9);
         ctx.textAlign = 'left';
         y += 17;
       }
-      if (rows.length > 8) {
+      if (model.cast.length > cast.length) {
         ctx.fillStyle = C.muted;
-        ctx.font = FONT(500, 10);
-        ctx.fillText(`외 ${rows.length - 8}작품`, PAD, y + 9);
-        y += 16;
+        ctx.font = FONT(500, 9.5);
+        ctx.fillText(`외 ${model.cast.length - cast.length}명`, PAD, y + 8);
+        y += 15;
       }
     }
 
@@ -343,7 +344,7 @@ export function drawSettlePNG(model) {
     y += 16;
     ctx.fillStyle = C.muted;
     ctx.font = FONT(500, 9.5);
-    ctx.fillText('예매번호 · 예매자 · 연락처 없이 만든 정산 이미지', PAD, y + 8);
+    ctx.fillText('예매번호 · 예매자 · 연락처 없이 만든 좌석 정산표', PAD, y + 8);
     ctx.textAlign = 'right';
     ctx.fillText('연뮤 정산판', W - PAD, y + 8);
     ctx.textAlign = 'left';
