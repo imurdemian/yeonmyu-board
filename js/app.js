@@ -4558,17 +4558,17 @@ function renderExpenseByShow(set) {
     els.expByShow.innerHTML = '';
     return;
   }
-  const max = Math.max(...list.map((x) => x.total), 1);
   els.expByShow.innerHTML = `
     <div class="exp-bars-head"><h3>작품별 지출</h3><span class="pill">${list.length}작품</span></div>
     ${list.map((x) => {
     const pct = set.total ? Math.round((x.total / set.total) * 100) : 0;
+    /* 막대 길이와 옆의 % 가 같은 뜻이 되게 전체 대비 비중으로 그린다 */
     return `<div class="exp-bar-row">
         <div class="exp-bar-top">
           <span class="eb-title">${esc(x.title)}</span>
           <span class="eb-amount">${x.count}회 · <b>${moneyText(x.total)}</b></span>
         </div>
-        <div class="exp-bar"><i style="width:${Math.max(2, Math.round((x.total / max) * 100))}%"></i></div>
+        <div class="exp-bar"><i style="width:${Math.max(2, pct)}%"></i></div>
         <span class="eb-pct">${pct}%</span>
       </div>`;
   }).join('')}`;
