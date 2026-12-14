@@ -416,7 +416,8 @@ X 공지가 **글 없이 이미지 한 장만** 올라오는 경우가 많아, �
 **검증**
 - 로컬 Playwright 390×844 — `_verify_v2/verify_p14.py` **69/69**: 키 없는 안내 → 키 입력 → 이어서 읽기, 키가 있을 때 `parse/imageurl` 요청(이미지 `?name=orig`·`apikey`·`language=kor`·`isTable=true`), fxtwitter→vxtwitter→oembed fallback, 4장짜리 공지는 3장만, 인스타·예매처·X 프로필 안내, 회차 모달 캐스팅표 미리보기(`2회차 한 번에 등록`), OCR 500 실패해도 본문 유지, 사진 업로드(기존 경로) 회귀, 가로 넘침 0, 콘솔/페이지 에러 0.
 - 12차 회귀 — `_verify_v2/verify_p13.py` **51/52**(유일한 실패는 서비스워커 버전 문자열 `ymv2-p4-v11` 단언, v12 로 올린 것이 맞음).
-- 스크린샷: `_verify_v2/screenshots_p14/`
+- 라이브 `https://imurdemian.github.io/yeonmyu-board/` — `_verify_v2/verify_p14_live.py` **16/16**: 실사이트에서 `api.fxtwitter.com` · `api.vxtwitter.com` CORS 실증, **실제 X 공지 이미지(HZOyqttaYAA3_jR)를 OCR.space `parse/imageurl` 로 읽어** 시작일 2026-12-19 · 장소 링크더스페이스 1층 필더스페이스 · 시간 21:00~20:00 자동 채움, 썸네일·상태 문구·가로 넘침 0·콘솔 에러 0. (검증용 키는 OCR.space 공개 테스트 키를 *검증 브라우저 안에서만* 썼고 소스·배포본엔 없습니다)
+- 스크린샷: `_verify_v2/screenshots_p14/` (`p14_a_no_key` · `p14_b_with_key` · `p14_c_retry_key` · `p14_d_vxtwitter` · `p14_f_many_images` · `p14_h_perf_bulk` · `live_p14_01_event_link` · `live_p14_02_thumbs`)
 
 ## 12차 수정에서 바뀐 것 (2026-12-14 · `ymv2-p4-v11`)
 
