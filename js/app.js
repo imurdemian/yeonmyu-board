@@ -10,7 +10,7 @@
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
-import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex } from './seatmap.js';
+import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText } from './seatmap.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
@@ -815,6 +815,36 @@ function seatItemsOf(rec) {
 /* 좌석 문자열 전체 — 좌석표 마킹·카드 요약에 쓴다 (여러 매면 ' · '로 잇는다) */
 function seatTextOf(rec) {
   return seatItemsOf(rec).map((it) => it.seat).filter(Boolean).join(' · ');
+}
+
+/* 좌석 문자열 하나에 든 자리 수.
+   "R석B구역1열12번,R석B구역1열13번,R석B구역1열14번"처럼 한 칸에 쉼표로
+   여러 자리를 적은 경우도 자리마다 센다(예전에는 1석으로 셌다). */
+function countSeatsInText(text) {
+  const raw = String(text || '').replace(/\u00a0/g, ' ').trim();
+  if (!raw) return 0;
+  const parsed = parseSeatText(raw);
+  if (parsed.length) return parsed.length;
+  return raw.split(/[·,、/]/).map((s) => s.trim()).filter(Boolean).length;
+}
+
+/* 기록 한 건의 좌석 수 — 좌석 칸마다 자리 수를 더한다 */
+function seatCountOf(rec) {
+  let n = 0;
+  for (const it of seatItemsOf(rec)) if (it.seat) n += countSeatsInText(it.seat);
+  return n;
+}
+
+/* 기록의 좌석을 자리 하나씩 풀어 놓은 목록 — "A,B번,C번" → [A, B번, C번] */
+function seatListOf(rec) {
+  const out = [];
+  for (const it of seatItemsOf(rec)) {
+    if (!it.seat) continue;
+    for (const chunk of String(it.seat).split(/[·,、/]/).map((s) => s.trim()).filter(Boolean)) {
+      if (!out.includes(chunk)) out.push(chunk);
+    }
+  }
+  return out;
 }
 
 /* 권종명 목록 — 좌석마다 다르면 여러 개, 같으면 하나 */
@@ -5199,7 +5229,7 @@ function showsWithSeats() {
     if (!(rec.status === 'booked' || rec.status === 'transfer')) continue;
     const key = showKeyOf(rec);
     if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', venue: rec.venue || '', count: 0 });
-    map.get(key).count += 1;
+    map.get(key).count += seatCountOf(rec) || 1;
   }
   return Array.from(map.values()).sort((a, b) => b.count - a.count);
 }
@@ -5262,8 +5292,9 @@ function renderSeatMap(recs) {
   const marks = new Map();
   const unplaced = [];
 
+  const seatTotal = recs.reduce((s, r) => s + (seatCountOf(r) || 1), 0);
   if (!layout) {
-    els.seatMeta.textContent = venue ? `${venue} · 좌석 ${recs.length}석` : `좌석 ${recs.length}석`;
+    els.seatMeta.textContent = venue ? `${venue} · 좌석 ${seatTotal}석` : `좌석 ${seatTotal}석`;
     els.seatMap.className = 'seatmap-body generic';
     els.seatMap.innerHTML = `${seatSummaryListHTML(recs)}
       <p class="seatmap-hint">이 공연장의 공식 좌석배치도가 아직 없어 구역·열·좌석별 목록으로 보여 드려요. 좌석을 누르면 회차가 열려요.</p>`;
@@ -5293,7 +5324,7 @@ function renderSeatMap(recs) {
     }
   }
 
-  els.seatMeta.textContent = `${layout.name} · 좌석 ${marks.size || recs.length}석`;
+  els.seatMeta.textContent = `${layout.name} · 좌석 ${marks.size || seatTotal}석`;
   els.seatMap.className = 'seatmap-body';
   const floorsHTML = layout.floors.map((floor) => `
     <div class="seatmap-floor">
@@ -5387,50 +5418,57 @@ function recordedCastFor(rec) {
   return showCastNames(show);
 }
 
-function castCountsFor(recs, show = null) {
+/* 관람 기록에 나온 배우별 횟수 (이름 → 횟수) */
+function castCountsOf(recs) {
   const map = new Map();
   for (const rec of recs) {
-    const names = Array.from(new Set(recordedCastFor(rec)));
-    for (const name of names) map.set(name, (map.get(name) || 0) + 1);
+    for (const name of new Set(recordedCastFor(rec))) map.set(name, (map.get(name) || 0) + 1);
   }
-  const rows = Array.from(map.entries()).map(([name, count]) => ({ name, count, role: '' }));
-  if (!show) return rows.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
-  /* 배역 순서 → 같은 배역 안에서 나이 많은 순 */
-  const groups = showCastGroups(show);
-  const orderIdx = new Map();
-  const roleOf = new Map();
-  groups.forEach((group, gi) => {
-    group.actors.forEach((name, ai) => {
-      orderIdx.set(name, gi * 1000 + ai);
-      roleOf.set(name, group.role);
-    });
-  });
-  return rows
-    .map((row) => ({ ...row, role: roleOf.get(row.name) || '' }))
-    .sort((a, b) => {
-      const ia = orderIdx.has(a.name) ? orderIdx.get(a.name) : 99999;
-      const ib = orderIdx.has(b.name) ? orderIdx.get(b.name) : 99999;
-      if (ia !== ib) return ia - ib;
-      return a.name.localeCompare(b.name, 'ko');
-    });
+  return map;
+}
+
+/* 한 작품의 **전 캐스트** + 내 관람 횟수.
+   관람한 배우만 세면 "이 작품에 누가 나오는데 나는 누구를 봤나"를 알 수 없어서,
+   작품의 전 캐스트를 배역 순서 → 나이순으로 놓고 관람한 배우만 횟수를 채운다.
+   아직 못 본 배우는 0회로 남기고, 카탈로그에 없는데 기록에만 있는 배우는 뒤에 붙인다. */
+function castTableFor(recs, show = null) {
+  const counts = castCountsOf(recs);
+  const rows = [];
+  const placed = new Set();
+  for (const group of (show ? showCastGroups(show) : [])) {
+    for (const name of group.actors) {
+      if (placed.has(name)) continue;
+      placed.add(name);
+      rows.push({ name, role: group.role || '', count: counts.get(name) || 0 });
+    }
+  }
+  const rest = [];
+  for (const [name, count] of counts) {
+    if (!placed.has(name)) rest.push({ name, role: '', count });
+  }
+  rest.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+  rows.push(...rest);
+  return {
+    rows,
+    seen: rows.filter((r) => r.count > 0).length,
+    total: rows.length,
+  };
 }
 
 function renderSeatCast(recs, show = null) {
   if (!els.seatCast) return;
-  const rows = castCountsFor(recs, show);
-  if (!rows.length) {
-    els.seatCast.innerHTML = '<div class="empty-inline">아직 배우별로 셀 기록이 없어요.<br>내역서를 넣거나 <b>공연정보</b>에서 회차 출연진을 채우면 자동으로 세어 드려요.</div>';
+  const table = castTableFor(recs, show);
+  if (!table.rows.length) {
+    els.seatCast.innerHTML = '<div class="empty-inline">아직 배우 명단이 없어요.<br><b>공연정보</b>에서 회차 출연진을 채우면 전 캐스트와 내 관람 횟수를 함께 세어 드려요.</div>';
     if (els.castMeta) els.castMeta.textContent = '';
     if (els.castHint) els.castHint.textContent = '';
     return;
   }
-  const top = rows.slice(0, 16);
-  els.seatCast.innerHTML = `<div class="cast-count-list">${top.map((row) => `
-      <span class="cast-count-chip"><span class="ccc-name">${esc(row.name)}</span>${row.role ? `<span class="ccc-role">${esc(row.role)}</span>` : ''}<span class="ccc-n">${row.count}회</span></span>`).join('')}
-      ${rows.length > top.length ? `<span class="cast-count-more">외 ${rows.length - top.length}명</span>` : ''}
+  els.seatCast.innerHTML = `<div class="cast-count-list">${table.rows.map((row) => `
+      <span class="cast-count-chip${row.count ? '' : ' is-zero'}"><span class="ccc-name">${esc(row.name)}</span>${row.role ? `<span class="ccc-role">${esc(row.role)}</span>` : ''}<span class="ccc-n">${row.count}회</span></span>`).join('')}
     </div>`;
-  if (els.castMeta) els.castMeta.textContent = `${rows.length}명 · ${recs.length}회 기준`;
-  if (els.castHint) els.castHint.textContent = '관람한 회차의 출연진을 그대로 세었어요. 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요.';
+  if (els.castMeta) els.castMeta.textContent = `전 캐스트 ${table.total}명 중 ${table.seen}명 관람`;
+  if (els.castHint) els.castHint.textContent = '작품의 전 캐스트를 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요. 내가 본 배우는 강조색, 아직 못 본 배우는 회색 0회예요.';
 }
 
 /* ── ③ 정산 이미지(PNG) ──────────────────────────────────────────── */
@@ -5445,68 +5483,105 @@ function seatSettleRecords() {
 function seatSettleModel() {
   const recs = seatSettleRecords().slice()
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
-  const showKeys = [];
+
+  /* 작품별로 묶는다 (기록에 나온 순서) — 여러 작품이 섞여도 공연마다
+     공식 좌석배치도를 따로 그리기 위해서다. */
+  const order = [];
+  const byShow = new Map();
   for (const rec of recs) {
     const key = showKeyOf(rec);
-    if (!showKeys.includes(key)) showKeys.push(key);
+    if (!byShow.has(key)) { byShow.set(key, []); order.push(key); }
+    byShow.get(key).push(rec);
   }
+
   let title = '전체 작품';
   if (state.expShow !== 'all') title = showTitleOf(state.expShow);
-  else if (showKeys.length === 1 && recs[0]) title = recs[0].showTitle || '전체 작품';
-  const singleShow = showKeys.length === 1 ? showById(showKeys[0]) : null;
-  const venue = (state.expShow !== 'all' ? (showById(state.expShow) || {}).venue : '')
-    || (singleShow && singleShow.venue)
-    || (recs.find((r) => r.venue) || {}).venue
-    || '';
+  else if (order.length === 1 && recs[0]) title = recs[0].showTitle || '전체 작품';
+
   const today = todayISO();
-
+  const sections = [];
+  const venues = [];
   let seatCount = 0;
-  for (const rec of recs) seatCount += seatItemsOf(rec).filter((it) => it.seat).length;
 
-  /* 공식 배치도는 작품 하나를 보고 있을 때만 그린다(여러 작품이면 좌석 요약 카드) */
-  let seatMap = null;
-  const layout = singleShow ? layoutForVenue(venue) : null;
-  if (layout) {
-    const marks = new Map();
-    const keys = [];
-    for (const rec of recs) {
-      for (const key of seatKeysFor(layout, seatTextOf(rec))) {
-        const kind = rec.date < today ? 'done' : 'soon';
-        const prev = marks.get(key);
-        marks.set(key, prev === 'done' ? 'done' : kind);
-        if (!keys.includes(key)) keys.push(key);
+  for (const key of order) {
+    const list = byShow.get(key);
+    const show = showById(key);
+    const venue = (show && show.venue) || (list.find((r) => r.venue) || {}).venue || '';
+    if (venue && !venues.includes(venue)) venues.push(venue);
+
+    /* 좌석 텍스트 — 배치도가 없는 공연은 이 목록을 그대로 보여 준다 */
+    const seatTexts = [];
+    for (const rec of list) {
+      for (const chunk of seatListOf(rec)) if (!seatTexts.includes(chunk)) seatTexts.push(chunk);
+      seatCount += seatCountOf(rec);
+    }
+
+    /* 공연마다 공식 좌석배치도가 있으면 그 배치도 위에 내 자리를 찍는다 */
+    const layout = layoutForVenue(venue);
+    let marks = null;
+    let seats = [];
+    const extraSeats = [];
+    if (layout) {
+      const filled = new Map();
+      const keys = [];
+      for (const rec of list) {
+        for (const chunk of seatListOf(rec)) {
+          const hit = seatKeysFor(layout, chunk);
+          if (!hit.length && !extraSeats.includes(chunk)) extraSeats.push(chunk);
+          for (const k of hit) if (!keys.includes(k)) keys.push(k);
+        }
+        for (const k of seatKeysFor(layout, seatTextOf(rec))) {
+          const kind = rec.date < today ? 'done' : 'soon';
+          filled.set(k, filled.get(k) === 'done' ? 'done' : kind);
+        }
+      }
+      if (keys.length) {
+        const ord = new Map(Array.from(layoutIndex(layout).keys()).map((k, i) => [k, i]));
+        keys.sort((a, b) => (ord.get(a) ?? 9999) - (ord.get(b) ?? 9999));
+        marks = filled;
+        seats = keys.map((k) => seatLabel(layout, k));
       }
     }
-    const order = new Map(Array.from(layoutIndex(layout).keys()).map((k, i) => [k, i]));
-    keys.sort((a, b) => (order.get(a) ?? 9999) - (order.get(b) ?? 9999));
-    if (keys.length) seatMap = { layout, marks, seats: keys.map((k) => seatLabel(layout, k)) };
+
+    sections.push({
+      title: (show && show.title) || list[0].showTitle || '제목 없음',
+      venue,
+      layout: marks ? layout : null,
+      marks,
+      seats,
+      extraSeats,
+      seatTexts,
+    });
   }
 
-  const seatCards = [];
-  if (!seatMap) {
-    const map = new Map();
-    for (const rec of recs) {
-      const key = showKeyOf(rec);
-      if (!map.has(key)) map.set(key, { title: rec.showTitle || '제목 없음', seats: [] });
-      const item = map.get(key);
-      for (const it of seatItemsOf(rec)) {
-        if (it.seat && !item.seats.includes(it.seat)) item.seats.push(it.seat);
-      }
+  /* 배우별 — 작품마다 전 캐스트(0회 포함)를 세고, 합계는 이름 중복을 빼고 센다 */
+  const castGroups = order.map((key, i) => {
+    const show = showById(key) || { id: key, title: showTitleOf(key), cast: [] };
+    const table = castTableFor(byShow.get(key), show);
+    return { title: sections[i].title, venue: sections[i].venue, rows: table.rows, seen: table.seen, total: table.total };
+  }).filter((g) => g.rows.length);
+  const seenNames = new Set();
+  const allNames = new Set();
+  for (const group of castGroups) {
+    for (const row of group.rows) {
+      allNames.add(row.name);
+      if (row.count > 0) seenNames.add(row.name);
     }
-    for (const item of map.values()) seatCards.push(item);
   }
 
   return {
     stamp: `${new Date().getFullYear()}.${pad2(new Date().getMonth() + 1)}.${pad2(new Date().getDate())} 기준`,
     periodLabel: periodText(),
     title,
-    venue,
+    /* 공연장이 하나면 그 이름, 여럿이면 이름 하나만 찍지 않고 '공연장 N곳' */
+    venue: venues.length === 1 ? venues[0] : (venues.length ? `공연장 ${venues.length}곳` : ''),
     scope: [periodText(), title].filter(Boolean).join(' · '),
     count: recs.length,
     seatCount,
-    seatMap,
-    seatCards,
-    cast: castCountsFor(recs, singleShow),
+    sections,
+    castGroups,
+    castSeen: seenNames.size,
+    castTotal: allNames.size,
     hasData: recs.length > 0,
   };
 }

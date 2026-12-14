@@ -4,9 +4,9 @@
    HTML5 Canvas 로 `좌석 정산표` 한 장을 그린다. 지출 금액 목록이 아니라
    어느 자리에 앉았는지를 모바일·SNS에 그대로 공유할 수 있게 정리한다.
 
-   · 들어가는 것: 기간·작품(선택 범위), 총 관람 횟수, 좌석 수,
-     공식 좌석배치도 마킹(또는 작품별 좌석 구역·열 요약 카드),
-     앉은 좌석 목록, 배우별 관람 횟수, 기준일
+   · 들어가는 것: 기간·작품(선택 범위), 총 관람 횟수, 좌석 수, 관람 배우 수,
+     **작품별** 공식 좌석배치도 마킹(배치도가 없는 작품은 좌석 텍스트 카드),
+     앉은 좌석 목록, 작품별 전 캐스트 관람 횟수(0회 포함), 기준일
    · 절대 넣지 않는 것: 예매번호 · 예매자 이름 · 연락처 4자리 · 금액 ·
      내역서 사진 · 후기/메모 — 불특정 다수(SNS)에 그대로 공유할 수 있게 하기 위해서다.
    ========================================================================= */
@@ -176,12 +176,13 @@ export function drawSettlePNG(model) {
     }
     y += 10;
 
-    /* 숫자 카드 2개 — 총 관람 횟수 · 좌석 수 (금액은 넣지 않는다) */
+    /* 숫자 카드 3개 — 총 관람 횟수 · 좌석 수 · 관람 배우 (금액은 넣지 않는다) */
     const gap = 8;
-    const boxW = (W - PAD * 2 - gap) / 2;
+    const boxW = (W - PAD * 2 - gap * 2) / 3;
     const boxes = [
       ['총 관람', String(model.count), '회'],
       ['좌석', String(model.seatCount), '석'],
+      ['관람 배우', String(model.castSeen || 0), model.castTotal ? `/ ${model.castTotal}명` : '명'],
     ];
     const boxH = 66;
     boxes.forEach(([label, value, unit], i) => {
@@ -218,84 +219,116 @@ export function drawSettlePNG(model) {
     y += 18;
     ctx.fillStyle = C.ink;
     ctx.font = FONT(700, 13);
-    ctx.fillText(model.seatMap ? '공식 좌석배치도' : '앉은 좌석', PAD, y + 10);
+    const sections = model.sections || [];
+    const mapSections = sections.filter((s) => s.layout && s.marks);
+    ctx.fillText(mapSections.length ? '공식 좌석배치도' : '앉은 좌석', PAD, y + 10);
     ctx.fillStyle = C.muted;
     ctx.font = FONT(500, 9.5);
     ctx.textAlign = 'right';
-    ctx.fillText(model.seatMap ? (model.venue || '') : `${model.seatCards.length}작품`, W - PAD, y + 10);
+    ctx.fillText(sections.length > 1
+      ? `${sections.length}작품`
+      : (sections.length ? (sections[0].venue || '') : ''), W - PAD, y + 10);
     ctx.textAlign = 'left';
     y += 22;
 
-    if (model.seatMap) {
-      const marks = new Map(model.seatMap.marks);
-      const box = drawSeatMap(ctx, model.seatMap.layout, marks, { x: PAD, y, width: W - PAD * 2 });
-      y += box.height + 8;
-      /* 범례 */
-      ctx.font = FONT(500, 9.5);
-      let lx = PAD;
-      const legend = [['done', '관람 완료'], ['soon', '관람 예정']];
-      for (const [kind, label] of legend) {
-        ctx.fillStyle = kind === 'done' ? C.done : C.soon;
-        roundRect(ctx, lx, y + 1, 8, 8, 2);
-        ctx.fill();
-        ctx.fillStyle = C.sub;
-        ctx.fillText(label, lx + 12, y + 9);
-        lx += 12 + ctx.measureText(label).width + 14;
-      }
-      ctx.fillStyle = C.emptySeat;
-      roundRect(ctx, lx, y + 1, 8, 8, 2);
-      ctx.fill();
-      ctx.fillStyle = C.sub;
-      ctx.fillText('빈 좌석', lx + 12, y + 9);
-      y += 20;
-      if (model.seatMap.seats.length) {
-        ctx.fillStyle = C.sub;
-        ctx.font = FONT(500, 9.5);
-        const text = model.seatMap.seats.join(' · ');
-        for (const line of wrapText(ctx, text, W - PAD * 2, 4)) {
-          ctx.fillText(line, PAD, y + 8);
-          y += 13;
-        }
-      }
-    } else if (!model.seatCards.length) {
+    if (!sections.length) {
       ctx.fillStyle = C.muted;
       ctx.font = FONT(500, 10.5);
       ctx.fillText('등록된 좌석이 없어요.', PAD, y + 10);
       y += 18;
     } else {
-      /* 배치도가 없는 공연장·여러 작품 — 작품별 좌석 구역·열 요약 카드 */
-      for (const card of model.seatCards.slice(0, 8)) {
-        ctx.fillStyle = C.card;
-        const lines = wrapText(ctx, card.seats.join(' · ') || '좌석 미기재', W - PAD * 2 - 24, 3);
-        const h = 26 + lines.length * 13;
-        roundRect(ctx, PAD, y, W - PAD * 2, h, 10);
-        ctx.fill();
-        ctx.strokeStyle = C.line;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = C.ink;
-        ctx.font = FONT(700, 11);
-        ctx.fillText(fitText(ctx, card.title, W - PAD * 2 - 24), PAD + 11, y + 16);
-        ctx.fillStyle = C.sub;
+      /* 범례 — 배치도가 여러 개여도 색은 같으니 한 번만 */
+      if (mapSections.length) {
         ctx.font = FONT(500, 9.5);
-        let ly = y + 28;
-        for (const line of lines) {
-          ctx.fillText(line, PAD + 11, ly);
-          ly += 13;
+        let lx = PAD;
+        for (const [kind, label] of [['done', '관람 완료'], ['soon', '관람 예정']]) {
+          ctx.fillStyle = kind === 'done' ? C.done : C.soon;
+          roundRect(ctx, lx, y + 1, 8, 8, 2);
+          ctx.fill();
+          ctx.fillStyle = C.sub;
+          ctx.fillText(label, lx + 12, y + 9);
+          lx += 12 + ctx.measureText(label).width + 14;
         }
-        y += h + 6;
+        ctx.fillStyle = C.emptySeat;
+        roundRect(ctx, lx, y + 1, 8, 8, 2);
+        ctx.fill();
+        ctx.fillStyle = C.sub;
+        ctx.fillText('빈 좌석', lx + 12, y + 9);
+        y += 19;
       }
-      if (model.seatCards.length > 8) {
-        ctx.fillStyle = C.muted;
-        ctx.font = FONT(500, 10);
-        ctx.fillText(`외 ${model.seatCards.length - 8}작품`, PAD, y + 9);
-        y += 16;
+
+      for (const sec of sections) {
+        /* 작품이 여럿이면 배치도 섹션마다 작품명·공연장을 적는다.
+           배치도가 없는 작품은 카드 안에 같은 정보를 넣으므로 머리를 따로 두지 않는다. */
+        if (sections.length > 1 && sec.layout && sec.marks) {
+          ctx.fillStyle = C.ink;
+          ctx.font = FONT(700, 11.5);
+          ctx.fillText(fitText(ctx, sec.title, W - PAD * 2 - 124), PAD, y + 10);
+          if (sec.venue) {
+            ctx.fillStyle = C.muted;
+            ctx.font = FONT(500, 9);
+            ctx.textAlign = 'right';
+            ctx.fillText(fitText(ctx, sec.venue, 118), W - PAD, y + 10);
+            ctx.textAlign = 'left';
+          }
+          y += 16;
+        }
+
+        if (sec.layout && sec.marks) {
+          const box = drawSeatMap(ctx, sec.layout, new Map(sec.marks), { x: PAD, y, width: W - PAD * 2 });
+          y += box.height + 7;
+          const text = (sec.seats || []).concat(sec.extraSeats || []).join(' · ');
+          if (text) {
+            ctx.fillStyle = C.sub;
+            ctx.font = FONT(500, 9.5);
+            for (const line of wrapText(ctx, text, W - PAD * 2, 4)) {
+              ctx.fillText(line, PAD, y + 8);
+              y += 13;
+            }
+          }
+          if ((sec.extraSeats || []).length) {
+            ctx.fillStyle = C.muted;
+            ctx.font = FONT(500, 8.5);
+            ctx.fillText(`배치도에서 찾지 못한 좌석 ${sec.extraSeats.length}건은 글자로 적었어요.`, PAD, y + 7);
+            y += 11;
+          }
+        } else {
+          /* 공식 배치도가 없는 공연장 — 좌석 텍스트 요약 카드 */
+          const text = (sec.seatTexts || []).join(' · ') || '좌석 미기재';
+          const lines = wrapText(ctx, text, W - PAD * 2 - 24, 3);
+          const h = 26 + lines.length * 13;
+          ctx.fillStyle = C.card;
+          roundRect(ctx, PAD, y, W - PAD * 2, h, 10);
+          ctx.fill();
+          ctx.strokeStyle = C.line;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = C.ink;
+          ctx.font = FONT(700, 11);
+          ctx.fillText(fitText(ctx, sec.title, W - PAD * 2 - (sections.length > 1 && sec.venue ? 150 : 24)), PAD + 11, y + 16);
+          if (sections.length > 1 && sec.venue) {
+            ctx.fillStyle = C.muted;
+            ctx.font = FONT(500, 8.5);
+            ctx.textAlign = 'right';
+            ctx.fillText(fitText(ctx, sec.venue, 140), W - PAD - 11, y + 16);
+            ctx.textAlign = 'left';
+          }
+          ctx.fillStyle = C.sub;
+          ctx.font = FONT(500, 9.5);
+          let ly = y + 28;
+          for (const line of lines) {
+            ctx.fillText(line, PAD + 11, ly);
+            ly += 13;
+          }
+          y += h + 5;
+        }
+        y += 5;
       }
     }
 
-    /* ── 배우별 관람 횟수 ─────────────────────────────────────── */
-    const cast = (model.cast || []).slice(0, 10);
-    if (cast.length) {
+    /* ── 배우별 관람 횟수 — 그 작품의 전 캐스트(0회 포함) ───────── */
+    const castGroups = (model.castGroups || []).filter((g) => g.rows.length);
+    if (castGroups.length) {
       y += 8;
       ctx.fillStyle = C.line;
       ctx.fillRect(PAD, y, W - PAD * 2, 1);
@@ -303,37 +336,67 @@ export function drawSettlePNG(model) {
       ctx.fillStyle = C.ink;
       ctx.font = FONT(700, 13);
       ctx.fillText('배우별 관람 횟수', PAD, y + 10);
-      ctx.fillStyle = C.muted;
-      ctx.font = FONT(500, 9.5);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${model.cast.length}명 · 배역 순서 · 나이순`, W - PAD, y + 10);
-      ctx.textAlign = 'left';
-      y += 24;
-      const maxCount = Math.max(...cast.map((c) => c.count), 1);
-      const barsX = PAD + 96;
-      const barsW = W - PAD - barsX - 44;
-      for (const row of cast) {
-        ctx.fillStyle = C.ink;
-        ctx.font = FONT(600, 11);
-        ctx.fillText(fitText(ctx, row.name, 88), PAD, y + 9);
-        ctx.fillStyle = C.emptySeat;
-        roundRect(ctx, barsX, y + 2, barsW, 7, 3.5);
-        ctx.fill();
-        ctx.fillStyle = C.accent;
-        roundRect(ctx, barsX, y + 2, Math.max(3, barsW * (row.count / maxCount)), 7, 3.5);
-        ctx.fill();
-        ctx.fillStyle = C.sub;
-        ctx.font = FONT(700, 10);
-        ctx.textAlign = 'right';
-        ctx.fillText(`${row.count}회`, W - PAD, y + 9);
-        ctx.textAlign = 'left';
-        y += 17;
-      }
-      if (model.cast.length > cast.length) {
+      if (model.castTotal) {
         ctx.fillStyle = C.muted;
         ctx.font = FONT(500, 9.5);
-        ctx.fillText(`외 ${model.cast.length - cast.length}명`, PAD, y + 8);
-        y += 15;
+        ctx.textAlign = 'right';
+        ctx.fillText(`전 캐스트 ${model.castTotal}명 중 ${model.castSeen}명 관람`, W - PAD, y + 10);
+        ctx.textAlign = 'left';
+      }
+      y += 18;
+
+      for (const group of castGroups) {
+        /* 작품이 여럿이면 작품마다 묶어서 */
+        if (castGroups.length > 1) {
+          ctx.fillStyle = C.accentInk;
+          ctx.font = FONT(700, 11);
+          ctx.fillText(fitText(ctx, group.title, W - PAD * 2 - 112), PAD, y + 12);
+          ctx.fillStyle = C.muted;
+          ctx.font = FONT(500, 9);
+          ctx.textAlign = 'right';
+          ctx.fillText(`전 캐스트 ${group.total}명 중 ${group.seen}명`, W - PAD, y + 12);
+          ctx.textAlign = 'left';
+          y += 18;
+        }
+        const maxCount = Math.max(1, ...group.rows.map((r) => r.count));
+        const barsX = PAD + 92;
+        const barsW = W - PAD - barsX - 46;
+        let lastRole = null;
+        for (const row of group.rows) {
+          if (row.role && row.role !== lastRole) {
+            ctx.fillStyle = C.muted;
+            ctx.font = FONT(700, 8.5);
+            ctx.fillText(row.role, PAD, y + 7);
+            y += 11;
+            lastRole = row.role;
+          }
+          const seenRow = row.count > 0;
+          ctx.fillStyle = seenRow ? C.ink : C.muted;
+          ctx.font = FONT(seenRow ? 600 : 500, 10.5);
+          ctx.textAlign = 'left';
+          ctx.fillText(fitText(ctx, row.name, 84), PAD, y + 9);
+          ctx.fillStyle = C.emptySeat;
+          roundRect(ctx, barsX, y + 2, barsW, 6.5, 3.2);
+          ctx.fill();
+          if (seenRow) {
+            ctx.fillStyle = C.accent;
+            roundRect(ctx, barsX, y + 2, Math.max(3, barsW * (row.count / maxCount)), 6.5, 3.2);
+            ctx.fill();
+          }
+          ctx.fillStyle = seenRow ? C.accentInk : C.muted;
+          ctx.font = FONT(700, 9.5);
+          ctx.textAlign = 'right';
+          ctx.fillText(`${row.count}회`, W - PAD, y + 9);
+          ctx.textAlign = 'left';
+          y += 15;
+        }
+        y += 5;
+      }
+      if (model.castSeen < model.castTotal) {
+        ctx.fillStyle = C.muted;
+        ctx.font = FONT(500, 8.5);
+        ctx.fillText('연한 회색 0회는 아직 보지 못한 배우예요.', PAD, y + 7);
+        y += 12;
       }
     }
 

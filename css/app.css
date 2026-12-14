@@ -1045,6 +1045,9 @@ span.detail-poster {
 .cast-count-chip .ccc-name { font-weight: 800; }
 .cast-count-chip .ccc-role { font-size: 9px; font-weight: 700; color: var(--text-muted); }
 .cast-count-chip .ccc-n { font-size: 10.5px; font-weight: 800; color: var(--accent-ink); }
+.cast-count-chip.is-zero { background: transparent; border-style: dashed; }
+.cast-count-chip.is-zero .ccc-name { font-weight: 600; color: var(--text-muted); }
+.cast-count-chip.is-zero .ccc-n { color: var(--text-muted); }
 .cast-count-more { font-size: 10.5px; color: var(--text-muted); align-self: center; }
 .img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .img-card {
