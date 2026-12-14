@@ -461,6 +461,34 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - `node scripts/sync-extras.mjs --dry-run` — 제작사 공식 링크 **+3** · 공지 검증 동작 확인(다른 작품 공지 → `block` · `ok=false`, 같은 작품 공지 → 통과) · 오류 0
 - 극장 매칭 단위 확인 — 위 8곳 이름 변형은 붙고, `예스24아트원 (1관)`·`스콘2관`·`대극장`·`드림 1관`·`링크아트센터 페이코홀` 은 붙지 않음 · 좌석 표기 8종(`R석 1층 B열 012번 · 013번` 등)이 각 배치도의 칸으로 그대로 풀림
 
+### 검증 — 라이브 (GitHub Pages, 24차 배포 `6b28a78` · run `49342584274`)
+
+- 배포: `pages build and deployment` **completed success** (2026-12-15 02:02 KST) · 푸터 `연뮤 정산판 v2 · 4단계 · 24차 수정`
+- 서버 파일: `sw.js` `CACHE_VERSION = 'ymv2-p4-v23'` · `CORE_ASSETS` 에 `./js/venues.js`·`./catalog/venues.json` · `NETWORK_FIRST` 에 `venues.json` · `catalog/venues.json` **200 · 88,717바이트 · 8곳**
+- **`🔄 최신 정보 동기화` — `🎭 공연정보` → `인트라 무로스`**
+  - 히어로에 `button "최신 정보 동기화"` 와 칩 `💺 충무아트센터 중극장 블랙 좌석배치도`(공연장 이름으로 자동 연결) 표시
+  - 버튼 클릭 → 토스트 **`최신 정보로 새로 고쳤어요 — 작품 2,382편 · 극장 좌석도 8곳`** (두 번 연속 확인)
+  - 클릭 뒤 상태: `catalog {status:'ok', total:2382, updated:49}` · `venues 8` · `venueId` 가 붙은 작품 **41편** (`인트라 무로스` → `chungmu`) · 이벤트 14 · 회차 99 그대로
+- **극장 좌석도 자동 매칭 — `💺 좌석표·지출`**
+  - `인트라 무로스`(좌석 `R석 B구역 2열 014번`) 기록을 하나 담아 확인: `충무아트센터 중극장 블랙 · 좌석 1석` · 배치도에 **B구역 2열 14번** 표시 · 범례에 **`💺 공용 극장 좌석배치도`** 칩 · 좌석표 제목에 `catalog/venues.json 에서 자동으로 붙인 배치도` 안내
+  - 확인 뒤 테스트 기록은 삭제(지출 0원 · 정산 대상 0회로 복구)
+- **이름이 다른 극장에 붙지 않는지 (라이브 코드에서 직접)** — `예스24아트원(구.대학로아트원씨어터) (1관)` · `NOL 서경스퀘어 (스콘2관)` · `링크아트센터드림 (드림 1관)` → **배치도 없음(null)**, `충무아트센터 (중극장 블랙)` → `chungmu`(venue-catalog)
+- **발견** — 배포 직후 **첫 화면**은 예전 서비스워커가 캐시한 23차 `app.js` 로 떴습니다(`YMB.loadVenues` 없음). 새로 고치면 24차 코드로 뜹니다(22·23차와 같은 기존 설치본의 성질 — `registration.update()` + `skipWaiting` 뒤 한 번 새로 고침).
+
+### 워크플로 변경분은 `main` 에 올리지 못했습니다
+
+`git push` 가 아래처럼 거절되었습니다(브랜치로 올려도 같음).
+
+```
+! [remote rejected] HEAD -> main (refusing to allow a GitHub App to create or update
+  workflow `.github/workflows/update-catalog.yml` without `workflows` permission)
+```
+
+- 그래서 24차 커밋(`6b28a78`)에는 `.github/workflows/update-catalog.yml` 을 **넣지 않았고**, 워크플로 변경분은 로컬 브랜치 **`workflow-update-catalog`**(`62900d3`)에만 있습니다.
+- 대신 같은 내용을 **`scripts/update-catalog.workflow.yml`**(저장소에 함께 두는 사본)에 반영해 두었습니다. GitHub 앱에 `workflows` 권한을 주거나 웹에서 파일을 고치면 그대로 반영됩니다.
+- 바꾼 내용 — ① KOPIS 단계 `node scripts/sync-kopis.mjs --no-extras` ② **`node scripts/sync-extras.mjs` 별도 단계** ③ **`node scripts/build-venues.mjs --check`** ④ 변경 판정·`git add` 에 `catalog/venues.json` 추가
+- 워크플로를 올리지 못해도 지금 도는 파이프라인은 그대로 동작합니다 — `sync-kopis.mjs` 끝에서 `sync-extras.mjs` 를 함께 돌리고(공지 검증·제작사 SNS·`venueId` 연결 포함), `update-catalog.mjs` 가 `venueId` 를 채워 `catalog/shows.json` 과 함께 커밋합니다.
+
 ## 23차 수정에서 바뀐 것 (2026-12-15 · `ymv2-p4-v22`)
 
 ### 수정본을 배포해도 **하루 동안** 옛 화면이 남던 문제
