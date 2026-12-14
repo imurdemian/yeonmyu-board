@@ -3764,7 +3764,7 @@ function renderShowPage({ keepScroll = true } = {}) {
   if (!show) { closeShowPage(); return; }
   const scrollTop = keepScroll ? els.showPage.scrollTop : 0;
   els.spTitle.textContent = show.title || '공연정보';
-  els.showPageBody.innerHTML = spHeroHTML(show) + spEventsHTML(show) + spCastHTML(show) + spPerfHTML(show) + spFootHTML(show);
+  els.showPageBody.innerHTML = spHeroHTML(show) + spCastHTML(show) + spEventsHTML(show) + spFootHTML(show);
   if (keepScroll) els.showPage.scrollTop = scrollTop;
   else els.showPage.scrollTop = 0;
 }
@@ -3782,7 +3782,7 @@ function spHeroHTML(show) {
   meta.push(`<span class="sp-line">🗓 ${esc(bits.join(' · '))}</span>`);
   const mine = recs.length
     ? `<div class="sp-mine">${booked ? `<span class="sp-mine-chip booked">관람 ${booked}회</span>` : ''}${planned ? `<span class="sp-mine-chip planned">예정 ${planned}회</span>` : ''}</div>`
-    : '<p class="sp-hint">아직 내 관극 기록이 없어요. 아래 회차를 누르면 <b>관람 예정</b>으로 달력에 담겨요.</p>';
+    : '<p class="sp-hint">아직 내 관극 기록이 없어요. 아래 달력에서 날짜를 누르고 <b>관람 예정 등록</b>을 누르면 달력에 담겨요.</p>';
   return `
   <section class="sp-hero">
     <div class="sp-poster">
@@ -3884,11 +3884,21 @@ function spEventBars(events) {
   return out;
 }
 
+/* 이벤트 띠 색 — 이벤트마다 다른 색으로 구분한다(열 가지가 돌아 쓴다) */
+const EVENT_COLORS = ['#3b5bdb', '#c2410c', '#0f766e', '#a21caf', '#b45309', '#15803d', '#b91c1c', '#4338ca', '#0369a1', '#7c3aed'];
+function eventColorOf(events) {
+  const sorted = (events || []).slice().sort((a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || ''))
+    || String(a.title || '').localeCompare(String(b.title || ''), 'ko'));
+  const map = new Map();
+  sorted.forEach((ev, i) => map.set(ev.id, EVENT_COLORS[i % EVENT_COLORS.length]));
+  return (id) => map.get(id) || EVENT_COLORS[0];
+}
+
 function spEventsHTML(show) {
   const { y, m } = state.showPage.month;
-  const prefix = `${y}-${pad2(m + 1)}`;
   const pickDate = state.showPage.pickDate;
   const events = Array.isArray(show.events) ? show.events : [];
+  const colorOf = eventColorOf(events);
   const byDate = new Map();
   for (const ev of events) {
     for (const date of Array.isArray(ev.dates) ? ev.dates : []) {
@@ -3903,6 +3913,23 @@ function spEventsHTML(show) {
     if (mine.get(rec.date) === 'done') continue;
     mine.set(rec.date, done ? 'done' : 'upcoming');
   }
+
+  /* 회차도 같은 달력에 올린다 — 날짜 칸 안에 그날 회차 시간과 출연진을 적는다.
+     배우·페어 필터가 걸려 있으면 그 배우(또는 페어)가 나오는 회차만 남긴다. */
+  const allPerfs = Array.isArray(show.performances) ? show.performances : [];
+  const castSel = state.showPage.cast;
+  const fitsFilter = (p) => !castSel.length || castSel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n));
+  const perfByDate = new Map();
+  for (const p of allPerfs) {
+    if (!p || !p.date || !fitsFilter(p)) continue;
+    if (!perfByDate.has(p.date)) perfByDate.set(p.date, []);
+    perfByDate.get(p.date).push(p);
+  }
+  for (const list of perfByDate.values()) {
+    list.sort((a, b) => normTime(a.time).localeCompare(normTime(b.time)) || String(a.time).localeCompare(String(b.time)));
+  }
+  const perfCount = Array.from(perfByDate.values()).reduce((s, l) => s + l.length, 0);
+
   const first = new Date(y, m, 1);
   const start = new Date(y, m, 1 - first.getDay());
   const today = todayISO();
@@ -3952,10 +3979,18 @@ function spEventsHTML(show) {
       if (evs.length) cls.push('has-ev');
       if (my) cls.push('has-mine', my);
       if (iso === pickDate) cls.push('picked');
-      const label = `${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${my ? ', 내 관극 회차' : ''}`;
-      return `<button type="button" class="${cls.join(' ')}" style="grid-column:${ci + 1}" data-date="${iso}" aria-label="${label}">
+      const dayPerfs = perfByDate.get(iso) || [];
+      if (dayPerfs.length) cls.push('has-perf');
+      if (castSel.length && dayPerfs.length) cls.push('is-match');
+      const label = `${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${dayPerfs.length ? `, 회차 ${dayPerfs.length}개 ${dayPerfs.map((p) => `${normTime(p.time) || p.time} ${(p.cast || []).join(' ')}`).join(' / ')}` : ''}${my ? ', 내 관극 회차' : ''}`;
+      const perfHtml = dayPerfs.length ? `<span class="ec-perfs">${dayPerfs.map((p) => {
+        const mineRec = recordForPerformance(show, p);
+        return `<span class="ep${mineRec ? ' is-mine' : ''}"><b>${esc(normTime(p.time) || String(p.time || ''))}</b><i>${esc((Array.isArray(p.cast) ? p.cast : []).join(' ') || '출연진 미공개')}</i></span>`;
+      }).join('')}</span>` : '';
+      return `<button type="button" class="${cls.join(' ')}" style="grid-column:${ci + 1}" data-date="${iso}" aria-label="${esc(label)}">
       <span class="enum">${d.getDate()}</span>
       ${my ? '<span class="estar" aria-hidden="true">★</span>' : ''}
+      ${perfHtml}
     </button>`;
     }).join('');
     const barsHtml = laneCount
@@ -3967,8 +4002,8 @@ function spEventsHTML(show) {
         const cls = ['ebar'];
         if (ev.source === 'user') cls.push('is-user');
         if (c1 - c0 >= 1) cls.push('is-span');
-        return `<button type="button" class="${cls.join(' ')}" style="grid-column:${c0 + 1} / ${c1 + 2}; grid-row:${lane + 2}"
-          data-ebar="${esc(ev.id)}" title="${esc(`${spanText} · ${ev.title}`)}" aria-label="${esc(`${spanText} ${ev.title}`)}">
+        return `<button type="button" class="${cls.join(' ')}" style="grid-column:${c0 + 1} / ${c1 + 2}; grid-row:${lane + 2}; --bar-c:${colorOf(ev.id)}"
+          data-ebar="${esc(ev.id)}" data-ebar-date="${esc(bar.start)}" title="${esc(`${spanText} · ${ev.title}`)}" aria-label="${esc(`${spanText} ${ev.title}`)}">
           <span class="ebar-t">${esc(ev.title)}</span>
         </button>`;
       }).join('')).join('')
@@ -3978,56 +4013,30 @@ function spEventsHTML(show) {
     </div>`);
   }
 
-  /* ── 달력 아래 목록: 기간 · 제목 · 원문 링크가 한눈에 ─────────────── */
-  let listEvents = events.slice();
-  if (pickDate) listEvents = listEvents.filter((ev) => (ev.dates || []).includes(pickDate));
-  else {
-    listEvents = listEvents.filter((ev) => (ev.dates || []).some((d) => String(d).startsWith(prefix))
-      || String(ev.dateStart || '').startsWith(prefix)
-      || String(ev.dateEnd || '').startsWith(prefix));
-  }
-  listEvents.sort((a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || ''))
-    || String(a.title).localeCompare(String(b.title), 'ko'));
-
-  const rows = listEvents.map((ev) => {
-    const from = ev.dateStart || (ev.dates || [])[0] || '';
-    const to = ev.dateEnd || (ev.dates || []).slice(-1)[0] || from;
-    const span = from && to && from !== to
-      ? `${fmtDateDot(from)} ~ ${fmtDateDot(to)}`
-      : fmtDateDot(from);
-    const meta = [ev.place, ev.timeText].filter(Boolean).join(' · ');
-    return `
-    <article class="evrow${ev.source === 'user' ? ' is-user' : ''}" data-event-card="${esc(ev.id)}">
-      <span class="evrow-when">${esc(span)}</span>
-      <span class="evrow-body">
-        <span class="evrow-title">${esc(ev.title)}</span>
-        ${meta ? `<span class="evrow-meta">${esc(meta)}</span>` : ''}
-        ${ev.desc ? `<span class="evrow-desc">${esc(ev.desc)}</span>` : ''}
-      </span>
-      <span class="evrow-ops">
-        ${ev.url ? `<a class="ev-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : '<span class="ev-link is-off">원문 없음</span>'}
-        <button type="button" class="ev-edit" data-event-edit="${esc(ev.id)}" aria-label="이벤트 수정">✏️</button>
-      </span>
-    </article>`;
-  }).join('');
+  const castText = state.showPage.cast.length
+    ? ` · ${state.showPage.cast.join(' · ')} 회차만`
+    : '';
 
   return `
   <section class="sp-sec" id="spEvents">
     <div class="sp-sec-head">
-      <h4>🎉 이벤트 달력 <span class="sp-count">${events.length}건</span></h4>
+      <h4>🎉 이벤트 · 회차 달력 <span class="sp-count">이벤트 ${events.length} · 회차 ${perfCount}</span></h4>
       <div class="sp-monthnav">
         <button type="button" class="icon-btn sm" data-mnav="-1" aria-label="이전 달">‹</button>
         <button type="button" class="sp-month-label" data-act="thismonth" title="이번 달로">${y}년 ${m + 1}월</button>
         <button type="button" class="icon-btn sm" data-mnav="1" aria-label="다음 달">›</button>
       </div>
     </div>
+    <div class="sp-ev-actions">
+      <button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>
+      <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
+    </div>
     ${missingBannerHTML(show)}
     <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
-    <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트 달력">${weeksHtml.join('')}</div>
-    <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문으로</span></p>
-    ${pickDate ? `<button type="button" class="sp-pickclear" data-act="pickclear">${fmtDateDot(pickDate)} 이벤트만 보는 중 ✕</button>` : ''}
-    <div class="evlist">${rows || `<p class="sp-empty">${pickDate ? '이 날은 공식 이벤트 공지가 없어요.' : '이 달에는 공식 이벤트 공지가 없어요.'}</p>`}</div>
-    <button type="button" class="btn ghost sm block" data-act="addevent">＋ 이벤트 직접 등록</button>
+    <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트·회차 달력">${weeksHtml.join('')}</div>
+    <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
+    <p class="sp-hint">날짜 칸에 그날 회차 시간과 출연진이 적혀 있어요.${castText ? `<b>${esc(castText)}</b> 보는 중이에요.` : ''} 날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.</p>
+    ${!events.length && !perfCount ? '<p class="sp-empty">이 작품에는 아직 이벤트도 회차도 없어요. 위의 버튼으로 채워 주세요.</p>' : ''}
   </section>`;
 }
 
@@ -4058,58 +4067,83 @@ function spCastHTML(show) {
         <span class="sp-chips">${group.actors.map(chip).join('')}</span>
       </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 보여 줘요.' : '한 명을 골라 그 배우의 회차만, 두 명 이상 고르면 함께 나오는 회차만 보여 줘요. 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요.'}${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
+    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
   </section>`;
 }
 
-function spPerfHTML(show) {
-  const all = (Array.isArray(show.performances) ? show.performances : []).slice()
-    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-  const sel = state.showPage.cast;
-  const matched = sel.length
-    ? all.filter((p) => sel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n)))
-    : all;
-  const today = todayISO();
-  const shown = state.showPage.showPast ? matched : matched.filter((p) => p.date >= today);
-  const pastHidden = matched.length - matched.filter((p) => p.date >= today).length;
-  let lastMonth = '';
-  const rows = shown.map((p) => {
-    const rec = recordForPerformance(show, p);
-    const d = parseISO(p.date);
-    const monthKey = String(p.date).slice(0, 7);
-    let head = '';
-    if (monthKey !== lastMonth) {
-      lastMonth = monthKey;
-      head = `<div class="perf-month">${d ? `${d.getFullYear()}년 ${d.getMonth() + 1}월` : monthKey}</div>`;
-    }
-    const cast = Array.isArray(p.cast) ? p.cast.join(' · ') : '';
-    const isPast = p.date < today;
-    const action = rec
-      ? `<span class="perf-act is-mine">${rec.status === 'planned' ? '📅 내 관극 카드' : '🎫 내 관극 카드'}</span>`
-      : '<span class="perf-act">👁️ 예정</span>';
-    return `${head}
-    <button type="button" class="perf${isPast ? ' is-past' : ''}${rec ? ' is-registered' : ''}" data-perf="${esc(p.date)}|${esc(p.time)}" aria-label="${esc(fmtDateLong(p.date))} ${esc(p.time)} ${rec ? '내 관극 카드 열기' : '관람 예정으로 등록'}">
-      <span class="perf-when"><b>${esc(fmtDateDot(p.date))} ${d ? `(${WEEKDAYS[d.getDay()]})` : ''}</b><span>${esc(p.time)}</span></span>
-      <span class="perf-cast">${esc(cast || '출연진 미공개')}${p.badge ? `<span class="perf-badge">${esc(p.badge)}</span>` : ''}</span>
-      ${action}
-    </button>`;
+/* ── 날짜 칸 → 그날 회차·이벤트 상세 시트 ──────────────────────────
+   회차 목록을 아래에 길게 늘어놓는 대신, 달력에서 날짜를 누르면 그날 회차의
+   전체 출연진과 `관람 예정 등록`(이미 담았으면 관극 카드 열기)을 보여 준다. */
+function openShowDateSheet(show, iso) {
+  const d = parseISO(iso);
+  if (!d) return;
+  const sel = state.showPage ? state.showPage.cast : [];
+  const events = (Array.isArray(show.events) ? show.events : [])
+    .filter((e) => (Array.isArray(e.dates) ? e.dates : []).includes(iso));
+  const perfs = (Array.isArray(show.performances) ? show.performances : [])
+    .filter((p) => p && p.date === iso && (!sel.length || sel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n))))
+    .sort((a, b) => normTime(a.time).localeCompare(normTime(b.time)));
+  const colorOf = eventColorOf(show.events || []);
+
+  const evHtml = events.map((ev) => {
+    const from = ev.dateStart || (ev.dates || [])[0] || '';
+    const to = ev.dateEnd || (ev.dates || []).slice(-1)[0] || from;
+    const span = from && to && from !== to ? `${fmtDateDot(from)} ~ ${fmtDateDot(to)}` : fmtDateDot(from);
+    const meta = [ev.place, ev.timeText].filter(Boolean).join(' · ');
+    return `<div class="ds-ev" style="--bar-c:${colorOf(ev.id)}">
+        <div class="ds-ev-top"><b>${esc(ev.title)}</b><span class="ds-when">${esc(span)}</span></div>
+        ${meta ? `<p class="ds-meta">${esc(meta)}</p>` : ''}
+        ${ev.desc ? `<p class="ds-desc">${esc(ev.desc)}</p>` : ''}
+        <div class="ds-ops">
+          ${ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : ''}
+          <button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}">✏️ 수정</button>
+        </div>
+      </div>`;
   }).join('');
 
-  const schedule = show.schedule && typeof show.schedule === 'object' ? show.schedule : null;
-  const emptyText = matched.length
-    ? '지금은 남은 회차가 없어요. 아래 <b>지난 회차 포함</b>을 누르면 전체 회차를 볼 수 있어요.'
-    : (sel.length ? '선택한 배우가 함께 나오는 회차가 없어요. 필터를 초기화해 보세요.' : '아직 등록된 회차가 없어요. <b>＋ 회차 직접 등록</b>으로 채워 주세요.');
+  const perfHtml = perfs.map((p) => {
+    const rec = recordForPerformance(show, p);
+    return `<div class="ds-perf${rec ? ' is-mine' : ''}">
+        <div class="ds-perf-top"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>
+          ${p.badge ? `<span class="ds-badge">${esc(p.badge)}</span>` : ''}
+          ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : '🎫 실예매'}</span>` : ''}</div>
+        <p class="ds-cast">${esc((Array.isArray(p.cast) ? p.cast : []).join(' · ') || '출연진 미공개')}</p>
+        <div class="ds-ops"><button type="button" class="btn ${rec ? 'soft' : 'primary'} sm" data-ds-perf="${esc(p.date)}|${esc(p.time)}">${rec ? '내 관극 카드 열기' : '＋ 관람 예정 등록'}</button></div>
+      </div>`;
+  }).join('');
 
-  return `
-  <section class="sp-sec" id="spPerf">
-    <div class="sp-sec-head">
-      <h4>🗓 회차 <span class="sp-count">${shown.length}${shown.length !== matched.length ? ` / ${matched.length}` : ''}개</span></h4>
-      <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
-    </div>
-    ${schedule && (schedule.published || schedule.note) ? `<p class="sp-hint">공개 ${esc(schedule.published || '')}${schedule.note ? ` · ${esc(schedule.note)}` : ''}${schedule.sourceUrl ? ` · <a href="${esc(schedule.sourceUrl)}" target="_blank" rel="noopener noreferrer">출처 ↗</a>` : ''}</p>` : ''}
-    <div class="perf-list">${rows || `<p class="sp-empty">${emptyText}</p>`}</div>
-    ${matched.length ? `<button type="button" class="sp-pastlink" data-act="pasttoggle">${state.showPage.showPast ? '앞으로의 회차만 보기' : `지난 회차 포함 (${pastHidden}개)`}</button>` : ''}
-  </section>`;
+  const body = `
+    ${sel.length ? `<p class="ds-filter">🎭 ${esc(sel.join(' · '))} 나오는 회차만 보는 중</p>` : ''}
+    ${events.length ? `<p class="ds-label">🎉 공식 이벤트</p>${evHtml}` : ''}
+    ${perfs.length ? `<p class="ds-label">🗓 회차</p>${perfHtml}` : ''}
+    ${!events.length && !perfs.length ? '<p class="sp-empty">이 날은 이벤트도 회차도 없어요.</p>' : ''}`;
+
+  openModal({
+    title: `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`,
+    body,
+    foot: `<button type="button" class="btn ghost" data-ds-close>닫기</button>
+      <button type="button" class="btn soft" data-ds-addperf>＋ 회차 등록</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      bodyEl.addEventListener('click', (ev) => {
+        const edit = ev.target.closest('[data-ds-edit]');
+        if (edit) {
+          const found = (show.events || []).find((e) => e.id === edit.dataset.dsEdit);
+          if (found) { closeModal(); openEventForm({ show, event: found }); }
+          return;
+        }
+        const perfBtn = ev.target.closest('[data-ds-perf]');
+        if (perfBtn) {
+          const [date, time] = String(perfBtn.dataset.dsPerf).split('|');
+          const perf = (show.performances || []).find((p) => p.date === date && normTime(p.time) === normTime(time));
+          if (!perf) return;
+          closeModal();
+          registerPlanned(show, perf);
+        }
+      });
+      footEl.querySelector('[data-ds-close]').addEventListener('click', () => closeModal());
+      footEl.querySelector('[data-ds-addperf]').addEventListener('click', () => { closeModal(); openPerformanceForm({ show }); });
+    },
+  });
 }
 
 function spFootHTML(show) {
@@ -4537,7 +4571,7 @@ function bindShowPage() {
       return;
     }
 
-    /* 달력 위 이벤트 띠 → 공식 원문(없으면 목록의 카드로) */
+    /* 달력 위 이벤트 띠 → 공식 원문(원문이 없으면 그 날짜 상세로) */
     const bar = ev.target.closest('[data-ebar]');
     if (bar) {
       const found = (show.events || []).find((e) => e.id === bar.dataset.ebar);
@@ -4546,26 +4580,14 @@ function bindShowPage() {
         window.open(found.url, '_blank', 'noopener');
         return;
       }
-      const card = els.showPageBody.querySelector(`[data-event-card="${found.id}"]`);
-      if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.classList.add('is-flash');
-        setTimeout(() => card.classList.remove('is-flash'), 1400);
-      } else {
-        toast(`${found.title} — 이 달 목록에는 없어요. 날짜를 눌러 확인해 보세요.`, '🎉');
-      }
+      openShowDateSheet(show, bar.dataset.ebarDate || (found.dates || [])[0] || '');
       return;
     }
 
+    /* 날짜 칸 → 그날 회차·이벤트 상세(출연진 · 관람 예정 등록) */
     const cell = ev.target.closest('.ecell');
     if (cell) {
-      const iso = cell.dataset.date;
-      const has = (show.events || []).some((e) => (e.dates || []).includes(iso));
-      sp.pickDate = sp.pickDate === iso ? '' : iso;
-      const d = parseISO(iso);
-      if (d && d.getMonth() !== sp.month.m) sp.month = { y: d.getFullYear(), m: d.getMonth() };
-      renderShowPage();
-      if (!has) toast('이 날은 공식 이벤트 공지가 없어요.', '🎉');
+      openShowDateSheet(show, cell.dataset.date);
       return;
     }
 
@@ -4583,15 +4605,17 @@ function bindShowPage() {
     if (castBtn) {
       const name = castBtn.dataset.cast;
       sp.cast = sp.cast.includes(name) ? sp.cast.filter((n) => n !== name) : sp.cast.concat(name);
+      /* 고른 배우가 이번 달에 없으면 그 배우가 나오는 첫 달로 달력을 옮긴다 */
+      if (sp.cast.length) {
+        const all = (show.performances || []).filter((p) => sp.cast.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n)));
+        const prefix = `${sp.month.y}-${pad2(sp.month.m + 1)}`;
+        if (all.length && !all.some((p) => String(p.date).startsWith(prefix))) {
+          const d = parseISO(all[0].date);
+          if (d) sp.month = { y: d.getFullYear(), m: d.getMonth() };
+        }
+      }
+      sp.pickDate = '';
       renderShowPage();
-      return;
-    }
-
-    const perfRow = ev.target.closest('[data-perf]');
-    if (perfRow) {
-      const [date, time] = String(perfRow.dataset.perf).split('|');
-      const perf = (show.performances || []).find((p) => p.date === date && normTime(p.time) === normTime(time));
-      if (perf) registerPlanned(show, perf);
       return;
     }
 
@@ -4602,9 +4626,8 @@ function bindShowPage() {
       case 'edit': openShowSheet(show.id, {}); break;
       case 'addevent': openEventForm({ show }); break;
       case 'addperf': openPerformanceForm({ show }); break;
-      case 'castreset': sp.cast = []; renderShowPage(); break;
+      case 'castreset': sp.cast = []; sp.pickDate = ''; renderShowPage(); break;
       case 'pickclear': sp.pickDate = ''; renderShowPage(); break;
-      case 'pasttoggle': sp.showPast = !sp.showPast; sp.pickDate = ''; renderShowPage(); break;
       case 'thismonth': {
         const now = new Date();
         sp.month = { y: now.getFullYear(), m: now.getMonth() };

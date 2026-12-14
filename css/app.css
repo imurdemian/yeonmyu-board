@@ -1904,8 +1904,8 @@ html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .
   appearance: none; cursor: pointer;
   grid-row: 1;
   min-height: 34px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 3px 1px;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1px;
+  padding: 3px 2px 4px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: var(--surface-2);
@@ -1918,7 +1918,15 @@ html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .
 .ecell.has-mine { border-color: #d0453f; border-width: 1.5px; }
 .ecell.has-mine.upcoming { border-style: dashed; }
 .ecell.picked { background: var(--accent-soft-2); border-color: var(--accent); }
-.ecell .enum { font-size: 11.5px; font-weight: 800; line-height: 1; }
+.ecell .enum { align-self: center; font-size: 11.5px; font-weight: 800; line-height: 1.1; }
+/* 날짜 칸 안의 회차 — 시간 + 그 회차 출연진 */
+.ecell.has-perf { background: var(--surface); border-color: var(--border); }
+.ecell.is-match { background: var(--accent-soft-2); border-color: var(--accent); }
+.ec-perfs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ep { display: block; min-width: 0; font-size: 6.5px; line-height: 1.2; overflow: hidden; }
+.ep b { display: block; font-size: 6.5px; font-weight: 850; color: var(--accent-ink); letter-spacing: -0.03em; }
+.ep i { font-style: normal; color: var(--text-sub); word-break: keep-all; letter-spacing: -0.03em; word-spacing: -1px; }
+.ep.is-mine b { color: var(--booked); }
 .ecell .estar { position: absolute; top: 1px; right: 3px; font-size: 9px; line-height: 1; }
 .ecell.has-mine.done .estar { color: var(--gold); }
 .ecell.has-mine.upcoming .estar { color: #2f8fd0; }
@@ -1929,17 +1937,34 @@ html[data-theme="auto"] html .ecell.has-mine.upcoming .estar { color: #7cc4f0; }
   appearance: none; cursor: pointer;
   display: block; min-width: 0;
   height: 14px; padding: 0 4px;
-  border: 0; border-left: 2px solid var(--accent); border-radius: 4px;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent-ink);
+  border: 0; border-left: 2px solid var(--bar-c, var(--accent)); border-radius: 4px;
+  background: color-mix(in srgb, var(--bar-c, var(--accent)) 15%, transparent);
+  color: color-mix(in srgb, var(--bar-c, var(--accent)) 76%, #12110e);
   font-family: inherit; font-size: 9px; font-weight: 700; line-height: 14px;
   text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.ebar.is-user {
-  border-left-color: var(--transfer);
-  background: color-mix(in srgb, var(--transfer) 16%, transparent);
-  color: var(--transfer);
-}
+.ebar.is-user { border-left-style: dashed; }
+html[data-theme="dark"] .ebar,
+html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(--accent)) 58%, #ffffff); }
+/* 이벤트 등록 버튼 줄 */
+.sp-ev-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* ── 날짜 상세 시트 ─────────────────────────────────────────────── */
+.ds-label { font-size: 10.5px; font-weight: 850; color: var(--text-muted); margin-top: 4px; }
+.ds-filter { font-size: 10.5px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft); border-radius: 8px; padding: 6px 9px; }
+.ds-ev { border-left: 3px solid var(--bar-c, var(--accent)); border-radius: 10px; background: var(--surface-2); padding: 9px 10px; display: flex; flex-direction: column; gap: 4px; }
+.ds-ev-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ds-ev-top b { font-size: 12.5px; font-weight: 850; word-break: keep-all; }
+.ds-when { font-size: 10px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
+.ds-meta { font-size: 10.5px; color: var(--text-sub); }
+.ds-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; word-break: keep-all; }
+.ds-perf { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 9px 10px; display: flex; flex-direction: column; gap: 4px; }
+.ds-perf.is-mine { border-color: color-mix(in srgb, var(--booked) 40%, transparent); background: var(--booked-soft); }
+.ds-perf-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ds-perf-top b { font-size: 12.5px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.ds-badge { font-size: 9.5px; font-weight: 800; color: var(--text-sub); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; }
+.ds-state { font-size: 9.5px; font-weight: 800; color: var(--booked); }
+.ds-cast { font-size: 11px; color: var(--text-sub); word-break: keep-all; }
+.ds-ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ebar:hover { filter: brightness(0.96); }
 .ebar .ebar-t { pointer-events: none; }
 .evlist { display: flex; flex-direction: column; gap: 6px; }
