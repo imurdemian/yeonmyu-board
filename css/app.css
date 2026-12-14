@@ -2155,6 +2155,8 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 }
 .ev-missing-title { font-size: 12px; font-weight: 800; color: var(--gold); }
 .ev-missing-list { margin: 0; padding-left: 16px; font-size: 11px; color: var(--text-sub); line-height: 1.55; }
+/* 25차 수정 — 배너 안 버튼 줄은 화면에서 뺐다(위 `.sp-ev-actions` 와 겹쳤다).
+   규칙은 다시 쓸 때를 위해 남겨 둔다. */
 .ev-missing-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .ev-offer-sub { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--text-muted); }
 .ev-offer-list { margin: 10px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--text-sub); line-height: 1.6; }

@@ -3887,16 +3887,13 @@ function showEventGaps(show) {
 function missingBannerHTML(show) {
   const gaps = showEventGaps(show);
   if (!gaps.length) return '';
+  /* 25차 수정 — 배너 안의 버튼 줄(.ev-missing-actions)을 뺐다.
+     바로 위 `.sp-ev-actions` 에 `＋ 회차 등록` 이 이미 있고, 작품 정보는 헤더의 ✏️ 로 들어가므로
+     같은 버튼이 두 줄로 겹쳐 보였다. 배너는 부족한 정보 안내만 남긴다.
+     `addperf`·`edit`·`addevent` 핸들러는 그대로 살아 있다(위 버튼·✏️·이벤트 폼에서 쓴다). */
   return `<div class="ev-missing">
       <div class="ev-missing-title">⚠️ 아직 채우지 못한 정보가 있어요</div>
       <ul class="ev-missing-list">${gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
-      <div class="ev-missing-actions">
-        ${/* 20차 수정 — 이벤트 직접 등록 버튼은 화면에서 뺐다(이벤트는 자동 수집·공지로만).
-             openEventForm()·case 'addevent' 핸들러는 그대로 살아 있다. */ ''}
-        ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
-        <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
-        <button type="button" class="btn ghost sm" data-act="edit">＋ 작품 정보 입력</button>
-      </div>
     </div>`;
 }
 
