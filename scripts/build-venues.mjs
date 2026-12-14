@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+/* =========================================================================
+   연뮤 정산판 v2 — 공용 극장 좌석배치도 DB 만들기 (1단계 자동 등록)
+   -------------------------------------------------------------------------
+   `catalog/venues.json` 을 **`js/seatmap.js` 의 검증된 배치도에서 그대로** 뽑아
+   만든다. 좌석 수·구역·열 나눔을 새로 만들지 않는다 — 이미 앱에서 쓰던 값만
+   옮긴다.
+
+   이 파일이 있으면 앱은 작품에 좌석도를 따로 적지 않아도 작품의 공연장 이름을
+   정규화해(`js/venues.js` matchVenue) 그 극장의 좌석배치도를 자동으로 붙인다.
+   `scripts/sync-kopis.mjs`·`scripts/sync-extras.mjs` 는 작품마다 `venueId` 를
+   채워 두고, 앱은 그 값으로 곧바로 찾는다.
+
+   쓰임
+     node scripts/build-venues.mjs            # catalog/venues.json 새로 쓰기
+     node scripts/build-venues.mjs --check    # 파일이 코드와 같은지만 확인 (다르면 exit 1)
+   ========================================================================= */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LAYOUTS, LAYOUT_ORDER } from '../js/seatmap.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const OUT_PATH = process.env.VENUES_PATH || path.join(ROOT, 'catalog', 'venues.json');
+
+const CHECK_ONLY = process.argv.slice(2).includes('--check');
+
+/* 각 극장에 대한 짧은 설명 — 공식 좌석배치도를 어디서 옮겼는지 남긴다 */
+const NOTES = {
+  tom1: '대학로 TOM 1관 공식 좌석배치도 (A~R열, 1~5열 아래쪽 · 6~8열 3분할 · 9~18열 통로 2개)',
+  tom2: '대학로 TOM 2관 공식 좌석배치도 (C구역 정면 1~6열 · B구역 좌 · D구역 우 1~7열)',
+  cube: '디큐브 링크아트센터 공식 좌석배치도 (1F 1~20열 · 2F 1~12열, A·B·C구역)',
+  yes24_1: '예스24 스테이지 1관 공식 좌석배치도 (1F A~N열 · 2F O~T열)',
+  chungmu: '충무아트센터 중극장 블랙 공식 좌석배치도 (B구역 정면 · A구역 좌 · C구역 우 1~7열)',
+  seokyeong: 'NOL 서경스퀘어 스콘 1관 공식 좌석배치도 (1층 0~13열 · 2층 14~19열, A·B·C구역)',
+  yegreen: '예그린씨어터 공식 좌석배치도 (A구역 · B구역 1~10열)',
+  shart: 'SH아트홀 공식 좌석배치도 (1층 A·B·C블록 · 2층 D·E블록)',
+};
+
+function seatCountOf(floors) {
+  let total = 0;
+  for (const floor of floors) {
+    for (const row of floor.rows) {
+      if (row.gapRow) continue;
+      for (const cell of row.cells) if (cell && cell.num != null) total += 1;
+    }
+  }
+  return total;
+}
+
+function buildVenues() {
+  const venues = [];
+  for (const id of LAYOUT_ORDER) {
+    const layout = LAYOUTS[id];
+    if (!layout) continue;
+    const floors = layout.floors.map((floor) => ({
+      label: floor.label,
+      rows: floor.rows.map((row) => (row.gapRow
+        ? { gapRow: true, cells: [] }
+        : {
+          label: row.label,
+          cells: row.cells.map((cell) => {
+            if (cell == null) return { gap: 1 };
+            if (cell.gap != null) return cell.aisle ? { gap: cell.gap, aisle: true } : { gap: cell.gap };
+            return cell.zone ? { num: cell.num, zone: cell.zone } : { num: cell.num };
+          }),
+        })),
+    }));
+    venues.push({
+      id: layout.id,
+      name: layout.name,
+      aliases: Array.isArray(layout.aliases) ? layout.aliases.slice() : [],
+      matchRule: layout.matchRule || null,
+      match: layout.match ? layout.match.source : '',
+      zoneNames: !!layout.zoneNames,
+      keyFmt: layout.keyFmt || '{row}-{num}',
+      ...(layout.floorMap ? { floorMap: layout.floorMap } : {}),
+      seatCount: seatCountOf(floors),
+      note: NOTES[layout.id] || '',
+      floors,
+    });
+  }
+  return {
+    schemaVersion: 1,
+    app: 'yeonmyu-board-v2',
+    kind: 'venue-catalog',
+    generatedAt: new Date().toISOString(),
+    sourceNote: '공연장의 공식 좌석배치도만 담았습니다. 좌석 수·구역·열 나눔은 극장 공식 좌석배치도를 그대로 옮겼고, 개인 예매·좌석·금액 정보는 없습니다.',
+    builtBy: 'scripts/build-venues.mjs (js/seatmap.js 의 배치도에서 그대로 뽑음)',
+    venues,
+  };
+}
+
+/* 좌석 칸(`cells`) 배열은 한 줄로 적는다 — 읽기 좋으면서 파일이 가볍다
+   (2칸 들여쓰기로 두면 350KB, 한 줄로 두면 60KB 안쪽). */
+function compactCells(json) {
+  return json.replace(/"cells": \[[^[\]]*\]/g, (match) => {
+    const inner = match.slice('"cells": '.length);
+    let arr = null;
+    try { arr = JSON.parse(inner); } catch (_) { return match; }
+    return `"cells": ${JSON.stringify(arr)}`;
+  });
+}
+
+const contentOf = (data) => {
+  const { generatedAt, ...rest } = data;
+  return compactCells(JSON.stringify(rest, null, 2));
+};
+
+const serialize = (data) => `${compactCells(JSON.stringify(data, null, 2))}\n`;
+
+function main() {
+  const next = buildVenues();
+  const raw = fs.existsSync(OUT_PATH) ? fs.readFileSync(OUT_PATH, 'utf8') : '';
+  const previous = raw ? JSON.parse(raw) : null;
+  /* 내용이 같은지(--check 판정)와 파일 글자가 같은지(다시 쓸지)를 따로 본다 —
+     들여쓰기만 달라진 파일도 한 줄짜리 칸으로 다시 쓴다. */
+  const sameContent = previous && contentOf(previous) === contentOf(next);
+  /* 배치도가 그대로면 만든 시각도 그대로 둔다 — 매번 빈 커밋이 생기지 않게 */
+  if (sameContent && previous.generatedAt) next.generatedAt = previous.generatedAt;
+  const sameBytes = raw === serialize(next);
+
+  const summary = next.venues
+    .map((v) => `  · ${v.id}: ${v.name} — ${v.floors.length}개 층 · ${v.seatCount}석`)
+    .join('\n');
+  console.log(`극장 좌석배치도 ${next.venues.length}곳\n${summary}`);
+
+  if (CHECK_ONLY) {
+    if (!previous) {
+      console.error(`\n${path.relative(ROOT, OUT_PATH)} 가 없습니다 — node scripts/build-venues.mjs 로 만드세요.`);
+      process.exit(1);
+    }
+    if (!sameContent) {
+      console.error('\n파일이 js/seatmap.js 의 배치도와 다릅니다 — node scripts/build-venues.mjs 로 다시 만드세요.');
+      process.exit(1);
+    }
+    console.log('\n확인 통과 — catalog/venues.json 이 코드의 배치도와 같습니다.');
+    return;
+  }
+
+  if (sameBytes) {
+    console.log('\n변경 없음 — 파일을 건드리지 않았습니다.');
+    return;
+  }
+  fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+  fs.writeFileSync(OUT_PATH, serialize(next), 'utf8');
+  console.log(`\n저장 — ${path.relative(ROOT, OUT_PATH)}`);
+}
+
+main();

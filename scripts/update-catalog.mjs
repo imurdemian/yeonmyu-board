@@ -22,10 +22,13 @@ import path from 'node:path';
 import https from 'node:https';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+/* 공용 극장 좌석배치도(catalog/venues.json) 연결·검증 */
+import { VENUES_SCHEMA, validateVenues, linkShowVenues, venueById } from '../js/venues.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const CATALOG_PATH = process.env.CATALOG_PATH || path.join(ROOT, 'catalog', 'shows.json');
+const VENUES_PATH = process.env.VENUES_PATH || path.join(ROOT, 'catalog', 'venues.json');
 const SCHEMA = 2;
 const MAX_POSTER_BYTES = 400 * 1024;
 
@@ -36,9 +39,28 @@ const SKIP_LINKS = argv.has('--no-links') || process.env.CATALOG_SKIP_LINKS === 
 const problems = [];
 const warnings = [];
 const notes = [];
+let VENUES = [];
 
 const fail = (msg) => problems.push(msg);
 const warn = (msg) => warnings.push(msg);
+
+/* ── 공용 극장 좌석배치도 읽기 ─────────────────────────────────────── */
+function loadVenues() {
+  if (!fs.existsSync(VENUES_PATH)) {
+    warn('catalog/venues.json 이 없습니다 — 극장 좌석배치도를 자동으로 붙이지 못합니다.');
+    return [];
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(VENUES_PATH, 'utf8'));
+    if (Number(data.schemaVersion || 0) > VENUES_SCHEMA) fail(`venues.json: schemaVersion ${data.schemaVersion} 은 이 스크립트가 모르는 형식입니다.`);
+    validateVenues(data);
+    notes.push(`극장 좌석배치도 ${data.venues.length}곳 (catalog/venues.json)`);
+    return asArray(data.venues);
+  } catch (err) {
+    fail(`venues.json: ${err && err.message ? err.message : err}`);
+    return [];
+  }
+}
 
 /* ── 검증 도우미 ──────────────────────────────────────────────────── */
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(new Date(`${v}T00:00:00`).getTime());
@@ -47,8 +69,7 @@ const isHttp = (v) => /^https?:\/\//i.test(String(v || ''));
 const asArray = (v) => (Array.isArray(v) ? v : []);
 
 function validate(data) {
-  if (!data || typeof data !== 'object') return fail('카탈로그 파일을 읽을 수 없습니다.');
-  if (data.kind && data.kind !== 'show-catalog') fail('kind 가 show-catalog 가 아닙니다.');
+  if (!data || typeof data !== 'object') return fail('카탈로그 파일을 읽을 수 없습니다.');  if (data.kind && data.kind !== 'show-catalog') fail('kind 가 show-catalog 가 아닙니다.');
   if (Number(data.schemaVersion || 0) > SCHEMA) fail(`schemaVersion ${data.schemaVersion} 은 이 스크립트가 모르는 형식입니다.`);
   const shows = asArray(data.shows);
   if (!shows.length) fail('shows 가 비어 있습니다.');
@@ -61,6 +82,8 @@ function validate(data) {
     slugs.add(s.slug);
     if (!s.title) fail(`${tag}: title 이 없습니다.`);
     if (!s.venue) warn(`${tag}: venue 가 비어 있습니다.`);
+    if (s.venueId != null && typeof s.venueId !== 'string') fail(`${tag}: venueId 형식이 올바르지 않습니다.`);
+    else if (s.venueId && VENUES.length && !venueById(VENUES, s.venueId)) fail(`${tag}: venueId '${s.venueId}' 가 catalog/venues.json 에 없습니다.`);
     if (s.periodStart && !isDate(s.periodStart)) fail(`${tag}: periodStart 형식 오류 (${s.periodStart})`);
     if (s.periodEnd && !isDate(s.periodEnd)) fail(`${tag}: periodEnd 형식 오류 (${s.periodEnd})`);
     if (s.periodStart && s.periodEnd && s.periodEnd < s.periodStart) fail(`${tag}: periodEnd 가 periodStart 보다 앞입니다.`);
@@ -253,15 +276,21 @@ async function main() {
     process.exit(2);
   }
 
+  /* 공용 극장 좌석배치도를 먼저 읽어 두고(venueId 검증에 쓴다) 검증한다 */
+  VENUES = loadVenues();
   validate(data);
   checkPosters(data);
+
+  /* 비어 있는 venueId 만 채운다 */
+  const venueLinked = linkShowVenues(data.shows, VENUES);
+  if (venueLinked) notes.push(`극장 좌석배치도 연결 ${venueLinked}편`);
 
   const normalized = normalize(data);
   const contentOf = (d) => {
     const { generatedAt, ...rest } = d;
     return JSON.stringify(rest);
   };
-  const changed = contentOf(normalized) !== contentOf(data);
+  const changed = venueLinked > 0 || contentOf(normalized) !== contentOf(data);
   const shows = asArray(normalized.shows);
   const perfCount = shows.reduce((n, s) => n + asArray(s.performances).length, 0);
   const evCount = shows.reduce((n, s) => n + asArray(s.events).length, 0);
@@ -276,7 +305,7 @@ async function main() {
 
   if (CHECK_ONLY) {
     console.log(summary());
-    console.log(`\n점검 통과 — 작품 ${shows.length} · 회차 ${perfCount} · 이벤트 ${evCount}${changed ? ' (정규화가 필요한 상태)' : ''}`);
+    console.log(`\n점검 통과 — 작품 ${shows.length} · 회차 ${perfCount} · 이벤트 ${evCount}${changed ? ' (정규화가 필요한 상태)' : ''}${venueLinked ? ` · 극장 연결 ${venueLinked}편 필요` : ''}`);
     process.exit(0);
   }
 

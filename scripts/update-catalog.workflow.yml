@@ -3,8 +3,11 @@ name: 공용 카탈로그 점검·갱신 (KOPIS 자동 수집)
 # catalog/shows.json (작품의 공식 공연 정보)을 매일 새로 모으고 점검합니다.
 #   1) KOPIS 공연예술통합전산망 오픈API → 서울 연극·뮤지컬 공연중·공연예정 작품
 #      (기본 정보·포스터·공연장·기간·출연진 명단·예매처 링크)
-#   2) 스키마 검증·정규화 (값이 어긋난 경우에만 파일을 다시 씀)
-#   3) 바뀐 내용이 있으면 커밋·푸시 → GitHub Pages 로 배포
+#   2) 예매처·공식 페이지 부분 수집 → 회차별 캐스팅·공식 이벤트
+#      (공지가 그 작품 것인지 검증한 뒤에만 넣음 · catalog/producers.json 의 제작사 공식 SNS 보강)
+#   3) 극장 좌석배치도(catalog/venues.json) 확인 · 작품마다 venueId 연결
+#   4) 스키마 검증·정규화 (값이 어긋난 경우에만 파일을 다시 씀)
+#   5) 바뀐 내용이 있으면 커밋·푸시 → GitHub Pages 로 배포
 # 인증키는 저장소 Secret `KOPIS_API_KEY` 로만 쓰고, 로그에 남기지 않습니다.
 # Secret 이 없으면 KOPIS 수집만 건너뛰고 점검은 그대로 돕니다.
 
@@ -57,7 +60,15 @@ jobs:
         if: ${{ github.event.inputs.skip_kopis != 'true' }}
         env:
           KOPIS_API_KEY: ${{ secrets.KOPIS_API_KEY }}
-        run: node scripts/sync-kopis.mjs
+        # 부분 수집은 아래 단계에서 따로 돌린다 (두 번 부르지 않게)
+        run: node scripts/sync-kopis.mjs --no-extras
+
+      - name: 예매처·공식 페이지 부분 수집 (회차별 캐스팅 · 공식 이벤트)
+        # 공지가 정말 그 작품 것인지(다른 공연·기간 밖) 검증한 뒤에만 공용 DB 에 넣는다.
+        run: node scripts/sync-extras.mjs
+
+      - name: 극장 좌석배치도 파일 확인 (catalog/venues.json ↔ js/seatmap.js)
+        run: node scripts/build-venues.mjs --check
 
       - name: 카탈로그 검증 (스키마·포스터·날짜 형식)
         run: node scripts/update-catalog.mjs --check
@@ -69,13 +80,13 @@ jobs:
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
-          if git diff --quiet -- catalog/shows.json && [ -z "$(git status --porcelain catalog/posters)" ]; then
+          if git diff --quiet -- catalog/shows.json catalog/venues.json && [ -z "$(git status --porcelain catalog/posters)" ]; then
             echo "변경 없음 — 커밋하지 않습니다."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add catalog/shows.json catalog/posters
+          git add catalog/shows.json catalog/venues.json catalog/posters
           git commit -m "chore(catalog): KOPIS 공연정보 자동 수집·정규화 [skip ci]"
           # 그새 배포 브랜치가 움직였을 수 있으니 rebase 후 push (force-push 금지)
           for attempt in 1 2 3; do

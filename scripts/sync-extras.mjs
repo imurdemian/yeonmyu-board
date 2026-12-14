@@ -25,11 +25,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseCastSchedule } from '../js/notice-parse.js';
+import { parseCastSchedule, validateNoticeForShow } from '../js/notice-parse.js';
+/* 공용 극장 좌석배치도 연결 · 공지가 다른 작품 것인지 검증 */
+import { matchVenue, linkShowVenues, validateVenues } from '../js/venues.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const CATALOG_PATH = process.env.CATALOG_PATH || path.join(ROOT, 'catalog', 'shows.json');
+const VENUES_PATH = process.env.VENUES_PATH || path.join(ROOT, 'catalog', 'venues.json');
+const PRODUCERS_PATH = process.env.PRODUCERS_PATH || path.join(ROOT, 'catalog', 'producers.json');
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(`--${name}`);
@@ -51,6 +55,33 @@ const MAX_NEW_EVENTS = 4;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pad2 = (n) => String(n).padStart(2, '0');
 
+/* ── 공용 부속 파일 읽기 ─────────────────────────────────────────────
+   파일이 없거나 형식이 틀려도 수집은 그대로 돈다 (그 보강만 건너뛴다). */
+function readJsonFile(file, label, check) {
+  try {
+    if (!fs.existsSync(file)) {
+      console.error(`${label} 파일이 없습니다: ${file} — 이 단계는 건너뜁니다.`);
+      return null;
+    }
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (typeof check === 'function') check(data);
+    return data;
+  } catch (err) {
+    console.error(`${label} 을(를) 읽지 못했습니다: ${err && err.message ? err.message : err}`);
+    return null;
+  }
+}
+
+const VENUES = (() => {
+  const data = readJsonFile(VENUES_PATH, '극장 좌석배치도', validateVenues);
+  return data && Array.isArray(data.venues) ? data.venues : [];
+})();
+
+const PRODUCERS = (() => {
+  const data = readJsonFile(PRODUCERS_PATH, '제작사 공식 SNS');
+  return data && Array.isArray(data.producers) ? data.producers.filter((p) => p && p.id && Array.isArray(p.officialLinks)) : [];
+})();
+
 /* ── 보고서 ───────────────────────────────────────────────────────── */
 const report = {
   startedAt: new Date().toISOString(),
@@ -58,6 +89,7 @@ const report = {
   updated: [],       // { slug, title, fields[], performances, events, cast }
   skipped: [],       // { slug, url, reason }
   errors: [],
+  notices: { checked: 0, blocked: 0 },
 };
 const bump = (host, key) => {
   if (!report.sources[host]) report.sources[host] = { ok: 0, blocked: 0, timeout: 0, jsonly: 0, notFound: 0, error: 0, pages: 0 };
@@ -173,6 +205,47 @@ const normTitle = (text) => String(text || '')
   .replace(/\s+/g, ' ')
   .trim()
   .toLowerCase();
+
+/* ── 제작사 공식 SNS 보강 (catalog/producers.json) ────────────────────
+   확인된 제작사 주소만 보탠다. 이미 있는 주소는 건드리지 않고, 작품의
+   공식 링크가 8개를 넘지 않게 한다. */
+const titleKey = (text) => normTitle(text).replace(/\s+/g, '');
+const urlKey = (url) => String(url || '').trim().replace(/\/+$/, '').replace(/^http:/i, 'https:').toLowerCase();
+const MAX_OFFICIAL_LINKS = 8;
+
+function producersForShow(show) {
+  if (!PRODUCERS.length || !show) return [];
+  const key = titleKey(show.title);
+  return PRODUCERS.filter((p) => {
+    const bySlug = Array.isArray(p.shows) && p.shows.includes(show.slug);
+    const byTitle = Array.isArray(p.titles) && !!key && p.titles.some((t) => titleKey(t) === key);
+    return bySlug || byTitle;
+  });
+}
+
+function addProducerLinks(show, changed) {
+  const owners = producersForShow(show);
+  if (!owners.length) return 0;
+  const links = Array.isArray(show.officialLinks) ? show.officialLinks.slice() : [];
+  const have = new Set(links.filter((l) => l && l.url).map((l) => urlKey(l.url)));
+  let added = 0;
+  for (const producer of owners) {
+    for (const link of producer.officialLinks) {
+      if (links.length >= MAX_OFFICIAL_LINKS || added >= 4) break;
+      if (!link || !/^https?:\/\//i.test(String(link.url || ''))) continue;
+      const kind = String(link.kind || 'sns');
+      if (!['sns', 'site', 'link'].includes(kind)) continue;
+      if (have.has(urlKey(link.url))) continue;
+      links.push({ label: String(link.label || link.url), kind, url: String(link.url) });
+      have.add(urlKey(link.url));
+      added += 1;
+    }
+  }
+  if (!added) return 0;
+  show.officialLinks = links;
+  changed.push(`제작사 공식 링크 +${added}`);
+  return added;
+}
 
 /* ── 어댑터: 리티켓 (회차별 캐스팅 표) ────────────────────────────── */
 async function collectReticket(show, url) {
@@ -547,6 +620,15 @@ async function main() {
     for (const post of posts) {
       const ev = eventFromPost(post);
       if (!ev) { report.skipped.push({ slug: post.show.slug, url: post.url, reason: '날짜를 읽지 못한 글' }); continue; }
+      /* 공지가 정말 이 작품 것인지 검증 — 다른 공연 이름·기간 밖이면 공용 DB 에 넣지 않는다 */
+      const verdict = validateNoticeForShow(post.body, post.show, { url: post.url, catalogShows: shows, dates: ev.dates });
+      report.notices.checked += 1;
+      if (!verdict.ok || verdict.level === 'block') {
+        report.notices.blocked += 1;
+        report.skipped.push({ slug: post.show.slug, url: post.url, reason: `공지 검증 차단(${verdict.mismatch || 'block'}): ${verdict.message}` });
+        console.log(`  ! ${post.show.title} 공지 걸러냄 — ${verdict.message}`);
+        continue;
+      }
       const changed = [];
       addEvents(post.show, [ev], changed);
       if (changed.length) {
@@ -559,8 +641,27 @@ async function main() {
     report.errors.push(`thebestplay board: ${err && err.message ? err.message : err}`);
   }
 
+  /* ── 제작사 공식 SNS 보강 (전 작품) ────────────────────────────────
+     catalog/producers.json 에 확인된 주소만 보탠다. 이미 있는 주소는 건드리지 않는다. */
+  let producerLinks = 0;
+  for (const show of shows) {
+    if (ONLY.length && !ONLY.includes(show.slug)) continue;
+    const changed = [];
+    const added = addProducerLinks(show, changed);
+    if (!added) continue;
+    producerLinks += added;
+    show.updatedAt = new Date().toISOString();
+    const links = Array.isArray(show.officialLinks) ? show.officialLinks : [];
+    report.updated.push({ slug: show.slug, title: show.title, fields: changed, source: 'producers.json', url: links[links.length - 1].url });
+    console.log(`  + ${show.title} ← 제작사 공식 SNS ${added}개`);
+  }
+
+  /* ── 공용 극장 좌석배치도 연결 (비어 있는 venueId 만) ────────────── */
+  const venueLinked = linkShowVenues(shows, VENUES);
+
   const changedShows = report.updated.length;
   console.log(`\n보강한 작품 ${changedShows}편 · 건너뜀 ${report.skipped.length}건 · 오류 ${report.errors.length}건`);
+  console.log(`  제작사 공식 링크 +${producerLinks}개 · 극장 좌석배치도 연결 ${venueLinked}편 · 공지 검증 ${report.notices.checked}건(차단 ${report.notices.blocked})`);
   for (const [host, s] of Object.entries(report.sources)) {
     console.log(`  ${host}: 성공 ${s.ok} · 차단 ${s.blocked} · 타임아웃 ${s.timeout} · JS전용 ${s.jsonly} · 없음 ${s.notFound} · 오류 ${s.error}`);
   }
@@ -570,6 +671,7 @@ async function main() {
       '## 예매처·공식 페이지 부분 수집',
       '',
       `- 대상 작품: ${targets.length}편 · 보강 ${changedShows}편 · 건너뜀 ${report.skipped.length}건 · 오류 ${report.errors.length}건`,
+      `- 제작사 공식 링크 +${producerLinks}개 · 극장 좌석배치도 연결 ${venueLinked}편 · 공지 검증 ${report.notices.checked}건(차단 ${report.notices.blocked})`,
       '',
       ...Object.entries(report.sources).map(([host, s]) =>
         `- \`${host}\`: 성공 ${s.ok} · 차단 ${s.blocked} · 타임아웃 ${s.timeout} · JS전용 ${s.jsonly} · 오류 ${s.error}`),

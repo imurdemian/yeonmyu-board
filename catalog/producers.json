@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "app": "yeonmyu-board-v2",
+  "kind": "producer-catalog",
+  "generatedAt": "2026-12-15T02:00:00.000Z",
+  "sourceNote": "제작사(기획·제작사)의 공식 SNS·홈페이지만 담았습니다. 확인된 주소만 넣고, 확인되지 않은 계정은 넣지 않습니다. `scripts/sync-extras.mjs` 가 작품의 공식 링크가 비어 있을 때만 이 주소를 보탭니다.",
+  "producers": [
+    {
+      "id": "thebestplay",
+      "name": "연극열전",
+      "aliases": ["(주)연극열전", "더베스트플레이"],
+      "officialLinks": [
+        { "label": "X @thebestplays", "kind": "sns", "url": "https://x.com/thebestplays" },
+        { "label": "연극열전 공식 홈페이지", "kind": "site", "url": "https://www.thebestplay.co.kr" }
+      ],
+      "shows": ["wilsam"],
+      "titles": ["윌리엄과 윌리엄의 윌리엄들"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 wilsam 공식 링크 'X @thebestplays' 와 schedule.sourceLabel '연극열전 공식' · sync-extras 가 쓰는 연극열전 공식 홈페이지(thebestplay.co.kr)"
+    },
+    {
+      "id": "odcompany",
+      "name": "오디컴퍼니",
+      "aliases": ["오디컴퍼니㈜", "(주)오디컴퍼니", "OD Company"],
+      "officialLinks": [
+        { "label": "X @od_musical", "kind": "sns", "url": "https://x.com/od_musical" },
+        { "label": "오디컴퍼니 공식 홈페이지", "kind": "site", "url": "https://www.odmusical.com" }
+      ],
+      "shows": ["sweeney"],
+      "titles": ["스위니토드"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 sweeney 공식 링크 'X @od_musical' · 오디컴퍼니 공식 홈페이지의 2026-2027 스위니토드 10주년 공연 정보"
+    },
+    {
+      "id": "mbz",
+      "name": "엠비제트컴퍼니",
+      "aliases": ["㈜엠비제트컴퍼니", "(주)엠비제트컴퍼니", "MBZ Company"],
+      "officialLinks": [
+        { "label": "X @mbz_company", "kind": "sns", "url": "https://x.com/mbz_company" },
+        { "label": "엠비제트컴퍼니 인스타그램", "kind": "sns", "url": "https://www.instagram.com/mbz_company" }
+      ],
+      "shows": ["intra"],
+      "titles": ["인트라 무로스"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 intra 공식 링크 'X @mbz_company' · 제작사 ㈜엠비제트컴퍼니(기업정보 홈페이지 instagram.com/mbz_company)"
+    },
+    {
+      "id": "newpro",
+      "name": "뉴프로덕션",
+      "aliases": ["㈜뉴프로덕션", "(주)뉴프로덕션"],
+      "officialLinks": [
+        { "label": "X @newpro_shining", "kind": "sns", "url": "https://x.com/newpro_shining" }
+      ],
+      "shows": ["shining"],
+      "titles": ["샤이닝"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 shining 공식 링크 'X @newpro_shining' · 2026 재연 보도에서 제작사 ㈜뉴프로덕션"
+    },
+    {
+      "id": "neoproduction",
+      "name": "네오프로덕션",
+      "aliases": ["(주)네오프로덕션", "㈜네오프로덕션"],
+      "officialLinks": [
+        { "label": "X @m_mahagonny", "kind": "sns", "url": "https://x.com/m_mahagonny" }
+      ],
+      "shows": ["mahagoni"],
+      "titles": ["마하고니"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 mahagoni 공식 링크 'X @m_mahagonny' · 공연 정보의 제작사 (주)네오프로덕션"
+    },
+    {
+      "id": "nep",
+      "name": "네버엔딩플레이",
+      "aliases": ["N.E.P Contents", "네버엔딩플레이(N.E.P Contents)"],
+      "officialLinks": [
+        { "label": "X @nepcontents", "kind": "sns", "url": "https://x.com/nepcontents" }
+      ],
+      "shows": ["surewheel"],
+      "titles": ["수레바퀴 아래서"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 surewheel 공식 링크 'X @nepcontents' · 공연 정보의 주최·제작 네버엔딩플레이(N.E.P Contents)"
+    },
+    {
+      "id": "sumnavi",
+      "name": "섬으로간 나비",
+      "aliases": ["(주)섬으로간 나비", "섬으로 간 나비"],
+      "officialLinks": [
+        { "label": "X @sum_navi", "kind": "sns", "url": "https://x.com/sum_navi" }
+      ],
+      "shows": ["narcissus"],
+      "titles": ["나르치스와 골드문트"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 narcissus 공식 링크 'X @sum_navi' · 공연 정보의 제작사 (주)섬으로간 나비"
+    },
+    {
+      "id": "ninestory",
+      "name": "나인스토리",
+      "aliases": ["(주)나인스토리", "㈜나인스토리", "NINE STORY"],
+      "officialLinks": [
+        { "label": "X @ninestory9", "kind": "sns", "url": "https://x.com/ninestory9" },
+        { "label": "IG @ninestory_official", "kind": "sns", "url": "https://www.instagram.com/ninestory_official" }
+      ],
+      "shows": ["agatha"],
+      "titles": ["아가사"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 agatha 공식 링크 'X @ninestory9'·'IG @ninestory_official' · 공연 정보의 제작 (주)나인스토리"
+    },
+    {
+      "id": "welcomecompany",
+      "name": "웰컴퍼니",
+      "aliases": ["㈜웰컴퍼니", "웰컴퍼니(주)"],
+      "officialLinks": [
+        { "label": "X @welcomefunny_", "kind": "sns", "url": "https://x.com/welcomefunny_" }
+      ],
+      "shows": ["sachungi"],
+      "titles": ["사춘기"],
+      "verifiedAt": "2026-12-15",
+      "evidence": "catalog/shows.json 의 sachungi 공식 링크 'X @welcomefunny_' · 공연 정보의 제작 ㈜웰컴퍼니"
+    }
+  ]
+}

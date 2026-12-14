@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-14T14:17:51.793Z",
+  "generatedAt": "2026-12-14T16:57:55.925Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -793,7 +793,8 @@
         "조환지": 1995
       },
       "kopisId": "PF304963",
-      "kopisState": "공연중"
+      "kopisState": "공연중",
+      "venueId": "tom1"
     },
     {
       "id": "show_cat_sweeney",
@@ -2171,7 +2172,8 @@
         "황순종": 1995
       },
       "kopisId": "PF303043",
-      "kopisState": "공연중"
+      "kopisState": "공연중",
+      "venueId": "cube"
     },
     {
       "id": "show_cat_intra",
@@ -3581,7 +3583,8 @@
         "홍나현": 1996
       },
       "kopisId": "PF303133",
-      "kopisState": "공연중"
+      "kopisState": "공연중",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_shining",
@@ -4243,7 +4246,8 @@
       },
       "castNote": "SHADOW는 출연 배우 6명이 1인 2역으로 돌아가며 맡아요.",
       "kopisId": "PF306205",
-      "kopisState": "공연예정"
+      "kopisState": "공연예정",
+      "venueId": "tom2"
     },
     {
       "id": "show_cat_surewheel",
@@ -5566,7 +5570,8 @@
         "황만익": 1973
       },
       "kopisId": "PF300598",
-      "kopisState": "공연중"
+      "kopisState": "공연중",
+      "venueId": "shart"
     },
     {
       "id": "show_cat_narcissus",
@@ -5910,7 +5915,8 @@
         "최호승": 1985
       },
       "kopisId": "PF306985",
-      "kopisState": "공연예정"
+      "kopisState": "공연예정",
+      "venueId": "yes24_1"
     },
     {
       "id": "show_cat_agatha",
@@ -6808,7 +6814,8 @@
         "홍나현": 1996
       },
       "kopisId": "PF305507",
-      "kopisState": "공연중"
+      "kopisState": "공연중",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_sachungi",
@@ -7867,7 +7874,8 @@
         "전하영": 1996
       },
       "kopisId": "PF300941",
-      "kopisState": "공연중"
+      "kopisState": "공연중",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_mahagoni",
@@ -18216,7 +18224,8 @@
       "kopisId": "PF308860",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-14T15:00:03+09:00",
-      "updatedAt": "2026-12-14T15:00:03+09:00"
+      "updatedAt": "2026-12-14T15:00:03+09:00",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_k-pf306341",
@@ -21835,7 +21844,8 @@
       "kopisId": "PF294244",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-21T11:19:03+09:00",
-      "updatedAt": "2026-08-21T11:19:03+09:00"
+      "updatedAt": "2026-08-21T11:19:03+09:00",
+      "venueId": "shart"
     },
     {
       "id": "show_cat_k-pf292306",
@@ -22169,7 +22179,8 @@
       "kopisId": "PF295611",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T16:22:56+09:00",
-      "updatedAt": "2026-11-26T16:22:56+09:00"
+      "updatedAt": "2026-11-26T16:22:56+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf294946",
@@ -22452,7 +22463,8 @@
       "kopisId": "PF295552",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:22:35+09:00",
-      "updatedAt": "2026-11-26T18:22:35+09:00"
+      "updatedAt": "2026-11-26T18:22:35+09:00",
+      "venueId": "cube"
     },
     {
       "id": "show_cat_k-pf297295",
@@ -22911,7 +22923,8 @@
       "kopisId": "PF296148",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-23T11:08:50+09:00",
-      "updatedAt": "2026-10-23T11:08:50+09:00"
+      "updatedAt": "2026-10-23T11:08:50+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf298385",
@@ -23643,7 +23656,8 @@
       "kopisId": "PF297794",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-09T12:14:06+09:00",
-      "updatedAt": "2026-11-09T12:14:06+09:00"
+      "updatedAt": "2026-11-09T12:14:06+09:00",
+      "venueId": "yes24_1"
     },
     {
       "id": "show_cat_k-pf300366",
@@ -24045,7 +24059,8 @@
       "kopisId": "PF300992",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-15T15:00:00+09:00",
-      "updatedAt": "2026-09-15T15:00:00+09:00"
+      "updatedAt": "2026-09-15T15:00:00+09:00",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_k-pf301651",
@@ -24588,7 +24603,8 @@
       "kopisId": "PF301937",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-29T15:00:00+09:00",
-      "updatedAt": "2026-09-29T15:00:00+09:00"
+      "updatedAt": "2026-09-29T15:00:00+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf299012",
@@ -42008,7 +42024,8 @@
       "kopisId": "PF288803",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-18T15:25:34+09:00",
-      "updatedAt": "2026-08-18T15:25:34+09:00"
+      "updatedAt": "2026-08-18T15:25:34+09:00",
+      "venueId": "cube"
     },
     {
       "id": "show_cat_k-pf291013",
@@ -42977,7 +42994,8 @@
       "kopisId": "PF292433",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T16:12:01+09:00",
-      "updatedAt": "2026-10-13T16:12:01+09:00"
+      "updatedAt": "2026-10-13T16:12:01+09:00",
+      "venueId": "yes24_1"
     },
     {
       "id": "show_cat_k-pf291333",
@@ -44873,7 +44891,8 @@
       "kopisId": "PF294932",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-30T15:00:02+09:00",
-      "updatedAt": "2026-06-30T15:00:02+09:00"
+      "updatedAt": "2026-06-30T15:00:02+09:00",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_k-pf296215",
@@ -50067,7 +50086,8 @@
       "kopisId": "PF298347",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-12T15:00:00+09:00",
-      "updatedAt": "2026-08-12T15:00:00+09:00"
+      "updatedAt": "2026-08-12T15:00:00+09:00",
+      "venueId": "cube"
     },
     {
       "id": "show_cat_k-pf298001",
@@ -54017,7 +54037,8 @@
       "kopisId": "PF298749",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-18T18:00:00+09:00",
-      "updatedAt": "2026-08-18T18:00:00+09:00"
+      "updatedAt": "2026-08-18T18:00:00+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf299078",
@@ -54136,7 +54157,8 @@
       "kopisId": "PF298747",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-18T18:00:00+09:00",
-      "updatedAt": "2026-08-18T18:00:00+09:00"
+      "updatedAt": "2026-08-18T18:00:00+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf298782",
@@ -54180,7 +54202,8 @@
       "kopisId": "PF298782",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-19T15:00:00+09:00",
-      "updatedAt": "2026-08-19T15:00:00+09:00"
+      "updatedAt": "2026-08-19T15:00:00+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf297360",
@@ -66182,7 +66205,8 @@
       "kopisId": "PF273019",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-04T15:06:22+09:00",
-      "updatedAt": "2026-05-04T15:06:22+09:00"
+      "updatedAt": "2026-05-04T15:06:22+09:00",
+      "venueId": "cube"
     },
     {
       "id": "show_cat_k-pf277907",
@@ -66484,7 +66508,8 @@
       "kopisId": "PF283613",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-21T18:00:04+09:00",
-      "updatedAt": "2026-01-21T18:00:04+09:00"
+      "updatedAt": "2026-01-21T18:00:04+09:00",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_k-pf281317",
@@ -66623,7 +66648,8 @@
       "kopisId": "PF283152",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-14T15:00:04+09:00",
-      "updatedAt": "2026-01-14T15:00:04+09:00"
+      "updatedAt": "2026-01-14T15:00:04+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf284530",
@@ -66884,7 +66910,8 @@
       "kopisId": "PF283451",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-27T10:06:21+09:00",
-      "updatedAt": "2026-03-27T10:06:21+09:00"
+      "updatedAt": "2026-03-27T10:06:21+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf285352",
@@ -67816,7 +67843,8 @@
       "kopisId": "PF286500",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-04T17:33:33+09:00",
-      "updatedAt": "2026-05-04T17:33:33+09:00"
+      "updatedAt": "2026-05-04T17:33:33+09:00",
+      "venueId": "yes24_1"
     },
     {
       "id": "show_cat_k-pf285518",
@@ -68130,7 +68158,8 @@
       "kopisId": "PF287500",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-19T15:00:04+09:00",
-      "updatedAt": "2026-03-19T15:00:04+09:00"
+      "updatedAt": "2026-03-19T15:00:04+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf285980",
@@ -68268,7 +68297,8 @@
       "kopisId": "PF286437",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-02T16:22:27+09:00",
-      "updatedAt": "2026-07-02T16:22:27+09:00"
+      "updatedAt": "2026-07-02T16:22:27+09:00",
+      "venueId": "shart"
     },
     {
       "id": "show_cat_k-pf288443",
@@ -70877,7 +70907,8 @@
       "kopisId": "PF288366",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-31T15:00:02+09:00",
-      "updatedAt": "2026-03-31T15:00:02+09:00"
+      "updatedAt": "2026-03-31T15:00:02+09:00",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_k-pf290050",
@@ -75355,7 +75386,8 @@
       "kopisId": "PF289063",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-11T11:26:00+09:00",
-      "updatedAt": "2026-06-11T11:26:00+09:00"
+      "updatedAt": "2026-06-11T11:26:00+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf291745",
@@ -79594,7 +79626,8 @@
       "kopisId": "PF291582",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-30T11:29:20+09:00",
-      "updatedAt": "2026-07-30T11:29:20+09:00"
+      "updatedAt": "2026-07-30T11:29:20+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf290432",
@@ -83603,7 +83636,8 @@
       "kopisId": "PF293631",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-12T18:00:04+09:00",
-      "updatedAt": "2026-06-12T18:00:04+09:00"
+      "updatedAt": "2026-06-12T18:00:04+09:00",
+      "venueId": "shart"
     },
     {
       "id": "show_cat_k-pf293808",
@@ -85081,7 +85115,8 @@
       "kopisId": "PF291982",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-22T09:00:18+09:00",
-      "updatedAt": "2026-10-22T09:00:18+09:00"
+      "updatedAt": "2026-10-22T09:00:18+09:00",
+      "venueId": "shart"
     },
     {
       "id": "show_cat_k-pf294999",
@@ -89389,7 +89424,8 @@
       "kopisId": "PF270409",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2025-10-20T11:30:56+09:00",
-      "updatedAt": "2025-10-20T11:30:56+09:00"
+      "updatedAt": "2025-10-20T11:30:56+09:00",
+      "venueId": "yegreen"
     },
     {
       "id": "show_cat_k-pf273592",
@@ -90071,7 +90107,8 @@
       "kopisId": "PF274845",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-21T13:29:37+09:00",
-      "updatedAt": "2026-01-21T13:29:37+09:00"
+      "updatedAt": "2026-01-21T13:29:37+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf278152",
@@ -90839,7 +90876,8 @@
       "kopisId": "PF277013",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-06T13:02:47+09:00",
-      "updatedAt": "2026-02-06T13:02:47+09:00"
+      "updatedAt": "2026-02-06T13:02:47+09:00",
+      "venueId": "seokyeong"
     },
     {
       "id": "show_cat_k-pf277616",
@@ -91590,7 +91628,8 @@
       "kopisId": "PF279784",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-13T14:19:10+09:00",
-      "updatedAt": "2026-01-13T14:19:10+09:00"
+      "updatedAt": "2026-01-13T14:19:10+09:00",
+      "venueId": "yes24_1"
     },
     {
       "id": "show_cat_k-pf280309",
@@ -95496,7 +95535,8 @@
       "kopisId": "PF283499",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-20T15:00:04+09:00",
-      "updatedAt": "2026-01-20T15:00:04+09:00"
+      "updatedAt": "2026-01-20T15:00:04+09:00",
+      "venueId": "chungmu"
     },
     {
       "id": "show_cat_k-pf283980",
@@ -100832,7 +100872,8 @@
       "kopisId": "PF284597",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-04T14:25:00+09:00",
-      "updatedAt": "2026-03-04T14:25:00+09:00"
+      "updatedAt": "2026-03-04T14:25:00+09:00",
+      "venueId": "shart"
     },
     {
       "id": "show_cat_k-pf285945",

@@ -1892,6 +1892,34 @@ span.rv-star { cursor: default; }
 .sp-mine-chip.planned { background: var(--planned-soft); color: var(--planned); }
 .sp-hint { font-size: 11px; color: var(--text-muted); line-height: 1.5; word-break: keep-all; }
 .sp-hint a { color: var(--accent-ink); font-weight: 700; }
+
+/* 1단계 — 🔄 최신 정보 동기화 · 공용 극장 좌석배치도 칩 */
+.sp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+.sp-refresh {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 800;
+  padding: 6px 12px; border-radius: 999px;
+}
+.sp-refresh .sp-refresh-icon { display: inline-block; font-size: 12px; line-height: 1; }
+.sp-refresh.is-busy { opacity: .72; }
+.sp-refresh.is-busy .sp-refresh-icon { animation: sp-refresh-spin .9s linear infinite; }
+@keyframes sp-refresh-spin { to { transform: rotate(360deg); } }
+.sp-venue-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+  color: var(--text-sub); background: var(--surface-2);
+  border: 1px solid var(--border); word-break: keep-all;
+}
+.seat-src-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+  color: var(--accent-ink); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+#seatMeta.is-venue-db { background: var(--accent-soft); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .sp-refresh.is-busy .sp-refresh-icon { animation: none; }
+}
 .sp-empty {
   padding: 14px 12px; border-radius: 12px; text-align: center;
   font-size: 11.5px; color: var(--text-muted); line-height: 1.55;

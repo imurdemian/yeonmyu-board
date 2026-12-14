@@ -22,6 +22,7 @@
 > **21차 수정 (2026-12-15)** — **날짜 시트 리스너 누적 버그 수정**: 공연정보에서 날짜 칸을 누를 때마다 `openShowDateSheet()` 가 `els.modalBody` 에 클릭 리스너를 하나씩 쌓아, 시트를 두 번째 열고 `＋ 관람 예정 등록` 을 누르면 **같은 관극 기록이 2건 저장**되던 문제(7차 수정부터)를 고쳤습니다. 시트가 닫힐 때 `modalCleanup` 으로 리스너를 떼어 냅니다.
 > **22차 수정 (2026-12-15)** — **서비스워커가 새 버전에서 옛 파일을 담던 문제**: GitHub Pages 의 `cache-control: max-age=600` 때문에 배포 직후 10분 안에 새 `CACHE_VERSION` 을 설치하면 프리캐시가 브라우저 HTTP 캐시의 옛 파일을 그대로 담았습니다(20·21차 연속 배포에서 실제 발생 — 새 버전인데 21차 수정이 안 보임). `install` 에서 `cache: 'reload'` 로 항상 네트워크에서 새로 받게 했습니다.
 > **23차 수정 (2026-12-15)** — **업데이트 확인 강제**: 브라우저는 서비스워커 업데이트를 **24시간에 한 번**만 확인합니다. 그래서 22차를 배포해도 이미 열려 있는 설치본은 하루 동안 옛 `app.js` 로 떴습니다(22차 라이브 확인에서 발생). `index.html` 은 항상 네트워크에서 새로 받으므로, 그 안에서 `registration.update()` 를 한 번 불러 새 서비스워커가 바로 설치되게 했습니다.
+> **24차 수정 (2026-12-15) — 1단계 자동 등록** — **극장 좌석배치도 공용 DB(`catalog/venues.json`)** 8곳(TOM 1·2관 · 디큐브 · 예스24 1관 · 충무 중극장 블랙 · 서경스콘 1관 · 예그린 · SH아트홀)을 작품의 **공연장 이름으로 자동 연결**(잘못 붙는 `예스24아트원 (1관)`·`스콘2관`은 제외) · **제작사 공식 SNS(`catalog/producers.json`)** 9곳으로 공식 링크 보강 · `sync-extras.mjs` 가 이벤트를 넣기 전에 **다른 공연 공지인지 검증** · 공연정보에 **`🔄 최신 정보 동기화`** 버튼(서비스워커·HTTP 캐시를 건너뛰고 작품 정보·극장 좌석도를 바로 새로 받음) · 모달 리스너 누적 2곳 정리
 
 **1~4단계 로드맵이 모두 끝났습니다.**
 
@@ -38,19 +39,23 @@ yeonmyu-board-v2/
 ├─ js/db.js                   IndexedDB 저장소 · 백업/복원 직렬화
 ├─ js/catalog.js              공용 카탈로그 검증·병합(사용자 수정 보존)·공유 링크(압축 URL)·공연 JSON·공용 DB 제보 JSON (순수 함수)
 ├─ js/notice-parse.js         공지 글·캐스팅표 텍스트 파서 — 이벤트 날짜/시간/장소, 회차별 캐스팅 (순수 함수)
-├─ js/seatmap.js              공식 좌석배치도 8곳(TOM 1·2관, 디큐브, 예스24 1관, 충무 블랙, 서경스콘, 예그린, SH아트홀) · 좌석 표기 파서
+├─ js/seatmap.js              공식 좌석배치도 8곳(TOM 1·2관, 디큐브, 예스24 1관, 충무 블랙, 서경스콘, 예그린, SH아트홀) · 좌석 표기 파서 · 공용 극장 DB 읽기
+├─ js/venues.js               공용 극장 좌석배치도(catalog/venues.json) 검증·공연장 이름 정규화 매칭·작품 venueId 연결 (순수 함수)
 ├─ js/settle-png.js           정산 이미지(PNG) 캔버스 렌더러 — 개인정보 없이 그린다
 ├─ js/app.js                  달력(포스터) · 일정 폼 · 관극 카드 · 도장판 · OCR · 설정 · 공연정보 페이지 · 지출/좌석표/정산 이미지
 ├─ catalog/
-│  ├─ shows.json              공용 카탈로그 — 작품의 공식 공연 정보만 (개인 기록 0건) · 274작품
+│  ├─ shows.json              공용 카탈로그 — 작품의 공식 공연 정보만 (개인 기록 0건) · 2,382작품
+│  ├─ venues.json             공용 극장 좌석배치도 8곳 — 작품의 공연장 이름으로 자동 연결 (개인 기록 0건)
+│  ├─ producers.json          제작사 공식 SNS·홈페이지 9곳 — 확인된 주소만
 │  └─ posters/*.jpg           작품 포스터 (가로 400~480px, 합계 약 13MB — KOPIS 수집 포스터 포함)
-├─ scripts/update-catalog.mjs 카탈로그 검증·정규화 스크립트 (로컬·CI 공용)
+├─ scripts/update-catalog.mjs 카탈로그·극장 좌석배치도 검증·정규화 스크립트 (로컬·CI 공용)
+├─ scripts/build-venues.mjs   `js/seatmap.js` 의 배치도에서 `catalog/venues.json` 을 그대로 뽑음 (`--check` 로 드리프트 확인)
 ├─ scripts/sync-kopis.mjs     KOPIS 오픈API 수집 — 서울 연극·뮤지컬 공연중·예정 (키는 환경변수 `KOPIS_API_KEY`) · 끝에서 `sync-extras.mjs` 를 함께 실행
-├─ scripts/sync-extras.mjs    예매처·공식 페이지 부분 수집 — 회차 캐스팅·공식 이벤트 (차단·타임아웃은 건너뜀)
+├─ scripts/sync-extras.mjs    예매처·공식 페이지 부분 수집 — 회차 캐스팅·공식 이벤트 (공지 검증 통과분만 · 제작사 공식 SNS 보강 · 차단·타임아웃은 건너뜀)
 ├─ scripts/merge-submission.mjs  사용자 제보 JSON 검사·병합 CLI (개인정보 있으면 거절)
 ├─ scripts/resize-posters.py  내려받은 포스터를 가로 400px JPEG 로 줄임 (Pillow)
 ├─ scripts/update-catalog.workflow.yml  워크플로 정의 사본 (GitHub 앱 workflows 권한이 없을 때 대비)
-├─ .github/workflows/update-catalog.yml  매일 06:00 KST KOPIS 수집 → 점검 → 갱신·배포
+├─ .github/workflows/update-catalog.yml  매일 06:00 KST KOPIS 수집 → 부분 수집 → 좌석배치도 확인 → 점검 → 갱신·배포
 └─ icons/                     앱 아이콘 (192/512/maskable/apple-touch/32)
 ```
 
@@ -70,7 +75,7 @@ yeonmyu-board-v2/
 
 ### 앱을 수정했을 때
 
-`sw.js`의 `CACHE_VERSION`을 올려야 접속자에게 새 화면이 반영됩니다. (2단계 첫 배포 `ymv2-p2-v1` → 등록 흐름·나눔 조합 수정본 `ymv2-p2-v2` → 내역서 OCR 자동 채움 보강 `ymv2-p2-v3` → 권종명·할인쿠폰 분리와 네이버 예매 OCR `ymv2-p2-v4` → 연락처 4자리·놀 `가격 등급` 권종명 정리 `ymv2-p2-v5` → OCR 줄짝(`isTable`)·가로 폭 보존 리사이즈·4개 예매처 권종명 정밀화 `ymv2-p2-v6` → 관극 카드·라이트박스에서 내역서·좌석표 사후 등록 `ymv2-p2-v7` → 3단계 공연정보 페이지·공용 카탈로그 `ymv2-p3-v1` → 관극 카드 문구 정리 `ymv2-p3-v2` → 4단계 지출·좌석표·정산 이미지·양도 정산 `ymv2-p4-v1` → 5차 수정: 관극 카드 사진 변경/삭제 제거 · 이벤트 띠 달력 · 다매 좌석/권종 · 배우별 관람 횟수 · 좌석 정산표 PNG · 배역별 필터/나이순 · 새 공연 이벤트 달력 안내 `ymv2-p4-v2` → 6차 수정: 좌석 정산표 PNG 작품별 좌석배치도 · 좌석 수 정확 집계 · 전 캐스트(0회 포함) `ymv2-p4-v3` → **7차 수정: 공연정보 = 필터 위로 · 이벤트 색 구분 · 회차·출연진 달력 안으로 · 날짜 상세 시트 `ymv2-p4-v4`** → **8차 수정: 출연진 칩의 배우 출생연도·나이 문구 제거 · 관극 카드 대표 이미지에 공연 포스터 · 내역서는 버튼으로만 `ymv2-p4-v5`** → **9차 수정: KOPIS 자동 수집(274작품) · KOPIS 출처 표기 · 관극 카드 중복 타일 제거 `ymv2-p4-v6`** → **9차 수정 보완: 이벤트·회차 달력 범례 스타일 `ymv2-p4-v7`** → **10차 수정: 공지 OCR·캐스팅표 자동 채움 · 부분 자동 수집 · 공용 DB 제보 `ymv2-p4-v8`** → **11차 수정: 공지 링크 읽기 · 공유 링크 · 제보 모달 정리 `ymv2-p4-v10`** → **12차 수정: `🔄 새로고침` 이름 · 괄호 부제 작품 하나로 · 날짜 선택 자동 스크롤 · 공지 이미지 버튼 위치 `ymv2-p4-v11`** → **13차 수정: X 공지 링크의 첨부 이미지까지 자동 OCR `ymv2-p4-v12`** → **14차 수정: 이벤트·회차 달력의 내 회차 빨간 테두리 복구 `ymv2-p4-v13`** → **15차 수정: 2026년 서울 연극·뮤지컬 전체 수집(2,382편) · 공연정보는 검색할 때만 목록 · 제목이 달라도 공용 포스터로 연결 `ymv2-p4-v14`** → **16차 수정: 모바일 키보드가 공연정보 검색 결과를 가리지 않게(시트를 자판 위로) `ymv2-p4-v15`** → **17차 수정: 다른 공연 공지 검증 차단 · 등록된 이벤트 목록 `ymv2-p4-v16`** → **18차 수정: 공용 DB 제보 버튼 숨김(기능 보류) `ymv2-p4-v17`** → **19차 수정: 이벤트·회차 달력 회차 유무 대비(있는 날 카드 강조 · 없는 날 흐리게) · 등록된 이벤트 목록 숨김 `ymv2-p4-v18`** → **20차 수정: 이벤트 등록·수정 UI 전부 숨김(자동 수집·공지로만) `ymv2-p4-v19`** → **21차 수정: 날짜 시트 리스너 누적(관람 예정 등록 중복 저장) 수정 `ymv2-p4-v20`** → **22차 수정: 서비스워커가 옛 파일을 프리캐시하던 문제(`cache: 'reload'`) `ymv2-p4-v21`** → **23차 수정: 업데이트 확인 강제(`registration.update()`) `ymv2-p4-v22`**)
+`sw.js`의 `CACHE_VERSION`을 올려야 접속자에게 새 화면이 반영됩니다. (2단계 첫 배포 `ymv2-p2-v1` → 등록 흐름·나눔 조합 수정본 `ymv2-p2-v2` → 내역서 OCR 자동 채움 보강 `ymv2-p2-v3` → 권종명·할인쿠폰 분리와 네이버 예매 OCR `ymv2-p2-v4` → 연락처 4자리·놀 `가격 등급` 권종명 정리 `ymv2-p2-v5` → OCR 줄짝(`isTable`)·가로 폭 보존 리사이즈·4개 예매처 권종명 정밀화 `ymv2-p2-v6` → 관극 카드·라이트박스에서 내역서·좌석표 사후 등록 `ymv2-p2-v7` → 3단계 공연정보 페이지·공용 카탈로그 `ymv2-p3-v1` → 관극 카드 문구 정리 `ymv2-p3-v2` → 4단계 지출·좌석표·정산 이미지·양도 정산 `ymv2-p4-v1` → 5차 수정: 관극 카드 사진 변경/삭제 제거 · 이벤트 띠 달력 · 다매 좌석/권종 · 배우별 관람 횟수 · 좌석 정산표 PNG · 배역별 필터/나이순 · 새 공연 이벤트 달력 안내 `ymv2-p4-v2` → 6차 수정: 좌석 정산표 PNG 작품별 좌석배치도 · 좌석 수 정확 집계 · 전 캐스트(0회 포함) `ymv2-p4-v3` → **7차 수정: 공연정보 = 필터 위로 · 이벤트 색 구분 · 회차·출연진 달력 안으로 · 날짜 상세 시트 `ymv2-p4-v4`** → **8차 수정: 출연진 칩의 배우 출생연도·나이 문구 제거 · 관극 카드 대표 이미지에 공연 포스터 · 내역서는 버튼으로만 `ymv2-p4-v5`** → **9차 수정: KOPIS 자동 수집(274작품) · KOPIS 출처 표기 · 관극 카드 중복 타일 제거 `ymv2-p4-v6`** → **9차 수정 보완: 이벤트·회차 달력 범례 스타일 `ymv2-p4-v7`** → **10차 수정: 공지 OCR·캐스팅표 자동 채움 · 부분 자동 수집 · 공용 DB 제보 `ymv2-p4-v8`** → **11차 수정: 공지 링크 읽기 · 공유 링크 · 제보 모달 정리 `ymv2-p4-v10`** → **12차 수정: `🔄 새로고침` 이름 · 괄호 부제 작품 하나로 · 날짜 선택 자동 스크롤 · 공지 이미지 버튼 위치 `ymv2-p4-v11`** → **13차 수정: X 공지 링크의 첨부 이미지까지 자동 OCR `ymv2-p4-v12`** → **14차 수정: 이벤트·회차 달력의 내 회차 빨간 테두리 복구 `ymv2-p4-v13`** → **15차 수정: 2026년 서울 연극·뮤지컬 전체 수집(2,382편) · 공연정보는 검색할 때만 목록 · 제목이 달라도 공용 포스터로 연결 `ymv2-p4-v14`** → **16차 수정: 모바일 키보드가 공연정보 검색 결과를 가리지 않게(시트를 자판 위로) `ymv2-p4-v15`** → **17차 수정: 다른 공연 공지 검증 차단 · 등록된 이벤트 목록 `ymv2-p4-v16`** → **18차 수정: 공용 DB 제보 버튼 숨김(기능 보류) `ymv2-p4-v17`** → **19차 수정: 이벤트·회차 달력 회차 유무 대비(있는 날 카드 강조 · 없는 날 흐리게) · 등록된 이벤트 목록 숨김 `ymv2-p4-v18`** → **20차 수정: 이벤트 등록·수정 UI 전부 숨김(자동 수집·공지로만) `ymv2-p4-v19`** → **21차 수정: 날짜 시트 리스너 누적(관람 예정 등록 중복 저장) 수정 `ymv2-p4-v20`** → **22차 수정: 서비스워커가 옛 파일을 프리캐시하던 문제(`cache: 'reload'`) `ymv2-p4-v21`** → **23차 수정: 업데이트 확인 강제(`registration.update()`) `ymv2-p4-v22`** → **24차 수정(1단계 자동 등록): 극장 좌석배치도 공용 DB · `🔄 최신 정보 동기화` · 제작사 공식 SNS `ymv2-p4-v23`**)
 
 `catalog/shows.json`은 **네트워크 우선**으로 받습니다 — 앱을 열 때마다 최신 공식 공지가 반영되고, 오프라인일 때만 캐시로 떨어집니다.
 
@@ -402,6 +407,59 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - 브라우저(Playwright, 390×844): `_verify_v2/verify_p11.py` — **40/40** · 스크린샷 `_verify_v2/screenshots_p11/`
   - ①공지 글 자동 채움(이름·기간·장소·원문 링크) → 저장 → 이벤트 +1 · ①-2 OCR(모의 응답)로 같은 채움 · ②4회차 미리보기 → 하나 해제 → 2회차만 저장 · ③제보 JSON에 개인정보 0건·복사·GitHub 이슈 URL(제목·본문)·가로 넘침 0·콘솔 에러 0
 - 수집·병합 CLI: `sync-extras.mjs`(dry-run/실행·검증 통과) · `merge-submission.mjs`(미리보기·`--write`·이슈 본문·`--new`·중복 실행 시 변경 없음·개인정보 거절 exit 2)
+
+## 24차 수정에서 바뀐 것 — 1단계 자동 등록 (2026-12-15 · `ymv2-p4-v23`)
+
+작품마다 좌석도·공식 링크를 손으로 넣지 않아도 되게, **공용 자료를 파일로 나누고 작품에 자동으로 붙이는** 단계입니다.
+
+### 1) 극장 좌석배치도 공용 DB `catalog/venues.json`
+
+- 지금까지 좌석배치도는 `js/seatmap.js` 안에만 있었습니다. 같은 값을 **공용 파일**로 옮겨, 앱·스크립트·앞으로 늘어날 극장이 한 곳을 보게 했습니다.
+- 담긴 극장 8곳 — **TOM 1관 333석 · TOM 2관 241석 · 디큐브 링크아트센터 1,209석 · 예스24 스테이지 1관 380석 · 충무아트센터 중극장 블랙 300석 · NOL 서경스퀘어 스콘 1관 390석 · 예그린씨어터 202석 · SH아트홀 241석**. 좌석 수·구역·열 나눔은 **원래 앱에서 쓰던 공식 좌석배치도를 그대로** 옮겼습니다.
+- `scripts/build-venues.mjs` 가 `js/seatmap.js` 의 배치도에서 **그대로 뽑아** 만듭니다(좌석을 새로 만들지 않음). `--check` 로 파일과 코드가 어긋났는지 CI 에서 확인합니다.
+- **자동 연결** — 작품에 좌석도가 없으면 공연장 이름을 정규화(`js/venues.js` `matchVenue`)해 그 극장의 배치도를 붙입니다. 이름이 조금 달라도(`충무아트센터 (중극장 블랙)` ↔ `충무아트센터 중극장 블랙`, `NOL 서경스퀘어(구. 서경대학교 공연예술센터) (스콘1관)` ↔ `NOL 서경스퀘어 스콘 1관`) 맞습니다.
+- **잘못 붙는 것을 막았습니다** — `예스24아트원 (1관)`(다른 극장) · `예스24 스테이지 (2관)` · `스콘2관` · `충무아트센터 (대극장)` · `링크아트센터드림 (드림 1관)` 은 붙이지 않습니다(이름 전체 일치 → 규칙 일치 → **후보가 하나일 때만** 붙임).
+- `sync-kopis.mjs`·`sync-extras.mjs`·`update-catalog.mjs` 가 작품마다 `venueId` 를 채웁니다(현재 **41편**). 앱은 `venueId` → 공연장 이름 순서로 찾고, 파일을 못 읽으면 `js/seatmap.js` 내장 배치도로 그립니다(화면이 비지 않음).
+- 좌석표 탭에서 공용 DB 로 붙은 배치도는 `💺 공용 극장 좌석배치도` 칩으로, 공연정보 히어로에는 `💺 <극장 이름> 좌석배치도` 칩으로 보입니다.
+
+### 2) 제작사 공식 SNS `catalog/producers.json`
+
+- 확인된 제작사 9곳 — **연극열전 · 오디컴퍼니 · 엠비제트컴퍼니 · 뉴프로덕션 · 네오프로덕션 · 네버엔딩플레이 · 섬으로간 나비 · 나인스토리 · 웰컴퍼니**. 주소는 작품의 공식 링크로 이미 확인된 계정과 제작사가 공개한 홈페이지뿐이고, 확인되지 않은 계정은 넣지 않았습니다(`evidence` 칸에 근거).
+- `sync-extras.mjs` 가 작품에 **없는 주소만** 보탭니다(있는 링크는 그대로, 최대 8개). 이번에 `연극열전 공식 홈페이지`·`오디컴퍼니 공식 홈페이지`·`엠비제트컴퍼니 인스타그램` 3개가 붙었습니다.
+
+### 3) 공지 검증 — 다른 공연 공지가 공용 DB 에 들어가지 않게
+
+- `sync-extras.mjs` 가 이벤트를 넣기 **전에** `js/notice-parse.js` 의 `validateNoticeForShow` 를 부릅니다. 다른 작품 이름이 또렷이 나오거나 공식 링크 계정이 다른 작품 것이면 `block` 으로 **넣지 않고** 건너뜀 목록에 이유를 남깁니다. 공연 기간 밖 날짜도 같이 걸립니다.
+- GitHub Actions 요약에 `공지 검증 n건(차단 m)` 이 찍힙니다.
+
+### 4) `🔄 최신 정보 동기화` 버튼 (공연정보 화면)
+
+- 공연정보 히어로(포스터 옆)에 **`🔄 최신 정보 동기화`** 버튼을 두었습니다.
+- 누르면 ①`catalog/venues.json` ②`catalog/shows.json` 을 **`cache: 'no-store'` + `?_=<시각>` 쿼리**로 받아 서비스워커·브라우저 HTTP 캐시를 모두 건너뜁니다(22차 `cache: 'reload'` 와 같은 이유 — GitHub Pages 의 `max-age=600`).
+- 받은 값으로 메모리 카탈로그를 병합하고 **달력·회차·이벤트·좌석배치도**를 즉시 다시 그립니다. 결과는 토스트로 `최신 정보로 새로 고쳤어요 — 작품 2,382편 · 극장 좌석도 8곳` 처럼 알려 줍니다.
+- **내 관극 기록·좌석·금액은 건드리지 않습니다** — 공용 정보만 새로 받습니다(로컬 저장소는 병합만).
+
+### 5) 모달 리스너 누적 2곳 정리
+
+- `bindSeatRows()` 가 `els.modalBody` 에 붙이던 클릭 리스너를 돌려주는 함수로 떼어 내고, `openRecordForm()`·`openConvertSheet()` 의 `modalCleanup` 에서 해제합니다.
+- `openDetail()` 의 `[data-photo-add]` 클릭 리스너도 `modalCleanup` 으로 해제합니다. 관극 카드를 여러 번 열어도 리스너가 쌓이지 않습니다.
+
+### 함께 바뀐 파일
+
+- `sw.js` — `CACHE_VERSION` `ymv2-p4-v22` → **`ymv2-p4-v23`** · `js/venues.js`·`catalog/venues.json` 프리캐시 · `venues.json` 도 네트워크 우선(오프라인 대비 `ignoreSearch`)
+- `index.html` — 푸터 `24차 수정`
+- `.github/workflows/update-catalog.yml`(사본 `scripts/update-catalog.workflow.yml`) — `sync-kopis.mjs --no-extras` → **`sync-extras.mjs` 별도 단계** → `build-venues.mjs --check` → 점검·갱신. 커밋 대상에 `catalog/venues.json` 추가
+- `js/catalog.js` — `venueId` 병합·검증, `fetchCatalog({ bust })`
+- `js/seatmap.js` — 칸 키를 `keyFmt` 데이터로, `setVenueCatalog()`·`layoutsFromVenues()` 추가
+- `catalog/shows.json` — 작품 41편에 `venueId` 추가 (그 외 값 변화 없음)
+
+### 검증 (배포 전)
+
+- `node --check` — `js/*.js`·`sw.js`·`scripts/*.mjs` 전부 통과
+- `node scripts/build-venues.mjs --check` — `catalog/venues.json` 이 `js/seatmap.js` 와 같음 (8곳 · 좌석 수 위와 같음)
+- `node scripts/update-catalog.mjs --check --no-links` — 문제 **0** · 경고 **0** · `극장 연결 41편 필요` → 실행 후 `venueId` 41편 기록, 재실행 시 `변경 없음`(멱등)
+- `node scripts/sync-extras.mjs --dry-run` — 제작사 공식 링크 **+3** · 공지 검증 동작 확인(다른 작품 공지 → `block` · `ok=false`, 같은 작품 공지 → 통과) · 오류 0
+- 극장 매칭 단위 확인 — 위 8곳 이름 변형은 붙고, `예스24아트원 (1관)`·`스콘2관`·`대극장`·`드림 1관`·`링크아트센터 페이코홀` 은 붙지 않음 · 좌석 표기 8종(`R석 1층 B열 012번 · 013번` 등)이 각 배치도의 칸으로 그대로 풀림
 
 ## 23차 수정에서 바뀐 것 (2026-12-15 · `ymv2-p4-v22`)
 
@@ -852,7 +910,7 @@ X 공지가 **글 없이 이미지 한 장만** 올라오는 경우가 많아, �
 ## 개발 메모
 
 - 바닐라 ES 모듈만 사용합니다. `index.html` → `js/app.js` → `js/db.js`.
-- 디버그용으로 `window.YMB`(`db`, `state`, `refresh`, `openSettings`, `openDetail`, `openRecordForm`, `openBoardSheet`, `openShowPage`, `openShowList`, `syncCatalog`, `parseReceiptText`, `parseReceiptTicketType`, `parseReceiptCoupon`, `runReceiptOcr`, `parseEventNoticeText`, `parseCastSchedule`, `orderCastByRole`, `openEventForm`, `openPerformanceForm`, `openSubmitSheet`, `buildSubmission`, `submissionIssue`, `parseNoticeLink`, `tweetHtmlToText`, `readNoticeLink`, `shareShowLink`, `openShareReceiveSheet`, `handleShareHash`, `saveParsedShowShare`, `encodeShowShare`, `decodeShowShare`)를 열어 두었습니다.
+- 디버그용으로 `window.YMB`(`db`, `state`, `refresh`, `openSettings`, `openDetail`, `openRecordForm`, `openBoardSheet`, `openShowPage`, `openShowList`, `syncCatalog`, `parseReceiptText`, `parseReceiptTicketType`, `parseReceiptCoupon`, `runReceiptOcr`, `parseEventNoticeText`, `parseCastSchedule`, `orderCastByRole`, `openEventForm`, `openPerformanceForm`, `openSubmitSheet`, `buildSubmission`, `submissionIssue`, `parseNoticeLink`, `tweetHtmlToText`, `readNoticeLink`, `shareShowLink`, `openShareReceiveSheet`, `handleShareHash`, `saveParsedShowShare`, `encodeShowShare`, `decodeShowShare`, `loadVenues`, `refreshLatest`, `venuesPath`)를 열어 두었습니다.
 - 날짜는 로컬 시간대 기준 `YYYY-MM-DD` 문자열로 다룹니다.
 - 색·간격은 `css/app.css` 상단 토큰(`:root`)만 고치면 전체에 반영됩니다.
 - 검증 스크립트: `_verify_v2/verify_p15.py`(**14차 수정, 26/26**) · `_verify_v2/verify_p14.py`(**13차 수정, 69/69** — 14차 뒤에는 버전 단언 2건만 실패) · `_verify_v2/verify_p13.py`(**12차 수정, 52/52** — 13차 뒤에는 sw 버전 단언만 실패) · `_verify_v2/verify_p12.py`(**11차 수정, 40/40**) · `_verify_v2/verify_p12_live.py`(라이브 9/9) · `_verify_v2/verify_p11.py`(**10차 수정, 40/40**) · `_verify_v2/test_notice_parse.mjs`(파서 단위 42/42) · `_verify_v2/verify_p7.py`(**5차 수정 + 추가 3건, 62/62**) · `_verify_v2/verify_p6.py`(사진 사후 등록) · `_verify_v2/verify_p5.py` · `_verify_v2/verify_p4.py`(내역서 OCR) · `_verify_v2/verify_stage3.py`(3단계) · `_verify_v2/verify_stage4.py`(4단계) — Playwright, 390×844 · 320 · 768, 스크린샷 `_verify_v2/screenshots_p7/` 등.

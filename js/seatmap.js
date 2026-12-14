@@ -1,5 +1,5 @@
 /* =========================================================================
-   연뮤 정산판 v2 — 공식 좌석배치도 데이터 (4단계)
+   연뮤 정산판 v2 — 공식 좌석배치도 데이터 (4단계 · 1단계 자동 등록)
    -------------------------------------------------------------------------
    좌석표는 열·번호를 임의로 만들지 않고 공식 계정·예매처가 올린 좌석배치도를
    그대로 옮긴다. 아래 배치도는 구 버전 정산판에서 검증해 쓰던 것을 그대로
@@ -13,6 +13,12 @@
      seokyeong NOL 서경스퀘어 스콘 1관 (A·B·C구역)     — 아가사
      yegreen   예그린씨어터 (A·B구역 1~10열)           — 사춘기
      shart     SH아트홀 (1층 A·B·C블록 · 2층 D·E블록)  — 수레바퀴 아래서
+
+   같은 배치도를 `catalog/venues.json`(공용 극장 좌석배치도 DB)에도 그대로 담아
+   둔다 — 앱은 그 파일을 먼저 읽어 쓰고, 못 읽으면 아래 내장 배치도로 그린다.
+   (`scripts/build-venues.mjs` 가 아래 정의에서 그대로 뽑아 만든다 — 좌석을
+   임의로 만들지 않는다.) 작품에 좌석도가 없으면 작품의 공연장 이름을 정규화해
+   (`js/venues.js` matchVenue) 그 극장의 배치도를 자동으로 붙인다.
 
    배치도가 없는 공연장은 앱이 '구역/열/좌석 목록·빈도' 뷰로 대신 보여 준다.
    ========================================================================= */
@@ -28,16 +34,42 @@ const blank = (w = 1) => [{ gap: w }];
 const aisle = (w = 1) => [{ gap: w, aisle: true }];
 const gapRow = () => ({ gapRow: true, cells: [] });
 
+/* ── 좌석 칸 키 ───────────────────────────────────────────────────────
+   배치도마다 칸을 가리키는 이름(키)이 다르다. 함수로 두면 파일(JSON)에 담을 수
+   없으므로 `keyFmt` 문자열로 적고 여기서 함수를 만든다.
+     {floor} 층 표시(floorMap 으로 바꾼다) · {zone} 구역 · {row} 열 · {num} 번호 */
+export function makeSeatKey(fmt, floorMap) {
+  const pattern = String(fmt || '{row}-{num}');
+  const codeOf = (floorLabel) => {
+    const raw = String(floorLabel == null ? '' : floorLabel);
+    if (!raw) return '';
+    if (floorMap && floorMap[raw] != null) return String(floorMap[raw]);
+    const digit = raw.replace(/\D/g, '');
+    if (digit && floorMap && floorMap[digit] != null) return String(floorMap[digit]);
+    return raw;
+  };
+  const fill = (parts) => pattern
+    .replace(/\{floor\}/g, parts.floor == null ? '' : String(parts.floor))
+    .replace(/\{zone\}/g, parts.zone == null ? '' : String(parts.zone))
+    .replace(/\{row\}/g, parts.row == null ? '' : String(parts.row))
+    .replace(/\{num\}/g, parts.num == null ? '' : String(parts.num));
+  return {
+    key: (floorLabel, rowLabel, cell) => fill({ floor: codeOf(floorLabel), zone: cell.zone || '', row: rowLabel, num: cell.num }),
+    pkey: (p) => fill({ floor: codeOf(p.floor), zone: p.zone || '', row: p.row, num: p.num }),
+  };
+}
+
 /* ── 배치도 ───────────────────────────────────────────────────────── */
 
 /* 대학로 TOM 1관 — A~R열 (1~5열 아래쪽, 6~8열 3분할, 9~18열 통로 2개, Q·R열 끝열 줄어듦) */
 const tom1 = {
   id: 'tom1',
   name: '대학로 TOM 1관',
+  aliases: ['대학로 TOM 1관', 'TOM 1관', '대학로 TOM1관'],
   match: /TOM\s*1\s*관|대학로\s*TOM/i,
+  matchRule: { include: ['TOM'], includeAny: ['1관'], exclude: ['2관'] },
   zoneNames: false,
-  key: (floor, row, cell) => `${row}-${cell.num}`,
-  pkey: (p) => `${p.row}-${p.num}`,
+  keyFmt: '{row}-{num}',
   floors: [{
     label: '1층',
     rows: [
@@ -71,10 +103,11 @@ const tom2Side = { 1: 8, 2: 10, 3: 11, 4: 11, 5: 11, 6: 10, 7: 9 };
 const tom2 = {
   id: 'tom2',
   name: '대학로 TOM 2관',
+  aliases: ['대학로 TOM 2관', 'TOM 2관', '대학로 TOM2관'],
   match: /TOM\s*2\s*관|대학로\s*TOM\s*2/i,
+  matchRule: { include: ['TOM'], includeAny: ['2관'], exclude: ['1관'] },
   zoneNames: true,
-  key: (floor, row, cell) => `${cell.zone}-${row}-${cell.num}`,
-  pkey: (p) => `${p.zone}-${p.row}-${p.num}`,
+  keyFmt: '{zone}-{row}-{num}',
   floors: [{
     label: '1층',
     rows: [
@@ -102,10 +135,12 @@ const cubeAC = (r) => (r === 1 ? 13 : r === 9 ? 12 : 14);
 const cube = {
   id: 'cube',
   name: '디큐브 링크아트센터',
+  aliases: ['디큐브 링크아트센터', '디큐브링크아트센터 (디큐브씨어터)', '디큐브씨어터'],
   match: /디큐브|D\s*CUBE/i,
+  matchRule: { include: ['디큐브'] },
   zoneNames: true,
-  key: (floor, row, cell) => `${floor === '2층' ? '2F' : '1F'}-${cell.zone}-${row}-${cell.num}`,
-  pkey: (p) => `${p.floor === '2' ? '2F' : '1F'}-${p.zone}-${p.row}-${p.num}`,
+  keyFmt: '{floor}-{zone}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
   floors: [
     {
       label: '1층',
@@ -175,10 +210,12 @@ const yes24f2 = [
 const yes24 = {
   id: 'yes24_1',
   name: '예스24 스테이지 1관',
-  match: /예스\s*24\s*스테이지\s*1\s*관|예스24.*1관/i,
+  aliases: ['예스24 스테이지 1관', '예스24 스테이지(구. DCF대명문화공장) (1관)', '예스24스테이지 1관'],
+  /* `예스24아트원 (1관)`·`예스24 스테이지 (2관)` 은 다른 극장·다른 홀이다 */
+  match: /예스\s*24\s*스테이지[^)]{0,30}1\s*관/i,
+  matchRule: { include: ['예스24스테이지'], exclude: ['아트원', '라이브홀'], hall: '1관' },
   zoneNames: false,
-  key: (floor, row, cell) => `${row}-${cell.num}`,
-  pkey: (p) => `${p.row}-${p.num}`,
+  keyFmt: '{row}-{num}',
   floors: [
     {
       label: '1층',
@@ -215,10 +252,11 @@ const chungmuSide = { 1: 15, 2: 14, 3: 13, 4: 12, 5: 11, 6: 2, 7: 2 };
 const chungmu = {
   id: 'chungmu',
   name: '충무아트센터 중극장 블랙',
-  match: /충무아트센터|중극장\s*블랙/i,
+  aliases: ['충무아트센터 중극장 블랙', '충무아트센터 (중극장 블랙)'],
+  match: /충무아트센터.{0,10}중극장|중극장\s*블랙/i,
+  matchRule: { include: ['충무아트센터'], includeAny: ['중극장', '블랙'], exclude: ['대극장'] },
   zoneNames: true,
-  key: (floor, row, cell) => `${cell.zone}-${row}-${cell.num}`,
-  pkey: (p) => `${p.zone}-${p.row}-${p.num}`,
+  keyFmt: '{zone}-{row}-{num}',
   floors: [
     {
       label: 'B구역 · 정면',
@@ -249,10 +287,13 @@ const chungmu = {
 const seokyeong = {
   id: 'seokyeong',
   name: 'NOL 서경스퀘어 스콘 1관',
-  match: /서경스퀘어|스콘\s*1\s*관|S\s*CON/i,
+  aliases: ['NOL 서경스퀘어 스콘 1관', 'NOL 서경스퀘어(구. 서경대학교 공연예술센터) (스콘1관)', '서경스퀘어 스콘 1관'],
+  /* 스콘 2관은 좌석배치도가 다르다 — 홀 표시가 다르면 붙이지 않는다 */
+  match: /서경스퀘어[^)]{0,40}스콘\s*1\s*관|스콘\s*1\s*관/i,
+  matchRule: { include: ['서경스퀘어'], exclude: ['2관'], hall: '1관' },
   zoneNames: true,
-  key: (floor, row, cell) => `${floor === '2층' ? '2' : '1'}-${cell.zone}-${row}-${cell.num}`,
-  pkey: (p) => `${p.floor}-${p.zone}-${p.row}-${p.num}`,
+  keyFmt: '{floor}-{zone}-{row}-{num}',
+  floorMap: { '1층': '1', '2층': '2', 1: '1', 2: '2' },
   floors: [
     {
       label: '1층',
@@ -315,10 +356,11 @@ const yegreenRows = [
 const yegreen = {
   id: 'yegreen',
   name: '예그린씨어터',
+  aliases: ['예그린씨어터', '예그린 씨어터'],
   match: /예그린/i,
+  matchRule: { include: ['예그린'] },
   zoneNames: true,
-  key: (floor, row, cell) => `${cell.zone}-${row}-${cell.num}`,
-  pkey: (p) => `${p.zone}-${p.row}-${p.num}`,
+  keyFmt: '{zone}-{row}-{num}',
   floors: [{
     label: '1층',
     rows: yegreenRows.map((sp) => (sp.gap ? gapRow() : {
@@ -336,10 +378,11 @@ const shartF2 = { 1: 2, 2: 3, 3: 6, 4: 8, 5: 9 };
 const shart = {
   id: 'shart',
   name: 'SH아트홀',
+  aliases: ['SH아트홀', 'SH 아트홀'],
   match: /SH\s*아트홀|SHART/i,
+  matchRule: { includeAny: ['SH아트홀', 'SH아트'] },
   zoneNames: true,
-  key: (floor, row, cell) => `${cell.zone}-${row}-${cell.num}`,
-  pkey: (p) => `${p.zone}-${p.row}-${p.num}`,
+  keyFmt: '{zone}-{row}-{num}',
   floors: [
     {
       label: '1층',
@@ -372,25 +415,108 @@ const shart = {
   ],
 };
 
-export const LAYOUTS = { tom1, tom2, cube, yes24_1: yes24, chungmu, seokyeong, yegreen, shart };
-export const LAYOUT_ORDER = ['tom1', 'tom2', 'cube', 'yes24_1', 'chungmu', 'seokyeong', 'yegreen', 'shart'];
+/* ── 내장 배치도 묶음 ──────────────────────────────────────────────
+   `keyFmt` 로 칸 키 함수를 붙여 앱이 그대로 쓰는 모양으로 만든다. */
+const BUILTIN = [tom1, tom2, cube, yes24, chungmu, seokyeong, yegreen, shart]
+  .map((layout) => ({ ...layout, ...makeSeatKey(layout.keyFmt, layout.floorMap), source: 'builtin' }));
+
+export const LAYOUTS = Object.fromEntries(BUILTIN.map((layout) => [layout.id, layout]));
+export const LAYOUT_ORDER = BUILTIN.map((layout) => layout.id);
+
+/* ── 공용 극장 좌석배치도 DB (catalog/venues.json) ───────────────────
+   앱이 파일을 읽어 오면 여기에 담아 두고, 이름·venueId 로 먼저 찾는다.
+   못 읽었거나 파일에 없는 극장이면 내장 배치도로 그대로 그린다. */
+let venueLayouts = [];
+
+/** venues.json 의 venues 배열 → 이 모듈이 쓰는 배치도 배열 */
+export function layoutsFromVenues(venues) {
+  const out = [];
+  for (const v of Array.isArray(venues) ? venues : []) {
+    if (!v || !v.id || !Array.isArray(v.floors) || !v.floors.length) continue;
+    let match = null;
+    if (v.match) {
+      try { match = new RegExp(String(v.match), 'i'); } catch (_) { match = null; }
+    }
+    out.push({
+      ...v,
+      ...makeSeatKey(v.keyFmt, v.floorMap),
+      match,
+      source: 'venue-catalog',
+    });
+  }
+  return out;
+}
+
+/** 앱이 읽어 온 공용 극장 좌석배치도를 등록한다 (빈 배열이면 내장만 쓴다) */
+export function setVenueCatalog(venues) {
+  venueLayouts = layoutsFromVenues(venues);
+  return venueLayouts;
+}
+
+export function venueCatalog() {
+  return venueLayouts;
+}
 
 /* 열 이름 표시 — 숫자 열은 '5열', 글자 열은 'B' 그대로 */
 export function rowText(label) {
   return /^\d+$/.test(String(label)) ? `${label}열` : String(label);
 }
 
-/* ── 공연장 이름 → 배치도 ─────────────────────────────────────────── */
-export function layoutForVenue(venue) {
+/* ── 공연장 이름·venueId → 배치도 ────────────────────────────────────
+   1) 공용 DB 에서 venueId 로 (sync 가 붙여 둔 값 — 가장 확실하다)
+   2) 공용 DB 에서 이름·별칭·matchRule 로 (정규화 매칭)
+   3) 내장 배치도에서 이름으로 (파일을 못 읽은 경우) */
+export function layoutForVenue(venue, venueId = '') {
+  const wantId = String(venueId || '').trim();
+  if (wantId) {
+    const hit = venueLayouts.find((layout) => layout.id === wantId);
+    if (hit) return hit;
+    const builtin = LAYOUTS[wantId];
+    if (builtin) return builtin;
+  }
   const raw = String(venue || '');
   if (!raw) return null;
+  if (venueLayouts.length) {
+    const norm = normalizeName(raw);
+    const exact = venueLayouts.filter((layout) => [layout.name, ...(layout.aliases || [])]
+      .map(normalizeName).filter(Boolean).includes(norm));
+    if (exact.length === 1) return exact[0];
+    if (!exact.length) {
+      const hall = (norm.match(/(\d{1,2})관/) || [])[1];
+      const hits = venueLayouts.filter((layout) => {
+        const rule = layout.matchRule;
+        if (!rule || typeof rule !== 'object') return layout.match ? layout.match.test(raw) : false;
+        const include = (rule.include || []).map(normalizeName);
+        const includeAny = (rule.includeAny || []).map(normalizeName);
+        const exclude = (rule.exclude || []).map(normalizeName);
+        if (!include.length && !includeAny.length) return false;
+        if (include.some((t) => !norm.includes(t))) return false;
+        if (includeAny.length && !includeAny.some((t) => norm.includes(t))) return false;
+        if (exclude.some((t) => norm.includes(t))) return false;
+        if (rule.hall && hall !== String(rule.hall).replace(/\s+/g, '')) return false;
+        return true;
+      });
+      if (hits.length === 1) return hits[0];
+    }
+    return null;
+  }
   /* TOM 2관을 TOM 1관보다 먼저 본다 (두 글자만 다르다) */
   if (/TOM\s*2\s*관/i.test(raw)) return tom2;
   for (const id of LAYOUT_ORDER) {
     const layout = LAYOUTS[id];
-    if (layout.match.test(raw)) return layout;
+    if (layout.match && layout.match.test(raw)) return layout;
   }
   return null;
+}
+
+/* 이름 비교용 정규화 — js/venues.js 의 normalizeVenueName 과 같은 규칙 */
+function normalizeName(text) {
+  return String(text == null ? '' : text)
+    .normalize('NFKC')
+    .replace(/[〈〉《》\[\]『』()（）{}]/g, ' ')
+    .replace(/[·ㆍ.,!?~\-–—:;"'“”‘’_/\\]/g, ' ')
+    .replace(/\s+/g, '')
+    .toLowerCase();
 }
 
 /* ── 좌석 문자열 파싱 ─────────────────────────────────────────────── */

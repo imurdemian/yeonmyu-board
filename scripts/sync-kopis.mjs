@@ -33,6 +33,9 @@ import { fileURLToPath } from 'node:url';
 /* 작품 맞추기는 앱과 같은 규칙을 쓴다 (js/catalog.js) — 제목 앞 `뮤지컬`·`연극`
    말머리나 띄어쓰기만 달라도 같은 작품으로 잇는다. */
 import { normalizeTitle, findMatch } from '../js/catalog.js';
+/* 공용 극장 좌석배치도(catalog/venues.json) — 작품마다 venueId 를 붙여 둔다.
+   앱은 이 값으로 그 극장의 좌석배치도를 바로 찾는다. */
+import { matchVenue, linkShowVenues, validateVenues } from '../js/venues.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -75,6 +78,29 @@ const DETAIL_CACHE = valueOf('detail-cache', '');
 const TIME_BUDGET = Number(valueOf('time-budget', 0)) || 0;
 
 const KEY = process.env.KOPIS_API_KEY || '';
+
+/* ── 공용 극장 좌석배치도 읽기 ───────────────────────────────────────
+   파일이 없거나 형식이 틀려도 수집은 그대로 돈다 (venueId 만 못 붙는다). */
+const VENUES_PATH = process.env.VENUES_PATH || path.join(ROOT, 'catalog', 'venues.json');
+const VENUES = (() => {
+  try {
+    if (!fs.existsSync(VENUES_PATH)) {
+      console.error(`극장 좌석배치도 파일이 없습니다: ${VENUES_PATH} — venueId 는 붙이지 않습니다.`);
+      return [];
+    }
+    const data = JSON.parse(fs.readFileSync(VENUES_PATH, 'utf8'));
+    validateVenues(data);
+    return Array.isArray(data.venues) ? data.venues : [];
+  } catch (err) {
+    console.error(`극장 좌석배치도를 읽지 못했습니다: ${err && err.message}`);
+    return [];
+  }
+})();
+const venueIdFor = (venue) => {
+  if (!VENUES.length) return '';
+  const hit = matchVenue(VENUES, venue);
+  return hit ? hit.id : '';
+};
 
 /* ── 예매처·공식 페이지 부분 수집 (10차 수정) ─────────────────────────
    KOPIS 가 주지 않는 회차별 캐스팅·이벤트 공지를 공식 페이지에서 보탠다.
@@ -326,6 +352,7 @@ function buildEntry(detail, row) {
   const aliases = [];
   if (titleRaw && titleRaw !== title) aliases.push(titleRaw);
   const posterRemote = httpsPoster(detail.poster || row.posterRaw);
+  const venueId = venueIdFor(venue);
   const entry = {
     id: `show_cat_${slug}`,
     slug,
@@ -335,6 +362,7 @@ function buildEntry(detail, row) {
     shortTitle: '',
     aliases,
     venue,
+    ...(venueId ? { venueId } : {}),
     periodStart,
     periodEnd,
     runtimeMin,
@@ -587,6 +615,9 @@ async function main() {
     shows: [...shows, ...created],
   };
 
+  /* 공용 극장 좌석배치도 연결 — 비어 있는 venueId 만 채운다 */
+  const venueLinked = linkShowVenues(next.shows, VENUES);
+
   const report = {
     window: windows.map(([a, b]) => `${ymd(a)}~${ymd(b)}`).join(','),
     listed: rows.size,
@@ -600,6 +631,7 @@ async function main() {
     sameTitleDropped,
     posters: stats.posters,
     posterFailures: stats.posterFail,
+    venueLinked,
     totalShowsAfter: next.shows.length,
     apiCalls: stats.calls,
     stoppedEarly,
@@ -614,7 +646,7 @@ async function main() {
 
   /* 새 작품도 없고 기존 작품에 채울 값도 없으면 파일을 건드리지 않는다 —
      `sources.collectedAt` 만 바뀌어 매일 빈 커밋이 생기는 것을 막는다. */
-  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && childSet.size === childBefore;
+  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && venueLinked === 0 && childSet.size === childBefore;
   if (nothingNew) {
     console.log(`변경 없음 — 카탈로그 ${shows.length}편 그대로 (파일을 건드리지 않았습니다)`);
     return;
@@ -631,6 +663,7 @@ async function main() {
         `- 조회 창: ${report.window} · 서울 · 연극/뮤지컬 · 공연중·공연예정`,
         `- KOPIS 목록 ${report.listed}편 · 새 작품 **${report.newShows}**편 · 기존 연결 ${report.linkedKopisId}편`,
         `- 상세 조회 ${report.detailCalls}회 (실패 ${report.detailFailures}) · 포스터 ${report.posters}장`,
+        `- 극장 좌석배치도 연결 ${report.venueLinked}편`,
         `- 카탈로그 전체 **${report.totalShowsAfter}**편`,
         '',
       ].join('\n'));

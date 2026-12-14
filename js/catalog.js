@@ -128,6 +128,9 @@ export function validateCatalog(data) {
     if (s.actorBirthYear != null && (typeof s.actorBirthYear !== 'object' || Array.isArray(s.actorBirthYear))) {
       bad(`${s.slug}: actorBirthYear 형식이 올바르지 않습니다.`);
     }
+    if (s.venueId != null && typeof s.venueId !== 'string') {
+      bad(`${s.slug}: venueId 형식이 올바르지 않습니다.`);
+    }
   });
   return true;
 }
@@ -148,6 +151,8 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     shortTitle: entry.shortTitle || '',
     aliases: uniq(asArray(entry.aliases)),
     venue: entry.venue || '',
+    /* 공용 극장 좌석배치도(catalog/venues.json)의 id — 작품에 좌석도가 없을 때 쓴다 */
+    venueId: typeof entry.venueId === 'string' ? entry.venueId : '',
     periodStart: entry.periodStart || '',
     periodEnd: entry.periodEnd || '',
     runtimeMin: Number.isFinite(Number(entry.runtimeMin)) && Number(entry.runtimeMin) > 0 ? Number(entry.runtimeMin) : null,
@@ -230,6 +235,7 @@ export function mergeShow(existing, entry) {
   fill('subtitle', entry.subtitle || '');
   fill('shortTitle', entry.shortTitle || '');
   fill('venue', entry.venue || '');
+  fill('venueId', typeof entry.venueId === 'string' ? entry.venueId : '');
   fill('periodStart', entry.periodStart || '');
   fill('periodEnd', entry.periodEnd || '');
   fill('runtimeText', entry.runtimeText || '');
@@ -445,7 +451,7 @@ function absorbShow(target, source) {
   const fill = (key) => {
     if (isEmpty(target[key]) && !isEmpty(source[key])) target[key] = source[key];
   };
-  ['subtitle', 'shortTitle', 'venue', 'periodStart', 'periodEnd', 'runtimeText', 'runtimeMin',
+  ['subtitle', 'shortTitle', 'venue', 'venueId', 'periodStart', 'periodEnd', 'runtimeText', 'runtimeMin',
     'castNote', 'poster', 'posterUrl', 'catalogSlug', 'catalogUpdatedAt', 'kopisId', 'kopisState',
     'kopisUpdatedAt', 'schedule'].forEach(fill);
   target.aliases = uniq([...asArray(target.aliases), ...asArray(source.aliases)]);
@@ -582,11 +588,14 @@ export function mergeCatalog(shows, entries) {
 }
 
 /* ── 네트워크 ─────────────────────────────────────────────────────── */
-export async function fetchCatalog({ url = CATALOG_PATH, timeoutMs = 12000 } = {}) {
+export async function fetchCatalog({ url = CATALOG_PATH, timeoutMs = 12000, bust = false } = {}) {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  /* `bust` 면 서비스워커·HTTP 캐시를 모두 건너뛰고 새 파일을 받는다
+     (`_=` 쿼리는 캐시 키를 바꾸고, cache:'no-store' 는 저장 자체를 막는다). */
+  const target = bust ? `${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}` : url;
   try {
-    const res = await fetch(url, { cache: 'no-cache', signal: ctrl ? ctrl.signal : undefined });
+    const res = await fetch(target, { cache: bust ? 'no-store' : 'no-cache', signal: ctrl ? ctrl.signal : undefined });
     if (!res.ok) throw new Error(`카탈로그를 받지 못했습니다 (HTTP ${res.status})`);
     const data = await res.json();
     validateCatalog(data);
@@ -613,6 +622,7 @@ export function buildShowShare(show) {
       shortTitle: show.shortTitle || '',
       aliases: asArray(show.aliases),
       venue: show.venue || '',
+      venueId: show.venueId || '',
       periodStart: show.periodStart || '',
       periodEnd: show.periodEnd || '',
       runtimeMin: show.runtimeMin || null,
@@ -771,6 +781,7 @@ export function buildSubmission(show) {
       slug: String(show.catalogSlug || ''),
       kopisId: String(show.kopisId || ''),
       venue: String(show.venue || ''),
+      venueId: String(show.venueId || ''),
       periodStart: String(show.periodStart || ''),
       periodEnd: String(show.periodEnd || ''),
       runtimeMin: Number(show.runtimeMin) > 0 ? Number(show.runtimeMin) : null,
@@ -894,6 +905,7 @@ export function parseShowShare(payload) {
     shortTitle: s.shortTitle || '',
     aliases: uniq(asArray(s.aliases)),
     venue: s.venue || '',
+    venueId: s.venueId || '',
     periodStart: s.periodStart || '',
     periodEnd: s.periodEnd || '',
     runtimeMin: Number(s.runtimeMin) > 0 ? Number(s.runtimeMin) : null,

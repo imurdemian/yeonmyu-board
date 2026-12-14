@@ -10,7 +10,8 @@
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
-import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText } from './seatmap.js';
+import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog } from './seatmap.js';
+import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 import { parseEventNoticeText, parseCastSchedule, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 
@@ -146,6 +147,8 @@ const state = {
   showPage: null,           // { showId, backTo, month:{y,m}, cast:[], pickDate:'', showPast:false }
   showSearch: '',
   catalog: { status: 'idle', syncedAt: null, added: 0, updated: 0, total: 0, error: null },
+  /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json) */
+  venues: [],
 };
 
 /* ── DOM ──────────────────────────────────────────────────────────── */
@@ -1030,11 +1033,13 @@ function renderSeatRows(box, items, { ocrAuto = false } = {}) {
   }
 }
 
-/* 폼 안의 좌석 줄 조작 — 추가·삭제·첫 줄 권종 복사 */
+/* 폼 안의 좌석 줄 조작 — 추가·삭제·첫 줄 권종 복사
+   `els.modalBody` 에 붙인 리스너를 돌려주는 함수로 떼어 낼 수 있게 한다
+   (1단계 — 모달을 다시 열 때마다 리스너가 하나씩 쌓이던 것을 modalCleanup 으로 정리). */
 function bindSeatRows(bodyEl, prefix = 'f') {
   const box = $(`#${seatRowsIdOf(prefix)}`, bodyEl);
-  if (!box) return;
-  bodyEl.addEventListener('click', (ev) => {
+  if (!box) return () => {};
+  const onClick = (ev) => {
     const btn = ev.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
@@ -1078,7 +1083,9 @@ function bindSeatRows(bodyEl, prefix = 'f') {
       });
       toast(value ? `첫 줄 권종 ‘${value}’을 아래 줄에 똑같이 넣었어요.` : '첫 줄에 권종명을 먼저 적어 주세요.', '🎟️');
     }
-  });
+  };
+  bodyEl.addEventListener('click', onClick);
+  return () => bodyEl.removeEventListener('click', onClick);
 }
 
 /* OCR이 읽은 좌석별 권종을 폼에 채운다 (사람이 이미 적은 값은 건드리지 않는다) */
@@ -1264,7 +1271,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
 
       const formEl = $('#recForm', bodyEl);
       formEl.addEventListener('submit', (ev) => ev.preventDefault());
-      bindSeatRows(bodyEl, 'f');
+      const detachSeatRows = bindSeatRows(bodyEl, 'f');
 
       bodyEl.querySelectorAll('#statusPick [data-status]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1361,6 +1368,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       });
 
       modalCleanup = () => {
+        detachSeatRows();
         if (state.photos.receipt) URL.revokeObjectURL(state.photos.receipt);
         if (state.photos.seat) URL.revokeObjectURL(state.photos.seat);
         state.photos = { receipt: null, seat: null };
@@ -1615,7 +1623,7 @@ function openConvertSheet(rec) {
     onMount: ({ bodyEl, footEl }) => {
       const attachGrid = $('#attachGrid', bodyEl);
       renderAttachTiles(attachGrid);
-      bindSeatRows(bodyEl, 'c');
+      const detachSeatRows = bindSeatRows(bodyEl, 'c');
 
       const priceEl = $('#cPrice', bodyEl);
       priceEl.addEventListener('input', () => {
@@ -1643,6 +1651,7 @@ function openConvertSheet(rec) {
       });
 
       modalCleanup = () => {
+        detachSeatRows();
         if (state.photos.receipt) URL.revokeObjectURL(state.photos.receipt);
         if (state.photos.seat) URL.revokeObjectURL(state.photos.seat);
         state.photos = { receipt: null, seat: null };
@@ -1867,10 +1876,13 @@ function openDetail(id) {
         openLightbox(url, { label: labelOf(key) });
       };
 
-      bodyEl.addEventListener('click', (ev) => {
+      const onBodyClick = (ev) => {
         const add = ev.target.closest('[data-photo-add]');
         if (add) pickPhoto(add.dataset.photoAdd);
-      });
+      };
+      bodyEl.addEventListener('click', onBodyClick);
+      /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
+      modalCleanup = () => { bodyEl.removeEventListener('click', onBodyClick); };
       ['receipt', 'seat'].forEach((key) => {
         const input = fileInputOf(key);
         if (!input) return;
@@ -3827,6 +3839,11 @@ function spHeroHTML(show) {
   const planned = recs.filter((r) => r.status === 'planned').length;
   const booked = recs.filter((r) => r.status === 'booked').length;
   const links = (Array.isArray(show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
+  /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)가 이 작품에 붙었는지 */
+  const layout = layoutForVenue(show.venue, show.venueId);
+  const seatChip = layout
+    ? `<span class="sp-venue-chip" title="좌석표 탭에서 이 극장의 좌석배치도에 내 자리가 찍혀요">💺 ${esc(layout.name)} 좌석배치도</span>`
+    : '';
   const meta = [];
   if (show.venue) meta.push(`<span class="sp-line">📍 ${esc(show.venue)}</span>`);
   const bits = [fmtPeriod(show)];
@@ -3848,6 +3865,10 @@ function spHeroHTML(show) {
       ${meta.join('')}
       ${links.length ? `<div class="sp-links">${links.map((l) => `<a class="sp-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : '<p class="sp-hint">공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.</p>'}
       ${mine}
+      <div class="sp-tools">
+        <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span> 최신 정보 동기화</button>
+        ${seatChip}
+      </div>
     </div>
   </section>`;
 }
@@ -4609,11 +4630,61 @@ async function consolidateShowsNow() {
   return res;
 }
 
-async function syncCatalog({ manual = false } = {}) {
+/* ── 공용 극장 좌석배치도 (1단계 자동 등록) ───────────────────────
+   `catalog/venues.json` 을 읽어 두면 작품에 좌석도를 따로 적지 않아도
+   작품의 공연장 이름·venueId 로 그 극장의 좌석배치도가 자동으로 붙는다.
+   파일을 못 읽어도 앱은 `js/seatmap.js` 의 내장 배치도로 그대로 동작한다. */
+async function loadVenues({ bust = false, quiet = true } = {}) {
+  try {
+    const data = await fetchVenues({ bust });
+    state.venues = Array.isArray(data.venues) ? data.venues : [];
+    setVenueCatalog(state.venues);
+    return state.venues;
+  } catch (err) {
+    if (!quiet) console.info('극장 좌석배치도를 받지 못했습니다:', err && err.message);
+    return state.venues;
+  }
+}
+
+/* `🔄 최신 정보 동기화` — 서비스워커·HTTP 캐시를 건너뛰고 공용 DB(작품 정보·
+   극장 좌석배치도)를 새로 받아 화면(달력·회차·이벤트·좌석배치도)을 바로 갱신한다.
+   **내 관극 기록·좌석·금액은 건드리지 않는다** — 공용 정보만 새로 받는다. */
+async function refreshLatest() {
+  const btn = els.showPageBody ? $('[data-act="refresh"]', els.showPageBody) : null;
+  if (btn && btn.disabled) return null;
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    btn.setAttribute('aria-busy', 'true');
+  }
+  try {
+    const venues = await loadVenues({ bust: true, quiet: false });
+    const result = await syncCatalog({ bust: true });
+    if (state.showPage) renderShowPage();
+    renderAll();
+    if (result && result.status === 'ok') {
+      const bits = [`작품 ${Number(result.total || 0).toLocaleString('ko-KR')}편`];
+      if (venues.length) bits.push(`극장 좌석도 ${venues.length}곳`);
+      toast(`최신 정보로 새로 고쳤어요 — ${bits.join(' · ')}`, '🔄');
+    } else {
+      toast('최신 정보를 받지 못했어요. 저장된 정보로 계속 볼 수 있어요.', '⚠️');
+    }
+    return result;
+  } finally {
+    const again = els.showPageBody ? $('[data-act="refresh"]', els.showPageBody) : null;
+    if (again) {
+      again.disabled = false;
+      again.classList.remove('is-busy');
+      again.removeAttribute('aria-busy');
+    }
+  }
+}
+
+async function syncCatalog({ manual = false, bust = false } = {}) {
   state.catalog = { ...state.catalog, status: 'loading', error: null };
   if (!els.overlay.hidden) renderShowListInto(els.modalBody);
   try {
-    const data = await cat.fetchCatalog();
+    const data = await cat.fetchCatalog({ bust });
     const dedupe = await consolidateShowsNow();
     const base = dedupe.removed.length ? dedupe.shows : state.shows;
     const result = cat.mergeCatalog(base, data.shows);
@@ -5873,6 +5944,7 @@ function bindShowPage() {
         break;
       }
       case 'shareshow': shareShowLink(show); break;
+      case 'refresh': refreshLatest(); break;
       case 'submitdb': openSubmitSheet(show); break;
       case 'showlist': openShowList(); break;
       default: break;
@@ -6576,7 +6648,7 @@ function renderSeatMap(recs) {
   const show = state.seatShow ? (showById(state.seatShow) || null) : null;
   const title = show ? show.title : (recs[0] && recs[0].showTitle) || '';
   const venue = (show && show.venue) || (recs[0] && recs[0].venue) || '';
-  const layout = layoutForVenue(venue);
+  const layout = layoutForVenue(venue, show && show.venueId);
   const marks = new Map();
   const unplaced = [];
 
@@ -6613,6 +6685,9 @@ function renderSeatMap(recs) {
   }
 
   els.seatMeta.textContent = `${layout.name} · 좌석 ${marks.size || seatTotal}석`;
+  els.seatMeta.classList.toggle('is-venue-db', layout.source === 'venue-catalog');
+  if (layout.source === 'venue-catalog') els.seatMeta.title = '공용 극장 좌석배치도(catalog/venues.json)에서 자동으로 붙인 배치도예요.';
+  else els.seatMeta.removeAttribute('title');
   els.seatMap.className = 'seatmap-body';
   const floorsHTML = layout.floors.map((floor) => `
     <div class="seatmap-floor">
@@ -6644,6 +6719,7 @@ function renderSeatMap(recs) {
       <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
       <span class="lg"><i class="seat-dot soon"></i>관람 예정</span>
       <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>
+      ${layout.source === 'venue-catalog' ? '<span class="seat-src-chip" title="catalog/venues.json 의 공용 극장 좌석배치도를 작품의 공연장 이름으로 자동 연결했어요">💺 공용 극장 좌석배치도</span>' : ''}
     </div>
     <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
 
@@ -7252,6 +7328,11 @@ async function init() {
   handleShareHash().catch(() => {});
   window.addEventListener('hashchange', () => { handleShareHash().catch(() => {}); });
   /* 공용 카탈로그는 화면을 띄운 뒤 조용히 확인한다 (실패해도 앱은 그대로 동작) */
+  /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)도 함께 읽어 둔다.
+     못 읽어도 js/seatmap.js 의 내장 배치도로 그대로 그려진다. */
+  loadVenues()
+    .then((venues) => { if (venues.length) renderAll(); })
+    .catch(() => {});
   const lastSync = state.settings['catalog.lastSyncAt'] || '';
   const stale = !lastSync || (Date.now() - new Date(lastSync).getTime()) > 6 * 3600 * 1000;
   if (stale) syncCatalog().catch(() => {});
@@ -7329,6 +7410,10 @@ window.YMB = {
   renderSettlePNG,
   savePng,
   shares: { seatKeysFor, layoutForVenue },
+  /* 1단계 — 공용 극장 좌석배치도 · 🔄 최신 정보 동기화 */
+  loadVenues,
+  refreshLatest,
+  venuesPath: VENUES_PATH,
 };
 
 init();
