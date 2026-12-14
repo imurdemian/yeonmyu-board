@@ -4088,6 +4088,8 @@ function spEventsHTML(show) {
   const castText = state.showPage.cast.length
     ? ` · ${state.showPage.cast.join(' · ')} 회차만`
     : '';
+  /* 28차 수정 — 저장된 이벤트에 중복이 있을 때만 `🧹 중복 정리 (N)` 을 띄운다(0건이면 숨김) */
+  const dupCount = dedupeStoredShowEvents(show).removed;
 
   return `
   <section class="sp-sec" id="spEvents">
@@ -4106,6 +4108,8 @@ function spEventsHTML(show) {
       ${/* 26차 수정 — 2단계: 중계 서버가 공식 공지를 읽어 회차·이벤트를 찾아 준다 */ ''}
       <button type="button" class="btn primary sm" data-act="autonotice">✨ 공지 자동 찾기</button>
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
+      ${/* 28차 수정 — 이미 쌓인 중복 이벤트를 한 번에 합친다(중복 0건이면 버튼 없음) */ ''}
+      ${dupCount ? `<button type="button" class="btn danger-soft sm" data-act="dedupe" aria-label="중복 이벤트 ${dupCount}건 정리">🧹 중복 정리 (${dupCount})</button>` : ''}
     </div>
     ${missingBannerHTML(show)}
     <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
@@ -4231,6 +4235,8 @@ function openShowDateSheet(show, iso) {
           ${/* 20차 수정 — 날짜 상세 시트의 이벤트 `✏️ 수정` 버튼 숨김.
                data-ds-edit 클릭 핸들러와 openEventForm() 은 그대로 남겨 두었다. */ ''}
           ${EVENT_MANUAL_UI ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}">✏️ 수정</button>` : ''}
+          ${/* 28차 수정 — 자동 정리로 걸러지지 않은 이상한 항목은 여기서 1탭으로 지운다(확인 창 뒤 삭제) */ ''}
+          <button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>
         </div>
       </div>`;
   }).join('');
@@ -4263,6 +4269,36 @@ function openShowDateSheet(show, iso) {
         if (edit) {
           const found = (show.events || []).find((e) => e.id === edit.dataset.dsEdit);
           if (found) { closeModal(); openEventForm({ show, event: found }); }
+          return;
+        }
+        /* 28차 수정 — 이 이벤트만 지운다(확인 창을 거친다). 내 관극 기록은 건드리지 않는다. */
+        const del = ev.target.closest('[data-ds-del]');
+        if (del) {
+          const found = (show.events || []).find((e) => e.id === del.dataset.dsDel);
+          if (!found) return;
+          confirmDialog({
+            title: '🗑️ 이벤트 삭제',
+            message: `<b>${esc(found.title)}</b> 이벤트를 달력에서 지웁니다.<br>지우면 되돌릴 수 없어요.<br><span class="field-hint">내 관극 기록·좌석·금액은 그대로 남아요.</span>`,
+            confirmLabel: '삭제',
+            danger: true,
+            onConfirm: async () => {
+              const next = {
+                ...show,
+                events: (show.events || []).filter((e) => e.id !== found.id),
+                updatedAt: new Date().toISOString(),
+              };
+              await db.put('shows', next);
+              await loadAll();
+              renderAll();
+              closeModal();
+              toast('이벤트를 지웠어요.', '🗑️');
+              const fresh = showById(show.id);
+              if (fresh && state.showPage && !els.showPage.hidden) {
+                renderShowPage();
+                openShowDateSheet(fresh, iso);
+              }
+            },
+          });
           return;
         }
         const perfBtn = ev.target.closest('[data-ds-perf]');
@@ -4659,12 +4695,17 @@ async function refreshLatest() {
   try {
     const venues = await loadVenues({ bust: true, quiet: false });
     const result = await syncCatalog({ bust: true });
+    /* 28차 수정 — 동기화하면서 저장된 이벤트의 중복도 함께 정리한다 */
+    const cleaned = await dedupeAllStoredEvents();
     if (state.showPage) renderShowPage();
     renderAll();
     if (result && result.status === 'ok') {
       const bits = [`작품 ${Number(result.total || 0).toLocaleString('ko-KR')}편`];
       if (venues.length) bits.push(`극장 좌석도 ${venues.length}곳`);
+      if (cleaned.removed) bits.push(`중복 이벤트 ${cleaned.removed}건 정리`);
       toast(`최신 정보로 새로 고쳤어요 — ${bits.join(' · ')}`, '🔄');
+    } else if (cleaned.removed) {
+      toast(`최신 정보는 받지 못했지만 중복 이벤트 ${cleaned.removed}건을 정리했어요.`, '🧹');
     } else {
       toast('최신 정보를 받지 못했어요. 저장된 정보로 계속 볼 수 있어요.', '⚠️');
     }
@@ -4677,6 +4718,48 @@ async function refreshLatest() {
       again.removeAttribute('aria-busy');
     }
   }
+}
+
+/* ── 28차 수정 — 저장된 중복 이벤트 정리(저장까지) ─────────────────
+   `🧹 중복 정리 (N)` 버튼 · `🔄 최신 정보 동기화` 가 부른다. 만든 배열이 원래와
+   같으면 아무것도 쓰지 않는다(내 관극 기록·좌석·금액은 건드리지 않는다). */
+async function dedupeShowEvents(show) {
+  if (!show) return 0;
+  const res = dedupeStoredShowEvents(show);
+  if (!res.removed) return 0;
+  await db.put('shows', { ...show, events: res.events, updatedAt: new Date().toISOString() });
+  return res.removed;
+}
+
+async function dedupeAllStoredEvents() {
+  let removed = 0;
+  let shows = 0;
+  for (const show of state.shows.slice()) {
+    const n = await dedupeShowEvents(show);
+    if (!n) continue;
+    removed += n;
+    shows += 1;
+  }
+  if (removed) {
+    await loadAll();
+    renderAll();
+  }
+  return { removed, shows };
+}
+
+/* `🧹 중복 정리 (N)` — 확인 없이 바로 합치고 달력을 다시 그린다 */
+async function cleanShowEvents(show) {
+  if (!show) return;
+  const res = dedupeStoredShowEvents(show);
+  if (!res.removed) {
+    toast('중복 이벤트가 없어요.', '✅');
+    return;
+  }
+  await db.put('shows', { ...show, events: res.events, updatedAt: new Date().toISOString() });
+  await loadAll();
+  renderAll();
+  if (state.showPage) renderShowPage();
+  toast(`중복 이벤트 ${res.removed}건을 정리했어요 — ${res.events.length}건만 남겼어요.`, '🧹');
 }
 
 async function syncCatalog({ manual = false, bust = false } = {}) {
@@ -5626,8 +5709,37 @@ const EVENT_TITLE_STOP = new Set([
 ]);
 const EVENT_JOSA = /(에서|에게|으로|부터|까지|이라고|라고|에는|에도|와|과|을|를|이|가|은|는|의|에|도|만|로|들)$/;
 
+/* 28차 수정 — 제목 앞의 머리표시(`[공지]`)·이모지·기호(`✓` `🖥️` `🧱`)를 떼고 본다.
+   같은 공지를 여러 번 등록하면 `✓`(공지 본문의 체크 표시)나 공지 태그 이모지가
+   제목 앞에 붙은 채로 달력에 남아, 같은 이벤트인데도 다른 제목으로 보였다. */
+function stripEventDecor(value) {
+  let s = String(value || '');
+  for (let i = 0; i < 4; i += 1) {
+    const next = s
+      .replace(/^\s*(?:\[[^\]]*\]|【[^】]*】|\([^)]*\))\s*/, '')   /* [공지] (안내) */
+      .replace(/^[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+/, '');                 /* ✓ 🖥️ 🧱 🎉 */
+    if (next === s) break;
+    s = next;
+  }
+  /* 끝의 말줄임(`…`, `...`) — 달력 띠에서 잘려 저장된 제목 */
+  return s.replace(/(?:\.{2,}|…)+\s*$/, '').replace(/\s+/g, ' ').trim();
+}
+
 function eventTitleKey(value) {
-  return String(value || '').replace(/[\s·ㆍ\-–—()[\]{}]/g, '').toLowerCase();
+  return stripEventDecor(value).replace(/[\s·ㆍ\-–—()[\]{}]/g, '').toLowerCase();
+}
+
+/* 제목↔본문 대조용 — 기호·띄어쓰기를 모두 떼고 글자와 숫자만 남긴다 */
+function eventTextCore(value) {
+  return String(value || '').replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+/g, '').toLowerCase();
+}
+
+/* 한쪽 제목이 다른 쪽 본문(desc)에 그대로 들어 있는가 — 같은 공지가 제목 칸과 설명 칸을
+   뒤바꿔 두 번 등록된 경우(예: `✓ 공연 종료 후 진행되는 …` ↔ `2차 스페셜 커튼콜 위크 안내`)를 잡는다. */
+function eventTitleInBody(titleValue, descValue) {
+  const t = eventTextCore(stripEventDecor(titleValue));
+  const d = eventTextCore(descValue);
+  return t.length >= 4 && d.length >= 4 && d.includes(t);
 }
 
 /* 원문 링크 비교용 — 트윗 주소는 쿼리·슬래시·도메인 표기가 달라도 같은 글로 본다 */
@@ -5750,6 +5862,92 @@ function matchEvent(events, item) {
 function findSameEvent(events, item) {
   const hit = matchEvent(events, item);
   return hit ? hit.ev : null;
+}
+
+/* ── 28차 수정 — 이미 저장된 중복 이벤트 정리 ──────────────────────
+   27차까지의 중복 판정은 **한 번의 공지 응답 안에서만** 쓰였다. 그래서 표기만 달리
+   여러 번 등록된 이벤트가 달력에 그대로 쌓였다(브로큰 넘버스 12/15 칸 —
+   `✓ 유료 티켓 1매당 멜로디 카드 1매 증정` + `🖥️ 멜로디 카드 증정 위크 안내`,
+   `✓ 공연 종료 후 진행되는 스페셜 커튼콜 시에만 플래시 없이 촬…` +
+   `🧱 2차 스페셜 커튼콜 위크 안내` + `2차 스페셜 커튼콜 위크`).
+   저장된 이벤트끼리 볼 때는 ① 27차 판정(제목·차수·기간)에 ② **제목↔본문 대조**를
+   더한다. 한쪽 제목이 다른 쪽 본문에 그대로 들어 있으면 제목 칸과 설명 칸이
+   뒤바뀐 같은 이벤트로 본다(이때는 `2차` 표기가 한쪽에만 있어도 같은 것으로 본다).
+   원문 링크로는 묶지 않는다 — 공지 하나에 서로 다른 이벤트가 여럿 실릴 수 있다. */
+function sameStoredEvent(a, b) {
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (a === b) return true;
+  if (a.id && b.id && a.id === b.id) return true;
+  /* ① 27차 규칙 — 제목 포함 관계·핵심 낱말(차수 표기가 다르면 다른 이벤트) */
+  if (sameEventByTitle(a, b)) return true;
+  /* ② 제목↔본문 — 기간이 겹칠 때만 */
+  const da = eventDateList(a);
+  const dbList = eventDateList(b);
+  if (da.length && dbList.length && !da.some((d) => dbList.includes(d))) return false;
+  return eventTitleInBody(a.title, b.desc) || eventTitleInBody(b.title, a.desc);
+}
+
+/* 어느 쪽을 남길까 — 앞 기준이 뒤 기준을 이긴다.
+   ① 공용 카탈로그 기본 이벤트(`evt_` 로 시작하지 않는 공식 id, 예: `ev-bn-curtain2`)
+   ② 공지 본문 체크 표시(`✓`)로 시작하지 않는 이름 ③ 말줄임으로 잘리지 않은 제목
+   ④ 앞에 이모지·기호가 없는 이름 ⑤ 짧은 제목 ⑥ 원문·본문·장소·시간이 더 찬 쪽 */
+function eventKeepScore(ev) {
+  if (!ev || typeof ev !== 'object') return -1;
+  const title = String(ev.title || '').trim();
+  const official = ev.id && !/^evt[_-]/i.test(String(ev.id)) ? 1 : 0;
+  const clean = title && !/^[✓✔☑☐·•※]/.test(title) ? 1 : 0;
+  const whole = title && !/(?:\.{2,}|…)\s*$/.test(title) ? 1 : 0;
+  const plain = title && !/^[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]/.test(title) ? 1 : 0;
+  const short = title.length && title.length <= 20 ? 2 : (title.length <= 32 ? 1 : 0);
+  const rich = ['url', 'desc', 'place', 'timeText']
+    .filter((key) => String(ev[key] || '').trim()).length;
+  return official * 10000 + clean * 1000 + whole * 100 + plain * 10 + short * 2 + rich;
+}
+
+/* 남기는 쪽의 빈 칸을 다른 쪽에서 채운다 — 없는 정보를 잃지 않게 */
+function mergeStoredEvent(base, extra) {
+  const out = { ...base };
+  for (const key of ['url', 'desc', 'place', 'timeText']) {
+    const mine = String(out[key] || '').trim();
+    const other = String(extra[key] || '').trim();
+    out[key] = other.length > mine.length ? other : mine;
+  }
+  const dates = Array.from(new Set([...eventDateList(base), ...eventDateList(extra)])).sort();
+  if (dates.length) {
+    out.dates = dates;
+    out.dateStart = dates[0];
+    out.dateEnd = dates[dates.length - 1];
+  }
+  if (!String(out.title || '').trim()) out.title = String(extra.title || '').trim();
+  if (!out.source && extra.source) out.source = extra.source;
+  if (extra.edited) out.edited = true;
+  return out;
+}
+
+/* 작품 하나의 저장된 이벤트에서 같은 것끼리 묶어 1건씩만 남긴 새 배열을 만든다.
+   저장은 하지 않는다(부르는 쪽에서 `db.put`). */
+function dedupeStoredShowEvents(show) {
+  const before = Array.isArray(show && show.events) ? show.events.length : 0;
+  const list = (Array.isArray(show && show.events) ? show.events : []).filter((ev) => ev && typeof ev === 'object');
+  const groups = [];
+  for (const ev of list) {
+    const hits = groups.filter((g) => g.members.some((m) => sameStoredEvent(ev, m)));
+    if (!hits.length) { groups.push({ members: [ev] }); continue; }
+    /* 두 묶음에 다 걸리면 하나로 합친다 (A≈B, B≈C 인데 A·C 는 따로 보이는 경우) */
+    const keep = hits[0];
+    keep.members.push(ev);
+    for (const other of hits.slice(1)) {
+      keep.members.push(...other.members);
+      groups.splice(groups.indexOf(other), 1);
+    }
+  }
+  const events = groups.map(({ members }) => {
+    let base = members[0];
+    for (const ev of members) if (eventKeepScore(ev) > eventKeepScore(base)) base = ev;
+    return members.reduce((acc, ev) => (ev === base ? acc : mergeStoredEvent(acc, ev)), { ...base });
+  }).sort((a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || ''))
+    || String(a.title || '').localeCompare(String(b.title || ''), 'ko'));
+  return { events, removed: Math.max(0, before - events.length), kept: groups.length };
 }
 
 /* ── 한 번의 응답 안 중복 제거(27차) ───────────────────────────────
@@ -6612,6 +6810,7 @@ function bindShowPage() {
       }
       case 'shareshow': shareShowLink(show); break;
       case 'refresh': refreshLatest(); break;
+      case 'dedupe': cleanShowEvents(show); break;
       case 'submitdb': openSubmitSheet(show); break;
       case 'showlist': openShowList(); break;
       default: break;
