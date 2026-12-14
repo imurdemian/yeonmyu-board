@@ -684,6 +684,9 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
 .overlay {
   position: fixed;
   inset: 0;
+  /* 모바일 가상 키보드가 올라오면 자판 높이만큼 시트를 위로 올린다.
+     (interactive-widget=resizes-content 를 지원하지 않는 브라우저/PWA용 — JS가 --vv-bottom 을 갱신) */
+  bottom: var(--vv-bottom, 0px);
   z-index: 100;
   display: flex;
   align-items: flex-end;
@@ -701,7 +704,8 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
 .modal {
   width: 100%;
   max-width: 620px;
-  max-height: 93dvh;
+  /* 키보드가 열린 상태에서도 헤더·검색 결과가 자판 위에 들어오도록 보이는 높이(--vvh) 기준으로 제한 */
+  max-height: min(93dvh, calc(var(--vvh, 100dvh) - 16px));
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -753,6 +757,8 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
 }
 .modal-foot .btn { flex: 1 1 auto; }
 .modal-foot .btn.ghost { flex: 0 1 auto; }
+/* 키보드가 올라온 동안에는 홈 인디케이터 안전여백이 자판에 가려지므로 줄여 본문이 더 보이게 한다 */
+html.kbd-open .modal-foot { padding-bottom: 12px; }
 
 /* ── 폼 ───────────────────────────────────────────────────────────── */
 .form { display: flex; flex-direction: column; gap: 13px; }
@@ -1385,7 +1391,7 @@ html[data-theme="dark"] .toast { background: #f2f0e8; color: #1b1a16; }
   .modal {
     border-radius: 22px;
     border-bottom: 1px solid var(--border);
-    max-height: 88vh;
+    max-height: min(88vh, calc(var(--vvh, 100dvh) - 16px));
     margin-bottom: 4vh;
   }
   .overlay { align-items: center; padding: 20px; }
@@ -1809,6 +1815,8 @@ span.rv-star { cursor: default; }
 .showpage {
   position: fixed;
   inset: 0;
+  /* 키보드가 올라와도 페이지가 자판 뒤로 숨지 않게 (JS가 --vv-bottom 을 갱신) */
+  bottom: var(--vv-bottom, 0px);
   z-index: 90;
   background: var(--bg);
   display: flex;

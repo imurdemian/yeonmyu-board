@@ -215,6 +215,50 @@ function lockScroll() {
   document.body.classList.toggle('modal-open', anyOpen);
 }
 
+/* ── 모바일 가상 키보드 ───────────────────────────────────────────────
+   키보드가 올라오면 보이는 영역(visualViewport)이 줄어든다.
+   - interactive-widget=resizes-content 를 지원하는 브라우저: 레이아웃까지 같이 줄어든다.
+   - 지원하지 않는 브라우저/PWA: 레이아웃은 그대로라 시트가 자판 뒤로 숨는다.
+     → 자판 높이만큼 오버레이를 띄운다(bottom: var(--vv-bottom)).
+   CSS 변수 --vvh(실제 보이는 높이)·--vv-bottom(자판에 가려진 아래 여백)과
+   html.kbd-open 을 실시간으로 맞춘다. */
+let vvFrame = 0;
+let vvRestH = 0;   /* 키보드가 없을 때의 보이는 높이(가장 큰 값 = 기기 화면 높이) */
+
+function syncVisualViewport() {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  const layoutH = window.innerHeight || root.clientHeight || 0;
+  const visibleH = vv ? vv.height : layoutH;
+  if (visibleH > vvRestH) vvRestH = visibleH;
+  /* 자판에 가려진 높이 — 리사이즈를 지원하는 브라우저에서는 0에 가깝다 */
+  const hiddenBottom = vv ? Math.max(0, Math.round(layoutH - (vv.height + vv.offsetTop))) : 0;
+  root.style.setProperty('--vvh', `${Math.round(visibleH)}px`);
+  root.style.setProperty('--vv-bottom', `${hiddenBottom}px`);
+  /* 기기 화면보다 120px 넘게 줄었거나 아래가 가려졌으면 키보드가 올라온 것으로 본다 */
+  root.classList.toggle('kbd-open', hiddenBottom > 120 || (vvRestH - visibleH) > 120);
+}
+
+function queueVisualViewportSync() {
+  if (vvFrame) return;
+  vvFrame = requestAnimationFrame(() => {
+    vvFrame = 0;
+    syncVisualViewport();
+  });
+}
+
+function watchVisualViewport() {
+  syncVisualViewport();
+  window.addEventListener('resize', queueVisualViewportSync);
+  window.addEventListener('orientationchange', () => { vvRestH = 0; queueVisualViewportSync(); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', queueVisualViewportSync);
+    window.visualViewport.addEventListener('scroll', queueVisualViewportSync);
+  }
+  /* 입력창에서 손을 떼면 자판이 닫히는 애니메이션 뒤에 한 번 더 맞춰 본다 */
+  document.addEventListener('focusout', () => { setTimeout(queueVisualViewportSync, 150); });
+}
+
 function openModal({ title, body, foot = '', onMount = null, wide = false, autoFocus = null }) {
   lastFocused = document.activeElement;
   els.modalTitle.textContent = title;
@@ -7042,6 +7086,7 @@ async function init() {
     toast('이 브라우저에서는 저장소를 열지 못했어요. 시크릿 모드인지 확인해 주세요.', '⚠️');
   }
   bindEvents();
+  watchVisualViewport();
   renderAll();
   updateBrandSub();
   registerServiceWorker();
