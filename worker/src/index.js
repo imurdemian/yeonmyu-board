@@ -196,7 +196,11 @@ const X_API_HEADERS = {
 function origImageUrl(raw) {
   const url = str(raw);
   if (!url) return '';
-  if (/^https:\/\/pbs\.twimg\.com\//i.test(url) && !/[?&]name=/.test(url)) return `${url}?name=orig`;
+  if (/^https:\/\/pbs\.twimg\.com\//i.test(url)) {
+    /* 32차 — `?name=small`·`&name=medium` 처럼 이미 크기 표시가 붙어 있으면 orig 로 바꾼다 */
+    if (/[?&]name=(?!orig)/.test(url)) return url.replace(/([?&])name=[^&]*/i, '$1name=orig');
+    if (!/[?&]name=/.test(url)) return `${url}?name=orig`;
+  }
   return url;
 }
 
