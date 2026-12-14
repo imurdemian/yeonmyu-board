@@ -1,0 +1,920 @@
+/* =========================================================================
+   연뮤 정산판 v2 · 2단계 중계 서버 (Cloudflare Worker)
+   -------------------------------------------------------------------------
+   웹앱의 `✨ 공지 자동 찾기` 가 부르는 작은 서버입니다. 하는 일은 셋뿐입니다.
+
+     1) GET  /health   — 살아 있는지, 이미지 글자 읽기(비전)가 켜져 있는지 알린다.
+     2) POST /analyze  — 공지 링크(X·공홈)를 서버에서 대신 받아 본문 글과
+                         이미지 주소를 꺼내고, 이미지가 있으면 Gemini Flash
+                         비전으로 **회차(날짜·시간·출연진)·이벤트(이름·기간·장소)**
+                         를 구조화 JSON 으로 뽑는다.
+     3) 그 밖의 경로는 404.
+
+   브라우저에서 직접 못 읽는 이유(2026-12-14 실측)
+     · X·공홈 페이지는 CORS 를 열어 두지 않아 `fetch` 가 막힌다.
+     · pbs.twimg.com 이미지도 브라우저에서는 CORS 로 막힌다.
+     · Gemini 키를 웹앱(공개 저장소)에 넣으면 누구나 볼 수 있다.
+   그래서 키는 이 서버의 시크릿(`GEMINI_API_KEY`)에만 두고, 웹앱은 서버 주소만 안다.
+
+   의존성 없음 — Workers 표준 런타임(`fetch` · `Response` · `URL` · `btoa`)만 쓴다.
+   저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
+   ========================================================================= */
+
+const VERSION = '2.0.0';
+const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
+const FETCH_TIMEOUT = 12000;
+const VISION_TIMEOUT = 45000;
+const MAX_TEXT = 20000;          // 공지 본문 글자 상한
+const MAX_HTML = 900000;         // 받아 오는 HTML 상한
+const MAX_IMAGES = 4;            // 비전에 넘기는 이미지 장수 상한
+const MAX_IMAGE_BYTES = 5000000; // 이미지 한 장 상한(약 5MB)
+const MAX_ROWS = 300;            // 회차·이벤트 행 상한
+const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+/* ── CORS ───────────────────────────────────────────────────────────── */
+function allowedOrigins(env) {
+  const extra = String((env && env.ALLOWED_ORIGINS) || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return [DEFAULT_ORIGIN, ...extra];
+}
+
+function corsHeaders(origin, env) {
+  const list = allowedOrigins(env);
+  const ok = !!origin && (list.includes(origin) || LOCAL_ORIGIN.test(origin));
+  const h = {
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'content-type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+  if (ok) h['Access-Control-Allow-Origin'] = origin;
+  return h;
+}
+
+function json(data, status = 200, origin = '', env = null) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      ...corsHeaders(origin, env),
+    },
+  });
+}
+
+/* ── 작은 도우미 ────────────────────────────────────────────────────── */
+const str = (v) => String(v == null ? '' : v).trim();
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function isoOf(y, m, d) {
+  if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return '';
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+function dayOf(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(iso));
+  if (!m) return null;
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  /* 2월 30일 같은 값은 Date 가 다음 달로 넘겨 버린다 — 되돌려 확인한다 */
+  if (d.getUTCDate() !== Number(m[3])) return null;
+  return d;
+}
+
+function isoAdd(iso, days) {
+  const d = dayOf(iso);
+  if (!d) return '';
+  d.setUTCDate(d.getUTCDate() + days);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+}
+
+function normTime(value) {
+  const s = str(value);
+  let m = /^(\d{1,2})\s*[:：]\s*(\d{2})$/.exec(s);
+  if (m) {
+    const h = Number(m[1]);
+    const min = Number(m[2]);
+    if (h <= 24 && min <= 59) return `${pad2(h)}:${pad2(min)}`;
+    return '';
+  }
+  m = /^(\d{1,2})\s*시$/.exec(s);
+  if (m) {
+    const h = Number(m[1]);
+    if (h <= 24) return `${pad2(h)}:00`;
+  }
+  return '';
+}
+
+const HTML_ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…',
+  mdash: '—', ndash: '–', middot: '·', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+};
+
+function decodeEntities(text) {
+  return String(text || '').replace(/&(#[0-9]+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, (all, code) => {
+    if (code[0] === '#') {
+      const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : all;
+    }
+    const hit = HTML_ENTITIES[code.toLowerCase()];
+    return hit != null ? hit : all;
+  });
+}
+
+function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let out = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    out += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(out);
+}
+
+/* ── 주소 안전 검사 (다른 곳을 찔러 보는 요청을 막는다) ─────────────── */
+function isSafeUrl(raw) {
+  let url;
+  try { url = new URL(str(raw)); } catch (_) { return false; }
+  if (!/^https?:$/.test(url.protocol)) return false;
+  if (url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  if (!host || !host.includes('.')) return false;
+  if (/(^|\.)(localhost|local|internal|home\.arpa)$/.test(host)) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+    const p = host.split('.').map(Number);
+    if (p[0] === 0 || p[0] === 10 || p[0] === 127) return false;
+    if (p[0] === 169 && p[1] === 254) return false;
+    if (p[0] === 192 && p[1] === 168) return false;
+    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return false;
+    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return false;
+    return true;
+  }
+  if (host.startsWith('[') || host.includes(':')) return false; // IPv6 리터럴
+  return true;
+}
+
+async function fetchWithTimeout(url, opts = {}, ms = FETCH_TIMEOUT) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal, redirect: 'follow' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ── X(트위터) 게시물 주소 ──────────────────────────────────────────── */
+function xStatusOf(raw) {
+  let url;
+  try { url = new URL(str(raw)); } catch (_) { return null; }
+  const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+  if (host !== 'x.com' && host !== 'twitter.com') return null;
+  const m = url.pathname.match(/\/status(?:es)?\/(\d+)/);
+  if (!m) return null;
+  return { id: m[1], url: `https://x.com/i/status/${m[1]}`, original: url.href };
+}
+
+/* pbs.twimg.com 은 `?name=orig` 로 받아야 글자가 덜 뭉개진다 */
+function origImageUrl(raw) {
+  const url = str(raw);
+  if (!url) return '';
+  if (/^https:\/\/pbs\.twimg\.com\//i.test(url) && !/[?&]name=/.test(url)) return `${url}?name=orig`;
+  return url;
+}
+
+function describeFxTweet(payload) {
+  const tweet = payload && payload.tweet;
+  if (!tweet) return null;
+  const media = tweet.media || {};
+  const photos = Array.isArray(media.photos)
+    ? media.photos
+    : (Array.isArray(media.all) ? media.all : []).filter((m) => m && (m.type === 'photo' || m.type === 'image'));
+  const images = photos
+    .map((p) => ({ url: origImageUrl(p && p.url), width: (p && p.width) || null, height: (p && p.height) || null }))
+    .filter((p) => p.url);
+  return {
+    text: str(tweet.text || tweet.raw_text),
+    author: (tweet.author && (tweet.author.name || tweet.author.screen_name)) || '',
+    images,
+  };
+}
+
+function describeVxTweet(payload) {
+  if (!payload || (!payload.text && !payload.media_extended && !payload.mediaURLs)) return null;
+  const list = Array.isArray(payload.media_extended) && payload.media_extended.length
+    ? payload.media_extended
+    : (payload.mediaURLs || []).map((url) => ({ url }));
+  const images = list
+    .filter((m) => m && (!m.type || m.type === 'image' || m.type === 'photo'))
+    .map((m) => ({ url: origImageUrl(m.url), width: (m.size && m.size.width) || null, height: (m.size && m.size.height) || null }))
+    .filter((m) => m.url);
+  return {
+    text: str(payload.text),
+    author: str(payload.user_name || payload.user_screen_name),
+    images,
+  };
+}
+
+/* oembed 의 blockquote HTML → 글자 (사진·짧은 링크는 뺀다) */
+function tweetHtmlToText(html) {
+  const block = str(html);
+  const body = (block.match(/<p[^>]*>([\s\S]*?)<\/p>/i) || [null, block])[1];
+  const text = body
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (all, href, label) => {
+      if (/pic\.twitter\.com|\/\/t\.co\//i.test(href) || /\/hashtag\//i.test(href)) return '';
+      return label;
+    })
+    .replace(/<[^>]+>/g, '');
+  return decodeEntities(text)
+    .replace(/pic\.twitter\.com\/\S+/gi, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function readXPost(info) {
+  const tried = [];
+  const apis = [
+    { name: 'fxtwitter', url: `https://api.fxtwitter.com/i/status/${info.id}`, describe: describeFxTweet },
+    { name: 'vxtwitter', url: `https://api.vxtwitter.com/i/status/${info.id}`, describe: describeVxTweet },
+  ];
+  for (const api of apis) {
+    try {
+      const res = await fetchWithTimeout(api.url, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const got = api.describe(await res.json());
+      if (got && (got.text || got.images.length)) return { ...got, source: api.name, tried };
+    } catch (err) {
+      tried.push(`${api.name}: ${str(err && err.message) || '실패'}`);
+    }
+  }
+  try {
+    const url = `https://publish.twitter.com/oembed?url=${encodeURIComponent(info.url)}&omit_script=1&dnt=true&lang=ko`;
+    const res = await fetchWithTimeout(url, { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return {
+      text: tweetHtmlToText(data && data.html),
+      author: str(data && data.author_name),
+      images: [],
+      source: 'oembed',
+      tried,
+    };
+  } catch (err) {
+    tried.push(`oembed: ${str(err && err.message) || '실패'}`);
+    const error = new Error('X 게시물의 글·이미지를 읽지 못했어요. 게시물이 삭제·비공개이거나 잠시 막혔을 수 있어요.');
+    error.tried = tried;
+    throw error;
+  }
+}
+
+/* ── 공홈·블로그 같은 일반 페이지 ──────────────────────────────────── */
+function metaContent(html, names) {
+  for (const name of names) {
+    const re = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*>`, 'i');
+    const tag = (html.match(re) || [])[0];
+    if (!tag) continue;
+    const cm = tag.match(/content=["']([\s\S]*?)["']/i);
+    if (cm && str(cm[1])) return decodeEntities(cm[1]).trim();
+  }
+  return '';
+}
+
+function htmlToText(html) {
+  return decodeEntities(
+    String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li|tr|h[1-6]|section|article)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\r/g, '')
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function readPage(rawUrl) {
+  const res = await fetchWithTimeout(rawUrl, {
+    headers: {
+      accept: 'text/html,application/xhtml+xml',
+      'accept-language': 'ko-KR,ko;q=0.9',
+      'user-agent': 'Mozilla/5.0 (compatible; yeonmyu-notice/2.0; +https://github.com/imurdemian/yeonmyu-board)',
+    },
+  }, 15000);
+  if (!res.ok) {
+    const error = new Error(`공지 페이지가 응답하지 않았어요 (HTTP ${res.status}).`);
+    error.status = res.status;
+    throw error;
+  }
+  const type = str(res.headers.get('content-type')).toLowerCase();
+  if (type && !/text\/html|application\/xhtml|text\/plain/.test(type)) {
+    throw new Error('공지 글을 읽을 수 있는 페이지가 아니에요(이미지·파일 주소). 공지 캡처를 올려 주세요.');
+  }
+  let html = await res.text();
+  if (html.length > MAX_HTML) html = html.slice(0, MAX_HTML);
+  const title = str(metaContent(html, ['og:title', 'twitter:title'])) || decodeEntities((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').trim();
+  const desc = str(metaContent(html, ['og:description', 'description', 'twitter:description']));
+  const images = [];
+  for (const key of ['og:image', 'twitter:image', 'twitter:image:src']) {
+    const found = metaContent(html, [key]);
+    if (!found) continue;
+    try {
+      const abs = new URL(found, rawUrl).href;
+      if (isSafeUrl(abs) && !images.some((im) => im.url === abs)) images.push({ url: abs });
+    } catch (_) { /* noop */ }
+  }
+  const body = htmlToText(html);
+  const text = [title, desc, body].filter(Boolean).join('\n').slice(0, MAX_TEXT);
+  return { title, text, images, source: 'web' };
+}
+
+/* ── 이미지 내려받기 (비전에 넘길 바이트) ──────────────────────────── */
+async function fetchImageBytes(rawUrl) {
+  if (!isSafeUrl(rawUrl)) return null;
+  try {
+    const res = await fetchWithTimeout(rawUrl, { headers: { accept: 'image/*' } }, 12000);
+    if (!res.ok) return null;
+    const type = str(res.headers.get('content-type')).split(';')[0].trim().toLowerCase();
+    if (!/^image\//.test(type)) return null;
+    const declared = Number(res.headers.get('content-length') || 0);
+    if (declared && declared > MAX_IMAGE_BYTES) return null;
+    const buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength > MAX_IMAGE_BYTES) return null;
+    const mime = type === 'image/jpg' ? 'image/jpeg' : type;
+    return { mime, b64: toBase64(buf) };
+  } catch (_) {
+    return null;
+  }
+}
+
+function dataUrlToImage(raw) {
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(str(raw));
+  if (!m) return null;
+  const b64 = m[2].replace(/\s+/g, '');
+  if (!b64 || b64.length > Math.ceil(MAX_IMAGE_BYTES * 1.4)) return null;
+  return { mime: m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase(), b64 };
+}
+
+/* ── 글자만으로 읽기 (비전을 못 쓸 때의 최소한) ────────────────────── */
+const WEEKDAYS = '일월화수목금토';
+const EVENT_WORDS = /(이벤트|증정|할인|타임\s*세일|커튼콜|포토\s*카드|포토카드|무대\s*인사|럭키\s*드로우|응모|추첨|특전|굿즈|MD|팬\s*사인|사인회|시사회|프리뷰|재관람|스탬프|도장|쿠폰|선착순|기념|한정|해시태그)/;
+const PLACE_WORDS = /(부스|로비|매표소|안내데스크|현장|극장|공연장|아트센터|아트홀|홀|대학로|충무|세종|블루스퀘어|샤롯데|예술의전당|링크아트|디큐브|TOM|티오엠)/;
+
+function dateHits(line, baseYear) {
+  const out = [];
+  const patterns = [
+    { re: /(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/g, y: 1, m: 2, d: 3 },
+    { re: /(\d{1,2})\s*월\s*(\d{1,2})\s*일/g, y: 0, m: 1, d: 2 },
+    { re: /(?<![\d:.])(\d{1,2})\s*[./]\s*(\d{1,2})(?![\d:])/g, y: 0, m: 1, d: 2 },
+  ];
+  const src = String(line || '');
+  const seen = [];
+  for (const p of patterns) {
+    p.re.lastIndex = 0;
+    let m;
+    while ((m = p.re.exec(src)) !== null) {
+      const y = p.y ? Number(m[p.y]) : baseYear;
+      const mo = Number(m[p.m]);
+      const da = Number(m[p.d]);
+      const iso = isoOf(y, mo, da);
+      if (!iso) continue;
+      if (seen.some((s) => s.start <= m.index && m.index < s.end)) continue;
+      seen.push({ start: m.index, end: m.index + m[0].length });
+      out.push({ iso, at: m.index });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+function timeHits(line) {
+  const out = [];
+  const re = /(오전|오후|AM|PM)?\s*(\d{1,2})\s*[:：]\s*(\d{2})/gi;
+  let m;
+  while ((m = re.exec(String(line || ''))) !== null) {
+    let h = Number(m[2]);
+    const min = Number(m[3]);
+    if (min > 59) continue;
+    const mark = str(m[1]).toUpperCase();
+    if ((mark === '오후' || mark === 'PM') && h < 12) h += 12;
+    if ((mark === '오전' || mark === 'AM') && h === 12) h = 0;
+    if (h > 24) continue;
+    out.push(`${pad2(h)}:${pad2(min)}`);
+  }
+  if (!out.length) {
+    const re2 = /(오전|오후)?\s*(\d{1,2})\s*시/g;
+    let n;
+    while ((n = re2.exec(String(line || ''))) !== null) {
+      let h = Number(n[2]);
+      const mark = str(n[1]);
+      if ((mark === '오후') && h < 12) h += 12;
+      if (h <= 24) out.push(`${pad2(h)}:00`);
+    }
+  }
+  return out;
+}
+
+function looksLikeName(token) {
+  const t = str(token).replace(/[(),·ㆍ/]/g, ' ').trim();
+  if (!t || t.length < 2 || t.length > 6) return false;
+  if (/\d|[:：]/.test(t)) return false;
+  if (/(오전|오후|회차|공연|출연|배우|날짜|시간|좌석|등급|금액|티켓|예매|문의)/.test(t)) return false;
+  return /^[가-힣]+$/.test(t);
+}
+
+function splitNames(text) {
+  return str(text)
+    .split(/[,、·ㆍ/|]|\s{2,}| {1}(?=[가-힣]{2,4}(?:[,·ㆍ/]|$))/)
+    .map((s) => s.replace(/[()]/g, '').trim())
+    .filter(looksLikeName)
+    .slice(0, 12);
+}
+
+/**
+ * 공지 글 → { events, performances, warnings }
+ * 비전을 못 쓰거나 링크 본문이 글자뿐일 때 쓰는 **보수적인** 파서.
+ * 확실하지 않은 값은 만들지 않고 warnings 로 넘긴다(앱이 다시 읽어 확인한다).
+ */
+export function parseTextNotice(raw, opts = {}) {
+  const lines = String(raw || '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/[\t│┃｜]/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter((l) => l && !/^[-=_~·.\s|]+$/.test(l));
+  const warnings = [];
+  const baseYear = Number(str(opts.periodStart || '').slice(0, 4)) || new Date().getUTCFullYear();
+  const periodStart = str(opts.periodStart);
+  const periodEnd = str(opts.periodEnd);
+
+  /* 공지 전체의 날짜 범위 — 기간 밖 판정은 앱이 다시 한다 */
+  const allDates = [];
+  for (const line of lines) for (const hit of dateHits(line, baseYear)) if (!allDates.includes(hit.iso)) allDates.push(hit.iso);
+  allDates.sort();
+
+  const performances = [];
+  const events = [];
+  const seenPerf = new Set();
+  const seenEvent = new Set();
+  /* 기간 줄(날짜 2개 이상, 또는 `~`·기간 이 붙은 날짜) — 이벤트 줄이 가까우면 이 기간을 쓴다 */
+  const ranges = [];
+  lines.forEach((line, i) => {
+    const hits = dateHits(line, baseYear);
+    if (hits.length >= 2) ranges.push({ at: i, start: hits[0].iso, end: hits[hits.length - 1].iso });
+    else if (hits.length === 1 && /[~∼〜]|부터|까지|기간/.test(line)) ranges.push({ at: i, start: hits[0].iso, end: '' });
+  });
+  const nearestRange = (at) => {
+    let best = null;
+    for (const r of ranges) {
+      const gap = Math.abs(r.at - at);
+      if (gap > 6) continue;
+      if (!best || gap < best.gap) best = { ...r, gap };
+    }
+    return best;
+  };
+  const tidyTitle = (line) => str(line)
+    .replace(/^\[[^\]]{0,20}\]\s*/, '')
+    .replace(/^[▶●■◆★☆※◇○\-–—•·]+\s*/, '')
+    .replace(/\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*일?(\s*[~∼〜]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*일?)?/g, ' ')
+    .replace(/\([^)]{0,6}\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+
+  for (const [i, line] of lines.slice(0, 400).entries()) {
+    const dates = dateHits(line, baseYear);
+    const times = timeHits(line);
+    if (dates.length && times.length && !/기간|장소|대상|문의|유의/.test(line)) {
+      const iso = dates[0].iso;
+      for (const time of times.slice(0, 4)) {
+        const key = `${iso}|${time}`;
+        if (seenPerf.has(key)) continue;
+        if (periodStart && periodEnd && (iso < periodStart || iso > periodEnd)) continue;
+        seenPerf.add(key);
+        const at = line.search(/\d{1,2}\s*[:：]\s*\d{2}/);
+        const afterTime = at >= 0 ? line.slice(at).replace(/^(\d{1,2})\s*[:：]\s*(\d{2})/, ' ') : '';
+        const cast = splitNames(afterTime);
+        performances.push({ date: iso, time, cast });
+      }
+      continue;
+    }
+    if (!EVENT_WORDS.test(line)) continue;
+    if (/^(안녕하세요|안녕하십니까|관객\s*여러분|고객\s*여러분|공지\s*드립니다|알려\s*드립니다|다음과\s*같이)/.test(line.replace(/^\[[^\]]{0,20}\]\s*/, ''))) continue;
+    const range = dates.length >= 2
+      ? { start: dates[0].iso, end: dates[dates.length - 1].iso }
+      : (dates.length === 1 ? { start: dates[0].iso, end: '' } : nearestRange(i));
+    if (!range || !range.start) continue;
+    const title = tidyTitle(line);
+    if (title.length < 2 || /^(기간|장소|일시|대상|내용|문의|주최|주관)/.test(title)) continue;
+    const key = `${range.start}|${title}`;
+    if (seenEvent.has(key)) continue;
+    seenEvent.add(key);
+    const placeHit = PLACE_WORDS.test(line) ? line.replace(/^.*?(장소|위치)\s*[:：]?\s*/, '').slice(0, 60) : '';
+    events.push({
+      title,
+      dateStart: range.start,
+      dateEnd: range.end && range.end > range.start ? range.end : '',
+      timeText: times.length ? times.join('~') : '',
+      place: placeHit,
+      desc: '',
+      confidence: 'low',
+    });
+  }
+
+  if (!performances.length) warnings.push('글에서 날짜와 시간이 함께 있는 회차를 찾지 못했어요.');
+  if (!events.length) warnings.push('글에서 이벤트(이름·기간)를 찾지 못했어요.');
+  if (performances.length > MAX_ROWS) {
+    performances.length = MAX_ROWS;
+    warnings.push(`회차가 너무 많아 앞 ${MAX_ROWS}개만 담았어요.`);
+  }
+  return { events: events.slice(0, MAX_ROWS), performances, warnings };
+}
+
+/* ── Gemini 비전 ───────────────────────────────────────────────────── */
+function visionPrompt({ showTitle, periodStart, periodEnd, castNames }) {
+  const period = periodStart && periodEnd ? `${periodStart} ~ ${periodEnd}` : (periodStart || periodEnd || '모름');
+  const cast = (castNames || []).slice(0, 40).join(', ');
+  return [
+    '너는 한국 공연(뮤지컬·연극) 공식 공지 이미지를 읽어 주는 도우미다.',
+    `작품: ${showTitle || '이름 모름'} / 공연 기간: ${period}`,
+    cast ? `이 작품 공식 출연진 이름 목록(철자 참고용): ${cast}` : '',
+    '',
+    '이미지에 실제로 보이는 것만 뽑아라. 보이지 않는 값은 빈 문자열로 두고 절대 지어내지 마라.',
+    '- performances: 날짜별 회차. date 는 YYYY-MM-DD, time 은 24시간 HH:MM, cast 는 그 회차 출연 배우 이름 배열.',
+    '- events: 이벤트·혜택·공지. title, dateStart/dateEnd(YYYY-MM-DD), timeText, place, desc(조건·대상 요약 100자 이내).',
+    '- noticeShowTitle: 공지 이미지 안에 적힌 작품 이름(있으면).',
+    '- 이미지가 다른 작품 공지면 noticeShowTitle 에 그 작품 이름을 적어라.',
+    '- 캐스팅표는 표의 열(날짜·시간·배우)을 정확히 따라 읽어라. 배우 이름은 위 목록의 철자를 우선하되, 목록에 없으면 보이는 그대로 적어라.',
+    '',
+    '아래 JSON 만 출력해라(설명·마크다운 없이):',
+    '{"noticeShowTitle":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"warnings":[""]}',
+  ].filter(Boolean).join('\n');
+}
+
+function pickJson(text) {
+  const src = String(text || '').trim();
+  if (!src) return null;
+  try { return JSON.parse(src); } catch (_) { /* 아래에서 한 번 더 */ }
+  const start = src.indexOf('{');
+  const end = src.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try { return JSON.parse(src.slice(start, end + 1)); } catch (_) { /* noop */ }
+  }
+  return null;
+}
+
+async function callGemini(env, model, body) {
+  const key = str(env && env.GEMINI_API_KEY);
+  if (!key) throw new Error('no-key');
+  const res = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+    },
+    VISION_TIMEOUT,
+  );
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    const err = new Error(`Gemini ${res.status}`);
+    err.status = res.status;
+    err.detail = detail.slice(0, 300);
+    throw err;
+  }
+  const data = await res.json();
+  const parts = (((data || {}).candidates || [])[0] || {}).content;
+  const text = ((parts && parts.parts) || []).map((p) => str(p && p.text)).filter(Boolean).join('\n');
+  return pickJson(text);
+}
+
+async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames, text, images }) {
+  const parts = [{ text: visionPrompt({ showTitle, periodStart, periodEnd, castNames }) }];
+  if (text) parts.push({ text: `공지 본문 글(참고):\n${String(text).slice(0, 6000)}` });
+  for (const img of images.slice(0, MAX_IMAGES)) {
+    parts.push({ inline_data: { mime_type: img.mime, data: img.b64 } });
+  }
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4096 },
+    safetySettings: [],
+  };
+  const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
+  let last = null;
+  for (const model of models) {
+    try {
+      const got = await callGemini(env, model, body);
+      if (got && typeof got === 'object') return { data: got, model };
+      last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
+    } catch (err) {
+      last = err;
+      if (err && (err.status === 404 || /not found/i.test(str(err.message)))) continue; // 모델 이름이 바뀐 경우
+      break;
+    }
+  }
+  throw last || new Error('Gemini 호출에 실패했어요.');
+}
+
+/* ── 결과 다듬기 ───────────────────────────────────────────────────── */
+function normalizeEvents(list, { sourceUrl, baseYear, periodStart, periodEnd }) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const title = str(raw.title).replace(/\s+/g, ' ').slice(0, 100);
+    let start = str(raw.dateStart);
+    let end = str(raw.dateEnd);
+    if (!dayOf(start)) start = '';
+    if (!dayOf(end)) end = '';
+    if (!start && end) start = end;
+    if (start && !end) end = '';
+    if (!title || !start) continue;
+    if (end && end < start) end = start;
+    const key = `${start}|${title}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      title,
+      dateStart: start,
+      dateEnd: end,
+      timeText: str(raw.timeText).slice(0, 60),
+      place: str(raw.place).slice(0, 80),
+      desc: str(raw.desc).slice(0, 400),
+      url: str(raw.url) || sourceUrl || '',
+      confidence: str(raw.confidence) === 'low' ? 'low' : 'high',
+    });
+    if (out.length >= MAX_ROWS) break;
+  }
+  return out;
+}
+
+function normalizePerformances(list, { periodStart, periodEnd, baseYear }) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (!raw || typeof raw !== 'object') continue;
+    let date = str(raw.date);
+    let m;
+    if (!dayOf(date)) {
+      m = /^(\d{1,2})\s*[./]\s*(\d{1,2})$/.exec(date);
+      date = m ? isoOf(baseYear, Number(m[1]), Number(m[2])) : '';
+    }
+    if (!dayOf(date)) continue;
+    const time = normTime(raw.time) || str(raw.time).match(/^\d{1,2}:\d{2}$/)?.[0] || '';
+    if (!time) continue;
+    if (periodStart && periodEnd && (date < periodStart || date > periodEnd)) continue;
+    const key = `${date}|${time}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const cast = (Array.isArray(raw.cast) ? raw.cast : [raw.cast])
+      .map((n) => str(n).replace(/[()]/g, ''))
+      .filter((n) => n && n.length <= 20)
+      .slice(0, 12);
+    out.push({ date, time, cast });
+    if (out.length >= MAX_ROWS) break;
+  }
+  return out.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+}
+
+function pickOfficialLink(links) {
+  const list = (Array.isArray(links) ? links : [])
+    .map((l) => (typeof l === 'string' ? { url: l } : l))
+    .filter((l) => l && isSafeUrl(l.url));
+  const x = list.find((l) => xStatusOf(l.url));
+  if (x) return str(x.url);
+  const site = list.find((l) => !/instagram\.com|threads\.|youtu\.be|youtube\.com|tiktok\.com/i.test(str(l.url)));
+  return site ? str(site.url) : '';
+}
+
+/* ── 요청 처리 ─────────────────────────────────────────────────────── */
+async function handleHealth(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  return json({
+    ok: true,
+    hasVision: !!str(env && env.GEMINI_API_KEY),
+    model: str(env && env.GEMINI_MODEL) || DEFAULT_MODELS[0],
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+async function handleAnalyze(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ ok: false, error: '요청 본문이 JSON 이 아니에요.' }, 400, origin, env);
+  }
+  if (!body || typeof body !== 'object') {
+    return json({ ok: false, error: '요청 본문이 비어 있어요.' }, 400, origin, env);
+  }
+
+  const showTitle = str(body.showTitle).slice(0, 120);
+  const officialLinks = Array.isArray(body.officialLinks) ? body.officialLinks.slice(0, 12) : [];
+  const periodStart = str(body.periodStart);
+  const periodEnd = str(body.periodEnd);
+  const castNames = Array.isArray(body.castNames) ? body.castNames.map(str).filter(Boolean).slice(0, 60) : [];
+  const baseYear = Number(periodStart.slice(0, 4)) || new Date().getUTCFullYear();
+
+  let rawText = str(body.text).slice(0, MAX_TEXT);
+  let images = [];               // [{ url }] — 화면에 보여 줄 원본 주소
+  let sourceUrl = '';
+  let source = 'input';
+  let author = '';
+  const notes = [];
+  const warnings = [];
+  const visionAvailable = !!str(env && env.GEMINI_API_KEY);
+
+  /* ① 링크에서 본문 글 + 이미지 주소 꺼내기 */
+  const wanted = str(body.noticeUrl) || pickOfficialLink(officialLinks);
+  if (wanted) {
+    if (!isSafeUrl(wanted)) {
+      return json({ ok: false, error: '공지 주소를 확인해 주세요(http·https 주소만 읽어요).' }, 400, origin, env);
+    }
+    sourceUrl = wanted;
+    const xInfo = xStatusOf(wanted);
+    try {
+      if (xInfo) {
+        const got = await readXPost(xInfo);
+        source = got.source;
+        author = got.author;
+        if (got.text) rawText = [rawText, got.text].filter(Boolean).join('\n\n').slice(0, MAX_TEXT);
+        images = (got.images || []).slice(0, MAX_IMAGES);
+        notes.push(`X 게시물에서 글${images.length ? ` · 이미지 ${images.length}장` : ''}을 찾았어요.`);
+      } else {
+        const got = await readPage(wanted);
+        source = got.source;
+        if (got.title) notes.push(`공지 제목: ${got.title.slice(0, 60)}`);
+        if (got.text) rawText = [rawText, got.text].filter(Boolean).join('\n\n').slice(0, MAX_TEXT);
+        images = (got.images || []).slice(0, MAX_IMAGES);
+        notes.push(`공지 페이지에서 글${images.length ? ` · 이미지 ${images.length}장` : ''}을 찾았어요.`);
+      }
+    } catch (err) {
+      const why = str(err && err.message) || '링크를 읽지 못했어요.';
+      const detail = Array.isArray(err && err.tried) ? err.tried : [];
+      return json({
+        ok: false,
+        error: why,
+        reason: 'link',
+        tried: detail,
+        hint: 'X 게시물이 맞는지 확인하거나, 공지 캡처를 올리거나 글을 붙여넣어 주세요.',
+      }, 502, origin, env);
+    }
+  }
+
+  /* ② 이미지 — 링크에서 찾은 것 + 직접 올린 것 */
+  const inline = [];
+  const fromClient = dataUrlToImage(body.imageBase64);
+  if (fromClient) {
+    inline.push(fromClient);
+    images = [{ url: '' }, ...images];
+    notes.push('올려 주신 공지 이미지를 읽어요.');
+  }
+  if (str(body.imageUrl) && isSafeUrl(str(body.imageUrl))) images = [{ url: str(body.imageUrl) }, ...images];
+  if (!rawText && !images.length && !inline.length) {
+    return json({
+      ok: false,
+      error: '읽을 공지가 없어요. 공지 링크나 이미지·글 중 하나를 넣어 주세요.',
+      reason: 'empty',
+    }, 400, origin, env);
+  }
+
+  /* ③ 비전 — 이미지가 있고 키가 있을 때만 */
+  const visionImages = inline.slice();
+  if (visionAvailable && visionImages.length < MAX_IMAGES) {
+    for (const im of images) {
+      if (visionImages.length >= MAX_IMAGES) break;
+      if (!im.url) continue;
+      const bytes = await fetchImageBytes(im.url);
+      if (bytes) visionImages.push(bytes);
+    }
+  }
+
+  let events = [];
+  let performances = [];
+  let visionUsed = false;
+  let visionModel = '';
+  if (visionAvailable && visionImages.length) {
+    try {
+      const got = await visionExtract(env, {
+        showTitle,
+        periodStart,
+        periodEnd,
+        castNames,
+        text: rawText,
+        images: visionImages,
+      });
+      visionUsed = true;
+      visionModel = got.model;
+      const data = got.data || {};
+      if (str(data.noticeShowTitle) && str(data.noticeShowTitle) !== showTitle) {
+        warnings.push(`공지에 다른 작품 이름이 보여요: ${str(data.noticeShowTitle).slice(0, 60)}`);
+      }
+      events = normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd });
+      performances = normalizePerformances(data.performances, { periodStart, periodEnd, baseYear });
+      for (const w of Array.isArray(data.warnings) ? data.warnings.slice(0, 6) : []) {
+        const line = str(w);
+        if (line) warnings.push(line.slice(0, 200));
+      }
+      notes.push(`이미지 ${visionImages.length}장을 Gemini(${visionModel})로 읽었어요.`);
+    } catch (err) {
+      warnings.push(`이미지 글자 읽기가 실패했어요(${str(err && err.message) || '알 수 없는 오류'}). 링크·글자만으로 찾았어요.`);
+    }
+  } else if (images.length && !visionAvailable) {
+    warnings.push('이미지 속 글자는 이 서버에서 읽지 못해요(서버에 GEMINI_API_KEY 가 없어요). 링크 본문 글자만 읽었어요.');
+  } else if (images.length && visionImages.length < images.length) {
+    warnings.push('이미지 일부는 내려받지 못해 읽지 못했어요.');
+  }
+
+  /* ④ 비전을 못 썼거나 비전 결과가 비었으면 글자 파싱으로 채운다 */
+  if ((!events.length || !performances.length) && rawText) {
+    const parsed = parseTextNotice(rawText, { periodStart, periodEnd });
+    if (!performances.length && parsed.performances.length) {
+      performances = normalizePerformances(parsed.performances, { periodStart, periodEnd, baseYear });
+      notes.push('공지 글자에서 회차를 찾았어요.');
+    }
+    if (!events.length && parsed.events.length) {
+      events = normalizeEvents(parsed.events, { sourceUrl, baseYear, periodStart, periodEnd });
+      notes.push('공지 글자에서 이벤트를 찾았어요.');
+    }
+    if (!visionUsed) for (const w of parsed.warnings) warnings.push(w);
+  }
+
+  const uniqueWarnings = [];
+  for (const w of warnings) if (w && !uniqueWarnings.includes(w)) uniqueWarnings.push(w);
+
+  if (!events.length && !performances.length) {
+    return json({
+      ok: false,
+      error: '공지에서 회차·이벤트를 찾지 못했어요.',
+      reason: 'nothing',
+      sourceUrl,
+      rawText: rawText.slice(0, 4000),
+      images,
+      visionAvailable,
+      visionUsed,
+      notes,
+      warnings: uniqueWarnings,
+      hint: '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.',
+    }, 200, origin, env);
+  }
+
+  return json({
+    ok: true,
+    sourceUrl,
+    source,
+    author,
+    rawText: rawText.slice(0, MAX_TEXT),
+    images,
+    events,
+    performances,
+    visionAvailable,
+    visionUsed,
+    visionModel,
+    notes,
+    warnings: uniqueWarnings,
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin') || '';
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
+    }
+    /* 브라우저가 아닌 곳(주소창에 바로 열기)에서도 결과를 볼 수 있게 안내를 남긴다 */
+    if (request.method === 'GET' && (path === '/' || path === '')) {
+      return json({
+        ok: true,
+        name: '연뮤 정산판 중계 서버',
+        version: VERSION,
+        endpoints: { 'GET /health': '연결 확인', 'POST /analyze': '공지 읽기' },
+        hasVision: !!str(env && env.GEMINI_API_KEY),
+      }, 200, origin, env);
+    }
+    if (request.method === 'GET' && path === '/health') return handleHealth(request, env);
+    if (request.method === 'POST' && path === '/analyze') {
+      if (origin && !corsHeaders(origin, env)['Access-Control-Allow-Origin']) {
+        return json({ ok: false, error: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
+      }
+      try {
+        return await handleAnalyze(request, env);
+      } catch (err) {
+        return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
+      }
+    }
+    return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
+  },
+};

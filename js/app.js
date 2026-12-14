@@ -4103,6 +4103,8 @@ function spEventsHTML(show) {
       ${/* 20차 수정 — `＋ 이벤트 직접 등록` 버튼 숨김(이벤트는 자동 수집·공지로만 채운다).
            핸들러 case 'addevent' → openEventForm() 은 지우지 않고 남겨 두었다. */ ''}
       ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
+      ${/* 26차 수정 — 2단계: 중계 서버가 공식 공지를 읽어 회차·이벤트를 찾아 준다 */ ''}
+      <button type="button" class="btn primary sm" data-act="autonotice">✨ 공지 자동 찾기</button>
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
     </div>
     ${missingBannerHTML(show)}
@@ -5517,6 +5519,442 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
   });
 }
 
+/* ══ 26차 수정 · 2단계 — 중계 서버(Cloudflare Worker)로 공식 공지 자동 찾기 ══
+   X·공홈·이미지 공지는 브라우저가 직접 읽지 못한다(공식 페이지는 CORS 를 닫아 두고,
+   Gemini 키를 공개 저장소의 웹앱에 넣으면 누구나 볼 수 있다).
+   그래서 작은 중계 서버(`worker/`)에 읽기를 맡기고, 돌아온 항목은 **반드시**
+   `validateNoticeForShow` 로 한 번 더 걸러 다른 공연 공지·공연 기간 밖을 막는다.
+   서버 주소는 이 기기의 localStorage(`ymv2.worker.url`)에만 둔다 — 공유 링크·백업에 실리지 않는다. */
+const WORKER_URL_KEY = 'ymv2.worker.url';
+const WORKER_TIMEOUT = 90000;
+
+function workerUrlNow() {
+  try { return String(localStorage.getItem(WORKER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (_) { return ''; }
+}
+
+/* 저장 — http(s) 주소일 때만 남긴다. 잘못된 값이면 '' 을 돌려주고 저장하지 않는다. */
+function workerUrlSave(raw) {
+  const url = String(raw || '').trim().replace(/\/+$/, '');
+  const ok = /^https?:\/\/[^\s/?#]+(\/\S*)?$/i.test(url);
+  try {
+    if (!url) localStorage.removeItem(WORKER_URL_KEY);
+    else if (ok) localStorage.setItem(WORKER_URL_KEY, url);
+  } catch (_) { /* 저장이 막힌 브라우저 — 이번 실행 동안만 쓴다 */ }
+  return ok ? url : '';
+}
+
+function linkHostOf(raw) {
+  try { return new URL(String(raw)).hostname.replace(/^(www|mobile)\./, ''); } catch (_) { return String(raw || ''); }
+}
+
+function officialLinksOf(show) {
+  return (Array.isArray(show && show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
+}
+
+/* 중계 서버 부르기 — GET 은 /health, POST 는 /analyze */
+async function workerFetch(base, { method = 'GET', payload = null, timeout = WORKER_TIMEOUT } = {}) {
+  const url = String(base || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url)) throw new Error('중계 서버 주소가 http:// 또는 https:// 로 시작해야 해요.');
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeout) : null;
+  try {
+    const res = await fetch(`${url}${method === 'POST' ? '/analyze' : '/health'}`, {
+      method,
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined,
+      headers: method === 'POST' ? { 'content-type': 'application/json' } : undefined,
+      body: method === 'POST' ? JSON.stringify(payload || {}) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error((data && (data.error || data.hint)) || `중계 서버가 응답하지 않았어요 (HTTP ${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    if (!data) throw new Error('중계 서버 응답을 읽지 못했어요.');
+    return data;
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('중계 서버 응답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.');
+    if (err instanceof TypeError) throw new Error('중계 서버에 닿지 못했어요. 주소와 인터넷 연결을 확인해 주세요.');
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function blobDataUrl(blob) {
+  return new Promise((resolve) => {
+    try {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(blob);
+    } catch (_) { resolve(''); }
+  });
+}
+
+/* 공지 한 항목(이벤트·회차)마다 작품 검증 — 계획서의 필수 단계 */
+function validateAutoNoticeItem(row, { rawText, sourceUrl, show }) {
+  const item = row.item || {};
+  const own = row.kind === 'event'
+    ? [item.title, item.place, item.desc, item.timeText].filter(Boolean).join('\n')
+    : [item.date, item.time, (Array.isArray(item.cast) ? item.cast : []).join(' ')].filter(Boolean).join(' ');
+  const text = [rawText, own].filter(Boolean).join('\n');
+  return validateNoticeForShow(text, show, {
+    url: sourceUrl,
+    catalogShows: state.shows,
+    dates: row.kind === 'event' ? [item.dateStart, item.dateEnd].filter(Boolean) : [item.date],
+    /* 캐스팅표에는 작품 이름이 드물어, 이름이 없는 것만으로 막지는 않는다 */
+    quietUncertain: row.kind === 'perf',
+  });
+}
+
+function eventTitleKey(value) {
+  return String(value || '').replace(/[\s·ㆍ\-–—()[\]{}]/g, '').toLowerCase();
+}
+
+function findSameEvent(events, item) {
+  const key = eventTitleKey(item && item.title);
+  if (!key) return null;
+  const start = String((item && item.dateStart) || '');
+  return (Array.isArray(events) ? events : []).find((ev) => {
+    if (!ev) return false;
+    const k = eventTitleKey(ev.title);
+    if (k === key) return true;
+    const evStart = String(ev.dateStart || (Array.isArray(ev.dates) ? ev.dates[0] : '') || '');
+    return !!start && evStart === start && k.slice(0, 8) === key.slice(0, 8);
+  }) || null;
+}
+
+/* 중계 서버 주소가 아직 없을 때 — 혼란 없이 설정으로 이끈다 */
+function openWorkerSetupGuide(show) {
+  openModal({
+    title: '✨ 공지 자동 찾기',
+    body: `
+      <p class="set-note">중계 서버(Cloudflare Worker) 주소를 설정에 넣으면 <b>X·공홈·이미지 공지도 버튼 한 번으로 자동 등록</b>됩니다.</p>
+      <ul class="ev-offer-list">
+        <li><b>1</b> — Cloudflare 무료 계정으로 중계 서버를 만들고(<b>5분</b> · 카드 등록 없음)</li>
+        <li><b>2</b> — 나온 주소를 ⚙️ 설정 → <b>✨ 자동 등록 중계 서버</b> 에 넣고 <b>연결 확인</b></li>
+        ${show ? `<li><b>3</b> — 다시 이 작품의 <b>✨ 공지 자동 찾기</b> 를 누르면 공지를 읽어 회차·이벤트를 찾아요</li>` : ''}
+      </ul>
+      <p class="set-note">서버 없이도 지금처럼 <b>＋ 회차 등록</b> 안의 <b>📷 캐스팅표 OCR · 🔗 공지 링크</b> 로 채울 수 있어요.</p>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
+      + '<button type="button" class="btn primary" data-act="go">설정으로 이동</button>',
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="go"]').addEventListener('click', () => {
+        closeModal();
+        openSettings('setWorker');
+      });
+    },
+  });
+}
+
+/* ── 공지 자동 찾기 모달 ─────────────────────────────────────────── */
+function openAutoNotice(show) {
+  if (!show) return;
+  if (!workerUrlNow()) { openWorkerSetupGuide(show); return; }
+
+  const links = officialLinksOf(show);
+  const firstLink = links.length ? String(links[0].url || '') : '';
+  const options = links.map((l) => {
+    const isX = /(^|\.)(x|twitter)\.com$/i.test(linkHostOf(l.url));
+    return `<option value="${esc(l.url)}">${esc(`${isX ? 'X' : '공홈'} · ${l.label || linkHostOf(l.url)}`)}</option>`;
+  }).join('');
+
+  openModal({
+    title: '✨ 공지 자동 찾기',
+    wide: true,
+    body: `
+      <p class="set-note"><b>${esc(show.title)}</b>의 공식 공지(X·공홈·캡처)를 중계 서버가 읽어 <b>회차·이벤트</b>를 찾아요. 다른 공연 공지나 기간 밖 항목은 등록 전에 자동으로 막습니다.</p>
+      <form class="form" id="anForm" novalidate>
+        ${links.length ? `<div class="field"><label for="anPick">작품 공식 링크</label><select id="anPick">${options}<option value="">직접 입력</option></select></div>` : ''}
+        <div class="field">
+          <label for="anUrl">공지 링크</label>
+          <input type="url" id="anUrl" inputmode="url" value="${esc(firstLink)}" placeholder="https://x.com/…/status/…" autocomplete="off" spellcheck="false">
+          <p class="field-hint">X 게시물·공홈 공지 주소. 비워 두고 아래에 글을 붙여넣어도 돼요.</p>
+        </div>
+        <div class="field">
+          <label for="anText">공지 글 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
+          <textarea id="anText" rows="2" placeholder="공지 글을 붙여넣으면 링크 없이도 찾아요"></textarea>
+        </div>
+      </form>
+      <div class="set-actions an-actions">
+        <button type="button" class="btn ghost sm" data-an="image">📷 공지 캡처 넣기</button>
+        <button type="button" class="btn soft sm" data-an="run">✨ 공지 읽고 찾기</button>
+      </div>
+      <div class="ai-thumbs" data-an="thumb" hidden></div>
+      <p class="ai-status" data-an="status" hidden></p>
+      <div class="ai-extra" data-an="extra"></div>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
+      + '<button type="button" class="btn primary" data-act="save" disabled>선택 항목 달력에 등록</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const parts = {
+        status: $('[data-an="status"]', bodyEl),
+        extra: $('[data-an="extra"]', bodyEl),
+        thumb: $('[data-an="thumb"]', bodyEl),
+      };
+      const saveBtn = footEl.querySelector('[data-act="save"]');
+      const urlEl = $('#anUrl', bodyEl);
+      const textEl = $('#anText', bodyEl);
+      const pickEl = $('#anPick', bodyEl);
+      let pickedImage = '';   // data URL (공지 캡처)
+      let rows = [];          // { idx, kind, item, check, dup, blocked, checked }
+      let rawText = '';
+      let sourceUrl = '';
+      let busy = false;
+
+      if (pickEl) {
+        pickEl.addEventListener('change', () => {
+          if (pickEl.value) urlEl.value = pickEl.value;
+        });
+      }
+
+      const setThumb = () => {
+        if (!parts.thumb) return;
+        parts.thumb.hidden = !pickedImage;
+        parts.thumb.innerHTML = pickedImage
+          ? `<a href="${esc(pickedImage)}" target="_blank" rel="noopener noreferrer" title="공지 캡처 크게 보기"><img src="${esc(pickedImage)}" alt="공지 캡처"></a>`
+          : '';
+      };
+
+      const syncSave = () => {
+        const n = rows.filter((r) => r.checked).length;
+        saveBtn.disabled = n === 0;
+        saveBtn.textContent = n
+          ? `선택 항목 달력에 등록 (${n})`
+          : (rows.length ? '등록할 항목을 골라 주세요' : '선택 항목 달력에 등록');
+      };
+
+      const eventWhen = (item) => {
+        const from = item.dateStart ? (fmtDateDot(item.dateStart) || item.dateStart) : '';
+        const to = item.dateEnd && item.dateEnd !== item.dateStart ? (fmtDateDot(item.dateEnd) || item.dateEnd) : '';
+        return [from && to ? `${from} ~ ${to}` : from, item.timeText, item.place].filter(Boolean).join(' · ');
+      };
+      const perfWhen = (item) => {
+        const d = parseISO(item.date);
+        return `${fmtDateDot(item.date) || item.date}${d ? `(${WEEKDAYS[d.getDay()]})` : ''} ${normTime(item.time) || item.time || ''}`.trim();
+      };
+
+      const rowHtml = (row) => {
+        const badge = row.blocked
+          ? '<span class="ai-tag an-tag-block">⛔ 차단</span>'
+          : row.dup
+            ? '<span class="ai-tag">이미 있음</span>'
+            : row.check && row.check.level === 'warn'
+              ? '<span class="ai-tag">확인</span>'
+              : row.item && row.item.confidence === 'low'
+                ? '<span class="ai-tag">글자만 읽음</span>'
+                : '';
+        const main = `<span class="ai-row-main">
+            <b>${row.kind === 'event' ? `🎉 ${esc(row.item.title || '')}` : esc(perfWhen(row.item || {}))}</b>
+            <span class="ai-row-cast">${esc(row.kind === 'event'
+              ? (eventWhen(row.item || {}) || '기간 미확인')
+              : (Array.isArray(row.item.cast) && row.item.cast.length ? row.item.cast.join(' · ') : '출연진 미확인'))}</span>
+            ${row.check && row.check.message ? `<span class="an-why">${esc(row.check.message)}</span>` : ''}
+          </span>`;
+        if (row.blocked) return `<div class="ai-row an-row is-block">${main}${badge}</div>`;
+        return `<label class="ai-row an-row${row.dup ? ' is-dup' : ''}${row.checked ? '' : ' off'}">
+            <input type="checkbox" data-anrow="${row.idx}"${row.checked ? ' checked' : ''}>
+            ${main}${badge}
+          </label>`;
+      };
+
+      const renderRows = ({ notes = [], warnings = [] } = {}) => {
+        rows.forEach((row, i) => { row.idx = i; });
+        if (!rows.length) { parts.extra.innerHTML = ''; syncSave(); return; }
+        const evRows = rows.filter((r) => r.kind === 'event');
+        const pfRows = rows.filter((r) => r.kind === 'perf');
+        const blocked = rows.filter((r) => r.blocked).length;
+        parts.extra.innerHTML = `
+          ${warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : ''}
+          ${notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : ''}
+          ${evRows.length ? `<div class="ai-prev an-sec">
+            <div class="ai-prev-head"><b>🎉 이벤트 ${evRows.length}개</b><span>체크한 것만 등록해요</span></div>
+            ${evRows.map(rowHtml).join('')}
+          </div>` : ''}
+          ${pfRows.length ? `<div class="ai-prev an-sec">
+            <div class="ai-prev-head"><b>🗓 회차 ${pfRows.length}개</b><span>이미 있는 회차는 기본으로 건너뜁니다</span></div>
+            ${pfRows.map(rowHtml).join('')}
+          </div>` : ''}
+          ${blocked ? `<p class="ai-note warn">⛔ ${blocked}개는 다른 공연 공지이거나 공연 기간 밖이라 등록하지 않아요.</p>` : ''}`;
+        parts.extra.querySelectorAll('[data-anrow]').forEach((box) => {
+          box.addEventListener('change', () => {
+            const i = Number(box.dataset.anrow);
+            if (!rows[i]) return;
+            rows[i].checked = box.checked;
+            const label = box.closest('.an-row');
+            if (label) label.classList.toggle('off', !box.checked);
+            syncSave();
+          });
+        });
+        syncSave();
+      };
+
+      const applyResult = (data, { noticeUrl, text }) => {
+        rawText = String(data.rawText || text || '').trim();
+        sourceUrl = String(data.sourceUrl || noticeUrl || '').trim();
+        const notes = Array.isArray(data.notes) ? data.notes.filter(Boolean) : [];
+        const warnings = Array.isArray(data.warnings) ? data.warnings.filter(Boolean) : [];
+        rows = [];
+
+        if (!data.ok) {
+          setAiStatus(parts.status, 'fail', [data.error || '공지에서 회차·이벤트를 찾지 못했어요.', data.hint || ''].filter(Boolean).join(' '));
+          parts.extra.innerHTML = warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : '';
+          syncSave();
+          return;
+        }
+
+        const events = Array.isArray(data.events) ? data.events : [];
+        const perfs = Array.isArray(data.performances) ? data.performances : [];
+        const existingPerf = new Map((Array.isArray(show.performances) ? show.performances : [])
+          .map((p) => [`${p.date}|${normTime(p.time)}`, p]));
+        const existingEvents = Array.isArray(show.events) ? show.events : [];
+
+        for (const ev of events) rows.push({ kind: 'event', item: ev });
+        for (const p of perfs) rows.push({ kind: 'perf', item: p });
+
+        for (const row of rows) {
+          row.check = validateAutoNoticeItem(row, { rawText, sourceUrl, show });
+          row.dup = row.kind === 'perf'
+            ? existingPerf.has(`${row.item.date}|${normTime(row.item.time)}`)
+            : !!findSameEvent(existingEvents, row.item);
+          row.blocked = !!(row.check && row.check.level === 'block');
+          row.checked = !row.blocked && !row.dup;
+        }
+
+        renderRows({ notes, warnings });
+        const blocked = rows.filter((r) => r.blocked).length;
+        const okCount = rows.filter((r) => r.checked).length;
+        setAiStatus(parts.status, blocked ? 'warn' : 'done',
+          `이벤트 ${events.length}개 · 회차 ${perfs.length}개를 찾았어요.${blocked ? ` ${blocked}개는 검증에서 막았어요.` : ''} ${okCount ? '등록할 항목을 확인해 주세요.' : '새로 등록할 항목이 없어요.'}`);
+        if (rows.length) {
+          try { parts.extra.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
+        }
+      };
+
+      const runAnalyze = async () => {
+        if (busy) return;
+        const noticeUrl = (urlEl.value || '').trim();
+        const text = (textEl.value || '').trim();
+        if (!noticeUrl && !text && !pickedImage) {
+          setAiStatus(parts.status, 'fail', '공지 링크나 캡처·글 중 하나는 넣어 주세요.');
+          return;
+        }
+        busy = true;
+        rows = [];
+        renderRows();
+        setAiStatus(parts.status, 'loading', `⏳ 중계 서버가 공지를 읽는 중…${pickedImage ? ' 이미지가 있어 10초쯤 걸릴 수 있어요.' : ''}`);
+        try {
+          const data = await workerFetch(workerUrlNow(), {
+            method: 'POST',
+            payload: {
+              showTitle: show.title || '',
+              officialLinks: officialLinksOf(show),
+              noticeUrl,
+              text,
+              imageBase64: pickedImage || '',
+              periodStart: show.periodStart || '',
+              periodEnd: show.periodEnd || '',
+              castNames: showCastNames(show),
+            },
+          });
+          applyResult(data, { noticeUrl, text });
+        } catch (err) {
+          console.warn('[auto-notice]', err);
+          const hint = err && err.data && err.data.hint ? ` ${err.data.hint}` : '';
+          setAiStatus(parts.status, 'fail', `${(err && err.message) || '공지를 읽지 못했어요.'}${hint}`);
+          parts.extra.innerHTML = '';
+        } finally {
+          busy = false;
+        }
+      };
+
+      bodyEl.querySelector('[data-an="image"]').addEventListener('click', async () => {
+        const blob = await pickImageFile(NOTICE_IMAGE_OPTS);
+        if (!blob) return;
+        pickedImage = await blobDataUrl(blob);
+        setThumb();
+        if (pickedImage) setAiStatus(parts.status, 'done', '공지 캡처를 넣었어요. [✨ 공지 읽고 찾기]를 눌러 주세요.');
+      });
+      bodyEl.querySelector('[data-an="run"]').addEventListener('click', runAnalyze);
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+
+      saveBtn.addEventListener('click', async () => {
+        const picked = rows.filter((r) => r.checked);
+        if (!picked.length) return;
+        saveBtn.disabled = true;
+        saveBtn.textContent = '등록하는 중…';
+        try {
+          let events = (Array.isArray(show.events) ? show.events : []).slice();
+          let performances = (Array.isArray(show.performances) ? show.performances : []).slice();
+          let evAdded = 0;
+          let pfAdded = 0;
+          for (const row of picked) {
+            if (row.kind === 'event') {
+              if (findSameEvent(events, row.item)) continue;
+              const from = String(row.item.dateStart || '');
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) continue;
+              const to = row.item.dateEnd && row.item.dateEnd > from ? row.item.dateEnd : from;
+              const dates = datesBetween(from, to);
+              if (!dates.length) continue;
+              events.push({
+                id: newId('evt'),
+                title: String(row.item.title || '').trim(),
+                place: String(row.item.place || '').trim(),
+                timeText: String(row.item.timeText || '').trim(),
+                desc: String(row.item.desc || '').trim(),
+                url: String(row.item.url || sourceUrl || '').trim(),
+                dates,
+                dateStart: dates[0],
+                dateEnd: dates[dates.length - 1],
+                source: 'notice',
+                edited: true,
+              });
+              evAdded += 1;
+            } else {
+              const time = normTime(row.item.time);
+              const date = String(row.item.date || '');
+              if (!time || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+              performances = performances.filter((p) => !(p.date === date && normTime(p.time) === time));
+              const cast = orderCastByRole(
+                (Array.isArray(row.item.cast) ? row.item.cast : []).map((n) => String(n || '').trim()).filter(Boolean),
+                { roles: Array.isArray(show.roles) ? show.roles : [], castRoles: castRolesOf(show) },
+              );
+              performances.push({ date, time, cast });
+              pfAdded += 1;
+            }
+          }
+          if (!evAdded && !pfAdded) {
+            toast('새로 등록할 항목이 없어요.', 'ℹ️');
+            syncSave();
+            return;
+          }
+          performances.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+          events.sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || String(a.title).localeCompare(String(b.title), 'ko'));
+          /* cast 배열의 모양(문자열/객체)은 기존 작품을 따른다 */
+          const names = showCastNames({ ...show, performances });
+          const before = Array.isArray(show.cast) ? show.cast : [];
+          const isObj = before.length > 0 && typeof before[0] === 'object';
+          const byName = new Map(before.map((v) => [typeof v === 'string' ? v : (v && v.name) || '', v]));
+          const cast = names.map((n) => byName.get(n) || (isObj ? { name: n } : n));
+          await db.put('shows', { ...show, events, performances, cast, updatedAt: new Date().toISOString() });
+          await loadAll();
+          renderAll();
+          closeModal();
+          toast(`${pfAdded ? `회차 ${pfAdded}개 ` : ''}${evAdded ? `이벤트 ${evAdded}개 ` : ''}달력에 등록했어요.`.trim(), '✨');
+        } catch (err) {
+          console.error(err);
+          toast('등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+          saveBtn.disabled = false;
+          syncSave();
+        }
+      });
+    },
+  });
+}
+
 /* ── 이벤트 직접 등록 · 수정 ────────────────────────────────────── */
 function datesBetween(from, to) {
   if (!from) return [];
@@ -5930,6 +6368,7 @@ function bindShowPage() {
       case 'close': closeShowPage(); break;
       case 'edit': openShowSheet(show.id, {}); break;
       case 'addevent': openEventForm({ show }); break;
+      case 'autonotice': openAutoNotice(show); break;
       case 'addperf': openPerformanceForm({ show }); break;
       case 'castreset': sp.cast = []; sp.pickDate = ''; renderShowPage(); break;
       case 'pickclear': sp.pickDate = ''; renderShowPage(); break;
@@ -6007,6 +6446,7 @@ async function openSettings(focusSection = null) {
   const lastBackup = state.settings['backup.lastAt'] ? fmtStamp(state.settings['backup.lastAt']) : '아직 없음';
   const theme = state.settings['ui.theme'] || 'auto';
   const ocrKey = state.settings['ocr.key'] || '';
+  const workerUrl = workerUrlNow();
   const showOptions = state.shows.slice()
     .sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'))
     .map((sh) => `<option value="${esc(sh.id)}">${esc(sh.title)}</option>`).join('') || '<option value="">등록된 작품 없음</option>';
@@ -6060,6 +6500,33 @@ async function openSettings(focusSection = null) {
             <button type="button" class="btn ghost sm" id="btnOcrTutorialAgain">튜토리얼 다시 보기</button>
           </div>
           <p class="set-note">${ocrKey ? `저장된 키 끝자리 <b>${esc(keyTail)}</b> · ` : ''}키는 이 기기에만 저장되고 앱 파일에는 들어가지 않아요. 앱을 공유해도 다른 사람에게 전달되지 않아요.</p>
+        </div>
+      </section>
+
+      <section class="set-section" id="setWorker">
+        <h3>✨ 자동 등록 중계 서버 (Cloudflare Worker)</h3>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-main">
+              <div class="sr-label">공지 자동 찾기
+                <span class="key-state ${workerUrl ? 'on' : 'off'}" id="setWorkerState">${workerUrl ? '주소 저장됨' : '미설정'}</span>
+              </div>
+              <div class="sr-desc">X·공홈·이미지 공지를 서버가 읽어 회차·이벤트로 찾아 줍니다</div>
+            </div>
+          </div>
+          <div class="input-with-btn">
+            <input type="url" id="setWorkerUrl" inputmode="url" placeholder="https://yeonmyu-notice.내이름.workers.dev" value="${esc(workerUrl)}" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn soft sm" id="btnWorkerSave">저장</button>
+          </div>
+          <div class="set-actions">
+            <button type="button" class="btn primary sm" id="btnWorkerCheck">연결 확인</button>
+            ${workerUrl ? '<button type="button" class="btn danger-soft sm" id="btnWorkerDelete">주소 지우기</button>' : ''}
+            <a class="btn ghost sm" href="https://github.com/imurdemian/yeonmyu-board/tree/main/worker" target="_blank" rel="noopener noreferrer" style="text-decoration:none">서버 만드는 법 ↗</a>
+          </div>
+          <p class="ai-status" id="workerStatus" hidden></p>
+          <p class="set-note">
+            주소는 이 기기에만 저장돼요. 서버에는 <b>작품 이름·공지 링크·이미지</b>만 보내고 <b>예매·관극 기록은 보내지 않아요</b>. 이미지 속 글자 읽기는 서버에 Gemini 키(<b>GEMINI_API_KEY</b>)가 있을 때만 동작하고, 없으면 공지 링크의 본문 글자만 읽어요.
+          </p>
         </div>
       </section>
 
@@ -6164,6 +6631,59 @@ async function openSettings(focusSection = null) {
         });
       }
       $('#btnOcrTutorialAgain', bodyEl).addEventListener('click', openOcrTutorial);
+
+      /* 26차 — 중계 서버(Cloudflare Worker) 주소 저장 · 연결 확인 */
+      const workerInput = $('#setWorkerUrl', bodyEl);
+      const workerStatus = $('#workerStatus', bodyEl);
+      $('#btnWorkerSave', bodyEl).addEventListener('click', () => {
+        const raw = (workerInput.value || '').trim();
+        if (!raw) { toast('중계 서버 주소를 먼저 넣어 주세요.', '✨'); workerInput.focus(); return; }
+        const saved = workerUrlSave(raw);
+        if (!saved) {
+          setAiStatus(workerStatus, 'fail', '주소는 http:// 또는 https:// 로 시작해야 해요.');
+          workerInput.focus();
+          return;
+        }
+        toast('중계 서버 주소를 저장했어요.', '✨');
+        rerenderSettings(bodyEl);
+      });
+      $('#btnWorkerCheck', bodyEl).addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        const raw = (workerInput.value || '').trim();
+        if (!raw) {
+          setAiStatus(workerStatus, 'fail', '중계 서버 주소를 먼저 넣어 주세요.');
+          workerInput.focus();
+          return;
+        }
+        btn.disabled = true;
+        setAiStatus(workerStatus, 'loading', '⏳ 중계 서버에 연결해 보는 중…');
+        try {
+          const data = await workerFetch(raw, { method: 'GET', timeout: 12000 });
+          const saved = workerUrlSave(raw);
+          const stateEl = $('#setWorkerState', bodyEl);
+          if (stateEl && saved) {
+            stateEl.textContent = '주소 저장됨';
+            stateEl.className = 'key-state on';
+          }
+          setAiStatus(workerStatus, data.hasVision ? 'done' : 'warn', data.hasVision
+            ? `연결했어요 · 이미지 글자 읽기 사용 가능${data.model ? ` (${data.model})` : ''}`
+            : '연결했어요 · 서버에 Gemini 키가 없어 공지 링크의 본문 글자만 읽어요. 이미지까지 읽으려면 서버에 GEMINI_API_KEY 를 넣어 주세요.');
+          toast('중계 서버에 연결했어요.', '✨');
+        } catch (err) {
+          console.warn('[worker-health]', err);
+          setAiStatus(workerStatus, 'fail', (err && err.message) || '중계 서버에 연결하지 못했어요.');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      const workerDelBtn = $('#btnWorkerDelete', bodyEl);
+      if (workerDelBtn) {
+        workerDelBtn.addEventListener('click', () => {
+          workerUrlSave('');
+          toast('중계 서버 주소를 지웠어요.', '🗑️');
+          rerenderSettings(bodyEl);
+        });
+      }
 
       $('#btnExport', bodyEl).addEventListener('click', async (ev) => {
         const btn = ev.currentTarget;

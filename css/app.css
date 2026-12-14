@@ -2623,6 +2623,22 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 }
 .ai-block-read { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--danger); line-height: 1.5; word-break: keep-all; }
 .ai-block .btn { justify-content: center; }
+/* 26차 수정 — 2단계: `✨ 공지 자동 찾기`(중계 서버) 결과 목록 */
+.an-actions { margin-top: 8px; }
+.an-actions .btn { flex: 1 1 140px; }
+.an-sec { margin-top: 8px; }
+.an-why { font-size: 10.5px; color: var(--gold); line-height: 1.45; word-break: keep-all; }
+.ai-row.an-row.is-block {
+  cursor: default;
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--border));
+  background: var(--danger-soft);
+}
+.ai-row.an-row.is-block .ai-row-main b { color: var(--danger); }
+.ai-row.an-row.is-block .an-why { color: var(--danger); }
+.ai-tag.an-tag-block {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 32%, var(--border));
+}
 .ai-place-hint { color: var(--accent-ink); }
 
 .sb-facts { display: flex; flex-wrap: wrap; gap: 6px; }

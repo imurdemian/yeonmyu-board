@@ -1,0 +1,15 @@
+# 연뮤 정산판 2단계 중계 서버 (Cloudflare Worker)
+# 배포: cd worker && npx wrangler@latest deploy   (worker/README.md 참고)
+name = "yeonmyu-notice"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# 선택 설정 — 대시보드(Settings → Variables)나 `npx wrangler secret put` 으로 넣는다.
+#   GEMINI_API_KEY : 이미지 공지의 글자를 읽는 Gemini 키 (없으면 글자·링크만 읽는다)
+#   GEMINI_MODEL   : 기본 gemini-2.5-flash
+#   ALLOWED_ORIGINS: 앱 주소를 늘릴 때 쉼표로 추가 (예: "https://haena.example.com")
+
+# [vars]
+# GEMINI_MODEL = "gemini-2.5-flash"
+# ALLOWED_ORIGINS = "https://imurdemian.github.io"
