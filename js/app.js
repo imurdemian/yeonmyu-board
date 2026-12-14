@@ -4329,7 +4329,7 @@ async function ocrKeyForImport() {
   return ocrKeyNow();
 }
 
-async function readNoticeImage({ root, id, statusEl, textEl }) {
+async function readNoticeImage({ statusEl, textEl }) {
   const key = await ocrKeyForImport();
   if (!key) {
     setAiStatus(statusEl, 'fail', 'OCR 무료 키가 없어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (키는 ⚙️ 설정에서 넣을 수 있어요.)');
@@ -4412,7 +4412,7 @@ function bindNoticeImport({ bodyEl, show }) {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
     if (btn.dataset.ai === 'image') {
-      const got = await readNoticeImage({ root: bodyEl, id: 'evImport', statusEl: parts.status, textEl: parts.text });
+      const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
       if (got) applyNoticeToEventForm(bodyEl, show, got);
       return;
     }
@@ -4525,7 +4525,7 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
     if (btn.dataset.ai === 'image') {
-      const got = await readNoticeImage({ root: bodyEl, id: 'pfBulk', statusEl: parts.status, textEl: parts.text });
+      const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
       if (got) parseNow(got);
       return;
     }
