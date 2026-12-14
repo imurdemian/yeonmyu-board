@@ -4256,7 +4256,7 @@ function openShareReceiveSheet(parsed) {
   });
 }
 
-/* 공유·가져온 공연 정보를 저장한다 — 같은 작품이면 합치고, 내 값은 지키다 */
+/* 공유·가져온 공연 정보를 저장한다 — 같은 작품이면 합치고, 내 값은 지킨다 */
 async function saveParsedShowShare(parsed) {
   const now = new Date().toISOString();
   const existing = cat.matchShowByTitle(state.shows, parsed.title);
@@ -5106,7 +5106,10 @@ function openSubmitSheet(show) {
         const btn = evt.currentTarget;
         btn.disabled = true;
         let opened = null;
-        try { opened = window.open(issue.url, '_blank', 'noopener'); } catch (err) { console.warn(err); }
+        /* 'noopener' 를 옵션으로 주면 항상 null 이 돌아와 차단 여부를 알 수 없다 —
+           창을 먼저 열고 opener 참조만 끊어 안전하게 둔다. */
+        try { opened = window.open(issue.url, '_blank'); } catch (err) { console.warn(err); }
+        if (opened) { try { opened.opener = null; } catch (_) { /* noop */ } }
         btn.disabled = false;
         if (opened) {
           closeModal();
