@@ -283,6 +283,15 @@ export function mergeShow(existing, entry) {
     show.officialLinks = asArray(entry.officialLinks).filter((l) => l && l.url)
       .map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'link' }));
     changed = true;
+  } else if (links.length && show.origin !== 'user') {
+    /* 31차 — 카탈로그에서 온 작품은 **공식 SNS·홈페이지** 링크가 빠져 있으면 더한다(제작사 SNS 병합).
+       예매 링크(kind='ticket')는 사용자가 지웠을 수 있어 건드리지 않는다. */
+    const keyOf = (u) => String(u || '').trim().replace(/\/+$/, '').replace(/^http:/i, 'https:').toLowerCase();
+    const have = new Set(links.filter((l) => l && l.url).map((l) => keyOf(l.url)));
+    const extra = asArray(entry.officialLinks)
+      .filter((l) => l && l.url && String(l.kind || 'sns') !== 'ticket' && !have.has(keyOf(l.url)))
+      .map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'sns' }));
+    if (extra.length) { show.officialLinks = links.concat(extra); changed = true; }
   }
 
   const roles = asArray(show.roles);

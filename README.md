@@ -475,7 +475,7 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 | 제작사 | 기존 9곳의 id·이름은 그대로 두고 **21곳 추가**(쇼노트·EMK·신시컴퍼니·에스앤코·라이브러리컴퍼니·HJ컬쳐·글림·더블케이·페이지원·낭만바리케이트·모먼트메이커·랑·뷰티풀웨이·아이엠컬처·문화아이콘·콘텐츠플래닝·스튜디오선데이·불의전차·설앤수·연우무대·국립극단) |
 | 기존 보강 | 연극열전 `IG @thebestplay2017` · 오디컴퍼니 `IG @od_musical` · 네오프로덕션 `X @ShootTheCrow_KR` |
 | 작품 계정 | `showAccounts` **23건**(겨울왕국 `IG @musicalfrozen_kr` · 오페라의 유령 `IG @musicofthenightkr` · SIX `IG @sixthemusical_kr` 등) — 작품별 전용 계정 |
-| 작품 반영 | `catalog/shows.json` 의 해당 작품 `officialLinks` 에 **중복 주소 없이** 추가 — 29편 +59개(작품당 최대 8개 상한 유지) |
+| 작품 반영 | `catalog/shows.json` 의 해당 작품 `officialLinks` 에 **중복 주소 없이** 추가 — 29편 +59개(작품당 최대 8개 상한 유지). 앱은 동기화 때 **카탈로그에서 온 작품**에 한해 빠진 SNS·홈페이지 링크를 더합니다(예매 링크·직접 만든 작품 링크는 그대로) |
 | 확인 못 한 곳 | 아떼오드·씨에이치수박·달컴퍼니 등 9곳은 공식 X·인스타 계정을 확인하지 못해 **넣지 않았습니다**(`scratch/producers-discovered.json` 의 `notFound`) |
 
 ### ② 정식 티켓팅 오픈 예매처만 표시 — `isVisibleOfficialLink(l)` (`js/app.js`)
@@ -521,7 +521,7 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 
 ### 검증
 
-- 단위: `node scratch/verify-31/unit-test.mjs` — **60/60**. 정식 예매처 22표시 · 할인·대행 17숨김 · 라벨 규칙 2 · 배역 파서 8모양 · 카탈로그 `actorPhotos` 병합 3 · 중계 서버 배역 읽기 3.
+- 단위: `node scratch/verify-31/unit-test.mjs` — **63/63**. 정식 예매처 22표시 · 할인·대행 17숨김 · 라벨 규칙 2 · 배역 파서 8모양 · 카탈로그 `actorPhotos` 병합 3 · 카탈로그 SNS 링크 보강 3 · 중계 서버 배역 읽기 3.
 - 데이터: `node scratch/verify-31/data-check.mjs` — **25/25**. 제작사 30·기존 9 id·작품 계정 23·중복 0 · 작품 링크 8개 상한 · **허용 목록 밖 표시 0건** · 배역표 82편의 `roles`↔`castRoles` 일치 · 배역표 배우가 모두 `cast` 에 있음 · 사진 파일 1,229개 실제 존재 · 사진 1.3MB.
 - 문법: `node --check` — `js/app.js` · `js/catalog.js` · `js/notice-parse.js` · `scripts/sync-extras.mjs` · `worker/src/index.js` 통과. `node scripts/update-catalog.mjs --check` — **문제 0 · 경고 0**(작품 2,382 · 회차 6,144 · 이벤트 83).
 
