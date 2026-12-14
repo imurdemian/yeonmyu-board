@@ -2639,6 +2639,21 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 32%, var(--border));
 }
+/* 27차 수정 — 중복 필터링: 이미 있는 항목은 접어 두고 토글로만 보여 준다 */
+.an-empty {
+  margin: 6px 0 0; padding: 10px 12px; border-radius: 10px;
+  font-size: 11.5px; line-height: 1.5; color: var(--text-sub);
+  background: var(--surface-2); border: 1px dashed var(--border);
+}
+.an-empty b { color: var(--text); }
+.an-dup { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.an-dup-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 10.5px; color: var(--text-sub);
+}
+.an-dup-head .btn { flex: 0 0 auto; }
+.an-dup-list { display: flex; flex-direction: column; gap: 6px; }
+.an-dup-list[hidden] { display: none; }
 .ai-place-hint { color: var(--accent-ink); }
 
 .sb-facts { display: flex; flex-wrap: wrap; gap: 6px; }

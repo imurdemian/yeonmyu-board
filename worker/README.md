@@ -14,5 +14,12 @@
 
 - `GET /health` → `{ ok: true, hasVision: true|false, model, version }`
 - `POST /analyze` — 입력 `{ showTitle, officialLinks[], noticeUrl?, imageBase64?, imageUrl?, text?, periodStart?, periodEnd?, castNames[]? }`
-  → 출력 `{ ok, sourceUrl, rawText, images[], events[], performances[], visionAvailable, visionUsed, notes[], warnings[] }`
+  → 출력 `{ ok, sourceUrl, rawText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요.
+
+## 2.1.0 (27차) — 응답 안 중복 정리
+
+비전과 글자 파서가 **같은 이벤트·회차를 두 번** 담아 오면 서버에서 먼저 1건으로 합칩니다.
+제목이 같거나, 짧은 제목이 긴 제목에 들어 있거나(`[공지]`·`안내` 같은 앞뒤 표기 차이), 기간이 겹치며 핵심 낱말이 절반 이상 겹치면 같은 이벤트로 봅니다.
+`1차`·`2차`처럼 **차수 표기가 다르면 다른 이벤트**로 남깁니다. 같은 날짜·시간 회차는 **출연진이 더 많은 쪽** 하나만 남기고,
+이벤트는 비어 있는 칸(설명·장소·시간)을 채웁니다. 합친 건수는 응답의 `deduped` 로 돌려줍니다.

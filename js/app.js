@@ -5610,21 +5610,215 @@ function validateAutoNoticeItem(row, { rawText, sourceUrl, show }) {
   });
 }
 
+/* ── 27차 수정 — 중복 판정 강화 ─────────────────────────────────────
+   26차까지는 제목이 **완전히 같을 때**만 같은 이벤트로 봤다. 그래서
+   `[공지] 2차 스페셜 커튼콜 위크` 와 `2차 스페셜 커튼콜 위크 안내` 처럼
+   앞뒤 표기만 다른 같은 공지가 목록에 두 번 남았다. 이제 세 갈래로 본다.
+     ① 같은 원문 링크 — 쿼리·트레일링 슬래시를 떼고 twitter.com↔x.com 을 맞춘다
+     ② 제목 포함 관계 — 짧은 쪽이 4글자 이상이고 긴 쪽에 들어 있으면 같은 것
+     ③ 기간이 겹치고 핵심 낱말이 겹침 — `안내`·`이벤트` 같은 껍데기 낱말을 뺀
+        낱말이 절반 이상 겹치면 같은 것
+   단 `1차`·`2차`·`3회`처럼 차수를 가리키는 말이 서로 다르면 다른 이벤트로 둔다. */
+const EVENT_TITLE_STOP = new Set([
+  '공지', '공지사항', '안내', '이벤트', '특별', '혜택', '진행', '대상', '참여',
+  '관련', '모집', '확정', '공개', '일정', '기간', '당첨', '발표', '현장', '온라인',
+  '스페셜', '위크',
+]);
+const EVENT_JOSA = /(에서|에게|으로|부터|까지|이라고|라고|에는|에도|와|과|을|를|이|가|은|는|의|에|도|만|로|들)$/;
+
 function eventTitleKey(value) {
   return String(value || '').replace(/[\s·ㆍ\-–—()[\]{}]/g, '').toLowerCase();
 }
 
+/* 원문 링크 비교용 — 트윗 주소는 쿼리·슬래시·도메인 표기가 달라도 같은 글로 본다 */
+function eventUrlKey(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^(www|m|mobile)\./i, '');
+  const cut = s.indexOf('/');
+  const host = (cut < 0 ? s : s.slice(0, cut)).toLowerCase();
+  let path = cut < 0 ? '' : s.slice(cut);
+  path = path.replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\/i\/web\/status\//i, '/status/');
+  const h = host === 'twitter.com' ? 'x.com' : host;
+  if (h === 'x.com') {
+    /* 트윗 번호만 같으면 같은 글 — /<계정>/status/<번호> · /i/web/status/<번호> 모두 */
+    const m = /\/status\/(\d+)/i.exec(path);
+    if (m) return `x.com/status/${m[1]}`;
+  }
+  return `${h}${path}`;
+}
+
+/* 이벤트가 걸친 날짜 — `dates` 배열과 기간(dateStart/dateEnd, startDate/endDate) 모두 읽는다 */
+function eventDateList(ev) {
+  const out = [];
+  const push = (v) => {
+    const s = String(v || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s) && !out.includes(s)) out.push(s);
+  };
+  if (!ev || typeof ev !== 'object') return out;
+  (Array.isArray(ev.dates) ? ev.dates : []).forEach(push);
+  const from = String(ev.dateStart || ev.startDate || '').slice(0, 10);
+  const to = String(ev.dateEnd || ev.endDate || '').slice(0, 10);
+  push(from);
+  push(to);
+  /* 기간만 있는 항목은 교집합을 볼 수 있게 사이 날짜를 채운다 */
+  if (from && to && to > from) for (const d of datesBetween(from, to)) push(d);
+  return out.sort();
+}
+
+/* 차수 표기(1차·2회·3주년) — 서로 다르면 같은 이름이라도 다른 이벤트다 */
+function eventOrdinals(value) {
+  const s = String(value || '').replace(/\s+/g, '');
+  const out = [];
+  const re = /제?\d+(?:차|회|기|탄|주년)/g;
+  let m;
+  while ((m = re.exec(s))) if (!out.includes(m[0])) out.push(m[0]);
+  return out.sort();
+}
+
+/* 제목 핵심 낱말 — 괄호 주석·조사·껍데기 낱말을 뺀다 */
+function eventTokens(value) {
+  const cleaned = String(value || '')
+    .replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|【[^】]*】/g, ' ')
+    .replace(/[^0-9a-zA-Z가-힣ㄱ-ㅎㅏ-ㅣ]+/g, ' ')
+    .trim();
+  if (!cleaned) return [];
+  const out = [];
+  for (let t of cleaned.split(/\s+/)) {
+    if (!t || EVENT_TITLE_STOP.has(t) || /^\d+$/.test(t)) continue;
+    if (t.length >= 3) {
+      const cut = t.replace(EVENT_JOSA, '');
+      if (cut.length >= 2) t = cut;
+    }
+    if (EVENT_TITLE_STOP.has(t) || /^\d+$/.test(t)) continue;
+    if (!out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/* 'strong' = 같은 이벤트로 봐도 되는 제목 / 'weak' = 기간이 겹칠 때만 같은 것 */
+function eventTitleMatch(a, b) {
+  const ka = eventTitleKey(a);
+  const kb = eventTitleKey(b);
+  if (!ka || !kb) return 'none';
+  const oa = eventOrdinals(a);
+  const ob = eventOrdinals(b);
+  if (oa.length || ob.length) {
+    if (oa.length !== ob.length || oa.some((x) => !ob.includes(x))) return 'none';
+  }
+  if (ka === kb) return 'strong';
+  const short = ka.length <= kb.length ? ka : kb;
+  const long = short === ka ? kb : ka;
+  if (short.length >= 4 && long.includes(short)) return 'strong';
+  const ta = eventTokens(a);
+  const tb = eventTokens(b);
+  if (!ta.length || !tb.length) return 'none';
+  const common = ta.filter((t) => tb.includes(t));
+  if (!common.length) return 'none';
+  const onlyA = ta.filter((t) => !tb.includes(t));
+  const onlyB = tb.filter((t) => !ta.includes(t));
+  if (!onlyA.length || !onlyB.length) return 'strong';
+  return common.length / Math.min(ta.length, tb.length) >= 0.5 ? 'weak' : 'none';
+}
+
+/* 한 응답 안에서 온 항목끼리 — 링크는 모두 같은 공지 주소라 제목·기간으로만 본다 */
+function sameEventByTitle(a, b) {
+  const m = eventTitleMatch(a && a.title, b && b.title);
+  if (m === 'strong') return true;
+  if (m !== 'weak') return false;
+  const da = eventDateList(a || {});
+  const db = eventDateList(b || {});
+  return da.some((d) => db.includes(d));
+}
+
+function matchEvent(events, item) {
+  const list = Array.isArray(events) ? events : [];
+  if (!item || typeof item !== 'object') return null;
+  const titleHit = list.find((ev) => ev && sameEventByTitle(item, ev));
+  if (titleHit) return { ev: titleHit, why: 'title' };
+  const urlKey = eventUrlKey(item.url || item.sourceUrl || item.link);
+  if (!urlKey) return null;
+  const urlHit = list.find((ev) => ev && urlKey === eventUrlKey(ev.url || ev.sourceUrl || ev.link));
+  if (!urlHit) return null;
+  /* 한 공지에 실린 여러 이벤트 — 차수 표기(1차·2차)가 다르면 링크가 같아도 다른 것 */
+  const oa = eventOrdinals(item.title);
+  const ob = eventOrdinals(urlHit.title);
+  if (oa.length || ob.length) {
+    if (oa.length !== ob.length || oa.some((x) => !ob.includes(x))) return null;
+  }
+  return { ev: urlHit, why: 'url' };
+}
+
 function findSameEvent(events, item) {
-  const key = eventTitleKey(item && item.title);
-  if (!key) return null;
-  const start = String((item && item.dateStart) || '');
-  return (Array.isArray(events) ? events : []).find((ev) => {
-    if (!ev) return false;
-    const k = eventTitleKey(ev.title);
-    if (k === key) return true;
-    const evStart = String(ev.dateStart || (Array.isArray(ev.dates) ? ev.dates[0] : '') || '');
-    return !!start && evStart === start && k.slice(0, 8) === key.slice(0, 8);
-  }) || null;
+  const hit = matchEvent(events, item);
+  return hit ? hit.ev : null;
+}
+
+/* ── 한 번의 응답 안 중복 제거(27차) ───────────────────────────────
+   비전과 글자 파서가 같은 회차·이벤트를 두 번 담아 오면 1건만 남긴다.
+   회차는 출연진이 더 많은 쪽, 이벤트는 비어 있는 칸을 채운 쪽을 남긴다. */
+function richerText(a, b) {
+  const x = String(a == null ? '' : a).trim();
+  const y = String(b == null ? '' : b).trim();
+  return y.length > x.length ? y : x;
+}
+
+function mergeNoticeEvent(base, extra) {
+  if (String(extra.title || '').trim()) {
+    const better = !String(base.title || '').trim()
+      || (base.confidence === 'low' && extra.confidence !== 'low')
+      || (base.confidence === extra.confidence && String(extra.title).length > String(base.title).length);
+    if (better) base.title = extra.title;
+  }
+  const starts = [base.dateStart, extra.dateStart].map((v) => String(v || '').slice(0, 10)).filter(Boolean).sort();
+  const ends = [base.dateEnd, extra.dateEnd].map((v) => String(v || '').slice(0, 10)).filter(Boolean).sort();
+  base.dateStart = starts[0] || base.dateStart || '';
+  base.dateEnd = ends.length ? ends[ends.length - 1] : '';
+  if (base.dateEnd && base.dateEnd <= base.dateStart) base.dateEnd = '';
+  base.timeText = richerText(base.timeText, extra.timeText);
+  base.place = richerText(base.place, extra.place);
+  base.desc = richerText(base.desc, extra.desc);
+  base.url = base.url || extra.url || '';
+  if (extra.confidence === 'high') base.confidence = 'high';
+  return base;
+}
+
+function dedupeNoticeEvents(list) {
+  const out = [];
+  let merged = 0;
+  for (const ev of (Array.isArray(list) ? list : [])) {
+    if (!ev || typeof ev !== 'object') continue;
+    const same = out.find((prev) => sameEventByTitle(ev, prev));
+    if (same) { merged += 1; mergeNoticeEvent(same, ev); continue; }
+    out.push({ ...ev });
+  }
+  return { list: out, merged };
+}
+
+function dedupeNoticePerformances(list) {
+  const out = [];
+  const byKey = new Map();
+  let merged = 0;
+  for (const p of (Array.isArray(list) ? list : [])) {
+    if (!p || typeof p !== 'object') continue;
+    const date = String(p.date || '').slice(0, 10);
+    /* 회차는 `HH:MM` 으로 읽히는 것만 — 등록 단계에서도 이 형식만 받는다 */
+    const time = normTime(p.time);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) continue;
+    const cast = (Array.isArray(p.cast) ? p.cast : [p.cast])
+      .map((n) => String(n || '').trim()).filter(Boolean);
+    const key = `${date}|${time}`;
+    const prev = byKey.get(key);
+    if (prev) {
+      merged += 1;
+      if (cast.length > prev.cast.length) prev.cast = cast;
+      continue;
+    }
+    const row = { ...p, date, time, cast };
+    byKey.set(key, row);
+    out.push(row);
+  }
+  return { list: out, merged };
 }
 
 /* 중계 서버 주소가 아직 없을 때 — 혼란 없이 설정으로 이끈다 */
@@ -5741,7 +5935,7 @@ function openAutoNotice(show) {
         const badge = row.blocked
           ? '<span class="ai-tag an-tag-block">⛔ 차단</span>'
           : row.dup
-            ? '<span class="ai-tag">이미 있음</span>'
+            ? `<span class="ai-tag">${row.dupWhy === 'url' ? '같은 공지 링크' : '이미 있음'}</span>`
             : row.check && row.check.level === 'warn'
               ? '<span class="ai-tag">확인</span>'
               : row.item && row.item.confidence === 'low'
@@ -5761,24 +5955,48 @@ function openAutoNotice(show) {
           </label>`;
       };
 
-      const renderRows = ({ notes = [], warnings = [] } = {}) => {
+      /* 27차 — 한 응답 안 중복은 1건만, 이미 달력에 있는 항목은 기본으로 숨기고
+         '이미 있는 항목 N건 보기'를 눌렀을 때만 보여 준다 */
+      let showDup = false;
+      let lastView = { notes: [], warnings: [], merged: 0 };
+      const renderRows = (view = {}) => {
+        lastView = { notes: [], warnings: [], merged: 0, ...view };
+        const { notes, warnings, merged } = lastView;
         rows.forEach((row, i) => { row.idx = i; });
         if (!rows.length) { parts.extra.innerHTML = ''; syncSave(); return; }
-        const evRows = rows.filter((r) => r.kind === 'event');
-        const pfRows = rows.filter((r) => r.kind === 'perf');
-        const blocked = rows.filter((r) => r.blocked).length;
+        const blockedRows = rows.filter((r) => r.blocked);
+        const dupRows = rows.filter((r) => !r.blocked && r.dup);
+        const newRows = rows.filter((r) => !r.blocked && !r.dup);
+        const newEv = newRows.filter((r) => r.kind === 'event');
+        const newPf = newRows.filter((r) => r.kind === 'perf');
         parts.extra.innerHTML = `
           ${warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : ''}
           ${notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : ''}
-          ${evRows.length ? `<div class="ai-prev an-sec">
-            <div class="ai-prev-head"><b>🎉 이벤트 ${evRows.length}개</b><span>체크한 것만 등록해요</span></div>
-            ${evRows.map(rowHtml).join('')}
+          ${merged ? `<p class="ai-note">같은 내용이 두 번 온 ${merged}건은 하나로 합쳤어요.</p>` : ''}
+          ${newEv.length ? `<div class="ai-prev an-sec">
+            <div class="ai-prev-head"><b>🎉 이벤트 ${newEv.length}개</b><span>체크한 것만 등록해요</span></div>
+            ${newEv.map(rowHtml).join('')}
           </div>` : ''}
-          ${pfRows.length ? `<div class="ai-prev an-sec">
-            <div class="ai-prev-head"><b>🗓 회차 ${pfRows.length}개</b><span>이미 있는 회차는 기본으로 건너뜁니다</span></div>
-            ${pfRows.map(rowHtml).join('')}
+          ${newPf.length ? `<div class="ai-prev an-sec">
+            <div class="ai-prev-head"><b>🗓 회차 ${newPf.length}개</b><span>체크한 것만 등록해요</span></div>
+            ${newPf.map(rowHtml).join('')}
           </div>` : ''}
-          ${blocked ? `<p class="ai-note warn">⛔ ${blocked}개는 다른 공연 공지이거나 공연 기간 밖이라 등록하지 않아요.</p>` : ''}`;
+          ${!newRows.length ? `<p class="an-empty"><b>새로 등록할 항목이 없어요</b> — 모두 이미 달력에 있어요.</p>` : ''}
+          ${dupRows.length ? `<div class="an-dup">
+            <div class="an-dup-head">
+              <span>이미 등록된 ${dupRows.length}건은 건너뛰었어요</span>
+              <button type="button" class="btn ghost sm" data-an="dupToggle">${showDup ? '접기' : `[이미 있는 항목 ${dupRows.length}건 보기]`}</button>
+            </div>
+            <div class="an-dup-list"${showDup ? '' : ' hidden'}>${dupRows.map(rowHtml).join('')}</div>
+          </div>` : ''}
+          ${blockedRows.length ? `<div class="ai-prev an-sec">
+            <div class="ai-prev-head"><b>⛔ 등록하지 않는 항목 ${blockedRows.length}개</b><span>다른 공연 공지이거나 공연 기간 밖이에요</span></div>
+            ${blockedRows.map(rowHtml).join('')}
+          </div>` : ''}`;
+        const toggle = parts.extra.querySelector('[data-an="dupToggle"]');
+        if (toggle) {
+          toggle.addEventListener('click', () => { showDup = !showDup; renderRows(lastView); });
+        }
         parts.extra.querySelectorAll('[data-anrow]').forEach((box) => {
           box.addEventListener('change', () => {
             const i = Number(box.dataset.anrow);
@@ -5806,8 +6024,12 @@ function openAutoNotice(show) {
           return;
         }
 
-        const events = Array.isArray(data.events) ? data.events : [];
-        const perfs = Array.isArray(data.performances) ? data.performances : [];
+        /* 27차 — 응답 안 중복을 먼저 1건으로 합친 뒤, 달력에 이미 있는 것과 대조한다 */
+        const evDedupe = dedupeNoticeEvents(Array.isArray(data.events) ? data.events : []);
+        const pfDedupe = dedupeNoticePerformances(Array.isArray(data.performances) ? data.performances : []);
+        const events = evDedupe.list;
+        const perfs = pfDedupe.list;
+        const merged = evDedupe.merged + pfDedupe.merged + (Number(data.deduped) || 0);
         const existingPerf = new Map((Array.isArray(show.performances) ? show.performances : [])
           .map((p) => [`${p.date}|${normTime(p.time)}`, p]));
         const existingEvents = Array.isArray(show.events) ? show.events : [];
@@ -5817,18 +6039,25 @@ function openAutoNotice(show) {
 
         for (const row of rows) {
           row.check = validateAutoNoticeItem(row, { rawText, sourceUrl, show });
-          row.dup = row.kind === 'perf'
-            ? existingPerf.has(`${row.item.date}|${normTime(row.item.time)}`)
-            : !!findSameEvent(existingEvents, row.item);
+          const hit = row.kind === 'perf'
+            ? (existingPerf.has(`${row.item.date}|${normTime(row.item.time)}`) ? { why: 'title' } : null)
+            : matchEvent(existingEvents, row.item);
+          row.dup = !!hit;
+          row.dupWhy = hit ? hit.why : '';
           row.blocked = !!(row.check && row.check.level === 'block');
           row.checked = !row.blocked && !row.dup;
         }
 
-        renderRows({ notes, warnings });
+        renderRows({ notes, warnings, merged });
         const blocked = rows.filter((r) => r.blocked).length;
+        const dupCount = rows.filter((r) => !r.blocked && r.dup).length;
         const okCount = rows.filter((r) => r.checked).length;
-        setAiStatus(parts.status, blocked ? 'warn' : 'done',
-          `이벤트 ${events.length}개 · 회차 ${perfs.length}개를 찾았어요.${blocked ? ` ${blocked}개는 검증에서 막았어요.` : ''} ${okCount ? '등록할 항목을 확인해 주세요.' : '새로 등록할 항목이 없어요.'}`);
+        const bits = [`이벤트 ${events.length}개 · 회차 ${perfs.length}개를 찾았어요.`];
+        if (merged) bits.push(`같은 내용 ${merged}건은 하나로 합쳤어요.`);
+        if (blocked) bits.push(`${blocked}개는 검증에서 막았어요.`);
+        if (dupCount) bits.push(`이미 달력에 있는 ${dupCount}건은 건너뛰었어요.`);
+        bits.push(okCount ? '등록할 항목을 확인해 주세요.' : '새로 등록할 항목이 없어요.');
+        setAiStatus(parts.status, blocked ? 'warn' : 'done', bits.join(' '));
         if (rows.length) {
           try { parts.extra.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
         }
@@ -5891,9 +6120,13 @@ function openAutoNotice(show) {
           let performances = (Array.isArray(show.performances) ? show.performances : []).slice();
           let evAdded = 0;
           let pfAdded = 0;
+          let evSkipped = 0;
           for (const row of picked) {
             if (row.kind === 'event') {
-              if (findSameEvent(events, row.item)) continue;
+              /* 이미 있는 항목을 사용자가 직접 체크했을 때 — 제목이 같은 항목이면 그대로 두고,
+                 링크만 같고 다른 이벤트면(공지 하나에 여러 이벤트) 새로 넣는다 */
+              const hit = matchEvent(events, row.item);
+              if (hit && hit.why === 'title') { evSkipped += 1; continue; }
               const from = String(row.item.dateStart || '');
               if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) continue;
               const to = row.item.dateEnd && row.item.dateEnd > from ? row.item.dateEnd : from;
@@ -5927,7 +6160,7 @@ function openAutoNotice(show) {
             }
           }
           if (!evAdded && !pfAdded) {
-            toast('새로 등록할 항목이 없어요.', 'ℹ️');
+            toast(evSkipped ? '이미 달력에 있는 항목이에요.' : '새로 등록할 항목이 없어요.', 'ℹ️');
             syncSave();
             return;
           }
@@ -5943,7 +6176,7 @@ function openAutoNotice(show) {
           await loadAll();
           renderAll();
           closeModal();
-          toast(`${pfAdded ? `회차 ${pfAdded}개 ` : ''}${evAdded ? `이벤트 ${evAdded}개 ` : ''}달력에 등록했어요.`.trim(), '✨');
+          toast(`${pfAdded ? `회차 ${pfAdded}개 ` : ''}${evAdded ? `이벤트 ${evAdded}개 ` : ''}달력에 등록했어요.${evSkipped ? ` (이미 있는 이벤트 ${evSkipped}건은 그대로 뒀어요)` : ''}`.trim(), '✨');
         } catch (err) {
           console.error(err);
           toast('등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');

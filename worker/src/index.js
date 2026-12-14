@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -624,9 +624,154 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
 }
 
 /* ── 결과 다듬기 ───────────────────────────────────────────────────── */
-function normalizeEvents(list, { sourceUrl, baseYear, periodStart, periodEnd }) {
+/* 27차 — 같은 이벤트·회차가 두 번 오면 서버에서 먼저 1건으로 정리한다.
+   비전이 같은 이벤트를 표기만 달리해 두 번 뽑거나(이미지 두 장에 같은 공지),
+   글자 파서와 비전이 같은 회차·이벤트를 함께 담아 오면 앱 목록에 중복이 남았다. */
+const EVENT_TITLE_STOP = new Set([
+  '공지', '공지사항', '안내', '이벤트', '특별', '혜택', '진행', '대상', '참여',
+  '관련', '모집', '확정', '공개', '일정', '기간', '당첨', '발표', '현장', '온라인',
+  '스페셜', '위크',
+]);
+const EVENT_JOSA = /(에서|에게|으로|부터|까지|이라고|라고|에는|에도|와|과|을|를|이|가|은|는|의|에|도|만|로|들)$/;
+
+function eventTitleKey(value) {
+  return str(value).replace(/[\s·ㆍ\-–—()[\]{}]/g, '').toLowerCase();
+}
+
+/* 제목 핵심 낱말 — 괄호 주석·조사·껍데기 낱말을 뺀다 */
+function eventTokens(value) {
+  const cleaned = str(value)
+    .replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|【[^】]*】/g, ' ')
+    .replace(/[^0-9a-zA-Z가-힣ㄱ-ㅎㅏ-ㅣ]+/g, ' ')
+    .trim();
+  if (!cleaned) return [];
   const out = [];
-  const seen = new Set();
+  for (let t of cleaned.split(/\s+/)) {
+    if (!t || EVENT_TITLE_STOP.has(t) || /^\d+$/.test(t)) continue;
+    if (t.length >= 3) {
+      const cut = t.replace(EVENT_JOSA, '');
+      if (cut.length >= 2) t = cut;
+    }
+    if (EVENT_TITLE_STOP.has(t) || /^\d+$/.test(t)) continue;
+    if (!out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/* 차수 표기(1차·2회·3주년) — 서로 다르면 같은 이름이라도 다른 이벤트다 */
+function eventOrdinals(value) {
+  const s = str(value).replace(/\s+/g, '');
+  const out = [];
+  const re = /제?\d+(?:차|회|기|탄|주년)/g;
+  let m;
+  while ((m = re.exec(s))) if (!out.includes(m[0])) out.push(m[0]);
+  return out.sort();
+}
+
+/* 'strong' = 같은 이벤트로 봐도 되는 제목 / 'weak' = 기간이 겹칠 때만 같은 것 */
+function eventTitleMatch(a, b) {
+  const ka = eventTitleKey(a);
+  const kb = eventTitleKey(b);
+  if (!ka || !kb) return 'none';
+  const oa = eventOrdinals(a);
+  const ob = eventOrdinals(b);
+  if (oa.length || ob.length) {
+    if (oa.length !== ob.length || oa.some((x) => !ob.includes(x))) return 'none';
+  }
+  if (ka === kb) return 'strong';
+  const short = ka.length <= kb.length ? ka : kb;
+  const long = short === ka ? kb : ka;
+  if (short.length >= 4 && long.includes(short)) return 'strong';
+  const ta = eventTokens(a);
+  const tb = eventTokens(b);
+  if (!ta.length || !tb.length) return 'none';
+  const common = ta.filter((t) => tb.includes(t));
+  if (!common.length) return 'none';
+  const onlyA = ta.filter((t) => !tb.includes(t));
+  const onlyB = tb.filter((t) => !ta.includes(t));
+  if (!onlyA.length || !onlyB.length) return 'strong';
+  return common.length / Math.min(ta.length, tb.length) >= 0.5 ? 'weak' : 'none';
+}
+
+function rangesOverlap(a, b) {
+  const as = str(a && a.dateStart);
+  const ae = str(a && a.dateEnd) || as;
+  const bs = str(b && b.dateStart);
+  const be = str(b && b.dateEnd) || bs;
+  if (!as || !bs) return false;
+  return as <= be && bs <= ae;
+}
+
+function sameEventLoose(a, b) {
+  const m = eventTitleMatch(a && a.title, b && b.title);
+  if (m === 'strong') return true;
+  return m === 'weak' && rangesOverlap(a, b);
+}
+
+/* 두 번 온 같은 이벤트 — 비어 있는 칸을 채우고 긴 쪽 글을 남긴다.
+   제목은 더 믿을 만한 쪽(비전 high > 글자 파서 low)을 우선한다. */
+function mergeEventInto(base, extra) {
+  if (str(extra.title)) {
+    const better = !str(base.title)
+      || (str(base.confidence) === 'low' && str(extra.confidence) !== 'low')
+      || (str(base.confidence) === str(extra.confidence) && str(extra.title).length > str(base.title).length);
+    if (better) base.title = extra.title;
+  }
+  const starts = [base.dateStart, extra.dateStart].filter(Boolean).sort();
+  const ends = [base.dateEnd, extra.dateEnd].filter(Boolean).sort();
+  base.dateStart = starts[0] || base.dateStart || '';
+  base.dateEnd = ends.length ? ends[ends.length - 1] : '';
+  if (base.dateEnd && base.dateEnd <= base.dateStart) base.dateEnd = '';
+  if (str(extra.timeText).length > str(base.timeText).length) base.timeText = extra.timeText;
+  if (str(extra.place).length > str(base.place).length) base.place = extra.place;
+  if (str(extra.desc).length > str(base.desc).length) base.desc = extra.desc;
+  if (!str(base.url)) base.url = str(extra.url);
+  if (str(extra.confidence) !== 'low') base.confidence = 'high';
+  return base;
+}
+
+function mergePerformanceLists(base, extra) {
+  const list = (Array.isArray(base) ? base : []).slice();
+  const byKey = new Map(list.map((p) => [`${p.date}|${p.time}`, p]));
+  let merged = 0;
+  let added = 0;
+  for (const p of Array.isArray(extra) ? extra : []) {
+    if (!p || !p.date || !p.time) continue;
+    const key = `${p.date}|${p.time}`;
+    const prev = byKey.get(key);
+    if (prev) {
+      merged += 1;
+      /* 같은 회차가 두 번 오면 출연진이 더 많은 쪽 하나만 남긴다 */
+      if (Array.isArray(p.cast) && p.cast.length > (Array.isArray(prev.cast) ? prev.cast.length : 0)) prev.cast = p.cast;
+      continue;
+    }
+    const row = { date: p.date, time: p.time, cast: Array.isArray(p.cast) ? p.cast : [] };
+    byKey.set(key, row);
+    list.push(row);
+    added += 1;
+  }
+  list.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  if (list.length > MAX_ROWS) list.length = MAX_ROWS;
+  return { list, merged, added };
+}
+
+function mergeEventLists(base, extra) {
+  const list = (Array.isArray(base) ? base : []).slice();
+  let merged = 0;
+  let added = 0;
+  for (const ev of Array.isArray(extra) ? extra : []) {
+    if (!ev) continue;
+    const same = list.find((prev) => sameEventLoose(prev, ev));
+    if (same) { merged += 1; mergeEventInto(same, ev); continue; }
+    list.push(ev);
+    added += 1;
+  }
+  if (list.length > MAX_ROWS) list.length = MAX_ROWS;
+  return { list, merged, added };
+}
+
+function normalizeEvents(list, { sourceUrl, baseYear, periodStart, periodEnd }, stats) {
+  const out = [];
   for (const raw of Array.isArray(list) ? list : []) {
     if (!raw || typeof raw !== 'object') continue;
     const title = str(raw.title).replace(/\s+/g, ' ').slice(0, 100);
@@ -638,10 +783,7 @@ function normalizeEvents(list, { sourceUrl, baseYear, periodStart, periodEnd }) 
     if (start && !end) end = '';
     if (!title || !start) continue;
     if (end && end < start) end = start;
-    const key = `${start}|${title}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({
+    const item = {
       title,
       dateStart: start,
       dateEnd: end,
@@ -650,15 +792,19 @@ function normalizeEvents(list, { sourceUrl, baseYear, periodStart, periodEnd }) 
       desc: str(raw.desc).slice(0, 400),
       url: str(raw.url) || sourceUrl || '',
       confidence: str(raw.confidence) === 'low' ? 'low' : 'high',
-    });
+    };
+    /* 표기만 다른 같은 이벤트는 1건으로 (27차) */
+    const same = out.find((prev) => sameEventLoose(prev, item));
+    if (same) { mergeEventInto(same, item); if (stats) stats.merged += 1; continue; }
+    out.push(item);
     if (out.length >= MAX_ROWS) break;
   }
   return out;
 }
 
-function normalizePerformances(list, { periodStart, periodEnd, baseYear }) {
+function normalizePerformances(list, { periodStart, periodEnd, baseYear }, stats) {
   const out = [];
-  const seen = new Set();
+  const byKey = new Map();
   for (const raw of Array.isArray(list) ? list : []) {
     if (!raw || typeof raw !== 'object') continue;
     let date = str(raw.date);
@@ -671,14 +817,21 @@ function normalizePerformances(list, { periodStart, periodEnd, baseYear }) {
     const time = normTime(raw.time) || str(raw.time).match(/^\d{1,2}:\d{2}$/)?.[0] || '';
     if (!time) continue;
     if (periodStart && periodEnd && (date < periodStart || date > periodEnd)) continue;
-    const key = `${date}|${time}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
     const cast = (Array.isArray(raw.cast) ? raw.cast : [raw.cast])
       .map((n) => str(n).replace(/[()]/g, ''))
       .filter((n) => n && n.length <= 20)
       .slice(0, 12);
-    out.push({ date, time, cast });
+    const key = `${date}|${time}`;
+    const prev = byKey.get(key);
+    if (prev) {
+      /* 같은 회차가 두 번 오면 출연진이 더 많은 쪽 하나만 남긴다 */
+      if (cast.length > prev.cast.length) prev.cast = cast;
+      if (stats) stats.merged += 1;
+      continue;
+    }
+    const row = { date, time, cast };
+    byKey.set(key, row);
+    out.push(row);
     if (out.length >= MAX_ROWS) break;
   }
   return out.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
@@ -800,6 +953,7 @@ async function handleAnalyze(request, env) {
 
   let events = [];
   let performances = [];
+  const dedupeStats = { merged: 0 };   // 27차 — 한 응답 안에서 1건으로 합친 수
   let visionUsed = false;
   let visionModel = '';
   if (visionAvailable && visionImages.length) {
@@ -818,8 +972,8 @@ async function handleAnalyze(request, env) {
       if (str(data.noticeShowTitle) && str(data.noticeShowTitle) !== showTitle) {
         warnings.push(`공지에 다른 작품 이름이 보여요: ${str(data.noticeShowTitle).slice(0, 60)}`);
       }
-      events = normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd });
-      performances = normalizePerformances(data.performances, { periodStart, periodEnd, baseYear });
+      events = normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats);
+      performances = normalizePerformances(data.performances, { periodStart, periodEnd, baseYear }, dedupeStats);
       for (const w of Array.isArray(data.warnings) ? data.warnings.slice(0, 6) : []) {
         const line = str(w);
         if (line) warnings.push(line.slice(0, 200));
@@ -834,19 +988,28 @@ async function handleAnalyze(request, env) {
     warnings.push('이미지 일부는 내려받지 못해 읽지 못했어요.');
   }
 
-  /* ④ 비전을 못 썼거나 비전 결과가 비었으면 글자 파싱으로 채운다 */
-  if ((!events.length || !performances.length) && rawText) {
+  /* ④ 글자 파서 — 비전 결과와 **합친다**. 같은 회차·이벤트는 1건만 남긴다(27차) */
+  let deduped = 0;
+  if (rawText) {
     const parsed = parseTextNotice(rawText, { periodStart, periodEnd });
-    if (!performances.length && parsed.performances.length) {
-      performances = normalizePerformances(parsed.performances, { periodStart, periodEnd, baseYear });
-      notes.push('공지 글자에서 회차를 찾았어요.');
+    if (parsed.performances.length) {
+      const textPerfs = normalizePerformances(parsed.performances, { periodStart, periodEnd, baseYear }, dedupeStats);
+      const m = mergePerformanceLists(performances, textPerfs);
+      performances = m.list;
+      deduped += m.merged;
+      if (m.added) notes.push('공지 글자에서 회차를 더 찾았어요.');
     }
-    if (!events.length && parsed.events.length) {
-      events = normalizeEvents(parsed.events, { sourceUrl, baseYear, periodStart, periodEnd });
-      notes.push('공지 글자에서 이벤트를 찾았어요.');
+    if (parsed.events.length) {
+      const textEvents = normalizeEvents(parsed.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats);
+      const m = mergeEventLists(events, textEvents);
+      events = m.list;
+      deduped += m.merged;
+      if (m.added) notes.push('공지 글자에서 이벤트를 더 찾았어요.');
     }
     if (!visionUsed) for (const w of parsed.warnings) warnings.push(w);
   }
+
+  deduped += dedupeStats.merged;
 
   const uniqueWarnings = [];
   for (const w of warnings) if (w && !uniqueWarnings.includes(w)) uniqueWarnings.push(w);
@@ -876,6 +1039,7 @@ async function handleAnalyze(request, env) {
     images,
     events,
     performances,
+    deduped,
     visionAvailable,
     visionUsed,
     visionModel,
