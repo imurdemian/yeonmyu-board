@@ -34,6 +34,9 @@
   --danger: #c73838;
   --danger-soft: #fdeceb;
 
+  /* 내 회차 — 이벤트·회차 달력의 빨간 테두리 */
+  --mine: #d0453f;
+
   --shadow-sm: 0 1px 2px rgba(27, 26, 22, 0.05), 0 2px 8px rgba(27, 26, 22, 0.04);
   --shadow-md: 0 4px 14px rgba(27, 26, 22, 0.08), 0 1px 3px rgba(27, 26, 22, 0.05);
   --shadow-lg: 0 18px 46px rgba(20, 19, 16, 0.22);
@@ -77,6 +80,8 @@
     --danger: #ff8484;
     --danger-soft: rgba(200, 60, 60, 0.18);
 
+    --mine: #ff8b84;
+
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.55);
@@ -112,6 +117,8 @@ html[data-theme="dark"] {
 
   --danger: #ff8484;
   --danger-soft: rgba(200, 60, 60, 0.18);
+
+  --mine: #ff8b84;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
@@ -1934,18 +1941,28 @@ html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .
 .ecell.out { opacity: 0.42; }
 .ecell.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .ecell.has-ev { background: var(--accent-soft); }
-.ecell.has-mine { border-color: #d0453f; border-width: 1.5px; }
-.ecell.has-mine.upcoming { border-style: dashed; }
-.ecell.picked { background: var(--accent-soft-2); border-color: var(--accent); }
 .ecell .enum { align-self: center; font-size: 11.5px; font-weight: 800; line-height: 1.1; }
 /* 날짜 칸 안의 회차 — 시간 + 그 회차 출연진 */
 .ecell.has-perf { background: var(--surface); border-color: var(--border); }
 .ecell.is-match { background: var(--accent-soft-2); border-color: var(--accent); }
+.ecell.picked { background: var(--accent-soft-2); border-color: var(--accent); }
+/* 내 회차 — 회차·출연진 필터·선택과 겹쳐도 빨간 테두리가 가장 세게 보인다.
+   (7차 수정에서 아래 `.has-perf`·`.is-match` 가 테두리 색을 덮어 빨간 테두리가 사라졌다) */
+.ecell.has-mine,
+.ecell.has-mine.has-perf,
+.ecell.has-mine.is-match,
+.ecell.has-mine.picked {
+  border-color: var(--mine);
+  border-width: 2px;
+  border-style: solid;
+}
+.ecell.has-mine.upcoming { border-style: dashed; }
+.ecell.has-mine.picked { background: color-mix(in srgb, var(--mine) 14%, var(--accent-soft-2)); }
 .ec-perfs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ep { display: block; min-width: 0; font-size: 6.5px; line-height: 1.2; overflow: hidden; }
 .ep b { display: block; font-size: 6.5px; font-weight: 850; color: var(--accent-ink); letter-spacing: -0.03em; }
 .ep i { font-style: normal; color: var(--text-sub); word-break: keep-all; letter-spacing: -0.03em; word-spacing: -1px; }
-.ep.is-mine b { color: var(--booked); }
+.ep.is-mine b { color: var(--mine); }
 .ecell .estar { position: absolute; top: 1px; right: 3px; font-size: 9px; line-height: 1; }
 .ecell.has-mine.done .estar { color: var(--gold); }
 .ecell.has-mine.upcoming .estar { color: #2f8fd0; }
@@ -2024,7 +2041,7 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 .ecal-legend .lg-star.sky { color: var(--booked); font-weight: 700; }
 .ecal-legend .lg-mine::before {
   content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 1px;
-  border-radius: 3px; border: 2px solid var(--danger);
+  border-radius: 3px; border: 2px solid var(--mine);
 }
 /* 아직 채우지 못한 정보 배너 */
 .ev-missing {
