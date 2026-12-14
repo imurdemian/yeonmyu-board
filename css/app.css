@@ -2396,6 +2396,9 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .ai-box {
   border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--surface-2); overflow: hidden;
+  /* 모달 본문(flex 열) 안에서 내용 높이만큼 자리를 잡게 — overflow:hidden 때문에
+     flex-shrink 로 눌려 공지 이미지 버튼 아래가 잘리던 문제(12차) */
+  flex: 0 0 auto;
 }
 .ai-box > summary {
   cursor: pointer; list-style: none; padding: 10px 12px;
@@ -2409,6 +2412,12 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   display: flex; flex-direction: column; gap: 8px;
   padding: 0 12px 12px; border-top: 1px solid var(--border);
 }
+/* 공지 이미지로 자동 채우기 — 설명·입력칸보다 위에 두는 대표 버튼 */
+.ai-body .ai-image {
+  margin-top: 10px; padding: 12px 14px; font-size: 13.5px; border-radius: 12px;
+  letter-spacing: -0.01em;
+}
+.ai-body .ai-image + .ai-lead { margin-top: 0; }
 .ai-lead { margin: 8px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--text-sub); }
 .ai-lead b { color: var(--text); font-weight: 800; }
 .ai-link { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -476,6 +476,23 @@ function renderDayPanel(byDate, posterUrl) {
   els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl })).join('');
 }
 
+/* 날짜를 고르면 달력 아래 '그날 일정' 카드로 부드럽게 이동한다.
+   일정이 없는 날은 부르지 않고(빈 날은 제자리에 그대로), 오른쪽 칸처럼 이미
+   화면에 들어와 있을 때도 움직이지 않는다. */
+function revealDayPanel() {
+  const head = els.dayTitle;
+  if (!head) return;
+  const bar = document.querySelector('.topbar');
+  const barH = bar ? bar.getBoundingClientRect().height : 0;
+  const rect = head.getBoundingClientRect();
+  const top = barH + 8;
+  const vh = window.innerHeight || 0;
+  if (rect.top >= top && rect.top <= top + (vh - top) * 0.5) return;
+  const y = Math.max(0, Math.round(window.scrollY + rect.top - barH - 10));
+  try { window.scrollTo({ top: y, behavior: 'smooth' }); }
+  catch (_) { window.scrollTo(0, y); }
+}
+
 function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } = {}) {
   const st = STATUS[rec.status] || STATUS.planned;
   const badgeLabel = rec.status === 'transfer' ? transferLabel(rec) : st.label;
@@ -4343,7 +4360,7 @@ function openShowList() {
     body: `
       <div class="sl-tools">
         <input type="search" id="showSearch" placeholder="작품명·공연장 검색" autocomplete="off" value="${esc(state.showSearch || '')}">
-        <button type="button" class="btn soft sm" data-act="sync">🔄 카탈로그</button>
+        <button type="button" class="btn soft sm" data-act="sync" title="공용 공연정보를 지금 새로 고쳐요">🔄 새로고침</button>
       </div>
       <p class="field-hint" id="catalogNote"></p>
       <div class="sl-list" id="slList"></div>`,
@@ -4413,20 +4430,48 @@ function renderShowListInto(bodyEl) {
 }
 
 /* ── 카탈로그 병합 ──────────────────────────────────────────────── */
+/* 같은 작품이 둘로 남았으면(내역서로 먼저 등록한 작품 + 공용 카탈로그 작품) 하나로 합친다.
+   기록·도장판이 걸린 쪽을 남기고 showId 를 그쪽으로 옮기므로 관극 기록은 그대로 남는다. */
+async function consolidateShowsNow() {
+  const counts = new Map();
+  const bump = (id) => { if (id) counts.set(id, (counts.get(id) || 0) + 1); };
+  for (const rec of state.records) bump(rec.showId);
+  for (const board of state.stamps) bump(board.showId);
+  const res = cat.consolidateShows(state.shows, { recordCount: (s) => counts.get(s.id) || 0 });
+  if (!res.removed.length) return res;
+  const now = new Date().toISOString();
+  for (const show of res.merged) await db.put('shows', show);
+  for (const link of res.links) {
+    for (const rec of state.records.filter((r) => r.showId === link.from)) {
+      await db.put('records', { ...rec, showId: link.to, showTitle: link.toTitle, updatedAt: now });
+    }
+    for (const board of state.stamps.filter((b) => b.showId === link.from)) {
+      await db.put('stamps', { ...board, showId: link.to, showTitle: link.toTitle, updatedAt: now });
+    }
+    await db.remove('shows', link.from);
+  }
+  console.info('[카탈로그] 중복 작품 합침:', res.links.map((l) => `${l.fromTitle} → ${l.toTitle}`).join(', '));
+  return res;
+}
+
 async function syncCatalog({ manual = false } = {}) {
   state.catalog = { ...state.catalog, status: 'loading', error: null };
   if (!els.overlay.hidden) renderShowListInto(els.modalBody);
   try {
     const data = await cat.fetchCatalog();
-    const result = cat.mergeCatalog(state.shows, data.shows);
+    const dedupe = await consolidateShowsNow();
+    const base = dedupe.removed.length ? dedupe.shows : state.shows;
+    const result = cat.mergeCatalog(base, data.shows);
     for (const show of result.changed) await db.put('shows', show);
     const syncedAt = new Date().toISOString();
-    state.catalog = { status: 'ok', syncedAt, added: result.added, updated: result.updated, total: result.total, error: null };
+    const joined = dedupe.removed.length;
+    state.catalog = { status: 'ok', syncedAt, added: result.added, updated: result.updated, total: result.total, joined, error: null };
     await db.settingSet('catalog.lastSyncAt', syncedAt);
-    if (result.changed.length) { await loadAll(); renderAll(); }
+    if (result.changed.length || joined) { await loadAll(); renderAll(); }
     if (manual) {
-      toast(result.changed.length
-        ? `공연정보를 새로 고쳤어요 — 새 작품 ${result.added} · 갱신 ${result.updated}`
+      const tail = joined ? ` · 중복 작품 ${joined}개 하나로` : '';
+      toast(result.changed.length || joined
+        ? `공연정보를 새로 고쳤어요 — 새 작품 ${result.added} · 갱신 ${result.updated}${tail}`
         : '이미 최신 공연정보예요.', '🎭');
     }
     return state.catalog;
@@ -4448,6 +4493,7 @@ function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabe
     <details class="ai-box" id="${id}"${open ? ' open' : ''}>
       <summary>${summary}</summary>
       <div class="ai-body">
+        <button type="button" class="btn primary block ai-image" data-ai="image">${imageLabel}</button>
         <p class="ai-lead">${lead}</p>
         ${link ? `<div class="ai-link">
           <input type="url" class="ai-link-input" id="${id}Link" inputmode="url" autocomplete="off" spellcheck="false" placeholder="공지 링크 (https://x.com/…)" aria-label="공지 링크">
@@ -4455,8 +4501,7 @@ function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabe
         </div>` : ''}
         <textarea class="ai-text" id="${id}Text" rows="${rows}" spellcheck="false" placeholder="${esc(placeholder)}"></textarea>
         <div class="ai-actions">
-          <button type="button" class="btn soft sm" data-ai="image">${imageLabel}</button>
-          <button type="button" class="btn ghost sm" data-ai="parse">${parseLabel}</button>
+          <button type="button" class="btn soft sm" data-ai="parse">${parseLabel}</button>
         </div>
         <p class="ai-status" data-ai="status" hidden></p>
         <div class="ai-extra" data-ai="extra"></div>
@@ -4709,10 +4754,10 @@ function noticeImportPanelHTML() {
   return aiImportPanelHTML({
     id: 'evImport',
     summary: '📷 공지 이미지 OCR · 🔗 공지 링크 · 📋 글 붙여넣기',
-    lead: '공지 캡처를 올리거나, 공지 링크를 붙여넣거나, 공지 글을 그대로 붙여넣으면 <b>이름·기간·시간·장소</b>를 찾아 채워요. 저장 전에 화면에서 확인해 주세요.',
+    lead: '공지 캡처를 올리면 <b>이름·기간·시간·장소</b>를 찾아 채워요. 공지 링크나 공지 글을 붙여넣어도 돼요. 저장 전에 화면에서 확인해 주세요.',
     placeholder: '[이벤트] 커튼콜 위크 · 포토카드 증정 - 12/15(화)~12/20(일)\n장소: 대학로 TOM 1관 1층 로비',
     rows: 4,
-    imageLabel: '📷 공지 이미지 OCR로 채우기',
+    imageLabel: '📷 공지 이미지로 자동 채우기',
     parseLabel: '📋 붙여넣은 글 자동 읽기',
     open: true,
   });
@@ -4721,10 +4766,10 @@ function perfBulkPanelHTML() {
   return aiImportPanelHTML({
     id: 'pfBulk',
     summary: '📷 캐스팅표 OCR · 🔗 공지 링크 · 📋 스케줄 글 일괄 등록',
-    lead: '공식 캐스팅표 캡처를 올리거나 스케줄 글을 붙여넣으면 회차를 한 번에 만들어요. <b>미리보기에서 회차를 골라</b> 등록하세요.',
+    lead: '공식 캐스팅표·공지 캡처를 올리면 회차를 한 번에 찾아요. 공지 링크나 스케줄 글을 붙여넣어도 돼요. <b>미리보기에서 회차를 골라</b> 등록하세요.',
     placeholder: '12/15(화) 20:00 원종환, 박민성, 이진우\n12/16(수) 15:00 박유덕, 김지철, 이세헌\n…',
     rows: 5,
-    imageLabel: '📷 캐스팅표 이미지 OCR',
+    imageLabel: '📷 공지 이미지로 자동 채우기',
     parseLabel: '📋 미리보기 만들기',
     open: true,
   });
@@ -6553,6 +6598,8 @@ function bindEvents() {
     if (d && d.getMonth() !== state.view.m) state.view = { y: d.getFullYear(), m: d.getMonth() };
     state.selectedDate = iso;
     renderCalendar();
+    /* 일정이 등록된 날만 그날 일정 카드로 이동 — 빈 날은 화면을 움직이지 않는다 */
+    if (state.records.some((r) => r.date === iso)) requestAnimationFrame(revealDayPanel);
   });
 
   const onRecordClick = (ev) => {

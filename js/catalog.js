@@ -21,6 +21,30 @@ export function normalizeTitle(text) {
     .toLowerCase();
 }
 
+/* ── 괄호 부제만 다른 제목 맞추기 ─────────────────────────────────────
+   내역서로 먼저 등록한 `브로큰 넘버스` 와 공용 카탈로그의
+   `브로큰 넘버스 (BROKEN NUMBERS)` 는 같은 작품이다. 다만 괄호 안이
+   공연을 가르는 표시(`(1관)`·`(1월)`·`(시즌2)`·`(청소년)`)면 다른 회차일 수
+   있으므로 그런 괄호는 떼지 않는다. */
+const PAREN_GROUP = /[(（\[{【][^)）\]}】]*[)）\]}】]/g;
+const PAREN_MARKER = /(?:^|\s)\d+\s*(?:부|막|차|회|관|홀|월|년|분기)|시즌|season|part\b|버전|version|청소년|어린이|가족|키즈|kids|콘서트|concert|앙코르|encore|재연|라이브|live|캐스트|cast|팀\b|team|극장|hall/i;
+
+function stripSubtitleParens(text) {
+  let stripped = false;
+  const out = String(text == null ? '' : text).replace(PAREN_GROUP, (group) => {
+    if (PAREN_MARKER.test(group.slice(1, -1))) return group;
+    stripped = true;
+    return ' ';
+  });
+  return { text: out, stripped };
+}
+
+/** 괄호 부제를 뺀 제목(정규화). 뗄 부제가 없으면 '' — 같은 작품인지 볼 때만 쓴다. */
+export function bareTitle(text) {
+  const { text: out, stripped } = stripSubtitleParens(text);
+  return stripped ? normalizeTitle(out) : '';
+}
+
 const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
 
 function uniq(list) {
@@ -251,7 +275,7 @@ export function mergeShow(existing, entry) {
   return { show, changed };
 }
 
-/** 카탈로그 항목과 기존 작품을 이어 붙일 짝 찾기 (slug → 제목 → 별칭) */
+/** 카탈로그 항목과 기존 작품을 이어 붙일 짝 찾기 (slug → 제목 → 별칭 → 괄호 부제만 다른 제목) */
 export function findMatch(shows, entry) {
   const list = asArray(shows);
   const bySlug = list.find((s) => s.catalogSlug && s.catalogSlug === entry.slug);
@@ -260,7 +284,12 @@ export function findMatch(shows, entry) {
   const byTitle = list.find((s) => normalizeTitle(s.title) === title);
   if (byTitle) return byTitle;
   const names = uniq([entry.title, entry.shortTitle, ...asArray(entry.aliases)].map(normalizeTitle)).filter(Boolean);
-  return list.find((s) => names.includes(normalizeTitle(s.title))) || null;
+  const byAlias = list.find((s) => names.includes(normalizeTitle(s.title)));
+  if (byAlias) return byAlias;
+  /* `브로큰 넘버스`(직접 등록) ↔ `브로큰 넘버스 (BROKEN NUMBERS)`(공용) */
+  const bare = uniq([entry.title, entry.shortTitle, ...asArray(entry.aliases)].map(bareTitle)).filter(Boolean);
+  if (!bare.length) return null;
+  return list.find((s) => bare.includes(normalizeTitle(s.title))) || null;
 }
 
 /** 제목(별칭 포함)으로 이미 저장된 작품 찾기 — 일정 저장 때 중복 작품을 만들지 않는다 */
@@ -270,10 +299,117 @@ export function matchShowByTitle(shows, title) {
   const list = asArray(shows);
   const exact = list.find((s) => normalizeTitle(s.title) === want);
   if (exact) return exact;
-  return list.find((s) => {
+  const byName = list.find((s) => {
     const names = uniq([s.shortTitle, ...asArray(s.aliases)].map(normalizeTitle));
     return names.includes(want);
-  }) || null;
+  });
+  if (byName) return byName;
+  /* 공용 쪽 제목에 괄호 부제가 있을 때 — `브로큰 넘버스` 로 적어도 같은 작품 */
+  const hit = list.find((s) => bareTitle(s.title) === want);
+  if (hit) return hit;
+  const wantBare = bareTitle(title);
+  return (wantBare && list.find((s) => normalizeTitle(s.title) === wantBare)) || null;
+}
+
+/** 같은 작품인가 — id → 카탈로그 slug → 제목 → 괄호 부제만 다른 제목
+ *  제목만 같은 경우는 공용 카탈로그와 이어진 작품이 하나라도 있을 때만 합칩니다
+ *  (사용자가 일부로 나눠 둔 같은 제목의 작품을 건드리지 않도록). */
+export function sameShow(a, b) {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  if (a.catalogSlug && b.catalogSlug && a.catalogSlug === b.catalogSlug) return true;
+  if (!a.catalogSlug && !b.catalogSlug) return false;
+  const ta = normalizeTitle(a.title);
+  const tb = normalizeTitle(b.title);
+  if (!ta || !tb) return false;
+  if (ta === tb) return true;
+  if (bareTitle(a.title) === tb) return true;
+  if (bareTitle(b.title) === ta) return true;
+  return false;
+}
+
+/* ── 같은 작품이 둘로 남았을 때 하나로 합치기 ────────────────────────
+   공용 카탈로그에 그 작품이 들어오기 전에 내역서로 먼저 등록해 둔
+   `브로큰 넘버스` 는 `브로큰 넘버스 (BROKEN NUMBERS)` 와 따로 남을 수 있다.
+   기록(관극·도장판)이 걸린 쪽을 남기고 나머지를 흡수한다 —
+   기록은 하나도 잃지 않는다(app.js 가 showId 를 옮긴다). */
+function uniqCast(list) {
+  const out = [];
+  const seen = new Set();
+  for (const v of list) {
+    const name = String(typeof v === 'string' ? v : (v && v.name) || '').trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push(v);
+  }
+  return out;
+}
+
+function absorbShow(target, source) {
+  const now = new Date().toISOString();
+  const fill = (key) => {
+    if (isEmpty(target[key]) && !isEmpty(source[key])) target[key] = source[key];
+  };
+  ['subtitle', 'shortTitle', 'venue', 'periodStart', 'periodEnd', 'runtimeText', 'runtimeMin',
+    'castNote', 'poster', 'posterUrl', 'catalogSlug', 'catalogUpdatedAt', 'kopisId', 'kopisState',
+    'kopisUpdatedAt', 'schedule'].forEach(fill);
+  target.aliases = uniq([...asArray(target.aliases), ...asArray(source.aliases)]);
+  target.roles = uniq([...asArray(target.roles), ...asArray(source.roles)]);
+  target.cast = uniqCast([...asArray(target.cast), ...asArray(source.cast)]);
+  target.castRoles = { ...(source.castRoles || {}), ...(target.castRoles || {}) };
+  target.actorBirthYear = { ...(source.actorBirthYear || {}), ...(target.actorBirthYear || {}) };
+  const links = new Map(asArray(target.officialLinks).filter((l) => l && l.url).map((l) => [l.url, l]));
+  for (const l of asArray(source.officialLinks)) if (l && l.url && !links.has(l.url)) links.set(l.url, l);
+  target.officialLinks = Array.from(links.values());
+
+  const perfMap = new Map(asArray(target.performances).map((p) => [`${p.date} ${p.time}`, p]));
+  for (const p of asArray(source.performances)) {
+    const key = `${p.date} ${p.time}`;
+    if (!perfMap.has(key)) perfMap.set(key, p);
+  }
+  target.performances = Array.from(perfMap.values()).sort(cmpPerf);
+
+  const evMap = new Map(asArray(target.events).map((e) => [e.id, e]));
+  for (const e of asArray(source.events)) if (!evMap.has(e.id)) evMap.set(e.id, e);
+  target.events = Array.from(evMap.values())
+    .sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || a.title.localeCompare(b.title, 'ko'));
+
+  if (!target.createdAt) target.createdAt = source.createdAt || now;
+  if (!target.origin) target.origin = source.origin || 'catalog';
+  target.updatedAt = now;
+}
+
+/**
+ * 저장된 작품 가운데 같은 작품이 둘로 남은 것을 하나로 합친다(저장은 하지 않는다).
+ * @param {Array} shows 저장된 작품
+ * @param {{recordCount?: (show:object)=>number}} opts 기록 수 — 많이 걸린 쪽을 남긴다
+ * @returns {{shows: Array, merged: Array, removed: string[], links: Array<{from:string,to:string,toTitle:string,fromTitle:string}>}}
+ */
+export function consolidateShows(shows, { recordCount = () => 0 } = {}) {
+  const list = asArray(shows).filter((s) => s && s.id).map((s) => ({ ...s }));
+  const groups = [];
+  for (const s of list) {
+    const group = groups.find((g) => g.some((o) => sameShow(o, s)));
+    if (group) group.push(s);
+    else groups.push([s]);
+  }
+  const merged = [];
+  const removed = [];
+  const links = [];
+  for (const group of groups) {
+    if (group.length < 2) continue;
+    const keeper = group.slice().sort((a, b) => (Number(recordCount(b)) - Number(recordCount(a)))
+      || ((a.origin === 'user' ? 0 : 1) - (b.origin === 'user' ? 0 : 1))
+      || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))[0];
+    for (const other of group) {
+      if (other.id === keeper.id) continue;
+      absorbShow(keeper, other);
+      removed.push(other.id);
+      links.push({ from: other.id, to: keeper.id, fromTitle: other.title, toTitle: keeper.title });
+    }
+    merged.push(keeper);
+  }
+  return { shows: list.filter((s) => !removed.includes(s.id)), merged, removed, links };
 }
 
 /**
