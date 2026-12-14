@@ -633,4 +633,310 @@ export function parseCastSchedule(raw, opts = {}) {
   return { rows: out, warnings, unmatched: unmatchedAll };
 }
 
-export const __test = { normName, editDistance, inferHour, tidyTitle, placeFromLines, looksLikeName };
+/* ── 이 공지가 이 작품 것인지 검증 (17차 수정) ──────────────────────
+   공지 링크·붙여넣기 글·OCR 글은 **다른 작품의 공지**일 수 있다. 예전에는
+   확인 없이 그대로 폼에 채워 엉뚱한 작품에 이벤트가 붙었다. 여기서는 글자와
+   링크 주소만 보고 판정한다(DOM·네트워크·저장소 없음 — 그래서 단위 검증이 쉽다).
+
+     · 공지에 내 작품 제목/별칭이 있으면            → 통과(ok)
+     · 없는데 다른 작품 이름이 또렷이 있으면        → other_show (자동 채우기 차단)
+     · 링크 URL 의 @계정이 다른 작품 공식 계정뿐이면 → other_show
+     · 날짜가 공연 기간 밖이면                      → out_of_period (확인 후 적용)
+     · 아무 단서도 없으면                           → uncertain (부드러운 안내)
+
+   부르는 쪽(app.js)은 `level: 'block'` 이면 폼 칸을 건드리지 않고
+   `그래도 채우기` 버튼을 띄운다. */
+const MATCH_CACHE = new Map();
+
+function looseOf(text) {
+  const key = String(text == null ? '' : text);
+  if (MATCH_CACHE.has(key)) return MATCH_CACHE.get(key);
+  const out = key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  if (MATCH_CACHE.size > 4000) MATCH_CACHE.clear();
+  MATCH_CACHE.set(key, out);
+  return out;
+}
+
+function escapeRe(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/* 이름을 띄어쓰기 무관하게 찾는 정규식 조각 — `브로큰 넘버스` ↔ `브로큰넘버스` */
+function looseNameRegex(name) {
+  return String(name).trim().split(/\s+/).map(escapeRe).join('\\s*');
+}
+
+/* 낱말 경계까지 맞는 등장 — 두 글자 이름(`햄릿`)을 아무 글자 안에서나 잡지 않으려고 쓴다 */
+function strongMention(text, name) {
+  const body = looseNameRegex(name);
+  if (!body) return false;
+  const bounded = new RegExp(`(^|[^\\p{L}\\p{N}])${body}(?=$|[^\\p{L}\\p{N}])`, 'iu');
+  if (bounded.test(text)) return true;
+  /* `<작품명>` · `[작품명]` · `#작품명` 처럼 확실히 이름으로 적힌 자리 */
+  const wrapped = new RegExp(`[<〈《\\[(【'\"]\\s*${body}\\s*[>〉》)】\\]'\"]|#${body}`, 'iu');
+  return wrapped.test(text);
+}
+
+/** 글 안에 이 이름이 있는가. 세 글자 이상은 그대로, 두 글자는 낱말로 선명할 때만 인정. */
+function mentionOf(text, looseText, name) {
+  const loose = looseOf(name);
+  if (loose.length < 2) return false;
+  if (!looseText.includes(loose)) return false;
+  if (loose.length >= 3) return true;
+  return strongMention(text, name);
+}
+
+/* 괄호 부제를 뗀 제목 — 카탈로그의 bareTitle 과 같은 목적(여기서는 느슨하게) */
+function withoutParens(text) {
+  return String(text == null ? '' : text).replace(/[(（\[{【][^)）\]}】]*[)）\]}】]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** 작품을 가리키는 이름들 — 제목·괄호 뗀 제목·짧은 제목·별칭 */
+function showNames(show) {
+  const out = [];
+  const add = (v) => {
+    const s = String(v == null ? '' : v).trim();
+    if (s && !out.includes(s)) out.push(s);
+  };
+  const s = show || {};
+  add(s.title);
+  add(withoutParens(s.title));
+  add(s.shortTitle);
+  for (const alias of Array.isArray(s.aliases) ? s.aliases : []) add(alias);
+  return out;
+}
+
+/* 같은 작품인가 — id·slug·제목(괄호 부제 무시)으로 본다 */
+function isSameShow(a, b) {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  if (a.catalogSlug && b.catalogSlug && a.catalogSlug === b.catalogSlug) return true;
+  const la = looseOf(withoutParens(a.title));
+  const lb = looseOf(withoutParens(b.title));
+  if (la && la === lb) return true;
+  return false;
+}
+
+/* 링크 주소에서 @계정을 뽑는다 (x.com/intra_official, instagram.com/intra.official …) */
+const RESERVED_HANDLES = new Set(['i', 'intent', 'home', 'search', 'hashtag', 'explore', 'share', 'status', 'statuses', 'settings', 'notifications', 'messages', 'compose', 'login', 'signup', 'tos', 'privacy', 'about', 'download', 'help', 'en', 'ko', 'kr', 'user', 'users', 'p', 'reel', 'reels', 'stories', 'tv', 'watch', 'shorts', 'channel', 'c', 'book', 'booking', 'ticket', 'tickets', 'notice', 'event']);
+const HANDLE_HOSTS = /^(x\.com|twitter\.com|instagram\.com|threads\.net|threads\.com|youtube\.com|youtu\.be|tiktok\.com|facebook\.com|m\.me|t\.me)$/;
+
+function accountOfUrl(raw) {
+  const text = String(raw == null ? '' : raw).trim();
+  if (!text) return '';
+  /* DOM 의 URL 객체 없이 읽는다 — node·QuickJS 같은 검증 환경에서도 같은 결과 */
+  const m = /^(?:[a-z][a-z0-9+.\-]*:)?(?:\/\/)?([^\/?#\s]+)([^?#\s]*)/i.exec(text);
+  if (!m) return '';
+  const host = String(m[1])
+    .toLowerCase()
+    .replace(/^[^@]*@/, '')
+    .replace(/:\d+$/, '')
+    .replace(/^(www|m|mobile)\./, '');
+  if (!host.includes('.')) return '';
+  const segs = String(m[2] || '').split('/').filter(Boolean).map((s) => {
+    try { return decodeURIComponent(s); } catch (_) { return s; }
+  });
+  if (!segs.length) return '';
+  const first = segs[0];
+  if (!/^@?[A-Za-z0-9._]{2,40}$/.test(first)) return '';
+  const handle = first.replace(/^@/, '').toLowerCase();
+  if (RESERVED_HANDLES.has(handle)) return '';
+  /* 계정 주소를 쓰는 사이트가 아니면 경로 첫 칸이 `@handle` 일 때만 계정으로 본다 */
+  if (!HANDLE_HOSTS.test(host) && !/^@/.test(first)) return '';
+  return handle;
+}
+
+function accountKey(handle) {
+  return String(handle || '').toLowerCase().replace(/[._]/g, '');
+}
+
+/** 작품의 공식 링크들에 등록된 @계정 (비교용 키) */
+function accountsOfShow(show) {
+  const out = new Set();
+  for (const link of Array.isArray(show && show.officialLinks) ? show.officialLinks : []) {
+    const url = typeof link === 'string' ? link : (link && link.url);
+    const handle = accountOfUrl(url);
+    if (handle) out.add(accountKey(handle));
+  }
+  return out;
+}
+
+function shiftISO(iso, days) {
+  const d = parseISO(iso);
+  if (!d) return '';
+  d.setDate(d.getDate() + days);
+  return isoOf(d);
+}
+
+const dotDate = (iso) => String(iso || '').replace(/-/g, '.');
+
+/** 글에서 뽑은 날짜(없으면 빈 배열) — 공연 기간 안에서 해를 고른다 */
+function datesFromNotice(text, show) {
+  const clean = cleanText(text);
+  const range = findDateRange(clean);
+  const ctx = { periodStart: show && show.periodStart, periodEnd: show && show.periodEnd };
+  const out = [];
+  for (const token of [range.start, range.end]) {
+    if (!token) continue;
+    const iso = resolveDate(token, ctx);
+    if (iso && !out.includes(iso)) out.push(iso);
+  }
+  return out.sort();
+}
+
+/**
+ * 공지 글·링크가 이 작품 것인지 검증한다.
+ * @param {string} text 공지 원문(붙여넣기·OCR·링크 본문)
+ * @param {object} show 현재 보고 있는 작품 ({ title, subtitle, aliases, periodStart, periodEnd, officialLinks })
+ * @param {{url?:string, catalogShows?:Array, dates?:string[], quietUncertain?:boolean}} opts
+ * @returns {{
+ *   ok: boolean, level: 'ok'|'warn'|'block', mismatch: ''|'uncertain'|'other_show'|'out_of_period',
+ *   matchedTitle: string, detectedTitle: string, detectedName: string, account: string,
+ *   dateRange: {start:string,end:string}|null, message: string, reasons: string[]
+ * }}
+ */
+export function validateNoticeForShow(text, show, opts = {}) {
+  const self = show || {};
+  const raw = String(text == null ? '' : text);
+  const catalogShows = Array.isArray(opts.catalogShows) ? opts.catalogShows : [];
+  const reasons = [];
+  const out = {
+    ok: true,
+    level: 'ok',
+    mismatch: '',
+    matchedTitle: '',
+    detectedTitle: '',
+    detectedName: '',
+    account: '',
+    dateRange: null,
+    message: '',
+    reasons,
+  };
+  if (!raw.trim() && !opts.url) {
+    out.ok = false;
+    out.mismatch = 'uncertain';
+    out.message = '검증할 공지 글이 비어 있어요.';
+    return out;
+  }
+
+  /* 링크 주소는 글에 박혀 있을 수도 있다 */
+  const url = String(opts.url || '').trim() || firstUrl(cleanText(raw));
+  const body = raw.replace(/https?:\/\/\S+/gi, ' ');
+  const looseText = looseOf(body);
+  const myNames = showNames(self);
+
+  /* 1) 내 작품 이름이 글에 있는가 */
+  for (const name of myNames) {
+    if (mentionOf(body, looseText, name)) { out.matchedTitle = name; break; }
+  }
+  if (out.matchedTitle) reasons.push(`공지에 '${out.matchedTitle}' 이름이 있어요.`);
+
+  /* 2) 링크 URL 의 @계정 */
+  const handle = accountOfUrl(url);
+  out.account = handle;
+  const myAccounts = accountsOfShow(self);
+  const accountIsMine = !!handle && myAccounts.has(accountKey(handle));
+
+  /* 3) 다른 작품 — 이름이 또렷이 나오거나, 링크 계정이 그 작품 공식 계정뿐일 때 */
+  let other = null;
+  const otherAccounts = new Map();   // 계정 키 → 작품 제목
+  const needAccounts = !!handle && !accountIsMine;
+  const myNameKeys = new Set(myNames.map((n) => looseOf(n)));
+  for (const cand of catalogShows) {
+    if (!cand || typeof cand !== 'object') continue;
+    if (isSameShow(cand, self)) continue;
+    const candNames = showNames(cand);
+    /* 이 작품 이름을 그대로 담고 있는 중복 항목은 다른 작품으로 보지 않는다 */
+    if (candNames.some((n) => myNameKeys.has(looseOf(n)))) continue;
+    if (!other) {
+      for (const name of candNames) {
+        if (mentionOf(body, looseText, name)) { other = { show: cand, name }; break; }
+      }
+    }
+    if (needAccounts) {
+      for (const key of accountsOfShow(cand)) if (!otherAccounts.has(key)) otherAccounts.set(key, cand.title);
+    }
+  }
+
+  let accountOtherTitle = '';
+  if (handle && !accountIsMine) {
+    const key = accountKey(handle);
+    if (otherAccounts.has(key)) accountOtherTitle = otherAccounts.get(key);
+  } else if (handle && accountIsMine) {
+    reasons.push(`링크 계정(@${handle})이 이 작품 공식 링크예요.`);
+  }
+
+  if (!out.matchedTitle) {
+    if (other) {
+      out.mismatch = 'other_show';
+      out.detectedName = other.name;
+      out.detectedTitle = other.show.title || other.name;
+      reasons.push(`공지에 다른 작품 '${out.detectedTitle}' 이름이 있어요(${other.name}).`);
+    } else if (accountOtherTitle) {
+      out.mismatch = 'other_show';
+      out.detectedTitle = accountOtherTitle;
+      reasons.push(`링크 계정(@${handle})이 '${accountOtherTitle}' 공식 링크예요.`);
+    }
+  } else if (other && accountOtherTitle) {
+    /* 내 이름도 있고 다른 작품 계정도 있으면 링크 쪽을 더 믿는다 */
+    out.mismatch = 'other_show';
+    out.detectedTitle = accountOtherTitle;
+    reasons.push(`링크 계정(@${handle})이 '${accountOtherTitle}' 공식 링크예요.`);
+  } else if (accountOtherTitle) {
+    /* 내 이름이 글에 있어도 링크가 다른 작품 공식 계정이면 그쪽을 믿는다 */
+    out.mismatch = 'other_show';
+    out.detectedTitle = accountOtherTitle;
+    reasons.push(`링크 계정(@${handle})이 '${accountOtherTitle}' 공식 링크예요.`);
+  }
+
+  if (out.mismatch === 'other_show') {
+    out.ok = false;
+    out.level = 'block';
+    const who = out.detectedTitle || '다른 작품';
+    out.message = `⚠️ 이 공지는 '${who}' 등 다른 공연 공지일 수 있어요. 현재 작품(${self.title || '이 작품'})이 맞는지 확인해 주세요.`;
+  }
+
+  /* 4) 기간 — 공지 날짜가 공연 기간 밖인가 */
+  const ps = String(self.periodStart || '');
+  const pe = String(self.periodEnd || '');
+  const dates = (Array.isArray(opts.dates) ? opts.dates : datesFromNotice(raw, self))
+    .map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (dates.length) out.dateRange = { start: dates[0], end: dates[dates.length - 1] };
+  if (dates.length && ps && pe) {
+    const early = shiftISO(ps, -30);
+    const first = dates[0];
+    const last = dates[dates.length - 1];
+    if ((early && first < early) || last > pe) {
+      reasons.push(`공지 날짜 ${dotDate(first)}~${dotDate(last)} 가 공연 기간 ${dotDate(ps)}~${dotDate(pe)} 밖이에요.`);
+      if (!out.mismatch) {
+        out.mismatch = 'out_of_period';
+        out.level = 'block';
+        out.ok = false;
+        out.message = `⚠️ 공지 날짜(${dotDate(first)}${last !== first ? `~${dotDate(last)}` : ''})가 이 작품 공연 기간(${dotDate(ps)} ~ ${dotDate(pe)}) 밖이에요. 다른 공연 공지인지 확인해 주세요.`;
+      }
+    }
+  }
+
+  /* 5) 단서가 하나도 없으면 — 부드럽게 한 번만 확인 */
+  if (!out.mismatch && !out.matchedTitle && !accountIsMine) {
+    out.mismatch = 'uncertain';
+    reasons.push(`공지에서 '${self.title || '이 작품'}' 이름을 찾지 못했어요.`);
+    if (opts.quietUncertain) {
+      out.level = 'ok';
+      out.ok = true;
+    } else {
+      out.level = 'warn';
+      out.ok = true;
+      out.message = `공지에서 '${self.title || '이 작품'}' 이름을 찾지 못했어요. 다른 공연 공지가 아닌지 한 번만 확인해 주세요.`;
+    }
+  } else if (!out.mismatch && !out.matchedTitle && accountIsMine) {
+    reasons.push(`링크 계정(@${handle})이 이 작품 공식 링크라 이 작품 공지로 봐요.`);
+  }
+
+  return out;
+}
+
+export const __test = { normName, editDistance, inferHour, tidyTitle, placeFromLines, looksLikeName, looseOf, accountOfUrl, showNames };

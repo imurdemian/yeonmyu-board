@@ -1996,6 +1996,48 @@ html[data-theme="dark"] .ebar,
 html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(--accent)) 58%, #ffffff); }
 /* 이벤트 등록 버튼 줄 */
 .sp-ev-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* ── 등록된 이벤트 목록 (17차 수정) ────────────────────────────
+   달력 아래에 이벤트를 한 줄씩 깔고 항목마다 수정 버튼을 둔다.
+   모바일 390px 에서도 점·제목·기간·원문·수정이 한 줄에 들어간다. */
+.sp-ev-list {
+  display: flex; flex-direction: column; gap: 6px;
+  margin-top: 8px; padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.sp-ev-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.sp-ev-list-head b { font-size: 12px; font-weight: 850; letter-spacing: -0.01em; }
+.sp-ev-list-head span { font-size: 10px; color: var(--text-muted); line-height: 1.4; }
+.sp-ev-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sp-ev-item {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center; gap: 8px;
+  padding: 8px 9px; border-radius: 11px;
+  background: var(--surface-2); border: 1px solid transparent;
+}
+.sp-ev-item:hover { border-color: var(--border); }
+.sp-ev-dot { width: 8px; height: 8px; border-radius: 3px; background: var(--bar-c, var(--accent)); }
+.sp-ev-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sp-ev-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+.sp-ev-title { font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; word-break: keep-all; }
+.sp-ev-tag {
+  font-size: 9px; font-weight: 800; color: var(--text-sub);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 6px; white-space: nowrap;
+}
+.sp-ev-meta { font-size: 10.5px; color: var(--text-sub); line-height: 1.4; word-break: keep-all; }
+.sp-ev-ops { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.sp-ev-link {
+  font-size: 10.5px; font-weight: 800; text-decoration: none;
+  color: var(--accent-ink); padding: 3px 5px; border-radius: 7px; white-space: nowrap;
+}
+.sp-ev-link:hover { background: var(--accent-soft); }
+.sp-ev-edit { white-space: nowrap; }
+@media (max-width: 430px) {
+  .sp-ev-item { gap: 6px; padding: 7px 8px; }
+  .sp-ev-title { font-size: 12px; }
+  .sp-ev-link { font-size: 10px; padding: 3px 3px; }
+  .sp-ev-edit { padding: 4px 7px; font-size: 10.5px; }
+}
 /* ── 날짜 상세 시트 ─────────────────────────────────────────────── */
 .ds-label { font-size: 10.5px; font-weight: 850; color: var(--text-muted); margin-top: 4px; }
 .ds-filter { font-size: 10.5px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft); border-radius: 8px; padding: 6px 9px; }
@@ -2484,6 +2526,8 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .ai-status.done { background: var(--accent-soft); color: var(--accent-ink); }
 .ai-status.loading { background: var(--gold-soft); color: var(--gold); }
 .ai-status.fail { background: var(--danger-soft); color: var(--danger); }
+/* 17차 — 이름이 없거나 기간이 어긋날 때의 부드러운 경고 */
+.ai-status.warn { background: var(--gold-soft); color: var(--gold); }
 /* 13차 — 공지 링크에 첨부 이미지가 있을 때의 안내·미리보기 */
 .ai-hint { display: flex; flex-direction: column; gap: 6px; }
 .ai-hint[hidden] { display: none; }
@@ -2519,6 +2563,15 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 }
 .ai-note { margin: 2px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--text-sub); }
 .ai-note.warn { color: var(--danger); white-space: pre-line; }
+/* 17차 — 다른 작품 공지로 막았을 때 (폼은 그대로 두고 확인 버튼만) */
+.ai-block {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 9px 10px; border-radius: 10px;
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+}
+.ai-block-read { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--danger); line-height: 1.5; word-break: keep-all; }
+.ai-block .btn { justify-content: center; }
 .ai-place-hint { color: var(--accent-ink); }
 
 .sb-facts { display: flex; flex-wrap: wrap; gap: 6px; }

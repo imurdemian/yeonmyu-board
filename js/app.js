@@ -12,7 +12,7 @@ import * as db from './db.js';
 import * as cat from './catalog.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText } from './seatmap.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
-import { parseEventNoticeText, parseCastSchedule, orderCastByRole } from './notice-parse.js';
+import { parseEventNoticeText, parseCastSchedule, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -4080,8 +4080,62 @@ function spEventsHTML(show) {
     <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트·회차 달력">${weeksHtml.join('')}</div>
     <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
     <p class="sp-hint">날짜 칸에 그날 회차 시간과 출연진이 적혀 있어요.${castText ? `<b>${esc(castText)}</b> 보는 중이에요.` : ''} 날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.</p>
+    ${spEventListHTML(show, events)}
     ${!events.length && !perfCount ? '<p class="sp-empty">이 작품에는 아직 이벤트도 회차도 없어요. 위의 버튼으로 채워 주세요.</p>' : ''}
   </section>`;
+}
+
+/* ── 등록된 이벤트 목록 (17차) ──────────
+   달력 띠를 누르면 원문으로 가 버려 수정할 길이 없고, 다른 달에 걸친 이벤트는
+   찾기도 어려웠다. 달력 아래에 목록을 깔고 항목마다 `✏️ 수정` 버튼을 둬서
+   수정·삭제로 바로 들어가게 한다. */
+function spEventListHTML(show, events) {
+  const list = (Array.isArray(events) ? events : []).filter((ev) => ev && ev.title);
+  if (!list.length) return '';
+  const colorOf = eventColorOf(list);
+  const whenOf = (ev) => {
+    const dates = (Array.isArray(ev.dates) ? ev.dates : []).map(String).filter(Boolean).sort();
+    const from = ev.dateStart || dates[0] || '';
+    const to = ev.dateEnd || dates[dates.length - 1] || from;
+    if (!from) return '날짜 미정';
+    const span = to && to !== from ? `${fmtDateDot(from)} ~ ${fmtDateDot(to)}` : fmtDateDot(from);
+    return span;
+  };
+  const sorted = list.slice().sort((a, b) => {
+    const da = String(a.dateStart || (a.dates || [])[0] || '');
+    const db = String(b.dateStart || (b.dates || [])[0] || '');
+    return da.localeCompare(db) || String(a.title).localeCompare(String(b.title), 'ko');
+  });
+  return `
+    <div class="sp-ev-list" id="spEventList">
+      <div class="sp-ev-list-head">
+        <b>📋 등록된 이벤트 (${list.length})</b>
+        <span>✏️ 를 누르면 고치거나 지울 수 있어요</span>
+      </div>
+      <ul class="sp-ev-items">
+        ${sorted.map((ev) => {
+          const meta = [];
+          meta.push(whenOf(ev));
+          if (ev.timeText) meta.push(ev.timeText);
+          if (ev.place) meta.push(ev.place);
+          return `<li class="sp-ev-item">
+            <i class="sp-ev-dot" style="--bar-c:${colorOf(ev.id)}" aria-hidden="true"></i>
+            <div class="sp-ev-main">
+              <div class="sp-ev-top">
+                <b class="sp-ev-title">${esc(ev.title)}</b>
+                ${ev.source === 'user' ? '<span class="sp-ev-tag">직접 등록</span>' : ''}
+                ${ev.edited ? '<span class="sp-ev-tag">고침</span>' : ''}
+              </div>
+              <p class="sp-ev-meta">${esc(meta.filter(Boolean).join(' · '))}</p>
+            </div>
+            <div class="sp-ev-ops">
+              ${ev.url ? `<a class="sp-ev-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(ev.title)} 원문 열기">원문 ↗</a>` : ''}
+              <button type="button" class="btn ghost sm sp-ev-edit" data-event-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>
+            </div>
+          </li>`;
+        }).join('')}
+      </ul>
+    </div>`;
 }
 
 function spCastHTML(show) {
@@ -4605,6 +4659,30 @@ function setAiStatus(statusEl, kind, message) {
   statusEl.textContent = message || '';
 }
 
+/* ── 다른 작품 공지 차단 (17차) ─────
+   공지가 이 작품 것이 아닐 수 있으면 폼 칸을 **하나도 건드리지 않고**
+   무엇이 걸렸는지 + `그래도 채우기` 버튼만 띄운다. */
+function showNoticeBlock(parts, check, { parsed = null, label = '그래도 채우기' } = {}) {
+  if (!parts) return;
+  setAiStatus(parts.status, 'fail', (check && check.message) || '이 공지가 이 작품 것이 맞는지 확인해 주세요.');
+  if (!parts.extra) return;
+  const bits = [];
+  if (parsed && parsed.title) bits.push(`읽은 이름: ${parsed.title}`);
+  if (parsed && parsed.dateStart) {
+    const from = fmtDateDot(parsed.dateStart) || parsed.dateStart;
+    const to = parsed.dateEnd && parsed.dateEnd !== parsed.dateStart ? (fmtDateDot(parsed.dateEnd) || parsed.dateEnd) : '';
+    bits.push(`읽은 날짜: ${from}${to ? ` ~ ${to}` : ''}`);
+  }
+  parts.extra.innerHTML = `<div class="ai-block">
+      ${bits.length ? `<p class="ai-block-read">${esc(bits.join(' · '))}</p>` : ''}
+      <button type="button" class="btn danger-soft sm block" data-ai="force">${esc(label)}</button>
+    </div>`;
+}
+
+function clearNoticeBlock(parts) {
+  if (parts && parts.extra) parts.extra.innerHTML = '';
+}
+
 async function ocrKeyNow() {
   return state.settings['ocr.key'] || await db.settingGet('ocr.key', '');
 }
@@ -4949,15 +5027,17 @@ async function readPendingNoticeImages({ parts, pending, apply }) {
   const combined = joinNoticeTexts(pending.text, ocr.text);
   if (parts.text) parts.text.value = combined;
   hideNoticeKeyHint(parts);
+  const heldUrl = pending.url || '';
   pending.images = [];
-  apply(combined, { images: ocr, thumbs: pending.thumbs || [] });
+  apply(combined, { images: ocr, thumbs: pending.thumbs || [], url: heldUrl });
 }
 
 /* 공지 글 → 이벤트 폼. 이미 적은 값은 덮지 않고, 무엇을 채웠는지 알린다.
    `autoValues` 는 **아까 우리가 자동으로 채운 칸**의 지도 — 그 칸은 사람이 적은 값이
    아니므로 이미지 OCR 결과가 더 좋은 값일 때 덮어쓴다(13차). */
-function applyNoticeToEventForm(root, show, text, { autoValues = null } = {}) {
-  const { status } = aiParts(root, 'evImport');
+function applyNoticeToEventForm(root, show, text, { autoValues = null, url = '', force = false } = {}) {
+  const parts = aiParts(root, 'evImport');
+  const { status } = parts;
   if (!String(text || '').trim()) {
     setAiStatus(status, 'fail', '공지 글을 먼저 붙여넣어 주세요.');
     return null;
@@ -4968,16 +5048,27 @@ function applyNoticeToEventForm(root, show, text, { autoValues = null } = {}) {
     today: todayISO(),
     venue: show.venue,
   });
+  /* 17차 — 다른 작품 공지·공연 기간 밖이면 폼을 덮어쓰지 않고 확인부터 받는다 */
+  const check = validateNoticeForShow(text, show, {
+    url: url || parsed.url,
+    catalogShows: state.shows,
+    dates: [parsed.dateStart, parsed.dateEnd].filter(Boolean),
+  });
+  if (check.level === 'block' && !force) {
+    showNoticeBlock(parts, check, { parsed, label: '그래도 채우기' });
+    return { parsed, check, filled: [], kept: [], autoValues: autoValues || {}, blocked: true };
+  }
+  clearNoticeBlock(parts);
   const filled = [];
   const kept = [];
   const prevAuto = autoValues || {};
   const mine = {};
-  const put = (sel, value, label, { force = false } = {}) => {
+  const put = (sel, value, label, { overwrite = false } = {}) => {
     if (!value) return;
     const el = $(sel, root);
     if (!el) return;
     const ours = prevAuto[sel] != null && prevAuto[sel] === el.value;
-    if (el.value && el.value !== value && !force && !ours) { if (!kept.includes(label)) kept.push(label); return; }
+    if (el.value && el.value !== value && !overwrite && !ours) { if (!kept.includes(label)) kept.push(label); return; }
     el.value = value;
     mine[sel] = value;
     if (!filled.includes(label)) filled.push(label);
@@ -4987,39 +5078,44 @@ function applyNoticeToEventForm(root, show, text, { autoValues = null } = {}) {
   /* 시작일은 오늘 날짜로 미리 채워 둔 값이라, 공지에서 찾은 날짜가 있으면 바꿔 준다 */
   const fromEl = $('#eFrom', root);
   const fromIsPrefill = fromEl && fromEl.value === todayISO();
-  put('#eFrom', parsed.dateStart, '시작일', { force: fromIsPrefill });
+  put('#eFrom', parsed.dateStart, '시작일', { overwrite: fromIsPrefill });
   if (parsed.dateEnd) put('#eTo', parsed.dateEnd, '종료일');
   put('#eWhen', parsed.timeText, '시간');
   const placeEl = $('#ePlace', root);
   const placeIsPrefill = !placeEl.value || placeEl.value === (show.venue || '');
-  const placed = put('#ePlace', parsed.place, '장소', { force: placeIsPrefill });
+  const placed = put('#ePlace', parsed.place, '장소', { overwrite: placeIsPrefill });
   if (placed && parsed.place) { const hint = $('#ePlaceHint', root); if (hint) hint.hidden = false; }
   put('#eDesc', parsed.desc, '설명');
-  put('#eUrl', parsed.url, '원문 링크');
+  put('#eUrl', parsed.url || url, '원문 링크');
 
   const bits = [];
   if (filled.length) bits.push(`${filled.join(' · ')} 채웠어요`);
   if (kept.length) bits.push(`${kept.join(' · ')}은(는) 이미 적은 값을 그대로 뒀어요`);
   if (parsed.warnings.length) bits.push(parsed.warnings.join(' '));
-  setAiStatus(status, filled.length ? 'done' : 'fail', bits.join(' · ') || '채울 항목을 찾지 못했어요. 직접 적어 주세요.');
+  if (check.level === 'warn' && check.message) bits.push(check.message);
+  setAiStatus(status, check.level === 'warn' ? 'warn' : (filled.length ? 'done' : 'fail'),
+    bits.join(' · ') || '채울 항목을 찾지 못했어요. 직접 적어 주세요.');
   if (filled.length) {
     toast(`${filled.join('·')} 자동 입력 — 화면에서 확인해 주세요.`, '📋');
     const first = $('#eTitle', root);
     if (first) { try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* noop */ } }
   }
-  return { parsed, filled, kept, autoValues: mine };
+  return { parsed, check, filled, kept, autoValues: mine, blocked: false };
 }
 
 function bindNoticeImport({ bodyEl, show }) {
   const parts = aiParts(bodyEl, 'evImport');
   if (!parts.box) return;
   let autoValues = {};                            // 우리가 자동으로 채운 칸(사람이 고친 칸은 아님)
-  let pending = { images: [], text: '', thumbs: [] };  // 키가 없어 미뤄 둔 공지 이미지
+  let pending = { images: [], text: '', thumbs: [], url: '' };  // 키가 없어 미뤄 둔 공지 이미지
+  let blocked = null;                             // 다른 작품 공지로 막아 둔 글 (그래도 채우기용)
   let busy = false;
 
-  const applyEvent = (text, { images = null, thumbs = null } = {}) => {
-    const res = applyNoticeToEventForm(bodyEl, show, text, { autoValues });
-    if (res) autoValues = res.autoValues;
+  const applyEvent = (text, { images = null, thumbs = null, force: forced = false, url = '' } = {}) => {
+    const res = applyNoticeToEventForm(bodyEl, show, text, { autoValues, force: forced, url });
+    if (res && res.blocked) { blocked = { text, url }; return res; }
+    if (res && res.autoValues) autoValues = res.autoValues;
+    blocked = null;
     if (images) noteNoticeImages(parts.status, images);
     if (thumbs && thumbs.length) showNoticeThumbs(parts, { images: thumbs, ocr: images });
     return res;
@@ -5029,16 +5125,18 @@ function bindNoticeImport({ bodyEl, show }) {
   const importFromLink = async () => {
     const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
     if (!got) return;
-    const urlEl = $('#eUrl', bodyEl);
-    if (urlEl && got.url) urlEl.value = got.url;
-    if (!got.ok) return;
+    if (!got.ok) {
+      const urlEl = $('#eUrl', bodyEl);
+      if (urlEl && got.url) urlEl.value = got.url;
+      return;
+    }
     const images = got.images || [];
     const hasText = !!String(got.text || '').trim();
-    if (!images.length) { applyEvent(got.text); return; }
+    if (!images.length) { applyEvent(got.text, { url: got.url }); return; }
     const key = await ocrKeyNow();
     if (!key) {
-      pending = { images, text: got.text, thumbs: images };
-      if (hasText) applyEvent(got.text);
+      pending = { images, text: got.text, thumbs: images, url: got.url };
+      if (hasText) applyEvent(got.text, { url: got.url });
       else setAiStatus(parts.status, 'loading', `공지에 이미지 ${images.length}장만 있어요. 이미지 속 글자를 읽어 채우려면 무료 OCR 키가 필요해요.`);
       showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
       /* 무료 키를 아직 본 적 없는 사용자면 그자리에서 키 입력으로 이어 준다 */
@@ -5049,22 +5147,29 @@ function bindNoticeImport({ bodyEl, show }) {
     }
     const ocr = await ocrNoticeImages(images, { key, statusEl: parts.status });
     if (ocr.keyError) {
-      if (hasText) applyEvent(got.text);
+      if (hasText) applyEvent(got.text, { url: got.url });
       noteNoticeImages(parts.status, ocr);
-      pending = { images, text: got.text, thumbs: images };
+      pending = { images, text: got.text, thumbs: images, url: got.url };
       showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
       return;
     }
     const combined = joinNoticeTexts(got.text, ocr.text);
     if (parts.text) parts.text.value = combined;
-    applyEvent(combined, { images: ocr, thumbs: images });
+    applyEvent(combined, { images: ocr, thumbs: images, url: got.url });
   };
 
   parts.box.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
-    if (busy && (btn.dataset.ai === 'link' || btn.dataset.ai === 'ocr-image')) return;
+    if (busy && (btn.dataset.ai === 'link' || btn.dataset.ai === 'ocr-image' || btn.dataset.ai === 'force')) return;
     try {
+      if (btn.dataset.ai === 'force') {
+        if (!blocked) return;
+        busy = true;
+        const held = blocked;
+        applyEvent(held.text, { force: true, url: held.url });
+        return;
+      }
       if (btn.dataset.ai === 'link') {
         busy = true;
         await importFromLink();
@@ -5128,7 +5233,7 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
     bulkBtn.textContent = `${picked}회차 한 번에 등록`;
   };
 
-  const renderPreview = (parsed) => {
+  const renderPreview = (parsed, check = null) => {
     const existing = existingOf();
     const roles = Array.isArray(show.roles) ? show.roles : [];
     const roleMap = castRolesOf(show);
@@ -5168,16 +5273,17 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
       });
     });
     syncFoot();
+    const warn = check && check.level === 'warn' && check.message ? ` ${check.message}` : '';
     setAiStatus(parts.status, rows.length ? 'done' : 'fail',
-      rows.length ? `${rows.length}회차를 읽었어요. 등록할 회차를 확인해 주세요.` : '회차를 찾지 못했어요. 날짜와 시간이 함께 있는지 확인해 주세요.');
+      rows.length ? `${rows.length}회차를 읽었어요. 등록할 회차를 확인해 주세요.${warn}` : '회차를 찾지 못했어요. 날짜와 시간이 함께 있는지 확인해 주세요.');
     if (rows.length) {
       const prev = $('#pfPrev', parts.extra);
       if (prev) { try { prev.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* noop */ } }
     }
   };
 
-  const parseNow = (text) => {
-    if (!String(text || '').trim()) { setAiStatus(parts.status, 'fail', '스케줄 글을 먼저 붙여넣어 주세요.'); return; }
+  const parseNow = (text, { force: forced = false, url = '' } = {}) => {
+    if (!String(text || '').trim()) { setAiStatus(parts.status, 'fail', '스케줄 글을 먼저 붙여넣어 주세요.'); return null; }
     const timeHint = (show.performances || []).map((p) => normTime(p.time)).filter(Boolean);
     const parsed = parseCastSchedule(text, {
       castNames: showCastNames(show),
@@ -5186,16 +5292,35 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
       today: todayISO(),
       timeHint,
     });
-    renderPreview(parsed);
+    /* 17차 — 다른 작품 공지·공연 기간 밖이면 미리보기를 만들지 않고 확인부터 받는다.
+       캐스팅표에는 작품명이 드물어 이름이 없는 것만으로는 막지 않는다(quietUncertain). */
+    const check = validateNoticeForShow(text, show, {
+      url,
+      catalogShows: state.shows,
+      dates: parsed.rows.map((r) => r.date),
+      quietUncertain: true,
+    });
+    if (check.level === 'block' && !forced) {
+      rows = [];
+      showNoticeBlock(parts, check, { label: '그래도 등록' });
+      syncFoot();
+      return { blocked: true, check };
+    }
+    renderPreview(parsed, check);
+    return { parsed, check, blocked: false };
   };
 
-  let pending = { images: [], text: '', thumbs: [] };  // 키가 없어 미뤄 둔 공지 이미지
+  let pending = { images: [], text: '', thumbs: [], url: '' };  // 키가 없어 미뤄 둔 공지 이미지
+  let blocked = null;                                          // 다른 작품 공지로 막아 둔 글
   let busy = false;
 
-  const applyParsed = (text, { images = null, thumbs = null } = {}) => {
-    parseNow(text);
+  const applyParsed = (text, { images = null, thumbs = null, force: forced = false, url = '' } = {}) => {
+    const res = parseNow(text, { force: forced, url });
+    if (res && res.blocked) { blocked = { text, url }; return res; }
+    blocked = null;
     if (images) noteNoticeImages(parts.status, images);
     if (thumbs && thumbs.length) showNoticeThumbs(parts, { images: thumbs, ocr: images });
+    return res;
   };
 
   /* 공지 링크 → 본문 + (키가 있으면) 첨부 이미지(캐스팅표)까지 읽는다 */
@@ -5205,11 +5330,11 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
     if (!got.ok) return;
     const images = got.images || [];
     const hasText = !!String(got.text || '').trim();
-    if (!images.length) { applyParsed(got.text); return; }
+    if (!images.length) { applyParsed(got.text, { url: got.url }); return; }
     const key = await ocrKeyNow();
     if (!key) {
-      pending = { images, text: got.text, thumbs: images };
-      if (hasText) applyParsed(got.text);
+      pending = { images, text: got.text, thumbs: images, url: got.url };
+      if (hasText) applyParsed(got.text, { url: got.url });
       else setAiStatus(parts.status, 'loading', `공지에 이미지 ${images.length}장만 있어요. 이미지 속 글자를 읽어 채우려면 무료 OCR 키가 필요해요.`);
       showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
       if (!(await db.settingGet('ocr.tutorialSeen', false))) {
@@ -5219,22 +5344,29 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
     }
     const ocr = await ocrNoticeImages(images, { key, statusEl: parts.status });
     if (ocr.keyError) {
-      if (hasText) applyParsed(got.text);
+      if (hasText) applyParsed(got.text, { url: got.url });
       noteNoticeImages(parts.status, ocr);
-      pending = { images, text: got.text, thumbs: images };
+      pending = { images, text: got.text, thumbs: images, url: got.url };
       showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
       return;
     }
     const combined = joinNoticeTexts(got.text, ocr.text);
     if (parts.text) parts.text.value = combined;
-    applyParsed(combined, { images: ocr, thumbs: images });
+    applyParsed(combined, { images: ocr, thumbs: images, url: got.url });
   };
 
   parts.box.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
-    if (busy && (btn.dataset.ai === 'link' || btn.dataset.ai === 'ocr-image')) return;
+    if (busy && (btn.dataset.ai === 'link' || btn.dataset.ai === 'ocr-image' || btn.dataset.ai === 'force')) return;
     try {
+      if (btn.dataset.ai === 'force') {
+        if (!blocked) return;
+        busy = true;
+        const held = blocked;
+        applyParsed(held.text, { force: true, url: held.url });
+        return;
+      }
       if (btn.dataset.ai === 'link') {
         busy = true;
         await importFromLink();
@@ -7156,6 +7288,9 @@ window.YMB = {
   parseNoticeLink,
   tweetHtmlToText,
   readNoticeLink,
+  /* 17차 수정 — 공지가 이 작품 것인지 검증 · 등록된 이벤트 목록 */
+  validateNoticeForShow,
+  spEventListHTML,
   shareShowLink,
   openShareReceiveSheet,
   handleShareHash,
