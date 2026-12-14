@@ -2626,6 +2626,19 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 /* 26차 수정 — 2단계: `✨ 공지 자동 찾기`(중계 서버) 결과 목록 */
 .an-actions { margin-top: 8px; }
 .an-actions .btn { flex: 1 1 140px; }
+/* 30차 수정 — `@계정명` 한 줄로 이 작품의 공식 X 계정 연결·저장 */
+.an-linkx {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  font-size: 11.5px; line-height: 1.45; font-weight: 600;
+}
+.an-linkx[hidden] { display: none; }
+.an-linkx input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--accent); }
+.an-linkx > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.an-linkx b { color: var(--accent); }
+.an-linkx small { font-size: 10.5px; font-weight: 500; color: var(--text-muted); }
 .an-sec { margin-top: 8px; }
 .an-why { font-size: 10.5px; color: var(--gold); line-height: 1.45; word-break: keep-all; }
 .ai-row.an-row.is-block {

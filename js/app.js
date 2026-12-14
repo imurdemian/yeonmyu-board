@@ -2042,9 +2042,10 @@ function openShowSheet(showId, { backTo = null } = {}) {
           <p class="field-hint">관극 카드 아래에 배우 이름 칩으로 보여요. 공연정보 페이지의 출연진·페어 필터도 이 목록을 써요.</p>
         </div>
         <div class="field">
-          <label for="sLinks">공식 링크 <span class="field-hint" style="display:inline;font-weight:500">(한 줄에 하나 · 라벨|주소)</span></label>
-          <textarea id="sLinks" rows="3" placeholder="X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
-          <p class="field-hint">공연정보 페이지 위쪽에 바로가기 칩으로 붙고, 누르면 공식 계정·예매처가 열려요.</p>
+          <label for="sLinks">공식 링크 <span class="field-hint" style="display:inline;font-weight:500">(한 줄에 하나 · @계정명만 적어도 돼요)</span></label>
+          <textarea id="sLinks" rows="3" placeholder="@od_musical
+X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
+          <p class="field-hint">공연정보 페이지 위쪽에 바로가기 칩으로 붙고, 누르면 공식 계정·예매처가 열려요. <b>@계정명</b> 만 적으면 <b>공식 X (@계정명)</b> 으로 저장되니 주소를 똑같이 적지 않아도 돼요.</p>
         </div>
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
@@ -2097,15 +2098,7 @@ function openShowSheet(showId, { backTo = null } = {}) {
         btn.disabled = true;
         try {
           const now = new Date().toISOString();
-          const links = String($('#sLinks', bodyEl).value || '')
-            .split('\n').map((line) => line.trim()).filter(Boolean)
-            .map((line) => {
-              const cut = line.indexOf('|');
-              const label = cut >= 0 ? line.slice(0, cut).trim() : '';
-              const url = cut >= 0 ? line.slice(cut + 1).trim() : line;
-              return { label: label || url, url };
-            })
-            .filter((l) => /^https?:\/\//i.test(l.url));
+          const links = parseOfficialLinkLines($('#sLinks', bodyEl).value, show.officialLinks);
           const perf = Array.isArray(show.performances) ? show.performances : [];
           const events = Array.isArray(show.events) ? show.events : [];
           const row = {
@@ -5648,6 +5641,58 @@ function xProfileHandleOf(raw) {
   } catch (_) { return ''; }
 }
 
+/* 30차 — `@계정명` · `x.com/계정명` · `https://twitter.com/계정명/` 어느 쪽으로 적어도
+   X **계정**으로 알아본다(→ `https://x.com/<handle>`). 개별 글(`/status/…`)·다른 사이트는
+   null 로 돌려주어 원래 값을 그대로 다룬다. */
+function normalizeXInput(raw) {
+  const s = String(raw || '').trim().replace(/[.,;:)\]}>"'\s]+$/, '');
+  if (!s) return null;
+  /* `@handle` 한 줄 — 작품 정보 칸처럼 주소가 아닌 곳에서도 이 형태만은 계정으로 본다 */
+  const at = s.match(/^@\s*([A-Za-z0-9_]{1,15})$/);
+  if (at && !X_RESERVED.test(at[1])) return { handle: at[1], url: `https://x.com/${at[1]}`, source: 'handle' };
+  /* `x.com/handle` 처럼 http(s) 를 빼고 적은 경우도 받는다 */
+  let full = s;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(full) && /^(www\.|mobile\.)?(x|twitter)\.com\//i.test(full)) full = `https://${full}`;
+  let url;
+  try { url = new URL(full); } catch (_) { return null; }
+  const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+  if (host !== 'x.com' && host !== 'twitter.com') return null;
+  const pm = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
+  if (!pm || X_RESERVED.test(pm[1])) return null;   // 개별 글(/status/…)·검색 등은 계정이 아니다
+  return { handle: pm[1], url: `https://x.com/${pm[1]}`, source: 'url' };
+}
+
+/* 30차 — 작품 정보 시트의 `공식 링크` 칸. 한 줄에 `@계정명` 만 적어도
+   `{ label: '공식 X (@계정명)', kind: 'sns', url: 'https://x.com/계정명' }` 로 저장한다. */
+function parseOfficialLinkLines(raw, prevLinks = []) {
+  const kinds = new Map((Array.isArray(prevLinks) ? prevLinks : [])
+    .filter((l) => l && l.url).map((l) => [String(l.url), l.kind || '']));
+  return String(raw || '').split('\n').map((line) => line.trim()).filter(Boolean)
+    .map((line) => {
+      const cut = line.indexOf('|');
+      const label = cut >= 0 ? line.slice(0, cut).trim() : '';
+      const value = cut >= 0 ? line.slice(cut + 1).trim() : line;
+      const x = normalizeXInput(value);
+      if (x) return { label: label || `공식 X (@${x.handle})`, kind: 'sns', url: x.url };
+      const out = { label: label || value, url: value };
+      const prevKind = kinds.get(value);
+      if (prevKind) out.kind = prevKind;
+      return out;
+    })
+    .filter((l) => /^https?:\/\//i.test(l.url))
+    /* 같은 주소를 두 번 적어도 칩이 두 개 붙지 않게 — 앞에 것만 남긴다 */
+    .filter((l, i, all) => all.findIndex((o) => o.url.toLowerCase() === l.url.toLowerCase()) === i);
+}
+
+/* 30차 — 작품의 `officialLinks` 맨 앞에 공식 X 계정을 넣는다. 이미 연결돼 있으면 그대로. */
+function withXAccountLink(list, x) {
+  const links = (Array.isArray(list) ? list : []).filter((l) => l && l.url);
+  if (!x || !x.handle) return links.slice();
+  const want = String(x.handle).toLowerCase();
+  if (links.some((l) => (xProfileHandleOf(l.url) || '').toLowerCase() === want)) return links.slice();
+  return [{ label: `공식 X (@${x.handle})`, kind: 'sns', url: `https://x.com/${x.handle}` }, ...links];
+}
+
 /* 중계 서버 부르기 — GET 은 /health, POST 는 /analyze */
 async function workerFetch(base, { method = 'GET', payload = null, timeout = WORKER_TIMEOUT } = {}) {
   const url = String(base || '').trim().replace(/\/+$/, '');
@@ -6082,11 +6127,16 @@ function openAutoNotice(show) {
       <form class="form" id="anForm" novalidate>
         ${links.length ? `<div class="field"><label for="anPick">작품 공식 링크</label><select id="anPick">${options}<option value="">직접 입력</option></select></div>` : ''}
         <div class="field">
-          <label for="anUrl">공지 링크 <span class="field-hint" style="display:inline;font-weight:500">(X 계정 주소도 돼요)</span></label>
-          <input type="url" id="anUrl" inputmode="url" value="${esc(firstLink)}" placeholder="https://x.com/…/status/… 또는 https://x.com/계정" autocomplete="off" spellcheck="false">
+          <label for="anUrl">공지 링크 <span class="field-hint" style="display:inline;font-weight:500">(@계정명도 돼요)</span></label>
+          <input type="text" id="anUrl" inputmode="text" value="${esc(firstLink)}" placeholder="@공식계정 또는 공지 트윗·공홈 주소" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label class="an-linkx" data-an="linkx" hidden>
+            <input type="checkbox" data-an="linkxChk" checked>
+            <span><b data-an="linkxHandle"></b>를 이 작품의 공식 X 계정으로 연결·저장<small>스캔 결과가 0건이어도 연결은 그대로 남아요</small></span>
+          </label>
+          <p class="field-hint" data-an="linkxNote" hidden></p>
           <p class="field-hint">${defaultProfile
             ? `공식 X 계정 <b>@${esc(defaultProfile)}</b> — 그대로 <b>✨ 공지 읽고 찾기</b>를 누르면 그 계정의 <b>최근 글·캐스팅표</b>를 살펴 회차·이벤트를 찾아요. 개별 글 주소를 넣으면 그 글만 읽어요.`
-            : 'X 게시물·공홈 공지 주소. 비워 두고 아래에 글을 붙여넣어도 돼요.'}</p>
+            : '`@계정명` 만 적어도 그 계정을 이 작품의 공식 X 계정으로 연결하고 최근 글·캐스팅표를 살펴요. X 게시물·공홈 주소를 넣어도 되고, 비워 두고 아래에 글을 붙여넣어도 돼요.'}</p>
         </div>
         <div class="field">
           <label for="anText">공지 글 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
@@ -6095,6 +6145,7 @@ function openAutoNotice(show) {
       </form>
       <div class="set-actions an-actions">
         <button type="button" class="btn ghost sm" data-an="image">📷 공지 캡처 넣기</button>
+        <button type="button" class="btn ghost sm" data-an="linkonly" hidden>🔗 연결만 저장</button>
         <button type="button" class="btn soft sm" data-an="run">✨ 공지 읽고 찾기</button>
       </div>
       <div class="ai-thumbs" data-an="thumb" hidden></div>
@@ -6118,9 +6169,59 @@ function openAutoNotice(show) {
       let sourceUrl = '';
       let busy = false;
 
+      /* 30차 — `@계정명`·`x.com/계정명` 한 줄로도 이 작품의 공식 X 계정을 연결한다 */
+      const linkXRow = $('[data-an="linkx"]', bodyEl);
+      const linkXChk = $('[data-an="linkxChk"]', bodyEl);
+      const linkXHandle = $('[data-an="linkxHandle"]', bodyEl);
+      const linkXNote = $('[data-an="linkxNote"]', bodyEl);
+      const linkOnlyBtn = $('[data-an="linkonly"]', bodyEl);
+      const showNow = () => showById(show.id) || show;
+      const linkedHandle = (list) => ((list || []).map((l) => (xProfileHandleOf(l && l.url) || '').toLowerCase()).filter(Boolean));
+      const hasHandle = (handle) => linkedHandle(officialLinksOf(showNow())).includes(String(handle || '').toLowerCase());
+
+      const syncLinkX = () => {
+        const x = normalizeXInput(urlEl.value);
+        const has = x ? hasHandle(x.handle) : false;
+        const need = !!(x && !has);
+        if (linkXRow) linkXRow.hidden = !need;
+        if (linkOnlyBtn) linkOnlyBtn.hidden = !need;
+        if (need && linkXHandle) linkXHandle.textContent = `@${x.handle}`;
+        if (linkXNote) {
+          linkXNote.hidden = !(x && has);
+          if (x && has) linkXNote.innerHTML = `이미 이 작품의 공식 X 계정 <b>@${esc(x.handle)}</b>로 연결돼 있어요.`;
+        }
+      };
+
+      /* 입력값을 작품의 `officialLinks` 맨 앞에 저장한다 — 스캔 결과가 0건이어도 연결은 남는다 */
+      const linkXAccount = async (x) => {
+        const cur = showNow();
+        if (!cur || !cur.id) return { ok: false, msg: '이 작품을 먼저 저장해야 X 계정을 연결할 수 있어요.' };
+        const already = hasHandle(x.handle);
+        if (!already) {
+          const list = withXAccountLink(officialLinksOf(cur), x);
+          await db.put('shows', { ...cur, officialLinks: list, updatedAt: new Date().toISOString() });
+          await loadAll();
+          if (state.showPage && state.showPage.showId === show.id) renderShowPage();
+          if (pickEl) {
+            const opt = document.createElement('option');
+            opt.value = x.url;
+            opt.textContent = `X 계정 · 공식 X (@${x.handle})`;
+            pickEl.insertBefore(opt, pickEl.firstElementChild || null);
+            pickEl.value = x.url;
+          }
+        }
+        urlEl.value = x.url;
+        syncLinkX();
+        return { ok: true, added: !already };
+      };
+
+      urlEl.addEventListener('input', syncLinkX);
+      syncLinkX();
+
       if (pickEl) {
         pickEl.addEventListener('change', () => {
           if (pickEl.value) urlEl.value = pickEl.value;
+          syncLinkX();
         });
       }
 
@@ -6287,13 +6388,23 @@ function openAutoNotice(show) {
 
       const runAnalyze = async () => {
         if (busy) return;
-        const noticeUrl = (urlEl.value || '').trim();
+        let noticeUrl = (urlEl.value || '').trim();
         const text = (textEl.value || '').trim();
         if (!noticeUrl && !text && !pickedImage) {
           setAiStatus(parts.status, 'fail', '공지 링크나 캡처·글 중 하나는 넣어 주세요.');
           return;
         }
-        const profileHandle = xProfileHandleOf(noticeUrl);
+        /* 30차 — `@계정명` 한 줄이면 주소로 바꾸고, 체크돼 있을 때는 스캔 전에
+           이 작품의 공식 X 계정으로 먼저 저장한다(스캔 결과가 0건이어도 연결은 남는다). */
+        const xInput = normalizeXInput(noticeUrl);
+        if (xInput) {
+          noticeUrl = xInput.url;
+          urlEl.value = xInput.url;
+          if (linkXChk && linkXRow && !linkXRow.hidden && linkXChk.checked) {
+            try { await linkXAccount(xInput); } catch (err) { console.warn('[auto-notice link]', err); }
+          }
+        }
+        const profileHandle = xInput ? xInput.handle : '';
         busy = true;
         rows = [];
         renderRows();
@@ -6334,6 +6445,25 @@ function openAutoNotice(show) {
         if (pickedImage) setAiStatus(parts.status, 'done', '공지 캡처를 넣었어요. [✨ 공지 읽고 찾기]를 눌러 주세요.');
       });
       bodyEl.querySelector('[data-an="run"]').addEventListener('click', runAnalyze);
+      if (linkOnlyBtn) {
+        linkOnlyBtn.addEventListener('click', async () => {
+          const x = normalizeXInput(urlEl.value);
+          if (!x) return;
+          linkOnlyBtn.disabled = true;
+          try {
+            const res = await linkXAccount(x);
+            setAiStatus(parts.status, res.ok ? 'done' : 'fail', res.ok
+              ? `공식 X 계정 @${x.handle} 를 이 작품에 연결했어요. 공지 링크 드롭다운에도 바로 떠요.`
+              : res.msg);
+            if (res.ok) toast(`공식 X 계정 @${x.handle} 연결했어요.`, '🔗');
+          } catch (err) {
+            console.warn('[auto-notice link]', err);
+            setAiStatus(parts.status, 'fail', '공식 X 계정을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+          } finally {
+            linkOnlyBtn.disabled = false;
+          }
+        });
+      }
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
 
       saveBtn.addEventListener('click', async () => {
@@ -6398,7 +6528,8 @@ function openAutoNotice(show) {
           const isObj = before.length > 0 && typeof before[0] === 'object';
           const byName = new Map(before.map((v) => [typeof v === 'string' ? v : (v && v.name) || '', v]));
           const cast = names.map((n) => byName.get(n) || (isObj ? { name: n } : n));
-          await db.put('shows', { ...show, events, performances, cast, updatedAt: new Date().toISOString() });
+          /* 30차 — 이 모달에서 공식 X 계정을 방금 저장했을 수 있으니 쓰기 직전의 작품을 다시 읽는다 */
+          await db.put('shows', { ...showNow(), events, performances, cast, updatedAt: new Date().toISOString() });
           await loadAll();
           renderAll();
           closeModal();
