@@ -406,12 +406,13 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - 링크를 연 뒤 확인 시트에서 `나중에`를 누르면 아무것도 저장하지 않고, 해시(`#share-show=…`)는 확인 즉시 주소에서 지워 새로 고쳐도 같은 창이 반복되지 않습니다.
 - 압축은 브라우저 `CompressionStream('deflate-raw')` 을 씁니다. 지원하지 않는 브라우저는 압축 없이(`p…` 접두사) 같은 형식으로 만들고, 읽을 때 두 형식을 모두 받습니다.
 
-**검증 (Playwright, 390×844) — `_verify_v2/verify_p12.py` 37/37**
+**검증 (Playwright, 390×844) — `_verify_v2/verify_p12.py` 40/40 · 라이브 `verify_p12_live.py` 9/9**
 - 브로큰 넘버스 이벤트 4건(기간·원문 링크) 표시 · 띠를 누르면 공식 원문 열림 · 날짜 상세 시트의 `원문 ↗` 확인
 - 공유 링크 생성 → **다른 브라우저(빈 저장소)**에서 열기 → 확인 시트 문구 → `내 정산판에 추가` → 이벤트 4건 · 해시 제거 · 개인 기록 0건 · 토큰에 좌석/금액/예매번호 키 없음
 - **같은 기기에서 다시 열기** → 같은 작품 1개·이벤트 4건(중복 없음)·내 관극 기록 1건 그대로
 - 공지 영역 기본 펼침 · 인스타 링크 안내 + 원문 칸 입력 · X 프로필 링크 안내 · X 공지 링크로 자동 채움(이름·시작일·장소·원문 `https://x.com/i/status/…`)
-- 제보 모달에 `pre`·JSON 없음 · 입력칸 3개 · 이슈 URL 본문에 공지 링크·메모 포함
+- 제보 모달에 `pre`·JSON 없음 · 입력칸 3개 · 이슈 URL 본문에 공지 링크·메모 포함 · `GitHub 이슈로 제보 ↗` 가 새 창을 열고 모달이 닫힘
+- 공지 이미지 OCR 경로(OCR.space 응답 모의) — 사진을 올리면 이름·기간이 채워짐(`2차 스페셜 커튼콜 위크` · 2026-12-15)
 - 설정의 공연 JSON 보조 메뉴 · `sw.js` `ymv2-p4-v10` · 가로 넘침 0 · 콘솔/페이지 에러 0
 - 스크린샷: `_verify_v2/screenshots_p12/`
 
@@ -490,5 +491,5 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - 디버그용으로 `window.YMB`(`db`, `state`, `refresh`, `openSettings`, `openDetail`, `openRecordForm`, `openBoardSheet`, `openShowPage`, `openShowList`, `syncCatalog`, `parseReceiptText`, `parseReceiptTicketType`, `parseReceiptCoupon`, `runReceiptOcr`, `parseEventNoticeText`, `parseCastSchedule`, `orderCastByRole`, `openEventForm`, `openPerformanceForm`, `openSubmitSheet`, `buildSubmission`, `submissionIssue`, `parseNoticeLink`, `tweetHtmlToText`, `readNoticeLink`, `shareShowLink`, `openShareReceiveSheet`, `handleShareHash`, `saveParsedShowShare`, `encodeShowShare`, `decodeShowShare`)를 열어 두었습니다.
 - 날짜는 로컬 시간대 기준 `YYYY-MM-DD` 문자열로 다룹니다.
 - 색·간격은 `css/app.css` 상단 토큰(`:root`)만 고치면 전체에 반영됩니다.
-- 검증 스크립트: `_verify_v2/verify_p12.py`(**11차 수정, 37/37**) · `_verify_v2/verify_p11.py`(**10차 수정, 40/40**) · `_verify_v2/test_notice_parse.mjs`(파서 단위 42/42) · `_verify_v2/verify_p7.py`(**5차 수정 + 추가 3건, 62/62**) · `_verify_v2/verify_p6.py`(사진 사후 등록) · `_verify_v2/verify_p5.py` · `_verify_v2/verify_p4.py`(내역서 OCR) · `_verify_v2/verify_stage3.py`(3단계) · `_verify_v2/verify_stage4.py`(4단계) — Playwright, 390×844 · 320 · 768, 스크린샷 `_verify_v2/screenshots_p7/` 등.
+- 검증 스크립트: `_verify_v2/verify_p12.py`(**11차 수정, 40/40**) · `_verify_v2/verify_p12_live.py`(라이브 9/9) · `_verify_v2/verify_p11.py`(**10차 수정, 40/40**) · `_verify_v2/test_notice_parse.mjs`(파서 단위 42/42) · `_verify_v2/verify_p7.py`(**5차 수정 + 추가 3건, 62/62**) · `_verify_v2/verify_p6.py`(사진 사후 등록) · `_verify_v2/verify_p5.py` · `_verify_v2/verify_p4.py`(내역서 OCR) · `_verify_v2/verify_stage3.py`(3단계) · `_verify_v2/verify_stage4.py`(4단계) — Playwright, 390×844 · 320 · 768, 스크린샷 `_verify_v2/screenshots_p7/` 등.
 - 3·4단계 검증에는 **개인 정보 0건 점검**이 들어 있습니다 — `catalog/shows.json`·앱 소스·정산 PNG에서 이름·연락처·예매번호·OCR 키 문자열을 찾습니다.
