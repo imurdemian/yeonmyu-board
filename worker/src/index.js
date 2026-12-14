@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.4.1';
+const VERSION = '2.4.2';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -956,6 +956,17 @@ async function callGemini(env, model, body) {
   return pickJson(text);
 }
 
+/* 공지에 적힌 작품 이름이 이 작품인지 — 영문·괄호·띄어쓰기 차이는 같은 이름으로 본다.
+   32차 — "BROKEN NUMBERS : 브로큰 넘버스" 를 다른 작품으로 오해해 경고를 띄우던 것 수정. */
+function titleLooksSameNotice(a, b) {
+  const norm = (v) => str(v).toLowerCase()
+    .replace(/[（(\[\{【][^）)\]\}】]*[）)\]\}】]/g, ' ')
+    .replace(/[^0-9a-z가-힣]+/g, '');
+  const x = norm(a), y = norm(b);
+  if (!x || !y) return true;
+  return x === y || x.includes(y) || y.includes(x);
+}
+
 async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames, text, images }) {
   const parts = [{ text: visionPrompt({ showTitle, periodStart, periodEnd, castNames }) }];
   if (text) parts.push({ text: `공지 본문 글(참고):\n${String(text).slice(0, 6000)}` });
@@ -1392,7 +1403,7 @@ async function handleAnalyze(request, env) {
       visionUsed = true;
       visionModel = got.model;
       const data = got.data || {};
-      if (str(data.noticeShowTitle) && str(data.noticeShowTitle) !== showTitle) {
+      if (str(data.noticeShowTitle) && !titleLooksSameNotice(data.noticeShowTitle, showTitle)) {
         warnings.push(`공지에 다른 작품 이름이 보여요: ${str(data.noticeShowTitle).slice(0, 60)}`);
       }
       events = normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats);

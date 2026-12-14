@@ -17,8 +17,9 @@
   → 출력 `{ ok, sourceUrl, rawText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요.
 
-## 2.4.1 (32차 보완) — 비전 모델을 지금 열려 있는 것으로
+## 2.4.2 (32차 보완) — 공지 작품명 비교 — 비전 모델을 지금 열려 있는 것으로
 
+- 공지에 적힌 작품 이름 비교를 영문·괄호·띄어쓰기 차이를 무시하도록 고쳤습니다(`BROKEN NUMBERS : 브로큰 넘버스` 를 다른 작품으로 경고하던 것).
 - `gemini-2.5-flash`·`gemini-2.0-flash` 가 `404 This model ... is no longer available to new users` 로 막혀, 이미지 글자 읽기가 늘 실패했습니다. `gemini-3.5-flash`(기본) → `gemini-3.6-flash` → `gemini-flash-latest` 로 바꿨습니다. `/health` 의 `model` 도 `gemini-3.5-flash` 로 나옵니다.
 
 ## 2.4.0 (32차) — X 개별 글에서 사진까지 · 계정 스캔 재시도
