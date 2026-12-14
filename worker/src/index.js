@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -28,6 +28,8 @@ const VISION_TIMEOUT = 45000;
 const MAX_TEXT = 20000;          // 공지 본문 글자 상한
 const MAX_HTML = 900000;         // 받아 오는 HTML 상한
 const MAX_IMAGES = 4;            // 비전에 넘기는 이미지 장수 상한
+const MAX_PROFILE_POSTS = 5;     // 프로필 스캔에서 쓰는 최근 글 상한
+const PROFILE_LOOKBACK_DAYS = 240;
 const MAX_IMAGE_BYTES = 5000000; // 이미지 한 장 상한(약 5MB)
 const MAX_ROWS = 300;            // 회차·이벤트 행 상한
 const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
@@ -270,6 +272,156 @@ async function readXPost(info) {
     error.tried = tried;
     throw error;
   }
+}
+
+/* ── X 프로필(계정) 최근 글 ──────────────────────────────────────────
+   `https://x.com/<handle>` 처럼 **계정 주소**만 넣어도 최근 글·캐스팅표를 보고
+   싶을 때 쓴다. 2026-12-15 실측 — X 가 공개 임베드용으로 열어 둔
+   `syndication.twitter.com/srv/timeline-profile/screen-name/<handle>?showReplies=false&withTweets=true`
+   가 200 으로 최근 글 40~100개를 `__NEXT_DATA__` JSON 으로 준다(글 본문·작성시각·
+   첨부 사진 주소·원문 주소). 같은 주소를 쿼리 없이 부르면 429(rate limit)가 잦아
+   두 갈래로 시도하고, 둘 다 막히면 그 사실을 그대로 돌려준다. */
+const PROFILE_KEYWORDS = /(캐스팅|캐스트|회차|커튼콜|이벤트|공지|특전|증정|굿즈|MD|타임\s*세일|할인|재관람|포토\s*카드|포토카드|무대\s*인사|응모|추첨|프리뷰|시사회|스페셜|위크|티켓\s*오픈|오픈\s*안내|출연|배우|일정|스탬프|러키\s*드로우)/;
+
+/* https://x.com/<handle> · https://twitter.com/<handle> → { handle, url }
+   개별 글(/status/…)·다른 경로는 프로필로 보지 않는다. */
+function xProfileOf(raw) {
+  let url;
+  try { url = new URL(str(raw)); } catch (_) { return null; }
+  const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+  if (host !== 'x.com' && host !== 'twitter.com') return null;
+  const m = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
+  if (!m) return null;
+  const handle = m[1];
+  if (/^(i|home|search|explore|notifications|messages|hashtag|intent|share|compose|settings|login|signup|tos|privacy|about)$/i.test(handle)) return null;
+  return { handle, url: `https://x.com/${handle}` };
+}
+
+/* 공식 링크 목록에서 X 계정 주소 하나 고르기 */
+function pickXProfileLink(links) {
+  for (const link of Array.isArray(links) ? links : []) {
+    const hit = xProfileOf(typeof link === 'string' ? link : link && link.url);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/* 트윗 객체 → 첨부 사진 주소 (영상 썸네일은 쓴다) */
+function tweetPhotoUrls(tweet) {
+  const out = [];
+  for (const key of ['extended_entities', 'entities']) {
+    const media = tweet && tweet[key] && tweet[key].media;
+    if (!Array.isArray(media)) continue;
+    for (const m of media) {
+      if (!m) continue;
+      const type = str(m.type);
+      if (type && type !== 'photo' && type !== 'video' && type !== 'animated_gif') continue;
+      const url = origImageUrl(m.media_url_https || m.media_url || m.url);
+      if (url && !out.includes(url)) out.push(url);
+    }
+  }
+  return out;
+}
+
+function tweetToPost(tweet, fallbackAuthor) {
+  const id = str(tweet && (tweet.id_str || tweet.id));
+  if (!id) return null;
+  const text = decodeEntities(str(tweet.full_text || tweet.text));
+  if (!text) return null;
+  const created = str(tweet.created_at);
+  const at = created ? new Date(created) : null;
+  const permalink = str(tweet.permalink);
+  const author = str((tweet.user && tweet.user.screen_name) || tweet.screen_name) || fallbackAuthor || '';
+  return {
+    id,
+    text,
+    createdAt: at && !Number.isNaN(at.getTime()) ? at.toISOString() : '',
+    url: permalink ? `https://x.com${permalink.startsWith('/') ? '' : '/'}${permalink}` : `https://x.com/i/status/${id}`,
+    images: tweetPhotoUrls(tweet),
+    author,
+  };
+}
+
+/* __NEXT_DATA__ JSON 에서 트윗 객체를 느슨하게 모은다(구조가 바뀌어도 견디게) */
+function collectTweetObjects(node, out, depth = 0) {
+  if (!node || depth > 8 || out.length > 200) return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectTweetObjects(item, out, depth + 1);
+    return;
+  }
+  if (typeof node !== 'object') return;
+  if ((typeof node.full_text === 'string' || typeof node.text === 'string')
+    && (node.id_str || typeof node.id === 'string')) {
+    const post = tweetToPost(node, '');
+    if (post && !out.some((p) => p.id === post.id)) out.push(post);
+  }
+  for (const key of Object.keys(node)) collectTweetObjects(node[key], out, depth + 1);
+}
+
+function parseSyndicationTweets(html) {
+  const body = str(html);
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/i.exec(body);
+  if (!m) return [];
+  let data = null;
+  try { data = JSON.parse(m[1]); } catch (_) { return []; }
+  const out = [];
+  collectTweetObjects(data, out);
+  return out;
+}
+
+async function readXProfile(handle) {
+  const tried = [];
+  const routes = [
+    { name: 'syndication', url: `https://syndication.twitter.com/srv/timeline-profile/screen-name/${handle}?showReplies=false&withTweets=true` },
+    { name: 'syndication-basic', url: `https://syndication.twitter.com/srv/timeline-profile/screen-name/${handle}` },
+  ];
+  for (const route of routes) {
+    try {
+      const res = await fetchWithTimeout(route.url, {
+        headers: {
+          accept: 'text/html,application/xhtml+xml',
+          'accept-language': 'ko-KR,ko;q=0.9',
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        },
+      }, 15000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const posts = parseSyndicationTweets(await res.text());
+      if (posts.length) return { posts, source: route.name, tried };
+      tried.push(`${route.name}: 글 없음(비공개·신규 계정이거나 X가 비워 보냄)`);
+    } catch (err) {
+      tried.push(`${route.name}: ${str(err && err.message) || '실패'}`);
+    }
+  }
+  return { posts: [], source: '', tried };
+}
+
+/* 최근 글 중 이 작품의 공지·캐스팅표일 만한 글만 골라 최신순으로 */
+function pickProfilePosts(posts, { showTitle, castNames }) {
+  const key = (value) => str(value).replace(/[\s〈〉《》\[\]『』()（）<>·ㆍ.,!?~\-–—:;'"“”‘’]/g, '').toLowerCase();
+  const titleKey = key(showTitle);
+  const halfTitle = titleKey.length >= 6 ? titleKey.slice(0, 6) : '';
+  const castKeys = (castNames || []).map(key).filter((n) => n.length >= 2).slice(0, 40);
+  const cutoff = Date.now() - PROFILE_LOOKBACK_DAYS * 24 * 60 * 60 * 1000;
+  /* 최신순으로 정리한 뒤 최근 글만 본다. 최신 글이 모두 오래된 계정이면
+     (X 공개 타임라인은 캐시라 오래된 글만 올 때가 있다) 가장 새 글부터 본다. */
+  const ordered = (posts || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const fresh = ordered.filter((p) => !p.createdAt || new Date(p.createdAt).getTime() >= cutoff);
+  const pool = (fresh.length ? fresh : ordered).slice(0, 20);
+  const scored = [];
+  for (const post of pool) {
+    const body = key(post.text);
+    const byTitle = !!titleKey && (body.includes(titleKey) || (halfTitle && body.includes(halfTitle)));
+    const byKeyword = PROFILE_KEYWORDS.test(post.text);
+    const byCast = castKeys.some((n) => body.includes(n));
+    if (!byTitle && !byKeyword && !byCast) continue;
+    /* 〈다른 작품〉 이름만 달고 있는 글(같은 계정이 다른 공연을 홍보)은 빼버린다 */
+    const bracketed = Array.from(post.text.matchAll(/[〈<《]([^〉>》]{2,40})[〉>》]/g))
+      .map((m) => key(m[1])).filter(Boolean);
+    if (bracketed.length && titleKey && !bracketed.some((t) => t.includes(titleKey) || titleKey.includes(t) || (halfTitle && t.includes(halfTitle)))) continue;
+    scored.push({ post, score: (byTitle ? 4 : 0) + (byKeyword ? 2 : 0) + (byCast ? 1 : 0) + (post.images.length ? 1 : 0) });
+  }
+  scored.sort((a, b) => b.score - a.score || String(b.post.createdAt).localeCompare(String(a.post.createdAt)));
+  return scored.slice(0, MAX_PROFILE_POSTS).map((row) => row.post);
 }
 
 /* ── 공홈·블로그 같은 일반 페이지 ──────────────────────────────────── */
@@ -528,6 +680,33 @@ export function parseTextNotice(raw, opts = {}) {
       confidence: 'low',
     });
   }
+
+  /* 날짜만 있는 줄(캐스팅표 머리·`12/27(일)`) 아래에 **시각만 있는 줄**이 이어지면
+     그 날짜의 회차로 본다 — 공지·캐스팅표 사진을 글로 옮긴 경우 흔한 모양이다. */
+  const seeded = [];
+  let carryDate = '';
+  for (const line of lines.slice(0, 400)) {
+    const hits = dateHits(line, baseYear);
+    const times = timeHits(line);
+    if (hits.length >= 2) { carryDate = ''; continue; }
+    if (hits.length === 1 && !times.length) {
+      carryDate = /기간|장소|대상|문의|유의|부터|까지|오픈/.test(line) ? '' : hits[0].iso;
+      continue;
+    }
+    if (carryDate && !hits.length && times.length) seeded.push({ date: carryDate, line });
+  }
+  for (const seed of seeded) {
+    if (periodStart && periodEnd && (seed.date < periodStart || seed.date > periodEnd)) continue;
+    for (const time of timeHits(seed.line).slice(0, 4)) {
+      const key = `${seed.date}|${time}`;
+      if (seenPerf.has(key)) continue;
+      seenPerf.add(key);
+      const at = seed.line.search(/\d{1,2}\s*[:：]\s*\d{2}/);
+      const afterTime = at >= 0 ? seed.line.slice(at).replace(/^(\d{1,2})\s*[:：]\s*(\d{2})/, ' ') : '';
+      performances.push({ date: seed.date, time, cast: splitNames(afterTime) });
+    }
+  }
+  performances.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 
   if (!performances.length) warnings.push('글에서 날짜와 시간이 함께 있는 회차를 찾지 못했어요.');
   if (!events.length) warnings.push('글에서 이벤트(이름·기간)를 찾지 못했어요.');
@@ -882,13 +1061,72 @@ async function handleAnalyze(request, env) {
   let sourceUrl = '';
   let source = 'input';
   let author = '';
+  let profileInfo = null;        /* X 계정 스캔으로 읽었을 때 그 내역 */
   const notes = [];
   const warnings = [];
   const visionAvailable = !!str(env && env.GEMINI_API_KEY);
 
-  /* ① 링크에서 본문 글 + 이미지 주소 꺼내기 */
+  /* ① 링크에서 본문 글 + 이미지 주소 꺼내기
+     29차(2.2.0) — X **계정 주소**(`https://x.com/<handle>`)거나 `mode:"scan-profile"`
+     이면 그 계정의 최근 글을 훑어 작품 공지·캐스팅표와 첨부 이미지를 모은다. */
   const wanted = str(body.noticeUrl) || pickOfficialLink(officialLinks);
-  if (wanted) {
+  const profile = xProfileOf(wanted) || (str(body.mode) === 'scan-profile' ? pickXProfileLink(officialLinks) : null);
+  if (profile) {
+    const got = await readXProfile(profile.handle);
+    sourceUrl = profile.url;
+    source = 'x-profile';
+    const posts = pickProfilePosts(got.posts || [], { showTitle, castNames });
+    if (!posts.length) {
+      const why = (got.tried || []).join(' / ') || '최근 글을 찾지 못했어요.';
+      return json({
+        ok: false,
+        error: `X 계정(@${profile.handle})의 최근 글에서 이 작품 공지·캐스팅표를 찾지 못했어요.`,
+        reason: 'x-profile-empty',
+        sourceUrl: profile.url,
+        profile: {
+          handle: profile.handle,
+          url: profile.url,
+          scanned: (got.posts || []).length,
+          matched: 0,
+          source: got.source || '',
+          tried: got.tried || [],
+        },
+        notes: [`@${profile.handle} 최근 글 ${(got.posts || []).length}개를 살폈어요.`],
+        hint: '개별 트윗(공지·캐스팅표) 링크를 넣거나 공지 캡처를 올려 주세요.',
+        version: VERSION,
+      }, 200, origin, env);
+    }
+    for (const post of posts) {
+      rawText = [rawText, post.text].filter(Boolean).join('\n\n').slice(0, MAX_TEXT);
+      for (const url of post.images) {
+        if (images.length >= MAX_IMAGES) break;
+        if (!images.some((im) => im.url === url)) images.push({ url });
+      }
+    }
+    author = posts[0].author || '';
+    /* 대표 글은 가장 최근 글 — 항목마다 원문을 열 수있게 첫 글 주소를 남긴다 */
+    sourceUrl = posts[0].url || profile.url;
+    notes.push(`@${profile.handle} 최근 글 ${(got.posts || []).length}개 중 공지·캐스팅표 ${posts.length}개를 읽었어요${images.length ? ` · 이미지 ${images.length}장` : ''}.`);
+    if (posts.some((p) => p.createdAt)) {
+      notes.push(`가장 최근 글: ${String(posts[0].createdAt).slice(0, 10)}`);
+    }
+    profileInfo = {
+      handle: profile.handle,
+      url: profile.url,
+      scanned: (got.posts || []).length,
+      matched: posts.length,
+      /* X 공개 타임라인은 캐시라 최신 글이 오래된 날짜일 수 있다 — 그 날짜를 함께 보낸다 */
+      latest: (got.posts || []).map((p) => String(p.createdAt || '').slice(0, 10)).filter(Boolean).sort().pop() || '',
+      source: got.source || '',
+      tried: got.tried || [],
+      posts: posts.map((p) => ({
+        url: p.url,
+        createdAt: String(p.createdAt || '').slice(0, 10),
+        images: p.images.length,
+        text: p.text.replace(/\s+/g, ' ').slice(0, 90),
+      })),
+    };
+  } else if (wanted) {
     if (!isSafeUrl(wanted)) {
       return json({ ok: false, error: '공지 주소를 확인해 주세요(http·https 주소만 읽어요).' }, 400, origin, env);
     }
@@ -1017,8 +1255,11 @@ async function handleAnalyze(request, env) {
   if (!events.length && !performances.length) {
     return json({
       ok: false,
-      error: '공지에서 회차·이벤트를 찾지 못했어요.',
-      reason: 'nothing',
+      /* 계정 스캔이었으면 "몇 개를 살폈는데 못 찾았다"까지 알려 준다 */
+      error: profileInfo
+        ? `X 계정(@${profileInfo.handle})의 최근 글 ${profileInfo.scanned}개 중 ${profileInfo.matched}개를 읽었지만 회차·이벤트를 찾지 못했어요.`
+        : '공지에서 회차·이벤트를 찾지 못했어요.',
+      reason: profileInfo ? 'x-profile-nothing' : 'nothing',
       sourceUrl,
       rawText: rawText.slice(0, 4000),
       images,
@@ -1026,7 +1267,10 @@ async function handleAnalyze(request, env) {
       visionUsed,
       notes,
       warnings: uniqueWarnings,
-      hint: '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.',
+      ...(profileInfo ? { profile: profileInfo } : {}),
+      hint: profileInfo
+        ? '회차·캐스팅표가 실린 개별 트윗 링크를 넣거나, 공지 캡처를 올려 주세요.'
+        : '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.',
     }, 200, origin, env);
   }
 
@@ -1045,6 +1289,7 @@ async function handleAnalyze(request, env) {
     visionModel,
     notes,
     warnings: uniqueWarnings,
+    ...(profileInfo ? { profile: profileInfo } : {}),
     version: VERSION,
   }, 200, origin, env);
 }

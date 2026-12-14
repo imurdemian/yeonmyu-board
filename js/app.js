@@ -5634,6 +5634,20 @@ function officialLinksOf(show) {
   return (Array.isArray(show && show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
 }
 
+/* 29차 — X **계정 주소**(`https://x.com/<handle>`)인지. 개별 글(`/status/…`)과 구분한다.
+   계정 주소를 고르면 중계 서버가 그 계정의 최근 글·캐스팅표를 자동으로 살핀다. */
+const X_RESERVED = /^(i|home|search|explore|notifications|messages|hashtag|intent|share|compose|settings|login|signup|tos|privacy|about)$/i;
+function xProfileHandleOf(raw) {
+  try {
+    const url = new URL(String(raw || '').trim());
+    const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+    if (host !== 'x.com' && host !== 'twitter.com') return '';
+    const m = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
+    if (!m || X_RESERVED.test(m[1])) return '';
+    return m[1];
+  } catch (_) { return ''; }
+}
+
 /* 중계 서버 부르기 — GET 은 /health, POST 는 /analyze */
 async function workerFetch(base, { method = 'GET', payload = null, timeout = WORKER_TIMEOUT } = {}) {
   const url = String(base || '').trim().replace(/\/+$/, '');
@@ -6047,10 +6061,17 @@ function openAutoNotice(show) {
   if (!workerUrlNow()) { openWorkerSetupGuide(show); return; }
 
   const links = officialLinksOf(show);
-  const firstLink = links.length ? String(links[0].url || '') : '';
+  /* 29차 — 공식 X 계정이 있으면 그것을 기본으로 고른다. 공지 트윗 주소를 직접
+     복사해 넣지 않아도 [✨ 공지 읽고 찾기] 한 번으로 최근 글·캐스팅표를 살핀다. */
+  const profileLink = links.find((l) => xProfileHandleOf(l.url)) || null;
+  const defaultProfile = profileLink ? xProfileHandleOf(profileLink.url) : '';
+  const firstLink = profileLink
+    ? String(profileLink.url || '')
+    : (links.length ? String(links[0].url || '') : '');
   const options = links.map((l) => {
     const isX = /(^|\.)(x|twitter)\.com$/i.test(linkHostOf(l.url));
-    return `<option value="${esc(l.url)}">${esc(`${isX ? 'X' : '공홈'} · ${l.label || linkHostOf(l.url)}`)}</option>`;
+    const isProfile = !!xProfileHandleOf(l.url);
+    return `<option value="${esc(l.url)}"${l === profileLink ? ' selected' : ''}>${esc(`${isProfile ? 'X 계정' : (isX ? 'X 글' : '공홈')} · ${l.label || linkHostOf(l.url)}`)}</option>`;
   }).join('');
 
   openModal({
@@ -6061,9 +6082,11 @@ function openAutoNotice(show) {
       <form class="form" id="anForm" novalidate>
         ${links.length ? `<div class="field"><label for="anPick">작품 공식 링크</label><select id="anPick">${options}<option value="">직접 입력</option></select></div>` : ''}
         <div class="field">
-          <label for="anUrl">공지 링크</label>
-          <input type="url" id="anUrl" inputmode="url" value="${esc(firstLink)}" placeholder="https://x.com/…/status/…" autocomplete="off" spellcheck="false">
-          <p class="field-hint">X 게시물·공홈 공지 주소. 비워 두고 아래에 글을 붙여넣어도 돼요.</p>
+          <label for="anUrl">공지 링크 <span class="field-hint" style="display:inline;font-weight:500">(X 계정 주소도 돼요)</span></label>
+          <input type="url" id="anUrl" inputmode="url" value="${esc(firstLink)}" placeholder="https://x.com/…/status/… 또는 https://x.com/계정" autocomplete="off" spellcheck="false">
+          <p class="field-hint">${defaultProfile
+            ? `공식 X 계정 <b>@${esc(defaultProfile)}</b> — 그대로 <b>✨ 공지 읽고 찾기</b>를 누르면 그 계정의 <b>최근 글·캐스팅표</b>를 살펴 회차·이벤트를 찾아요. 개별 글 주소를 넣으면 그 글만 읽어요.`
+            : 'X 게시물·공홈 공지 주소. 비워 두고 아래에 글을 붙여넣어도 돼요.'}</p>
         </div>
         <div class="field">
           <label for="anText">공지 글 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
@@ -6215,7 +6238,10 @@ function openAutoNotice(show) {
 
         if (!data.ok) {
           setAiStatus(parts.status, 'fail', [data.error || '공지에서 회차·이벤트를 찾지 못했어요.', data.hint || ''].filter(Boolean).join(' '));
-          parts.extra.innerHTML = warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : '';
+          parts.extra.innerHTML = [
+            notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : '',
+            warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : '',
+          ].join('');
           syncSave();
           return;
         }
@@ -6267,14 +6293,18 @@ function openAutoNotice(show) {
           setAiStatus(parts.status, 'fail', '공지 링크나 캡처·글 중 하나는 넣어 주세요.');
           return;
         }
+        const profileHandle = xProfileHandleOf(noticeUrl);
         busy = true;
         rows = [];
         renderRows();
-        setAiStatus(parts.status, 'loading', `⏳ 중계 서버가 공지를 읽는 중…${pickedImage ? ' 이미지가 있어 10초쯤 걸릴 수 있어요.' : ''}`);
+        setAiStatus(parts.status, 'loading', profileHandle
+          ? `⏳ 공식 X(@${profileHandle})의 최근 글에서 공지·캐스팅표를 찾는 중… (10~20초｜X가 잠시 막으면 개별 글 링크를 넣어 주세요)`
+          : `⏳ 중계 서버가 공지를 읽는 중…${pickedImage ? ' 이미지가 있어 10초쯤 걸릴 수 있어요.' : ''}`);
         try {
           const data = await workerFetch(workerUrlNow(), {
             method: 'POST',
             payload: {
+              mode: profileHandle ? 'scan-profile' : 'analyze',
               showTitle: show.title || '',
               officialLinks: officialLinksOf(show),
               noticeUrl,

@@ -45,10 +45,25 @@ const DRY_RUN = flag('dry-run');
 const VERBOSE = flag('verbose');
 const ONLY = valueOf('only', '').split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_SHOWS = Math.max(1, Number(valueOf('max', 40)) || 40);
+/* 29차 — 예매처 어댑터가 늘어 요청 수가 늘었다. 한 번에 쓰는 시간을 정해 두고,
+   넘으면 그 자리에서 멈춘다(워크플로 타임아웃·차단을 피한다). */
+const BUDGET_MS = Math.max(30, Number(valueOf('budget', 240)) || 240) * 1000;
+/* 회차별 출연진 조회 상한(작품당). 기본 0 = 끔.
+   2026-12-15 실측 — NOL 의 `remaining-seats`(회차별 출연진) 주소는 브라우저·curl
+   에서는 200 이지만 **Node 내장 fetch(undici) 에서는 TLS 지문으로 429·403**
+   이다(간격을 1.5초 둬도 같다). 그래서 기본은 회차 시간표만 담고, 이 플래그를
+   준 실행에서만 시도한다(막히면 그 작품은 바로 멈춘다). */
+const MAX_CAST_ROUNDS = Math.max(0, Number(valueOf('cast', 0)) || 0);
+const MAX_ROUND_DATES = Math.max(1, Number(valueOf('dates', 40)) || 40);  /* 날짜별로 회차를 물어보는 어댑터의 날짜 상한 */
+const DEADLINE = Date.now() + BUDGET_MS;
+const outOfBudget = () => Date.now() > DEADLINE;
 
 const UA = 'yeonmyu-board-catalog/1.0 (+https://github.com/imurdemian/yeonmyu-board)';
 const TIMEOUT_MS = 12000;
 const GAP_MS = 500;
+/* 출연진(잔여석) 조회는 같은 주소를 짧은 간격에 여러 번 부르면 429 로 막힌다 —
+   2026-12-15 실측으로 1.5초 간격은 통과했다. */
+const CAST_GAP_MS = 1500;
 const MAX_HTML = 3 * 1024 * 1024;
 const MAX_NEW_EVENTS = 4;
 
@@ -89,6 +104,7 @@ const report = {
   updated: [],       // { slug, title, fields[], performances, events, cast }
   skipped: [],       // { slug, url, reason }
   errors: [],
+  notes: [],        // 29차 — 어댑터가 남기는 한 줄 메모(회차 몇 건·출연진 차단 등)
   notices: { checked: 0, blocked: 0 },
 };
 const bump = (host, key) => {
@@ -134,6 +150,91 @@ async function fetchPage(url) {
   }
   bump(host, last && last.reason === 'timeout' ? 'timeout' : 'error');
   return last || { ok: false, reason: 'network' };
+}
+
+/* ── 예매처 JSON 읽기 ───────────────────────────────────────────────
+   예매처 화면이 JS 로만 그려져도, 화면이 스스로 부르는 공개 JSON 은 토큰 없이
+   열려 있는 곳이 있다(2026-12-15 실측). **화면이 실제로 부르는 주소만** 쓴다. */
+async function fetchJsonBody(url, { referer = '' } = {}) {
+  const host = (() => { try { return new URL(url).host; } catch (_) { return url; } })();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': UA,
+        Accept: 'application/json,text/plain,*/*',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+        ...(referer ? { Referer: referer } : {}),
+      },
+    });
+    if (!res.ok) {
+      bump(host, res.status === 403 || res.status === 429 ? 'blocked' : res.status === 404 ? 'notFound' : 'error');
+      return { ok: false, status: res.status, reason: `HTTP ${res.status}` };
+    }
+    const type = String(res.headers.get('content-type') || '');
+    if (type && !/json|text\/plain/i.test(type)) {
+      bump(host, 'jsonly');
+      return { ok: false, reason: `not-json(${type.slice(0, 30)})` };
+    }
+    const text = (await res.text()).slice(0, MAX_HTML);
+    try {
+      const json = JSON.parse(text);
+      bump(host, 'ok');
+      return { ok: true, json };
+    } catch (_) {
+      bump(host, 'jsonly');
+      return { ok: false, reason: 'bad-json' };
+    }
+  } catch (err) {
+    const aborted = err && (err.name === 'AbortError' || err.name === 'TimeoutError');
+    bump(host, aborted ? 'timeout' : 'error');
+    return { ok: false, reason: aborted ? 'timeout' : (err && err.message) || 'network' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* 예매처가 주는 시각(ms) → 한국 시간대의 날짜·시간 */
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+function kstParts(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n)) return null;
+  const d = new Date(n + KST_OFFSET_MS);
+  if (Number.isNaN(d.getTime())) return null;
+  return {
+    date: `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`,
+    time: `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`,
+  };
+}
+
+/* 작품 기간 밖 회차는 넣지 않는다 */
+function withinPeriod(show, date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return false;
+  const from = String(show.periodStart || '');
+  const to = String(show.periodEnd || '');
+  if (from && date < from) return false;
+  if (to && date > to) return false;
+  return true;
+}
+
+/* 예매처 작품 페이지 제목이 이 작품 것인지 — 상품 번호가 재사용돼도 엉뚱한
+   작품의 회차를 넣지 않게 토큰 하나라도 겹치는지 본다(못 읽으면 막지 않는다). */
+const TITLE_STOP = new Set(['뮤지컬', '연극', '공연', '일정', '예매', '초연', '한국', '및', 'the', 'musical', '티켓', '좌석']);
+function titleLooksSame(show, pageTitle) {
+  const cleaned = normTitle(pageTitle);
+  if (!cleaned) return true;
+  const hay = cleaned.replace(/\s+/g, '');
+  const names = [show.title, show.shortTitle, ...(Array.isArray(show.aliases) ? show.aliases : [])]
+    .map(normTitle).filter(Boolean);
+  const tokens = [];
+  for (const name of names) {
+    for (const t of name.split(' ')) if (t.length >= 2 && !TITLE_STOP.has(t)) tokens.push(t);
+  }
+  if (!tokens.length) return true;
+  return tokens.some((t) => hay.includes(t));
 }
 
 /* ── HTML → 글자 ──────────────────────────────────────────────────── */
@@ -336,6 +437,176 @@ async function collectMusicalMoa(show, url) {
   };
 }
 
+/* ── 어댑터: 티켓링크 (회차 시간표) ──────────────────────────────────
+   2026-12-15 실측 — 작품 페이지(`/product/<번호>`)는 JS 로만 그려지지만, 화면이
+   부르는 `mapi.ticketlink.co.kr/mapi/product/<번호>/datesByUtc` 는 토큰 없이
+   열려 있고 **앞으로의 회차 전부(날짜·시간)** 를 ms 로 돌려준다.
+   (`roundByUtc` — 회차별 출연진 — 은 페이지마다 새로 붙는 위조방지 토큰이
+   있어 그대로 부르면 7200 오류다. 그래서 출연진은 채우지 않는다.) */
+async function collectTicketlink(show, url) {
+  const id = (String(url).match(/\/product\/(\d+)/) || [])[1];
+  if (!id) return { reason: 'no-product-id' };
+  const api = `https://mapi.ticketlink.co.kr/mapi/product/${id}/datesByUtc`;
+  const got = await fetchJsonBody(api, { referer: `https://www.ticketlink.co.kr/product/${id}` });
+  if (!got.ok) return { reason: got.reason || 'fetch-failed' };
+  const list = Array.isArray(got.json && got.json.data) ? got.json.data : [];
+  const rows = [];
+  const seen = new Set();
+  for (const item of list) {
+    const at = kstParts(item && item.productDate);
+    if (!at || !at.time || at.time === '00:00') continue;   /* 시각 없는 날짜 줄은 회차가 아니다 */
+    if (!withinPeriod(show, at.date)) continue;
+    const key = `${at.date} ${at.time}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ date: at.date, time: at.time, cast: [] });
+  }
+  if (!rows.length) return { reason: 'no-rounds' };
+  return { rows, sourceLabel: '티켓링크 회차 시간표', url };
+}
+
+/* ── 어댑터: NOL · 인터파크 (회차 시간표 + 회차별 출연진) ────────────
+   2026-12-15 실측 — `ticket.interpark.com/...GoodsCode=<번호>` 는
+   `nol.yanolja.com/ticket/products/<번호>` 로 이어지고(번호 그대로), 그 화면이
+   공개 JSON 을 토큰 없이 준다.
+     · `/ticket/products/api/schedules?goodsKey=<번호>:<공연장코드>&playStartDate=&playEndDate=`
+       → 회차 전부(playSeq·날짜·시간)
+     · `/ticket/products/api/remaining-seats?goodsCode=<번호>&playSeq=<회차>`
+       → 그 회차의 **출연진**(casting[].manName)
+   공연장 코드는 작품 페이지 HTML(`"placeCode":"…"`)에서 읽는다. */
+function nolProductId(url) {
+  const s = String(url);
+  const byQuery = s.match(/[?&]GoodsCode=(\d+)/i);
+  if (byQuery) return byQuery[1];
+  const byPath = s.match(/\/(?:goods|products)\/(\d+)/i);
+  return byPath ? byPath[1] : '';
+}
+
+async function collectNol(show, url) {
+  const id = nolProductId(url);
+  if (!id) return { reason: 'no-goods-code' };
+  const pageUrl = `https://nol.yanolja.com/ticket/products/${id}`;
+  const page = await fetchPage(pageUrl);
+  if (!page.ok) return { reason: page.reason || 'fetch-failed' };
+  await sleep(GAP_MS);   /* 같은 사이트에 연달아 붙이지 않는다(429 방지) */
+  /* 페이지 HTML 에는 `"placeCode\":\"21000636\"` 처럼 이스케이프돼 들어 있다 */
+  const place = (page.html.match(/placeCode[^0-9]{1,8}(\d{5,})/) || [])[1];
+  if (!place) { bump('nol.yanolja.com', 'jsonly'); return { reason: 'no-place-code' }; }
+  const pageTitle = decodeEntities((page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+  if (!titleLooksSame(show, pageTitle)) return { reason: `title-mismatch(${pageTitle.replace(/\s+/g, ' ').slice(0, 30)})` };
+
+  const today = new Date().toISOString().slice(0, 10);
+  const from = show.periodStart && show.periodStart > today ? show.periodStart : today;
+  const limit = (() => {
+    const d = new Date(`${from}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 120);
+    return d.toISOString().slice(0, 10);
+  })();
+  const to = show.periodEnd && show.periodEnd < limit ? show.periodEnd : limit;
+  const api = `https://nol.yanolja.com/ticket/products/api/schedules?goodsKey=${id}%3A${place}&playStartDate=${from}&playEndDate=${to}`;
+  const got = await fetchJsonBody(api, { referer: pageUrl });
+  await sleep(GAP_MS);
+  if (!got.ok) return { reason: got.reason || 'fetch-failed' };
+  const content = Array.isArray(got.json && got.json.content) ? got.json.content : [];
+
+  const rows = [];
+  const seen = new Set();
+  for (const item of content) {
+    const date = String((item && item.playDate) || '');
+    const time = String((item && item.playTime) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) continue;
+    if (!withinPeriod(show, date)) continue;
+    const key = `${date} ${time}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ date, time, cast: [], playSeq: String((item && item.playSeq) || '') });
+  }
+  if (!rows.length) return { reason: 'no-rounds' };
+
+  /* 회차별 출연진 — 작품당 상한(기본 12회차)까지만. 이 주소는 짧은 시간에
+     여러 번 부르면 429(차단)로 막히므로 간격을 넉넉히 두고, 막히면 그 작품의
+     출연진 조회를 바로 멈춘다(회차 시간표는 이미 받은 것을 쓴다). */
+  let castRounds = 0;
+  let castBlocked = false;
+  if (rows.some((r) => r.playSeq) && MAX_CAST_ROUNDS > 0) await sleep(CAST_GAP_MS);
+  for (const row of rows) {
+    if (!row.playSeq || castRounds >= MAX_CAST_ROUNDS || outOfBudget()) break;
+    const seatUrl = `https://nol.yanolja.com/ticket/products/api/remaining-seats?goodsCode=${id}&playSeq=${encodeURIComponent(row.playSeq)}`;
+    const seats = await fetchJsonBody(seatUrl, { referer: pageUrl });
+    castRounds += 1;
+    await sleep(CAST_GAP_MS);
+    if (!seats.ok) {
+      if (seats.status === 403 || seats.status === 429) { castBlocked = true; break; }
+      continue;
+    }
+    const names = (Array.isArray(seats.json && seats.json.casting) ? seats.json.casting : [])
+      .filter((c) => String(c && c.playSeq) === row.playSeq)
+      .map((c) => String((c && c.manName) || '').replace(/[()\s]/g, ''))
+      .filter((n) => /^[가-힣]{2,5}$/.test(n));
+    row.cast = Array.from(new Set(names)).slice(0, 12);
+  }
+  for (const row of rows) delete row.playSeq;
+  const castCount = rows.filter((r) => r.cast.length).length;
+  if (!castRounds) return { rows, sourceLabel: 'NOL·인터파크 회차 시간표', url };
+  const note = castBlocked
+    ? `출연진 조회 ${castCount}회차만 (이후 차단 429 — 다음 실행에서 이어감)`
+    : `출연진 ${castCount}/${Math.min(rows.length, MAX_CAST_ROUNDS)}회차`;
+  return { rows, sourceLabel: 'NOL·인터파크 회차 시간표', url, note };
+}
+
+/* ── 어댑터: 클립서비스 (회차 시간표) ────────────────────────────────
+   2026-12-15 실측 — 작품 페이지(`/Clipservice/Ticket/ShowDetail?playNum=<번호>`)가
+   직접 부르는 두 주소가 토큰 없이 JSON 을 준다. 날짜마다 한 번씩 물어본다.
+     · `GetSalePlaydateList?playNum=&clientNum=&direction=true` → 공연 있는 날짜
+     · `GetPlaydateSequenceList?playNum=&clientNum=&playdate=YYYY-MM-DD` → 그날 회차(playtime) */
+async function collectClipservice(show, url) {
+  const playNum = (String(url).match(/[?&]playNum=(\d+)/i) || [])[1];
+  if (!playNum) return { reason: 'no-play-num' };
+  const ref = `https://ticket.clipservice.co.kr/Clipservice/Ticket/ShowDetail?playNum=${playNum}`;
+  let clientNum = '';
+  const page = await fetchPage(ref);
+  if (page.ok) {
+    const m = page.html.match(/clientNum\s*:\s*'(\d+)'/) || page.html.match(/clientNum=(\d+)/);
+    if (m) clientNum = m[1];
+  } else if (page.reason === 'HTTP 403' || page.reason === 'HTTP 429') {
+    return { reason: page.reason };
+  }
+  if (!clientNum) clientNum = '100002';
+
+  const listUrl = `https://ticket.clipservice.co.kr/Clipservice/Ticket/GetSalePlaydateList?playNum=${playNum}&clientNum=${clientNum}&direction=true`;
+  const got = await fetchJsonBody(listUrl, { referer: ref });
+  await sleep(GAP_MS);
+  if (!got.ok) return { reason: got.reason || 'fetch-failed' };
+  const dates = (Array.isArray(got.json && got.json.playDataList) ? got.json.playDataList : [])
+    .map((raw) => {
+      const ms = (String(raw).match(/Date\((\d+)\)/) || [])[1];
+      const at = kstParts(ms);
+      return at ? at.date : '';
+    })
+    .filter((date) => date && withinPeriod(show, date));
+
+  const rows = [];
+  const seen = new Set();
+  for (const date of dates.slice(0, MAX_ROUND_DATES)) {
+    if (outOfBudget()) break;
+    const seqUrl = `https://ticket.clipservice.co.kr/Clipservice/Ticket/GetPlaydateSequenceList?playNum=${playNum}&clientNum=${clientNum}&playdate=${date}`;
+    const seq = await fetchJsonBody(seqUrl, { referer: ref });
+    await sleep(GAP_MS);
+    if (!seq.ok) continue;
+    for (const item of (Array.isArray(seq.json && seq.json.sequencelist) ? seq.json.sequencelist : [])) {
+      const time = String((item && item.playtime) || '').trim();
+      const m = time.match(/^(\d{1,2})[:：](\d{2})$/);
+      if (!m) continue;
+      const key = `${date} ${pad2(m[1])}:${m[2]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ date, time: `${pad2(m[1])}:${m[2]}`, cast: [] });
+    }
+  }
+  if (!rows.length) return { reason: 'no-rounds' };
+  return { rows, sourceLabel: '클립서비스 회차 시간표', url };
+}
+
 /* ── 어댑터: 연극열전 공식 홈페이지 ───────────────────────────────── */
 async function collectThebestplayPerf(url) {
   const page = await fetchPage(url);
@@ -463,9 +734,10 @@ function addPerformances(show, rows, changed) {
   let added = 0;
   for (const row of rows) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !/^\d{2}:\d{2}$/.test(row.time)) continue;
+    if (!withinPeriod(show, row.date)) continue;   /* 29차 — 작품 기간 밖 회차는 넣지 않는다 */
     const key = `${row.date} ${row.time}`;
     if (map.has(key)) continue;
-    map.set(key, { date: row.date, time: row.time, cast: row.cast.slice() });
+    map.set(key, { date: row.date, time: row.time, cast: Array.isArray(row.cast) ? row.cast.slice() : [] });
     added += 1;
   }
   if (added) {
@@ -537,6 +809,10 @@ function adapterFor(url) {
   if (host.endsWith('reticket.co.kr')) return { name: 'reticket', run: collectReticket };
   if (host.endsWith('musical-moa.vercel.app')) return { name: 'musical-moa', run: collectMusicalMoa };
   if (host.endsWith('thebestplay.co.kr')) return { name: 'thebestplay', run: collectThebestplayPerf };
+  /* 29차 — 예매처 회차 수집 (실측으로 열린 곳만) */
+  if (host.endsWith('ticketlink.co.kr')) return { name: 'ticketlink', run: collectTicketlink };
+  if (host.endsWith('interpark.com') || host === 'nol.yanolja.com' || host.endsWith('.yanolja.com')) return { name: 'nol', run: collectNol };
+  if (host.endsWith('clipservice.co.kr')) return { name: 'clipservice', run: collectClipservice };
   return null;
 }
 
@@ -552,7 +828,11 @@ async function main() {
     if (ONLY.length && !ONLY.includes(s.slug)) return false;
     const links = Array.isArray(s.officialLinks) ? s.officialLinks : [];
     return links.some((l) => l && l.url && adapterFor(l.url));
-  }).slice(0, MAX_SHOWS);
+  })
+    /* 29차 — 비어 있는 작품부터 채운다(회차 수 적은 순 → 최근 공연 순) */
+    .sort((a, b) => (a.performances || []).length - (b.performances || []).length
+      || String(b.periodStart || '').localeCompare(String(a.periodStart || '')))
+    .slice(0, MAX_SHOWS);
 
   console.log(`부분 자동 수집 — 대상 작품 ${targets.length}편 (카탈로그 ${shows.length}편)`);
   if (!targets.length) {
@@ -561,6 +841,11 @@ async function main() {
   }
 
   for (const show of targets) {
+    if (outOfBudget()) {
+      console.log(`  · 시간 상한(${Math.round(BUDGET_MS / 1000)}초)에 닿아 남은 작품은 다음 실행으로 미룹니다.`);
+      report.budgetExceeded = true;
+      break;
+    }
     const links = (Array.isArray(show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
     const done = new Set();
     for (const link of links) {
@@ -574,6 +859,10 @@ async function main() {
           report.skipped.push({ slug: show.slug, url: link.url, reason: `${adapter.name}: ${res.reason}` });
           if (VERBOSE) console.log(`  - ${show.title} (${adapter.name}) 건너뜀 — ${res.reason}`);
           continue;
+        }
+        if (res.note) {
+          report.notes.push(`${show.title} (${adapter.name}) — ${res.note}`);
+          console.log(`  · ${show.title} ← ${adapter.name}: ${res.note}`);
         }
         if (res.venue) fill(show, 'venue', res.venue, changed);
         if (res.period) {
@@ -660,7 +949,7 @@ async function main() {
   const venueLinked = linkShowVenues(shows, VENUES);
 
   const changedShows = report.updated.length;
-  console.log(`\n보강한 작품 ${changedShows}편 · 건너뜀 ${report.skipped.length}건 · 오류 ${report.errors.length}건`);
+  console.log(`\n보강한 작품 ${changedShows}편 · 건너뜀 ${report.skipped.length}건 · 오류 ${report.errors.length}건${report.budgetExceeded ? ' · 시간 상한 도달' : ''}`);
   console.log(`  제작사 공식 링크 +${producerLinks}개 · 극장 좌석배치도 연결 ${venueLinked}편 · 공지 검증 ${report.notices.checked}건(차단 ${report.notices.blocked})`);
   for (const [host, s] of Object.entries(report.sources)) {
     console.log(`  ${host}: 성공 ${s.ok} · 차단 ${s.blocked} · 타임아웃 ${s.timeout} · JS전용 ${s.jsonly} · 없음 ${s.notFound} · 오류 ${s.error}`);
