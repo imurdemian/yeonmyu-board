@@ -202,7 +202,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 4단계 · 22차 수정</span>
+    <span>연뮤 정산판 v2 · 4단계 · 23차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -317,5 +317,15 @@
 </noscript>
 
 <script type="module" src="./js/app.js"></script>
+<script>
+  /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
+     수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).
+     index.html 은 항상 네트워크에서 새로 받으므로, 이 파일에서 업데이트 확인을 한 번 강제한다. */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration()
+      .then(function (reg) { return reg && reg.update(); })
+      .catch(function () {});
+  }
+</script>
 </body>
 </html>
