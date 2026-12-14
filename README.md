@@ -407,7 +407,7 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 | 5 | 다크 테마 | 테두리 색을 `--mine` 토큰으로 빼서 다크에서는 밝은 빨강(`#ff8b84`)으로 보이게 |
 
 **바뀐 파일**
-- `css/app.css` — `--mine`·`--mine-soft` 토큰(라이트·다크) · `.ecell` 상태 규칙 순서 재배치 · `.ecell.has-mine` 2px · `.ep.is-mine b` 빨강 · 범례 사각형도 같은 빨강
+- `css/app.css` — `--mine` 토큰(라이트 `#d0453f` · 다크 `#ff8b84`) · `.ecell` 상태 규칙 순서 재배치 · `.ecell.has-mine` 2px · `.ep.is-mine b` 빨강 · 범례 사각형도 같은 빨강
 - `sw.js` — `CACHE_VERSION` `ymv2-p4-v12` → **`ymv2-p4-v13`**
 - `index.html` — 푸터 `14차 수정` · `README.md` — 이 절
 
