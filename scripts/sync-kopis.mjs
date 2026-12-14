@@ -380,6 +380,10 @@ async function main() {
   console.log(`KOPIS 수집 — ${ymd(from)} ~ ${ymd(to)} · 서울 · 뮤지컬/연극 · 공연중·공연예정`);
   const rows = await collectList(from, to);
   console.log(`목록 ${rows.size}편 (응답 행 ${stats.listed} · 중복 ${stats.dupList})`);
+  if (!rows.size) {
+    console.error('KOPIS 목록이 비어 있습니다 (점검 중이거나 응답이 없음) — 카탈로그를 건드리지 않고 끝냅니다.');
+    return;
+  }
 
   const matched = [];
   const fresh = [];
@@ -395,22 +399,29 @@ async function main() {
 
   /* 기존 작품에는 kopisId 만 채운다 (다른 값은 절대 손대지 않는다) */
   let linked = 0;
+  let stateFixed = 0;
   for (const { row, show } of matched) {
     if (!show.kopisId) {
       show.kopisId = row.mt20id;
       linked += 1;
     }
-    if (!show.kopisState) show.kopisState = row.state || '';
+    if (!show.kopisState && row.state) {
+      show.kopisState = row.state;
+      stateFixed += 1;
+    }
     if (!show.updatedAt) show.updatedAt = new Date().toISOString();
   }
 
   const targets = MAX_NEW > 0 ? fresh.slice(0, MAX_NEW) : fresh;
   const created = [];
   let childSkipped = 0;
+  const childSet = new Set((catalog.kopisSkippedChild || []).map(String));
+  const childBefore = childSet.size;
   for (const row of targets) {
+    if (childSet.has(String(row.mt20id))) continue; // 이미 아동공연으로 걸러 둔 작품은 다시 받지 않는다
     const detail = await fetchDetail(row.mt20id);
     if (!detail) { stats.detailFail += 1; console.error(`상세 실패: ${row.mt20id} ${row.titleRaw}`); await sleep(REQ_GAP_MS); continue; }
-    if (detail.child === 'Y') { childSkipped += 1; await sleep(REQ_GAP_MS); continue; } // 아동공연 제외
+    if (detail.child === 'Y') { childSkipped += 1; childSet.add(String(row.mt20id)); await sleep(REQ_GAP_MS); continue; } // 아동공연 제외
     created.push(buildEntry(detail, row));
     await sleep(REQ_GAP_MS);
   }
@@ -464,6 +475,7 @@ async function main() {
         window: `${from.getFullYear()}-${pad2(from.getMonth() + 1)}-${pad2(from.getDate())} ~ ${to.getFullYear()}-${pad2(to.getMonth() + 1)}-${pad2(to.getDate())}`,
       },
     ],
+    kopisSkippedChild: Array.from(childSet).sort(),
     shows: [...shows, ...created],
   };
 
@@ -487,6 +499,14 @@ async function main() {
 
   if (DRY_RUN) {
     console.log('(dry-run) 파일을 쓰지 않았습니다.');
+    return;
+  }
+
+  /* 새 작품도 없고 기존 작품에 채울 값도 없으면 파일을 건드리지 않는다 —
+     `sources.collectedAt` 만 바뀌어 매일 빈 커밋이 생기는 것을 막는다. */
+  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && childSet.size === childBefore;
+  if (nothingNew) {
+    console.log(`변경 없음 — 카탈로그 ${shows.length}편 그대로 (파일을 건드리지 않았습니다)`);
     return;
   }
 

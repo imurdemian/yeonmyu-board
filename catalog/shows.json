@@ -20578,6 +20578,187 @@
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-03T15:00:03+09:00",
       "updatedAt": "2026-12-03T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf172538",
+      "slug": "k-pf172538",
+      "origin": "catalog",
+      "title": "한뼘사이",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [
+        "한뼘사이 [라온아트홀]"
+      ],
+      "venue": "라온아트홀",
+      "periodStart": "2021-03-19",
+      "periodEnd": "2026-12-31",
+      "runtimeMin": 105,
+      "runtimeText": "1시간 45분",
+      "posterUrl": "./catalog/posters/k-pf172538.jpg",
+      "officialLinks": [
+        {
+          "label": "11번가 예매",
+          "kind": "ticket",
+          "url": "http://ticket.11st.co.kr/Product/Detail/265072"
+        },
+        {
+          "label": "NHN티켓링크 예매",
+          "kind": "ticket",
+          "url": "https://www.ticketlink.co.kr/product/34718"
+        },
+        {
+          "label": "네이버N예약 예매",
+          "kind": "ticket",
+          "url": "https://booking.naver.com/booking/12/bizes/69133"
+        },
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=25005387"
+        },
+        {
+          "label": "예스24 예매",
+          "kind": "ticket",
+          "url": "http://ticket.yes24.com/Pages/Perf/Detail/Detail.aspx?IdPerf=38677"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "이재희",
+        "유예리",
+        "김단하",
+        "박경진",
+        "조성은",
+        "김준영",
+        "조준형"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF172538",
+      "kopisState": "공연중",
+      "kopisUpdatedAt": "2026-11-26T13:23:47+09:00",
+      "updatedAt": "2026-11-26T13:23:47+09:00"
+    },
+    {
+      "id": "show_cat_k-pf214941",
+      "slug": "k-pf214941",
+      "origin": "catalog",
+      "title": "너의 목소리가 들려",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "도토리씨어터 (너목들 2관)",
+      "periodStart": "2023-04-02",
+      "periodEnd": "2026-12-31",
+      "runtimeMin": 90,
+      "runtimeText": "1시간 30분",
+      "posterUrl": "./catalog/posters/k-pf214941.jpg",
+      "officialLinks": [
+        {
+          "label": "11번가 예매",
+          "kind": "ticket",
+          "url": "http://ticket.11st.co.kr/Product/Detail/268013"
+        },
+        {
+          "label": "네이버N예약 예매",
+          "kind": "ticket",
+          "url": "https://booking.naver.com/booking/12/bizes/196844"
+        },
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=23016780"
+        },
+        {
+          "label": "예스24 예매",
+          "kind": "ticket",
+          "url": "http://ticket.yes24.com/Perf/46647"
+        },
+        {
+          "label": "카카오톡예약하기 예매",
+          "kind": "ticket",
+          "url": "https://booking.kakao.com/detail/ticket/11427"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "이승준",
+        "조성혁",
+        "양재범",
+        "김현진",
+        "변지안",
+        "허지우",
+        "김일강"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF214941",
+      "kopisState": "공연중",
+      "kopisUpdatedAt": "2026-11-30T14:55:40+09:00",
+      "updatedAt": "2026-11-30T14:55:40+09:00"
+    },
+    {
+      "id": "show_cat_k-pf216355",
+      "slug": "k-pf216355",
+      "origin": "catalog",
+      "title": "오마이갓",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [
+        "오마이갓 [전용관]"
+      ],
+      "venue": "오마이갓 전용관",
+      "periodStart": "2023-04-10",
+      "periodEnd": "2026-12-31",
+      "runtimeMin": 90,
+      "runtimeText": "1시간 30분",
+      "posterUrl": "./catalog/posters/k-pf216355.jpg",
+      "officialLinks": [
+        {
+          "label": "11번가 예매",
+          "kind": "ticket",
+          "url": "http://ticket.11st.co.kr/Product/Detail/268011"
+        },
+        {
+          "label": "NHN티켓링크 예매",
+          "kind": "ticket",
+          "url": "http://www.ticketlink.co.kr/product/61409"
+        },
+        {
+          "label": "네이버N예약 예매",
+          "kind": "ticket",
+          "url": "https://booking.naver.com/booking/12/bizes/90583"
+        },
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=23004562"
+        },
+        {
+          "label": "멜론티켓 예매",
+          "kind": "ticket",
+          "url": "https://ticket.melon.com/performance/index.htm?prodId=212766"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "고이현",
+        "도현진",
+        "이승언",
+        "노송민",
+        "김정인",
+        "변지안",
+        "김선희"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF216355",
+      "kopisState": "공연중",
+      "kopisUpdatedAt": "2026-11-13T16:11:50+09:00",
+      "updatedAt": "2026-11-13T16:11:50+09:00"
     }
   ],
   "sources": [
@@ -20585,8 +20766,63 @@
       "name": "KOPIS 공연예술통합전산망",
       "url": "https://www.kopis.or.kr",
       "kind": "public-api",
-      "collectedAt": "2026-12-14T09:37:33.239Z",
+      "collectedAt": "2026-12-14T09:51:22.044Z",
       "window": "2026-12-14 ~ 2027-01-12"
     }
+  ],
+  "kopisSkippedChild": [
+    "PF138268",
+    "PF235879",
+    "PF244959",
+    "PF260200",
+    "PF285965",
+    "PF293005",
+    "PF298148",
+    "PF300101",
+    "PF300947",
+    "PF301113",
+    "PF301398",
+    "PF301745",
+    "PF301826",
+    "PF302462",
+    "PF302607",
+    "PF302780",
+    "PF303587",
+    "PF303964",
+    "PF303978",
+    "PF304105",
+    "PF304181",
+    "PF304280",
+    "PF304555",
+    "PF304747",
+    "PF304789",
+    "PF304831",
+    "PF305108",
+    "PF305121",
+    "PF305270",
+    "PF305384",
+    "PF305478",
+    "PF305630",
+    "PF305700",
+    "PF305853",
+    "PF305862",
+    "PF305916",
+    "PF306264",
+    "PF306323",
+    "PF306325",
+    "PF306398",
+    "PF306433",
+    "PF306592",
+    "PF306923",
+    "PF307401",
+    "PF307713",
+    "PF307772",
+    "PF307900",
+    "PF308070",
+    "PF308193",
+    "PF308325",
+    "PF308690",
+    "PF308849",
+    "PF308882"
   ]
 }
