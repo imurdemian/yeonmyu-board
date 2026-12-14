@@ -118,7 +118,7 @@ const bump = (host, key) => {
 
 /* ── HTTP ─────────────────────────────────────────────────────────── */
 async function fetchPage(url) {
-  const host = (() => { try { return new URL(url).host; } catch (_) { return url; } })();
+  const host = (() => { try { return new URL(url).host; } catch (_) { return String((url && url.href) || url || ''); } })();
   const attempt = async () => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -160,7 +160,7 @@ async function fetchPage(url) {
    예매처 화면이 JS 로만 그려져도, 화면이 스스로 부르는 공개 JSON 은 토큰 없이
    열려 있는 곳이 있다(2026-12-15 실측). **화면이 실제로 부르는 주소만** 쓴다. */
 async function fetchJsonBody(url, { referer = '' } = {}) {
-  const host = (() => { try { return new URL(url).host; } catch (_) { return url; } })();
+  const host = (() => { try { return new URL(url).host; } catch (_) { return String((url && url.href) || url || ''); } })();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
