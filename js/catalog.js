@@ -360,6 +360,172 @@ export function buildShowShare(show) {
   };
 }
 
+/* ── 공용 DB 제보 (10차 수정) ───────────────────────────────────────
+   앱에서 만든 회차·이벤트를 공용 카탈로그에 보태 달라고 제보하는 JSON.
+   **공식 공연 정보만** 담고, 예매번호·좌석·금액·메모·후기 같은 개인 기록은
+   어떤 경로로도 들어가지 않는다(허용 목록으로만 만든다). */
+export const SUBMISSION_KIND = 'show-submission';
+export const SUBMISSION_REPO = 'imurdemian/yeonmyu-board';
+
+function castNameOf(value) {
+  return String(typeof value === 'string' ? value : (value && value.name) || '').trim();
+}
+
+function rolesOf(show) {
+  const out = {};
+  const raw = show && show.castRoles;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [role, actors] of Object.entries(raw)) {
+    const key = String(role || '').trim();
+    const list = uniq(asArray(actors).map(castNameOf).filter(Boolean));
+    if (key && list.length) out[key] = list;
+  }
+  return out;
+}
+
+/** 한 작품의 제보 JSON — 허용한 항목만 골라 담는다. */
+export function buildSubmission(show) {
+  if (!show || !show.title) bad('제보할 작품 정보가 없습니다.');
+  const performances = asArray(show.performances)
+    .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(String((p && p.date) || '')) && /^\d{2}:\d{2}$/.test(String((p && p.time) || '')))
+    .map((p) => ({ date: p.date, time: p.time, cast: uniq(asArray(p.cast).map(castNameOf).filter(Boolean)), ...(p.badge ? { badge: String(p.badge) } : {}) }))
+    .sort(cmpPerf);
+  const events = asArray(show.events)
+    .filter((e) => e && e.title && asArray(e.dates).length)
+    .map((e) => {
+      const dates = uniq(asArray(e.dates).map(String)).sort();
+      return {
+        id: String(e.id || ''),
+        title: String(e.title),
+        place: String(e.place || ''),
+        timeText: String(e.timeText || ''),
+        desc: String(e.desc || '').slice(0, 800),
+        url: String(e.url || ''),
+        dates,
+        dateStart: String(e.dateStart || dates[0] || ''),
+        dateEnd: String(e.dateEnd || dates[dates.length - 1] || ''),
+      };
+    })
+    .sort((a, b) => a.dateStart.localeCompare(b.dateStart) || a.title.localeCompare(b.title, 'ko'));
+  return {
+    app: 'yeonmyu-board-v2',
+    kind: SUBMISSION_KIND,
+    schemaVersion: 1,
+    createdAt: new Date().toISOString(),
+    note: '공식 공연 정보만 담았습니다. 개인 예매·좌석·금액·메모·후기는 들어 있지 않습니다.',
+    show: {
+      title: String(show.title),
+      shortTitle: String(show.shortTitle || ''),
+      aliases: uniq(asArray(show.aliases).map(String)),
+      slug: String(show.catalogSlug || ''),
+      kopisId: String(show.kopisId || ''),
+      venue: String(show.venue || ''),
+      periodStart: String(show.periodStart || ''),
+      periodEnd: String(show.periodEnd || ''),
+      runtimeMin: Number(show.runtimeMin) > 0 ? Number(show.runtimeMin) : null,
+      runtimeText: String(show.runtimeText || ''),
+      officialLinks: asArray(show.officialLinks).filter((l) => l && l.url)
+        .map((l) => ({ label: String(l.label || l.url), url: String(l.url), kind: String(l.kind || 'link') })),
+      roles: asArray(show.roles).map(String),
+      cast: uniq(asArray(show.cast).map(castNameOf).filter(Boolean)),
+      castRoles: rolesOf(show),
+      performances,
+      events,
+    },
+  };
+}
+
+/**
+ * 제보 JSON → GitHub 새 이슈 주소.
+ * 본문이 너무 길면(한글이 URL에서 9글자로 늘어난다) 회차·설명을 단계적으로 줄이고,
+ * 끝내 자리가 없으면 **요약만** 담고 "클립보드의 JSON을 붙여넣어 달라"고 안내한다.
+ * @returns {{url:string, truncated:boolean, level:string, pasteNeeded:boolean, body:string}}
+ */
+export function submissionIssue({ payload, repo = SUBMISSION_REPO, maxUrl = 8000 } = {}) {
+  if (!payload || !payload.show) bad('제보 내용이 비어 있습니다.');
+  const title = `[제보] ${payload.show.title} 공연 정보`;
+  const perfs = asArray(payload.show.performances);
+  const events = asArray(payload.show.events);
+  const counts = {
+    events: events.length,
+    perfs: perfs.length,
+    links: asArray(payload.show.officialLinks).length,
+  };
+  const levels = [
+    { level: 'full', perfs: perfs.length, desc: 800, events: true },
+    { level: 'perfs30', perfs: 30, desc: 800, events: true },
+    { level: 'perfs10', perfs: 10, desc: 400, events: true },
+    { level: 'noPerf', perfs: 0, desc: 240, events: true },
+    { level: 'evLean', perfs: 0, desc: 0, events: true, leanEvents: true },
+    { level: 'slim', perfs: 0, desc: 0, events: true },
+    { level: 'mini', perfs: 0, desc: 0, events: false },
+    { level: 'stub', perfs: 0, desc: 0, events: false, stub: true },
+  ];
+  const variantOf = (spec) => {
+    if (spec.stub) {
+      return {
+        app: payload.app,
+        kind: payload.kind,
+        schemaVersion: payload.schemaVersion,
+        createdAt: payload.createdAt,
+        note: payload.note,
+        show: {
+          title: payload.show.title,
+          slug: payload.show.slug,
+          kopisId: payload.show.kopisId,
+          venue: payload.show.venue,
+          periodStart: payload.show.periodStart,
+          periodEnd: payload.show.periodEnd,
+          events: payload.show.events.length,
+          performances: payload.show.performances.length,
+          clipboardPaste: true,
+        },
+      };
+    }
+    const evs = (spec.events ? events : []).map((e) => (spec.leanEvents
+      ? { id: e.id, title: e.title, dateStart: e.dateStart, dateEnd: e.dateEnd, url: e.url }
+      : { ...e, desc: String(e.desc || '').slice(0, spec.desc) }));
+    return {
+      ...payload,
+      show: {
+        ...payload.show,
+        performances: perfs.slice(0, spec.perfs),
+        events: evs,
+        ...(spec.level === 'full' ? {} : { performancesTruncated: true }),
+      },
+    };
+  };
+  const bodyOf = (json, spec) => {
+    const lines = [
+      '## 공연 정보 제보',
+      '',
+      `- 작품: **${payload.show.title}**`,
+      `- 담긴 것: 공식 이벤트 ${counts.events}건 · 회차 ${counts.perfs}건 · 공식 링크 ${counts.links}개`,
+      '- 빠진 것: 예매번호·좌석·금액·메모·후기 같은 개인 기록 (앱이 넣지 않습니다)',
+      '- 출처: 연뮤 정산판 v2 앱의 [공용 DB에 제보하기]',
+      '',
+      '확인한 뒤 그대로 제출해 주세요. 관리자가 검수해 공용 DB(`catalog/shows.json`)에 합칩니다.',
+      '',
+    ];
+    if (spec.level !== 'full') {
+      lines.push('> 회차가 많아 본문에는 일부만 담았습니다. **전체 JSON은 앱이 클립보드에 복사해 두었어요.**');
+      lines.push('> 아래 ```json 블록을 지우고 클립보드의 JSON을 그대로 붙여넣어 주세요.');
+      lines.push('');
+    }
+    lines.push('```json', json, '```', '');
+    return lines.join('\n');
+  };
+
+  let best = null;
+  for (const spec of levels) {
+    const body = bodyOf(JSON.stringify(variantOf(spec)), spec);
+    const url = `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+    best = { url, truncated: spec.level !== 'full', level: spec.level, pasteNeeded: spec.level !== 'full', body };
+    if (url.length <= maxUrl) return best;
+  }
+  return best;
+}
+
 export function parseShowShare(payload) {
   if (!payload || typeof payload !== 'object') bad('JSON 파일을 읽을 수 없습니다.');
   if (payload.kind !== SHARE_KIND || !payload.show) bad('공연 정보 JSON 파일이 아닙니다.');

@@ -59,8 +59,24 @@ const MAX_NEW = Number(valueOf('max-new', 0)) || 0;
 const DUMP_PATH = valueOf('dump', '');
 
 const KEY = process.env.KOPIS_API_KEY || '';
+
+/* ── 예매처·공식 페이지 부분 수집 (10차 수정) ─────────────────────────
+   KOPIS 가 주지 않는 회차별 캐스팅·이벤트 공지를 공식 페이지에서 보탠다.
+   KOPIS 키가 없어도 돌게 하고, 어떤 실패도 이 워크플로를 깨뜨리지 않는다. */
+function runExtras(reason) {
+  const script = path.join(ROOT, 'scripts', 'sync-extras.mjs');
+  if (!fs.existsSync(script)) return;
+  const args = [script];
+  if (DRY_RUN) args.push('--dry-run');
+  console.log(`\n— 예매처·공식 페이지 부분 수집 (${reason}) —`);
+  const res = spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit', env: process.env, timeout: 10 * 60 * 1000 });
+  if (res.error) console.error(`부분 수집을 건너뜁니다: ${res.error.message}`);
+  else if (res.status !== 0) console.error(`부분 수집이 ${res.status} 코드로 끝났습니다 — 카탈로그는 그대로입니다.`);
+}
+
 if (!KEY) {
-  console.error('KOPIS_API_KEY 가 없습니다 — 금고의 인증키를 환경변수로 넘겨 주세요. (건너뜁니다)');
+  if (!DRY_RUN) runExtras('KOPIS 인증키 없음');
+  console.error('KOPIS_API_KEY 가 없습니다 — 금고의 인증키를 환경변수로 넘겨 주세요. (KOPIS 수집은 건너뜁니다)');
   process.exit(0);
 }
 
@@ -528,7 +544,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err && err.stack ? err.stack : err);
-  process.exit(2);
-});
+main()
+  .then(() => runExtras('KOPIS 수집 뒤'))
+  .catch((err) => {
+    console.error(err && err.stack ? err.stack : err);
+    process.exit(2);
+  });

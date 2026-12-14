@@ -6,7 +6,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv2-p4-v7';
+const CACHE_VERSION = 'ymv2-p4-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   './js/app.js',
   './js/db.js',
   './js/catalog.js',
+  './js/notice-parse.js',
   './js/seatmap.js',
   './js/settle-png.js',
   './catalog/shows.json',

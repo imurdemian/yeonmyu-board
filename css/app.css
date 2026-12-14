@@ -2391,3 +2391,81 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .section-head { flex-wrap: wrap; row-gap: 5px; }
 .section-head h2 { white-space: nowrap; }
 .section-head .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── 공지·캐스팅표 가져오기 · 공용 DB 제보 (10차 수정) ─────────────── */
+.ai-box {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2); overflow: hidden;
+}
+.ai-box > summary {
+  cursor: pointer; list-style: none; padding: 10px 12px;
+  font-size: 12px; font-weight: 800; color: var(--text);
+  display: flex; align-items: center; gap: 6px;
+}
+.ai-box > summary::-webkit-details-marker { display: none; }
+.ai-box > summary::after { content: '▾'; margin-left: auto; color: var(--text-muted); font-size: 10px; }
+.ai-box[open] > summary::after { content: '▴'; }
+.ai-body {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 0 12px 12px; border-top: 1px solid var(--border);
+}
+.ai-lead { margin: 8px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--text-sub); }
+.ai-lead b { color: var(--text); font-weight: 800; }
+.ai-text {
+  width: 100%; min-height: 84px; resize: vertical; font-family: inherit;
+  font-size: 12px; line-height: 1.55; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 10px; padding: 9px 10px;
+}
+.ai-text:focus { outline: 2px solid var(--accent-soft-2); border-color: var(--accent); }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-actions .btn { flex: 1 1 auto; justify-content: center; }
+.ai-status {
+  margin: 0; padding: 8px 10px; border-radius: 9px; font-size: 11px; line-height: 1.5;
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.ai-status.done { background: var(--accent-soft); color: var(--accent-ink); }
+.ai-status.loading { background: var(--gold-soft); color: var(--gold); }
+.ai-status.fail { background: var(--danger-soft); color: var(--danger); }
+.ai-prev { display: flex; flex-direction: column; gap: 6px; }
+.ai-prev-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;
+  font-size: 11px; color: var(--text-sub);
+}
+.ai-prev-head b { color: var(--text); font-size: 12px; }
+.ai-row {
+  display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px;
+}
+.ai-row.off { opacity: 0.5; }
+.ai-row.is-dup { border-color: color-mix(in srgb, var(--gold) 35%, var(--border)); background: var(--gold-soft); }
+.ai-row input[type="checkbox"] { margin-top: 2px; width: 15px; height: 15px; flex: 0 0 auto; accent-color: var(--accent); }
+.ai-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.ai-row-main b { font-size: 12px; color: var(--text); }
+.ai-row-cast { font-size: 11px; color: var(--text-sub); line-height: 1.4; }
+.ai-warn { font-size: 10.5px; color: var(--danger); }
+.ai-tag {
+  flex: 0 0 auto; font-size: 9.5px; font-weight: 800; color: var(--gold);
+  background: var(--surface); border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--border));
+  border-radius: 999px; padding: 2px 7px; white-space: nowrap;
+}
+.ai-note { margin: 2px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--text-sub); }
+.ai-note.warn { color: var(--danger); white-space: pre-line; }
+.ai-place-hint { color: var(--accent-ink); }
+
+.sb-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-facts .fact {
+  font-size: 10.5px; font-weight: 700; color: var(--accent-ink);
+  background: var(--accent-soft); border-radius: 999px; padding: 4px 9px;
+}
+.sb-safe { margin: 2px 0; padding-left: 16px; font-size: 11px; line-height: 1.65; color: var(--text-sub); }
+.sb-safe b { color: var(--text); }
+.sb-json {
+  margin: 0; max-height: 210px; overflow: auto; -webkit-overflow-scrolling: touch;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px; line-height: 1.5; color: var(--text-sub);
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px; white-space: pre; overscroll-behavior: contain;
+}
+.sb-link { align-self: flex-start; text-decoration: none; }

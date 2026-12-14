@@ -8,6 +8,7 @@
 > **3단계** — 공연정보 페이지(이벤트 달력·출연진/페어 필터·회차 → 관람 예정) · 공용 카탈로그 · 작품 직접 등록·JSON 공유 · 자동 수집 파이프라인
 > **4단계 (현재 · 완성)** — 지출 정산(기간·작품 필터, 양도/양수/나눔 규칙) · 공식 좌석배치도 마킹 · 정산 이미지(PNG) 생성·저장·공유 · 양도·양수 정산 정리
 > **9차 수정 (2026-12-14)** — **KOPIS 공연예술통합전산망 오픈API 자동 수집**(서울 연극·뮤지컬 공연중·예정 **274작품**) · 공연정보 KOPIS 출처 표기 · 관극 카드의 중복 `🖼️ 내역서 · 좌석표` 타일 제거
+> **10차 수정 (2026-12-14)** — **공지·캐스팅표 OCR/붙여넣기 자동 채움**(이벤트 폼·회차 일괄 등록) · **예매처·공식 페이지 부분 자동 수집**(`scripts/sync-extras.mjs`) · **공용 DB 제보**(앱 → GitHub 이슈 → `scripts/merge-submission.mjs`)
 
 **1~4단계 로드맵이 모두 끝났습니다.**
 
@@ -22,7 +23,8 @@ yeonmyu-board-v2/
 ├─ sw.js                      Service Worker — 앱 셸 오프라인 캐시 (카탈로그는 네트워크 우선)
 ├─ css/app.css                디자인 토큰 · 모바일 우선 반응형 · 라이트/다크
 ├─ js/db.js                   IndexedDB 저장소 · 백업/복원 직렬화
-├─ js/catalog.js              공용 카탈로그 검증·병합(사용자 수정 보존)·공연 JSON 공유 (순수 함수)
+├─ js/catalog.js              공용 카탈로그 검증·병합(사용자 수정 보존)·공연 JSON 공유·공용 DB 제보 JSON (순수 함수)
+├─ js/notice-parse.js         공지 글·캐스팅표 텍스트 파서 — 이벤트 날짜/시간/장소, 회차별 캐스팅 (순수 함수)
 ├─ js/seatmap.js              공식 좌석배치도 8곳(TOM 1·2관, 디큐브, 예스24 1관, 충무 블랙, 서경스콘, 예그린, SH아트홀) · 좌석 표기 파서
 ├─ js/settle-png.js           정산 이미지(PNG) 캔버스 렌더러 — 개인정보 없이 그린다
 ├─ js/app.js                  달력(포스터) · 일정 폼 · 관극 카드 · 도장판 · OCR · 설정 · 공연정보 페이지 · 지출/좌석표/정산 이미지
@@ -30,7 +32,9 @@ yeonmyu-board-v2/
 │  ├─ shows.json              공용 카탈로그 — 작품의 공식 공연 정보만 (개인 기록 0건) · 274작품
 │  └─ posters/*.jpg           작품 포스터 (가로 400~480px, 합계 약 13MB — KOPIS 수집 포스터 포함)
 ├─ scripts/update-catalog.mjs 카탈로그 검증·정규화 스크립트 (로컬·CI 공용)
-├─ scripts/sync-kopis.mjs     KOPIS 오픈API 수집 — 서울 연극·뮤지컬 공연중·예정 (키는 환경변수 `KOPIS_API_KEY`)
+├─ scripts/sync-kopis.mjs     KOPIS 오픈API 수집 — 서울 연극·뮤지컬 공연중·예정 (키는 환경변수 `KOPIS_API_KEY`) · 끝에서 `sync-extras.mjs` 를 함께 실행
+├─ scripts/sync-extras.mjs    예매처·공식 페이지 부분 수집 — 회차 캐스팅·공식 이벤트 (차단·타임아웃은 건너뜀)
+├─ scripts/merge-submission.mjs  사용자 제보 JSON 검사·병합 CLI (개인정보 있으면 거절)
 ├─ scripts/resize-posters.py  내려받은 포스터를 가로 400px JPEG 로 줄임 (Pillow)
 ├─ scripts/update-catalog.workflow.yml  워크플로 정의 사본 (GitHub 앱 workflows 권한이 없을 때 대비)
 ├─ .github/workflows/update-catalog.yml  매일 06:00 KST KOPIS 수집 → 점검 → 갱신·배포
@@ -229,7 +233,7 @@ DB 이름 `yeonmyu-board`, 버전 1. 스토어 4개:
 | 샤이닝 (6년 만의 재연) | 대학로 TOM 2관 | 2026.12.16~2027.3.7 | 90분 | 54 | 6 |
 | 수레바퀴 아래서 | SH아트홀 | 2026.10.13~2027.1.3 | 90분 | 102 | 11 |
 | 나르치스와 골드문트 (5주년) | 예스24 스테이지 1관 | 2026.12.22~2027.3.14 | 100분 | 27 | 3 |
-| 아가사 | NOL 서경스퀘어 스콘 1관 | 2026.12.9~2027.2.28 | 135분 | 43 | 6 |
+| 아가사 | NOL 서경스퀘어 스콘 1관 | 2026.12.9~2027.2.28 | 135분 | 45 | 6 |
 | 사춘기 | 예그린씨어터 | 2026.11.9~2027.1.31 | 100분 | 84 | 19 |
 | 마하고니 | 링크아트센터 페이코홀 | 2026.11.3~2027.1.24 | 110분 | 44 | 4 |
 
@@ -255,12 +259,13 @@ KOPIS에서 받은 265작품은 **회차 캐스팅·공식 이벤트**가 없습
 - `📤 공연 JSON 내보내기` — 작품 정보 + 이벤트 + 회차만 담은 파일. **내 관극 기록·좌석·금액·후기는 들어가지 않습니다.**
 - `📥 JSON 가져오기` — 같은 작품이 있으면 정보를 합치고, 없으면 새 작품으로 추가합니다.
 
-**③ 자동 수집 파이프라인** — `.github/workflows/update-catalog.yml` + `scripts/sync-kopis.mjs` + `scripts/update-catalog.mjs`.
+**③ 자동 수집 파이프라인** — `.github/workflows/update-catalog.yml` + `scripts/sync-kopis.mjs` + `scripts/sync-extras.mjs` + `scripts/update-catalog.mjs`.
 - 매일 06:00 KST(`schedule`, `cron: '0 21 * * *'`)와 수동 실행(`workflow_dispatch`)으로 돕니다. 순서는 ①KOPIS 수집 ②스키마 검증 ③정규화 ④바뀐 내용 커밋·푸시(=Pages 배포)입니다.
 - 저장소 Secret **`KOPIS_API_KEY`** 가 있으면 KOPIS 수집이 돌고, 없으면 그 단계만 건너뛰고 점검·정규화는 그대로 합니다.
 - 스키마·날짜 형식·필수 항목·포스터 파일(존재·용량·형식)·공식 링크 주소를 검증하고, 회차/이벤트를 정규화(정렬·중복 제거)합니다. 공식 링크 응답도 확인하되 **실패는 경고만** 남깁니다(사이트가 봇을 막는 경우가 있음 · 기본은 응답 확인 생략).
 - **검증에 실패하면 파일을 쓰지 않고 워크플로우가 멈춥니다.** 내용이 바뀐 경우에만 `generatedAt`을 새로 찍어 커밋하고, `pull --rebase` 후 push(force 금지, 3회 재시도)로 배포를 깨뜨리지 않습니다.
-- 로컬에서도 같은 명령으로 점검: `node scripts/update-catalog.mjs --check` · 수집: `KOPIS_API_KEY=… node scripts/sync-kopis.mjs`
+- `scripts/sync-kopis.mjs`는 끝(또는 KOPIS 키가 없을 때)에 **`scripts/sync-extras.mjs`를 함께 실행**합니다 — 워크플로 파일을 고치지 않아도 매일 돕니다.
+- 로컬에서도 같은 명령으로 점검: `node scripts/update-catalog.mjs --check` · 수집: `KOPIS_API_KEY=… node scripts/sync-kopis.mjs` · 부분 수집: `node scripts/sync-extras.mjs --dry-run --verbose`
 - **워크플로우 파일 위치** — 정식 위치는 `.github/workflows/update-catalog.yml` 입니다. GitHub 앱 권한에 `workflows`가 없으면 그 경로만 푸시가 거부되므로, 웹 편집기에서 만든 뒤 같은 내용을 `scripts/update-catalog.workflow.yml`에도 두었습니다(지금은 정식 경로에 반영되어 매일 돕니다).
 
 ## JSON 백업 / 복원
@@ -347,6 +352,40 @@ KOPIS에서 받은 265작품은 **회차 캐스팅·공식 이벤트**가 없습
 
 - 검증: 로컬 390px 22/22(카탈로그 병합·검색·상세·포스터·KOPIS 출처·`#photoSec` 0건·내역서/좌석표 등록→보기 전환·라이트박스·sw 버전·콘솔 오류) · 라이브 390px 10/10 · `_verify_v2` 밖 임시 스크립트로 돌렸습니다(`tmp/test-kopis-ui.py`, `tmp/test-live.py`).
 
+## 10차 수정에서 바뀐 것 (2026-12-14 · `ymv2-p4-v8`)
+
+KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세 갈래로 채웁니다 — 앱 안에서(OCR·붙여넣기), 매일 자동으로(공식 페이지만), 사람이 한 번 채운 것을 모두에게(공용 DB 제보).
+
+| # | 기능 | 어떻게 쓰나 | 구현 |
+|---|---|---|---|
+| 1 | 공지 이미지 OCR · 글 붙여넣기 → **이벤트 자동 채움** | 공연정보 → `＋ 이벤트 직접 등록` → `📷 공지 이미지 OCR · 📋 공지 글 붙여넣기` 펼치기 → 사진을 올리거나 공지 글을 붙여넣고 `자동 읽기` | `js/notice-parse.js` `parseEventNoticeText()` · `js/app.js` `bindNoticeImport()` · OCR은 내역서와 같은 무료 OCR.space 키(`isTable=true`) 재사용, 키가 없으면 기존 키 튜토리얼로 안내 |
+| 2 | 캐스팅표 OCR · 스케줄 글 → **회차 일괄 등록** | `＋ 회차 등록` → `📷 캐스팅표 OCR · 📋 스케줄 글 일괄 등록` → 붙여넣고 `미리보기 만들기` → 회차 체크 → `N회차 한 번에 등록` | `parseCastSchedule()` — 한 줄(`12/15(화) 20:00 원종환, 박민성`)·표 복사(날짜/시간/이름이 줄마다)·한 줄에 여러 시간 모두 읽고, 이름은 작품 출연진과 대조해 **띄어쓰기·한 글자 오탈자**를 보정, 배역 순서로 정렬 |
+| 3 | 예매처·공식 페이지 **부분 자동 수집** | 매일 06:00 KST 자동 (워크플로 변경 없음) · 수동 `node scripts/sync-extras.mjs --dry-run --verbose` | `scripts/sync-extras.mjs` — 리티켓(회차 캐스팅 표)·뮤지컬 모아(캐스팅 일정)·연극열전 공식 홈(공연시간·출연·이벤트 게시판). 403·타임아웃·JS 전용 페이지는 **그 작품만 건너뛰고** 요약에 남김 |
+| 4 | **공용 DB 제보** | 공연정보 맨 아래 `📤 공용 DB에 제보하기` → 내용 확인 → `GitHub 이슈로 제보 ↗` (전체 JSON은 자동 복사) | `buildSubmission()`은 허용 목록으로만 만들어 예매번호·좌석·금액·메모·후기가 **구조적으로 들어갈 수 없음**. 이슈가 열리면 관리자가 `node scripts/merge-submission.mjs 이슈본문.md --write` 로 검수·병합 |
+
+**파서가 하는 일 / 하지 않는 일**
+- 날짜는 `12/15~12/20` · `12.15 ~ 12.20` · `2026.12.15` · `12월 15일` · `26.12.15` 를 모두 읽고, **공연 기간 안에서 해를 고릅니다**(12월 공연의 `1/5` → 다음 해). `12/15(화)`처럼 요일이 있으면 하루 이내로 보정합니다(OCR 오차).
+- 이벤트 이름은 `[이벤트]`·이모지·날짜·해시태그·인사말을 떼고 이벤트다운 줄을 고릅니다. 장소는 `장소:` 라벨, `MD 부스`·`로비` 같은 장소어, `예스24`·`NOL` 같은 예매처를 함께 담습니다.
+- **지어내지 않습니다.** 날짜를 못 찾으면 비워 두고 `날짜를 찾지 못했어요`라고 알립니다. 출연진 목록에 없는 이름은 `사전에 없는 이름`으로 표시하고, 이미 있는 회차는 미리보기에서 **기본으로 체크하지 않습니다**(체크하면 그 회차만 대체).
+- 채운 값은 항상 폼에 들어간 뒤 **사용자가 확인·수정하고 저장**합니다.
+
+**부분 자동 수집이 안전한 이유**
+- **덮어쓰지 않습니다** — 빈 칸 채우기, 없는 회차·이벤트·공식 링크 더하기만 합니다(기존 캐스팅·이벤트는 그대로).
+- 사이트마다 **한 번에 하나씩, 0.5초 간격**으로 요청하고 12초에 끊습니다. 403·429(봇 차단)는 그 작품만 건너뜁니다.
+- 실패해도 워크플로를 깨뜨리지 않습니다(`process.exit(0)`), 쓰기 전에 회차·이벤트 형식을 자체 점검합니다. 이어서 도는 `update-catalog.mjs --check`가 한 번 더 검증합니다.
+- 최근 결과: 아가사 회차 **+2**(리티켓), 나르치스·인드라 무로스는 이미 최신, 티켓링크·예스24·인터파크는 **JS 전용/차단**으로 건너뜀 — 그래서 앱의 OCR·제보가 함께 필요합니다.
+
+**공용 DB 제보의 개인정보**
+- 제보 JSON은 `title · slug · kopisId · venue · 기간 · 러닝타임 · officialLinks · roles · cast · castRoles · performances · events` 만 담습니다. 예매 기록(`records`)은 읽지도 않습니다.
+- `scripts/merge-submission.mjs`는 다시 한 번 검사해서 `bookingNo · price · seat · memo · booker · 연락처로 보이는 값`이 있으면 **합치지 않고 거절**합니다.
+- 이슈 본문은 URL 길이 제한 때문에 회차가 많으면 요약만 담고, **전체 JSON은 클립보드에 복사**해 붙여넣게 안내합니다(모달에도 같은 안내).
+
+**검증**
+- 파서 단위: `node _verify_v2/test_notice_parse.mjs` — **42/42**(이벤트 6종·스케줄 9종·이름 대조·해 넘김·요일 보정·배역 정렬)
+- 브라우저(Playwright, 390×844): `_verify_v2/verify_p11.py` — **40/40** · 스크린샷 `_verify_v2/screenshots_p11/`
+  - ①공지 글 자동 채움(이름·기간·장소·원문 링크) → 저장 → 이벤트 +1 · ①-2 OCR(모의 응답)로 같은 채움 · ②4회차 미리보기 → 하나 해제 → 2회차만 저장 · ③제보 JSON에 개인정보 0건·복사·GitHub 이슈 URL(제목·본문)·가로 넘침 0·콘솔 에러 0
+- 수집·병합 CLI: `sync-extras.mjs`(dry-run/실행·검증 통과) · `merge-submission.mjs`(미리보기·`--write`·이슈 본문·`--new`·중복 실행 시 변경 없음·개인정보 거절 exit 2)
+
 ## 8차 수정에서 바뀐 것 (2026-12-14 · `ymv2-p4-v5`)
 
 | # | 요청 | 반영 |
@@ -406,15 +445,15 @@ KOPIS에서 받은 265작품은 **회차 캐스팅·공식 이벤트**가 없습
 ## 4단계에서 아직 아닌 것
 
 - 도장 수동 적립(티켓 없이 본 회차), 도장 취소 — 필요해지면
-- 공식 계정(SNS)의 새 **이벤트 공지**를 자동으로 긁어와 이벤트 달력에 넣는 단계는 아직입니다. KOPIS 공식 공연정보(작품·기간·출연진·예매처)는 이제 자동으로 들어오지만, 쿠폰·커튼콜 같은 공지는 사람이 앱에서 넣습니다.
-- KOPIS에서 받은 작품의 **회차별 캐스팅**은 KOPIS가 제공하지 않아 비어 있습니다(예매처 공지 확인 후 `＋ 회차 등록`).
+- **X(트위터)·인스타그램 공지는 자동으로 긁지 않습니다** — 로그인·봇 차단 때문에 실패율이 높습니다. 대신 10차 수정에서 ①공지 캡처 OCR·글 붙여넣기 자동 채움 ②봇 차단이 없는 공식 페이지만 골라 보강 ③사용자 제보(공용 DB) 세 갈래로 채웁니다.
+- KOPIS에서 받은 작품의 **회차별 캐스팅**은 KOPIS가 제공하지 않습니다 — 리티켓·뮤지컬 모아·연극열전처럼 **글자로 된 표를 공개한 곳**만 자동으로 채우고(부분 수집), 티켓링크처럼 화면을 스크립트로 그리는 곳은 앱의 OCR·붙여넣기로 채웁니다.
 - 끝난 공연을 카탈로그에서 자동으로 정리(prune)하는 단계는 아직입니다 — 지금은 받은 작품을 계속 쌓아 둡니다.
 
 ## 개발 메모
 
 - 바닐라 ES 모듈만 사용합니다. `index.html` → `js/app.js` → `js/db.js`.
-- 디버그용으로 `window.YMB`(`db`, `state`, `refresh`, `openSettings`, `openDetail`, `openRecordForm`, `openBoardSheet`, `openShowPage`, `openShowList`, `syncCatalog`, `parseReceiptText`, `parseReceiptTicketType`, `parseReceiptCoupon`, `runReceiptOcr`)를 열어 두었습니다.
+- 디버그용으로 `window.YMB`(`db`, `state`, `refresh`, `openSettings`, `openDetail`, `openRecordForm`, `openBoardSheet`, `openShowPage`, `openShowList`, `syncCatalog`, `parseReceiptText`, `parseReceiptTicketType`, `parseReceiptCoupon`, `runReceiptOcr`, `parseEventNoticeText`, `parseCastSchedule`, `orderCastByRole`, `openEventForm`, `openPerformanceForm`, `openSubmitSheet`, `buildSubmission`, `submissionIssue`)를 열어 두었습니다.
 - 날짜는 로컬 시간대 기준 `YYYY-MM-DD` 문자열로 다룹니다.
 - 색·간격은 `css/app.css` 상단 토큰(`:root`)만 고치면 전체에 반영됩니다.
-- 검증 스크립트: `_verify_v2/verify_p7.py`(**5차 수정 + 추가 3건, 62/62**) · `_verify_v2/verify_p6.py`(사진 사후 등록) · `_verify_v2/verify_p5.py` · `_verify_v2/verify_p4.py`(내역서 OCR) · `_verify_v2/verify_stage3.py`(3단계) · `_verify_v2/verify_stage4.py`(4단계) — Playwright, 390×844 · 320 · 768, 스크린샷 `_verify_v2/screenshots_p7/` 등.
+- 검증 스크립트: `_verify_v2/verify_p11.py`(**10차 수정, 40/40**) · `_verify_v2/test_notice_parse.mjs`(파서 단위 42/42) · `_verify_v2/verify_p7.py`(**5차 수정 + 추가 3건, 62/62**) · `_verify_v2/verify_p6.py`(사진 사후 등록) · `_verify_v2/verify_p5.py` · `_verify_v2/verify_p4.py`(내역서 OCR) · `_verify_v2/verify_stage3.py`(3단계) · `_verify_v2/verify_stage4.py`(4단계) — Playwright, 390×844 · 320 · 768, 스크린샷 `_verify_v2/screenshots_p7/` 등.
 - 3·4단계 검증에는 **개인 정보 0건 점검**이 들어 있습니다 — `catalog/shows.json`·앱 소스·정산 PNG에서 이름·연락처·예매번호·OCR 키 문자열을 찾습니다.

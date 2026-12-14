@@ -12,6 +12,7 @@ import * as db from './db.js';
 import * as cat from './catalog.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText } from './seatmap.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
+import { parseEventNoticeText, parseCastSchedule, orderCastByRole } from './notice-parse.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -4122,9 +4123,10 @@ function openShowDateSheet(show, iso) {
 function spFootHTML(show) {
   return `
   <section class="sp-foot">
+    <button type="button" class="btn soft sm" data-act="submitdb">📤 공용 DB에 제보하기</button>
     <button type="button" class="btn ghost sm" data-act="export">📤 공연 JSON 내보내기</button>
     <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
-    <p class="sp-hint">내보낸 JSON에는 작품 정보·이벤트·회차만 담겨요. 내 관극 기록·좌석·금액은 들어가지 않아요.</p>
+    <p class="sp-hint">공용 DB에 제보하면 이 작품의 <b>공식 정보·이벤트·회차</b>만 담깁니다. 내 관극 기록·좌석·금액·메모는 들어가지 않아요.</p>
     <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>
   </section>`;
 }
@@ -4276,6 +4278,295 @@ async function syncCatalog({ manual = false } = {}) {
   }
 }
 
+/* ── 공지·캐스팅표 가져오기 (10차 수정) ──────────────────────────────
+   공식 공지 캡처(무료 OCR)나 복사해 붙여넣은 글에서 이벤트·회차를 뽑아
+   등록 폼을 채운다. 채운 값은 언제나 화면에서 확인·수정한 뒤 저장한다. */
+const NOTICE_IMAGE_OPTS = { maxW: 1800, quality: 0.88, maxBytes: 1400000, minWidth: 1000, minQuality: 0.55 };
+
+function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabel, parseLabel, open = false }) {
+  return `
+    <details class="ai-box" id="${id}"${open ? ' open' : ''}>
+      <summary>${summary}</summary>
+      <div class="ai-body">
+        <p class="ai-lead">${lead}</p>
+        <textarea class="ai-text" id="${id}Text" rows="${rows}" spellcheck="false" placeholder="${esc(placeholder)}"></textarea>
+        <div class="ai-actions">
+          <button type="button" class="btn soft sm" data-ai="image">${imageLabel}</button>
+          <button type="button" class="btn ghost sm" data-ai="parse">${parseLabel}</button>
+        </div>
+        <p class="ai-status" data-ai="status" hidden></p>
+        <div class="ai-extra" data-ai="extra"></div>
+      </div>
+    </details>`;
+}
+
+function aiParts(root, id) {
+  return {
+    box: $(`#${id}`, root),
+    text: $(`#${id}Text`, root),
+    status: $(`[data-ai="status"]`, root),
+    extra: $(`[data-ai="extra"]`, root),
+  };
+}
+
+function setAiStatus(statusEl, kind, message) {
+  if (!statusEl) return;
+  statusEl.hidden = !message;
+  statusEl.className = `ai-status ${kind || ''}`.trim();
+  statusEl.textContent = message || '';
+}
+
+async function ocrKeyNow() {
+  return state.settings['ocr.key'] || await db.settingGet('ocr.key', '');
+}
+
+/* 키가 없으면 기존 무료 키 튜토리얼을 띄우고, 저장됐는지 다시 확인한다. */
+async function ocrKeyForImport() {
+  let key = await ocrKeyNow();
+  if (key) return key;
+  const seen = await db.settingGet('ocr.tutorialSeen', false);
+  if (!seen) await askOcrKey({ skipLabel: '건너뛰고 글 붙여넣기' });
+  return ocrKeyNow();
+}
+
+async function readNoticeImage({ root, id, statusEl, textEl }) {
+  const key = await ocrKeyForImport();
+  if (!key) {
+    setAiStatus(statusEl, 'fail', 'OCR 무료 키가 없어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (키는 ⚙️ 설정에서 넣을 수 있어요.)');
+    return '';
+  }
+  const blob = await pickImageFile(NOTICE_IMAGE_OPTS);
+  if (!blob) return '';
+  setAiStatus(statusEl, 'loading', '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.');
+  try {
+    const raw = await ocrSpaceParse(blob, key);
+    const got = String(raw || '').trim();
+    if (!got) {
+      setAiStatus(statusEl, 'fail', '사진에서 글자를 찾지 못했어요. 더 밝게 찍거나 공지 글을 붙여넣어 주세요.');
+      return '';
+    }
+    if (textEl) textEl.value = got;
+    return got;
+  } catch (err) {
+    console.warn('[OCR]', err);
+    setAiStatus(statusEl, 'fail', ocrErrorMessage(err));
+    return '';
+  }
+}
+
+/* 공지 글 → 이벤트 폼. 이미 적은 값은 덮지 않고, 무엇을 채웠는지 알린다. */
+function applyNoticeToEventForm(root, show, text) {
+  const { status } = aiParts(root, 'evImport');
+  if (!String(text || '').trim()) {
+    setAiStatus(status, 'fail', '공지 글을 먼저 붙여넣어 주세요.');
+    return null;
+  }
+  const parsed = parseEventNoticeText(text, {
+    periodStart: show.periodStart,
+    periodEnd: show.periodEnd,
+    today: todayISO(),
+    venue: show.venue,
+  });
+  const filled = [];
+  const kept = [];
+  const put = (sel, value, label, { force = false } = {}) => {
+    if (!value) return;
+    const el = $(sel, root);
+    if (!el) return;
+    if (el.value && el.value !== value && !force) { if (!kept.includes(label)) kept.push(label); return; }
+    el.value = value;
+    if (!filled.includes(label)) filled.push(label);
+    return el;
+  };
+  put('#eTitle', parsed.title, '이름');
+  /* 시작일은 오늘 날짜로 미리 채워 둔 값이라, 공지에서 찾은 날짜가 있으면 바꿔 준다 */
+  const fromEl = $('#eFrom', root);
+  const fromIsPrefill = fromEl && fromEl.value === todayISO();
+  put('#eFrom', parsed.dateStart, '시작일', { force: fromIsPrefill });
+  if (parsed.dateEnd) put('#eTo', parsed.dateEnd, '종료일');
+  put('#eWhen', parsed.timeText, '시간');
+  const placeEl = $('#ePlace', root);
+  const placeIsPrefill = !placeEl.value || placeEl.value === (show.venue || '');
+  const placed = put('#ePlace', parsed.place, '장소', { force: placeIsPrefill });
+  if (placed && parsed.place) { const hint = $('#ePlaceHint', root); if (hint) hint.hidden = false; }
+  put('#eDesc', parsed.desc, '설명');
+  put('#eUrl', parsed.url, '원문 링크');
+
+  const bits = [];
+  if (filled.length) bits.push(`${filled.join(' · ')} 채웠어요`);
+  if (kept.length) bits.push(`${kept.join(' · ')}은(는) 이미 적은 값을 그대로 뒀어요`);
+  if (parsed.warnings.length) bits.push(parsed.warnings.join(' '));
+  setAiStatus(status, filled.length ? 'done' : 'fail', bits.join(' · ') || '채울 항목을 찾지 못했어요. 직접 적어 주세요.');
+  if (filled.length) {
+    toast(`${filled.join('·')} 자동 입력 — 화면에서 확인해 주세요.`, '📋');
+    const first = $('#eTitle', root);
+    if (first) { try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* noop */ } }
+  }
+  return { parsed, filled, kept };
+}
+
+function bindNoticeImport({ bodyEl, show }) {
+  const parts = aiParts(bodyEl, 'evImport');
+  if (!parts.box) return;
+  parts.box.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-ai]');
+    if (!btn || btn.tagName === 'SUMMARY') return;
+    if (btn.dataset.ai === 'image') {
+      const got = await readNoticeImage({ root: bodyEl, id: 'evImport', statusEl: parts.status, textEl: parts.text });
+      if (got) applyNoticeToEventForm(bodyEl, show, got);
+      return;
+    }
+    if (btn.dataset.ai === 'parse') applyNoticeToEventForm(bodyEl, show, parts.text ? parts.text.value : '');
+  });
+}
+
+/* ── 회차 일괄 등록: 캐스팅표 OCR / 스케줄 글 ──────────────────────── */
+function noticeImportPanelHTML() {
+  return aiImportPanelHTML({
+    id: 'evImport',
+    summary: '📷 공지 이미지 OCR · 📋 공지 글 붙여넣기로 자동 채우기',
+    lead: '공지 캐스처를 올리거나 공지 글을 복사해 붙여넣으면 <b>이름·기간·시간·장소</b>를 찾아 채워요. 저장 전에 화면에서 확인해 주세요.',
+    placeholder: '[이벤트] 커튼콜 위크 · 포토카드 증정 - 12/15(화)~12/20(일)\n장소: 대학로 TOM 1관 1층 로비',
+    rows: 4,
+    imageLabel: '📷 공지 이미지 OCR로 채우기',
+    parseLabel: '📋 붙여넣은 글 자동 읽기',
+  });
+}
+function perfBulkPanelHTML() {
+  return aiImportPanelHTML({
+    id: 'pfBulk',
+    summary: '📷 캐스팅표 OCR · 📋 스케줄 글 일괄 등록',
+    lead: '공식 캐스팅표 캡처를 올리거나 스케줄 글을 붙여넣으면 회차를 한 번에 만들어요. <b>미리보기에서 회차를 골라</b> 등록하세요.',
+    placeholder: '12/15(화) 20:00 원종환, 박민성, 이진우\n12/16(수) 15:00 박유덕, 김지철, 이세헌\n…',
+    rows: 5,
+    imageLabel: '📷 캐스팅표 이미지 OCR',
+    parseLabel: '📋 미리보기 만들기',
+    open: false,
+  });
+}
+
+function bindPerfBulk({ bodyEl, footEl, show }) {
+  const parts = aiParts(bodyEl, 'pfBulk');
+  const bulkBtn = footEl.querySelector('[data-act="bulk"]');
+  if (!parts.box || !bulkBtn) return;
+  let rows = [];
+
+  const existingOf = () => new Map((show.performances || []).map((p) => [`${p.date}|${normTime(p.time)}`, p]));
+  const syncFoot = () => {
+    const picked = rows.filter((r) => r.checked).length;
+    if (!rows.length) { bulkBtn.hidden = true; bulkBtn.textContent = '한 번에 등록'; return; }
+    bulkBtn.hidden = false;
+    bulkBtn.disabled = picked === 0;
+    bulkBtn.textContent = `${picked}회차 한 번에 등록`;
+  };
+
+  const renderPreview = (parsed) => {
+    const existing = existingOf();
+    const roles = Array.isArray(show.roles) ? show.roles : [];
+    const roleMap = castRolesOf(show);
+    rows = parsed.rows.map((r) => {
+      const dup = existing.get(`${r.date}|${r.time}`);
+      return { ...r, cast: orderCastByRole(r.cast, { roles, castRoles: roleMap }), dup: !!dup, checked: !dup };
+    });
+    const unmatchedAll = [];
+    rows.forEach((r) => r.unmatched.forEach((n) => { if (!unmatchedAll.includes(n)) unmatchedAll.push(n); }));
+    parts.extra.innerHTML = rows.length ? `
+      <div class="ai-prev" id="pfPrev">
+        <div class="ai-prev-head"><b>${rows.length}회차</b><span>체크한 회차만 등록해요 · 이미 있는 회차는 기본으로 건너뜁니다</span></div>
+        ${rows.map((r, i) => {
+          const d = parseISO(r.date);
+          const when = `${fmtDateDot(r.date)}${d ? `(${WEEKDAYS[d.getDay()]})` : ''} ${r.time}`;
+          return `<label class="ai-row${r.dup ? ' is-dup' : ''}${r.checked ? '' : ' off'}">
+            <input type="checkbox" data-airow="${i}"${r.checked ? ' checked' : ''}>
+            <span class="ai-row-main">
+              <b>${esc(when)}</b>
+              <span class="ai-row-cast">${esc(r.cast.join(' · ') || '출연진 미확인')}</span>
+              ${r.unmatched.length ? `<span class="ai-warn">사전에 없는 이름: ${esc(r.unmatched.join(', '))}</span>` : ''}
+            </span>
+            ${r.dup ? '<span class="ai-tag">이미 있음 · 대체</span>' : ''}
+          </label>`;
+        }).join('')}
+        ${unmatchedAll.length ? `<p class="ai-note">작품 출연진 목록에 없는 이름이 있어요(${esc(unmatchedAll.join(', '))}). 그대로 등록해도 되지만 오타인지 확인해 주세요.</p>` : ''}
+        ${parsed.warnings.length ? `<p class="ai-note warn">${esc(parsed.warnings.join(' '))}</p>` : ''}
+      </div>` : '';
+    parts.extra.querySelectorAll('[data-airow]').forEach((box) => {
+      box.addEventListener('change', () => {
+        const i = Number(box.dataset.airow);
+        if (!rows[i]) return;
+        rows[i].checked = box.checked;
+        const label = box.closest('.ai-row');
+        if (label) label.classList.toggle('off', !box.checked);
+        syncFoot();
+      });
+    });
+    syncFoot();
+    setAiStatus(parts.status, rows.length ? 'done' : 'fail',
+      rows.length ? `${rows.length}회차를 읽었어요. 등록할 회차를 확인해 주세요.` : '회차를 찾지 못했어요. 날짜와 시간이 함께 있는지 확인해 주세요.');
+    if (rows.length) {
+      const prev = $('#pfPrev', parts.extra);
+      if (prev) { try { prev.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* noop */ } }
+    }
+  };
+
+  const parseNow = (text) => {
+    if (!String(text || '').trim()) { setAiStatus(parts.status, 'fail', '스케줄 글을 먼저 붙여넣어 주세요.'); return; }
+    const timeHint = (show.performances || []).map((p) => normTime(p.time)).filter(Boolean);
+    const parsed = parseCastSchedule(text, {
+      castNames: showCastNames(show),
+      periodStart: show.periodStart,
+      periodEnd: show.periodEnd,
+      today: todayISO(),
+      timeHint,
+    });
+    renderPreview(parsed);
+  };
+
+  parts.box.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-ai]');
+    if (!btn || btn.tagName === 'SUMMARY') return;
+    if (btn.dataset.ai === 'image') {
+      const got = await readNoticeImage({ root: bodyEl, id: 'pfBulk', statusEl: parts.status, textEl: parts.text });
+      if (got) parseNow(got);
+      return;
+    }
+    if (btn.dataset.ai === 'parse') parseNow(parts.text ? parts.text.value : '');
+  });
+
+  bulkBtn.addEventListener('click', async (ev) => {
+    const picked = rows.filter((r) => r.checked);
+    if (!picked.length) { toast('등록할 회차를 골라 주세요.', '☑️'); return; }
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    try {
+      const existing = existingOf();
+      let performances = (show.performances || []).slice();
+      for (const r of picked) {
+        performances = performances.filter((p) => !(p.date === r.date && normTime(p.time) === r.time));
+        const old = existing.get(`${r.date}|${r.time}`);
+        const row = { date: r.date, time: r.time, cast: r.cast.slice() };
+        if (old && old.badge) row.badge = old.badge;
+        performances.push(row);
+      }
+      performances.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      /* cast 배열의 모양(문자열/객체)은 기존 작품을 따른다 */
+      const names = showCastNames({ ...show, performances });
+      const before = Array.isArray(show.cast) ? show.cast : [];
+      const isObj = before.length > 0 && typeof before[0] === 'object';
+      const byName = new Map(before.map((v) => [typeof v === 'string' ? v : (v && v.name) || '', v]));
+      const cast = names.map((n) => byName.get(n) || (isObj ? { name: n } : n));
+      await db.put('shows', { ...show, performances, cast, updatedAt: new Date().toISOString() });
+      await loadAll();
+      renderAll();
+      closeModal();
+      toast(`${picked.length}회차를 한 번에 등록했어요.`, '🗓️');
+    } catch (err) {
+      console.error(err);
+      toast('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+      btn.disabled = false;
+    }
+  });
+}
+
 /* ── 이벤트 직접 등록 · 수정 ────────────────────────────────────── */
 function datesBetween(from, to) {
   if (!from) return [];
@@ -4297,6 +4588,7 @@ function openEventForm({ show, event = null }) {
     title: event ? '✏️ 이벤트 수정' : '＋ 이벤트 직접 등록',
     body: `
       <p class="set-note">공식 계정 공지를 보고 직접 적어 두는 칸이에요. <b>${esc(show.title)}</b></p>
+      ${event ? '' : noticeImportPanelHTML()}
       <form class="form" id="evForm" novalidate>
         <div class="field">
           <label for="eTitle">이벤트 이름 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
@@ -4307,7 +4599,7 @@ function openEventForm({ show, event = null }) {
           <div class="field"><label for="eTo">종료일 <span class="field-hint" style="display:inline;font-weight:500">(하루면 비워 두세요)</span></label><input type="date" id="eTo" value="${esc(ev.dateEnd && ev.dateEnd !== ev.dateStart ? ev.dateEnd : '')}"></div>
         </div>
         <div class="field"><label for="eWhen">시간·안내 문구</label><input type="text" id="eWhen" value="${esc(ev.timeText || '')}" placeholder="예: 12/15~12/20 · 18:00~"></div>
-        <div class="field"><label for="ePlace">장소</label><input type="text" id="ePlace" value="${esc(ev.place || '')}" placeholder="예: 대학로 TOM 1관"></div>
+        <div class="field"><label for="ePlace">장소</label><input type="text" id="ePlace" value="${esc(ev.place || '')}" placeholder="예: 대학로 TOM 1관"><p class="field-hint ai-place-hint" id="ePlaceHint" hidden>공지에 적힌 장소·예매처예요. 작품 공연장과 다르면 그대로 두세요.</p></div>
         <div class="field"><label for="eDesc">설명</label><textarea id="eDesc" rows="2" placeholder="혜택·조건을 적어 두세요">${esc(ev.desc || '')}</textarea></div>
         <div class="field"><label for="eUrl">공식 원문 링크</label><input type="url" id="eUrl" inputmode="url" value="${esc(ev.url || '')}" placeholder="https://x.com/…"><p class="field-hint">비워 두면 카드에 <b>원문 링크 없음</b>으로 표시돼요.</p></div>
       </form>`,
@@ -4315,6 +4607,7 @@ function openEventForm({ show, event = null }) {
       + (event ? '<button type="button" class="btn danger-soft" data-act="del">삭제</button>' : '')
       + '<button type="button" class="btn primary" data-act="save">저장</button>',
     onMount: ({ bodyEl, footEl }) => {
+      if (!event) bindNoticeImport({ bodyEl, show });
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       const delBtn = footEl.querySelector('[data-act="del"]');
       if (delBtn) {
@@ -4378,6 +4671,7 @@ function openPerformanceForm({ show, perf = null }) {
     title: perf ? '✏️ 회차 수정' : '＋ 회차·캐스팅 직접 등록',
     body: `
       <p class="set-note">공식 캐스팅 일정을 보고 직접 적는 칸이에요. <b>${esc(show.title)}</b></p>
+      ${perf ? '' : perfBulkPanelHTML()}
       <form class="form" id="perfForm" novalidate>
         <div class="field-row">
           <div class="field"><label for="pDate">날짜 <span aria-hidden="true" style="color:var(--danger)">*</span></label><input type="date" id="pDate" value="${esc(p.date || '')}"></div>
@@ -4387,9 +4681,10 @@ function openPerformanceForm({ show, perf = null }) {
         <div class="field"><label for="pBadge">배지</label><input type="text" id="pBadge" value="${esc(p.badge || '')}" placeholder="예: 첫공, 막공, 슈가데이"></div>
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
-      + (perf ? '<button type="button" class="btn danger-soft" data-act="del">삭제</button>' : '')
+      + (perf ? '<button type="button" class="btn danger-soft" data-act="del">삭제</button>' : '<button type="button" class="btn soft" data-act="bulk" hidden>한 번에 등록</button>')
       + '<button type="button" class="btn primary" data-act="save">저장</button>',
     onMount: ({ bodyEl, footEl }) => {
+      if (!perf) bindPerfBulk({ bodyEl, footEl, show });
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       const delBtn = footEl.querySelector('[data-act="del"]');
       if (delBtn) {
@@ -4429,6 +4724,96 @@ function openPerformanceForm({ show, perf = null }) {
           toast('저장하지 못했어요.', '⚠️');
         } finally {
           btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── 공용 DB 제보 (10차 수정) ───────────────────────────────────────
+   이 작품의 공식 정보(이벤트·회차·공식 링크)만 JSON으로 묶어 클립보드에 복사하고,
+   미리 채워진 GitHub 이슈 작성 창을 연다. 개인 기록은 처음부터 담지 않는다. */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (err) { console.warn('[copy]', err); }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch (err) {
+    console.warn('[copy]', err);
+    return false;
+  }
+}
+
+function openSubmitSheet(show) {
+  let payload;
+  let issue;
+  try {
+    payload = cat.buildSubmission(show);
+    issue = cat.submissionIssue({ payload });
+  } catch (err) {
+    console.error(err);
+    toast(err && err.message ? err.message : '제보 내용을 만들지 못했어요.', '⚠️');
+    return;
+  }
+  const json = JSON.stringify(payload, null, 2);
+  const events = payload.show.events.length;
+  const perfs = payload.show.performances.length;
+  const links = payload.show.officialLinks.length;
+  openModal({
+    title: '📤 공용 DB에 제보하기',
+    wide: true,
+    body: `
+      <p class="set-note"><b>${esc(show.title)}</b>의 공식 정보만 담았어요. 아래 내용을 확인한 뒤 제보해 주세요.</p>
+      <div class="sb-facts">
+        <span class="fact">공식 이벤트 ${events}건</span>
+        <span class="fact">회차 ${perfs}건</span>
+        <span class="fact">공식 링크 ${links}개</span>
+      </div>
+      <ul class="sb-safe">
+        <li><b>담기는 것</b> — 작품명·공연장·기간·출연진·회차 캐스팅·이벤트·공식 링크</li>
+        <li><b>빠지는 것</b> — 예매번호·좌석·금액·예매자·메모·후기·내 사진 (개인 기록은 넣지 않아요)</li>
+      </ul>
+      <pre class="sb-json" id="sbJson" tabindex="0" aria-label="제보 JSON">${esc(json)}</pre>
+      <p class="sp-hint" id="sbHint">${issue.pasteNeeded
+        ? '회차가 많아 이슈 본문에는 요약만 담겨요. <b>전체 JSON은 [📋 JSON 복사]로 복사</b>되니, 이슈 본문의 ```json 블록에 붙여넣어 주세요.'
+        : 'GitHub 이슈에 전체 내용이 채워진 새 창이 열립니다.'}</p>
+      <a class="btn ghost sm sb-link" id="sbIssueLink" href="${esc(issue.url)}" target="_blank" rel="noopener noreferrer" hidden>GitHub 이슈 열기 ↗</a>`,
+    foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>'
+      + '<button type="button" class="btn soft" data-act="copy">📋 JSON 복사</button>'
+      + '<button type="button" class="btn primary" data-act="issue">GitHub 이슈로 제보 ↗</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="copy"]').addEventListener('click', async () => {
+        const ok = await copyText(json);
+        const hint = $('#sbHint', bodyEl);
+        if (hint) hint.textContent = ok
+          ? '복사했어요. GitHub 이슈 본문에 붙여넣으면 됩니다.'
+          : '자동 복사가 막혔어요. 아래 JSON을 길게 눌러 직접 복사해 주세요.';
+        toast(ok ? '제보 JSON을 복사했어요.' : '복사하지 못했어요. 화면의 JSON을 직접 복사해 주세요.', ok ? '📋' : '⚠️');
+      });
+      footEl.querySelector('[data-act="issue"]').addEventListener('click', async () => {
+        await copyText(json);
+        let opened = null;
+        try { opened = window.open(issue.url, '_blank', 'noopener'); } catch (err) { console.warn(err); }
+        if (!opened) {
+          const link = $('#sbIssueLink', bodyEl);
+          if (link) link.hidden = false;
+          toast('새 창이 막혔어요. 화면의 [GitHub 이슈 열기]를 눌러 주세요.', '🔗');
+        } else {
+          toast('GitHub 이슈 창을 열었어요. 내용을 확인하고 제출해 주세요.', '📤');
         }
       });
     },
@@ -4610,6 +4995,7 @@ function bindShowPage() {
         break;
       }
       case 'export': exportShowJson(show); break;
+      case 'submitdb': openSubmitSheet(show); break;
       case 'showlist': openShowList(); break;
       default: break;
     }
@@ -6002,6 +6388,15 @@ window.YMB = {
   parseReceiptCoupon,
   openRecordForm,
   runReceiptOcr,
+  /* 10차 수정 — 공지·캐스팅표 자동 채움 · 공용 DB 제보 */
+  parseEventNoticeText,
+  parseCastSchedule,
+  orderCastByRole,
+  openEventForm,
+  openPerformanceForm,
+  openSubmitSheet,
+  buildSubmission: cat.buildSubmission,
+  submissionIssue: cat.submissionIssue,
   /* 4단계 — 지출·좌석표·정산 이미지 */
   settleModel: seatSettleModel,
   seatSettleModel,
