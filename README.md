@@ -524,6 +524,15 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - 단위: `node scratch/verify-31/unit-test.mjs` — **63/63**. 정식 예매처 22표시 · 할인·대행 17숨김 · 라벨 규칙 2 · 배역 파서 8모양 · 카탈로그 `actorPhotos` 병합 3 · 카탈로그 SNS 링크 보강 3 · 중계 서버 배역 읽기 3.
 - 데이터: `node scratch/verify-31/data-check.mjs` — **25/25**. 제작사 30·기존 9 id·작품 계정 23·중복 0 · 작품 링크 8개 상한 · **허용 목록 밖 표시 0건** · 배역표 82편의 `roles`↔`castRoles` 일치 · 배역표 배우가 모두 `cast` 에 있음 · 사진 파일 1,229개 실제 존재 · 사진 1.3MB.
 - 문법: `node --check` — `js/app.js` · `js/catalog.js` · `js/notice-parse.js` · `scripts/sync-extras.mjs` · `worker/src/index.js` 통과. `node scripts/update-catalog.mjs --check` — **문제 0 · 경고 0**(작품 2,382 · 회차 6,144 · 이벤트 83).
+- 라이브 (`https://imurdemian.github.io/yeonmyu-board/`, 커밋 `1c7adec` · `pages build and deployment` run `49393562886` **success** · 푸터 `31차 수정` · `sw.js` `CACHE_VERSION = 'ymv2-p4-v30b'` · 중계 서버 `/health` **`2.3.0`** · `hasVision: true`)
+  - 390×844 화면(라이브 페이지를 390px iframe으로 띄워 확인)에서:
+    - `행오버` — 공식 링크는 **`NHN티켓링크 예매` · `놀유니버스 예매` 두 개만**, 11번가·네이버N예약·대학로티켓닷컴은 숨겨짐 · 출연진 20명 칩 **20장 모두 원형 사진** · 배역 그룹 `장태민·강철수·유지연·엠마·케이` 각 4명 · 깨진 이미지 0 · 스크린샷 `browser/live-31-hangover-hero-2026-12-15-061232.png`
+    - `겨울왕국` — 예매 링크는 티켓링크·놀유니버스만(L티켓·네이버·29CM 숨김), 제작사·작품 계정 `IG @musicalfrozen_kr` · 공식 홈페이지 · `IG @snco_korea` 가 함께 표시 · 배역 6개(엘사·안나·크리스토프·한스·올라프·위즐튼 공작) · 스크린샷 `browser/live-31-frozen-hero-2026-12-15-061244.png`
+    - 정식 예매처가 하나도 없는 `브로드웨이 블루스` — 예매 칩 없이 **`정식 오픈한 예매처가 아직 없어요. 공식 X·공홈에서 열림 소식을 확인해 주세요.`** · 스크린샷 `browser/live-31-none-hint-2026-12-15-061300.png`
+    - `윌리엄과 윌리엄의 윌리엄들` 12월 16일 회차 상세 시트 — 16:00·20:00 회차 출연진 이름 앞 **16px 원형 사진** · 스크린샷 `browser/live-31-datesheet-faces-2026-12-15-061352.png`
+    - 동기화 후 기기 저장분에도 반영: 공식 링크 4개(IG 포함) · 배우 사진 84작품 · 배역표 82작품.
+  - 중계 서버 `2.3.0` 에 글자로 직접 요청(`POST /analyze`, 캐스팅표 텍스트) → `roles: ["사무엘","H","헨리"]` · `castRoles: {사무엘:[원종환,김지훈], H:[박민성,김지철], 헨리:[이진우,이세헌]}` · 회차 3개.
+  - ⚠️ `✨ 공지 자동 찾기` 모달에서 X 계정 스캔을 돌리면 이 시각(06:12 KST) X 가 **최근 글 0개**를 돌려줘(`syndication` 차단) 화면에서 `🎭 배역 N개도 읽었어요` 안내까지는 확인하지 못했습니다. 서버 응답에 `roles`·`castRoles` 가 들어오는 것은 위 직접 요청으로 확인했습니다.
 
 ## 30차 수정에서 바뀐 것 — `@계정명` 만으로 공식 X 계정 연결·저장 (2026-12-15 · `ymv2-p4-v29` · `v29b`)
 
