@@ -296,14 +296,43 @@ export function mergeShow(existing, entry) {
 
   const roles = asArray(show.roles);
   if (!roles.length && asArray(entry.roles).length) { show.roles = asArray(entry.roles).slice(); changed = true; }
+  else if (asArray(entry.roles).length && JSON.stringify(roles) !== JSON.stringify(asArray(entry.roles))) {
+    /* 32차 — 배역 이름·순서도 사실 정보라 카탈로그를 따른다(잘못 저장된 배역표 교정) */
+    show.roles = asArray(entry.roles).slice();
+    changed = true;
+  }
   const cast = uniq([...asArray(show.cast), ...asArray(entry.cast)]);
   if (cast.length !== asArray(show.cast).length) { show.cast = cast; changed = true; }
 
   /* 배역별 배우·출생연도 — 사실 정보라 최신 카탈로그를 따르되 사용자가 더한 값은 남긴다 */
   const incomingRoles = castRolesOf(entry);
   if (Object.keys(incomingRoles).length) {
-    const mergedRoles = { ...incomingRoles, ...(show.castRoles || {}) };
+    /* 32차 — 카탈로그에 있는 배역은 **카탈로그 값이 이긴다**(사실 정보). 예전에는 저장값이
+       이겨서, 잘못 읽힌 배역표가 한 번 저장되면 최신 공용 DB 로 고쳐지지 않았다. */
+    const mergedRoles = { ...(show.castRoles || {}), ...incomingRoles };
     if (JSON.stringify(mergedRoles) !== JSON.stringify(show.castRoles || {})) { show.castRoles = mergedRoles; changed = true; }
+  }
+  if (Object.keys(incomingRoles).length) {
+    /* 32차 — 저장된 출연진에 **이 작품에 없는 이름**(잘못 읽힌 공지·다른 작품 값)이 섞여 있으면
+       카탈로그 값으로 갈아 끼운다. 공용 DB 에 배역표가 있으면 그게 사실이다. */
+    const key = (n) => String(n || '').replace(/\s+/g, '');
+    const truth = new Set();
+    for (const n of asArray(entry.cast)) truth.add(key(n));
+    for (const list of Object.values(incomingRoles)) for (const n of list) truth.add(key(n));
+    for (const p of asArray(entry.performances)) for (const n of asArray(p.cast)) truth.add(key(n));
+    const stored = asArray(show.cast);
+    const stranger = stored.filter((v) => {
+      const n = key(typeof v === 'string' ? v : (v && v.name) || '');
+      return n && truth.size && !truth.has(n);
+    });
+    if (stranger.length) {
+      const kept = [];
+      const push = (v) => { const n = key(typeof v === 'string' ? v : (v && v.name) || ''); if (n && !kept.some((k) => key(k) === n)) kept.push(v); };
+      asArray(entry.cast).forEach(push);
+      for (const list of Object.values(incomingRoles)) list.forEach(push);
+      show.cast = kept;
+      changed = true;
+    }
   }
   const incomingBirth = birthMapOf(entry);
   if (Object.keys(incomingBirth).length) {
@@ -325,16 +354,53 @@ export function mergeShow(existing, entry) {
     if (JSON.stringify(next) !== JSON.stringify(show.schedule)) { show.schedule = next; changed = true; }
   }
 
-  /* 회차: 같은 날짜·시간은 기존(사용자 수정 포함) 것을 남기고, 없는 회차만 더한다 */
+  /* 회차: 같은 날짜·시간은 기존(사용자 수정 포함) 것을 남기고, 없는 회차만 더한다.
+     32차 — 다만 저장된 출연진이 **이 작품 배우가 아니면**(잘못 읽힌 공지·다른 작품 값)
+     카탈로그 출연진으로 바로잡는다. */
+  const trueCast = new Set();
+  for (const actors of Object.values(incomingRoles)) for (const n of actors) trueCast.add(String(n).replace(/\s+/g, ''));
+  for (const n of asArray(entry.cast)) trueCast.add(String(n).replace(/\s+/g, ''));
+  const staleCast = (cast) => {
+    const names = asArray(cast).map((n) => String(n).replace(/\s+/g, '')).filter(Boolean);
+    if (!names.length || !trueCast.size) return false;
+    return !names.some((n) => trueCast.has(n));
+  };
   const perfMap = new Map(asArray(show.performances).map((p) => [`${p.date} ${p.time}`, p]));
+  const entryKeys = new Set(asArray(entry.performances).map((p) => `${p.date} ${p.time}`));
   for (const p of asArray(entry.performances)) {
     const key = `${p.date} ${p.time}`;
-    if (perfMap.has(key)) continue;
+    const prev = perfMap.get(key);
+    if (prev) {
+      const incoming = asArray(p.cast).slice();
+      if (!incoming.length) continue;
+      if (!asArray(prev.cast).length || staleCast(prev.cast)) {
+        if (JSON.stringify(prev.cast || []) !== JSON.stringify(incoming)) {
+          perfMap.set(key, { ...prev, cast: incoming });
+          changed = true;
+        }
+      }
+      continue;
+    }
     perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) });
     changed = true;
   }
   if (changed && perfMap.size !== asArray(show.performances).length) {
     show.performances = Array.from(perfMap.values()).sort(cmpPerf);
+  }
+  /* 32차 — 카탈로그에 없는 회차인데 출연진이 이 작품 배우가 아니면(잘못된 자료) 그 출연진만 지운다 */
+  if (trueCast.size) {
+    let cleaned = 0;
+    for (const [key, row] of perfMap) {
+      if (entryKeys.has(key)) continue;
+      if (staleCast(row.cast) && asArray(row.cast).length) {
+        perfMap.set(key, { ...row, cast: [] });
+        cleaned += 1;
+      }
+    }
+    if (cleaned) {
+      show.performances = Array.from(perfMap.values()).sort(cmpPerf);
+      changed = true;
+    }
   }
 
   /* 이벤트: 사용자가 직접 넣었거나 고친 이벤트는 그대로, 나머지는 최신 카탈로그로 */
