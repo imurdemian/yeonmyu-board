@@ -500,8 +500,8 @@ export function layoutForVenue(venue, venueId = '') {
     }
     return null;
   }
-  /* TOM 2관을 TOM 1관보다 먼저 본다 (두 글자만 다르다) */
-  if (/TOM\s*2\s*관/i.test(raw)) return tom2;
+  /* TOM 2관을 TOM 1관보다 먼저 본다 (두 글자만 다르고 TOM 1관 정규식에 걸린다) */
+  if (/TOM\s*2\s*관/i.test(raw)) return LAYOUTS.tom2;
   for (const id of LAYOUT_ORDER) {
     const layout = LAYOUTS[id];
     if (layout.match && layout.match.test(raw)) return layout;
