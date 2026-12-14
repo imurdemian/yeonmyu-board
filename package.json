@@ -1,0 +1,11 @@
+{
+  "name": "yeonmyu-board",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "연뮤 정산판 v2 — 관극 기록·정산 정적 웹앱 (GitHub Pages) · KOPIS 공용 카탈로그 수집 스크립트",
+  "scripts": {
+    "catalog:sync": "node scripts/sync-kopis.mjs",
+    "catalog:check": "node scripts/update-catalog.mjs --check --no-links"
+  }
+}
