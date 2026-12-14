@@ -220,6 +220,10 @@ function withinPeriod(show, date) {
   return true;
 }
 
+/* 오늘(한국 시간) — 2026-12-15 04:00 KST 를 UTC 날짜(12-14)로 잡으면
+   어제 회차가 섞여 들어온다. 수집 날짜는 항상 한국 날짜로 본다. */
+const todayKst = () => (kstParts(Date.now()) || { date: '' }).date || new Date().toISOString().slice(0, 10);
+
 /* 예매처 작품 페이지 제목이 이 작품 것인지 — 상품 번호가 재사용돼도 엉뚱한
    작품의 회차를 넣지 않게 토큰 하나라도 겹치는지 본다(못 읽으면 막지 않는다). */
 const TITLE_STOP = new Set(['뮤지컬', '연극', '공연', '일정', '예매', '초연', '한국', '및', 'the', 'musical', '티켓', '좌석']);
@@ -495,7 +499,7 @@ async function collectNol(show, url) {
   const pageTitle = decodeEntities((page.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
   if (!titleLooksSame(show, pageTitle)) return { reason: `title-mismatch(${pageTitle.replace(/\s+/g, ' ').slice(0, 30)})` };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKst();
   const from = show.periodStart && show.periodStart > today ? show.periodStart : today;
   const limit = (() => {
     const d = new Date(`${from}T00:00:00Z`);
@@ -829,9 +833,16 @@ async function main() {
     const links = Array.isArray(s.officialLinks) ? s.officialLinks : [];
     return links.some((l) => l && l.url && adapterFor(l.url));
   })
-    /* 29차 — 비어 있는 작품부터 채운다(회차 수 적은 순 → 최근 공연 순) */
-    .sort((a, b) => (a.performances || []).length - (b.performances || []).length
-      || String(b.periodStart || '').localeCompare(String(a.periodStart || '')))
+    /* 29차 — **지금 공연 중인 작품** 중 회차가 빈 것부터, 그다음 빈 작품(최근 개막 순)을
+       채운다. 매일 도는 수집이 실제로 필요한 작품부터 닿게 하려는 순서다. */
+    .sort((a, b) => {
+      const today = todayKst();
+      const live = (s) => (s.periodStart && s.periodEnd && s.periodStart <= today && today <= s.periodEnd ? 0 : 1);
+      const empty = (s) => ((s.performances || []).length ? 1 : 0);
+      return live(a) - live(b)
+        || empty(a) - empty(b)
+        || String(b.periodStart || '').localeCompare(String(a.periodStart || ''));
+    })
     .slice(0, MAX_SHOWS);
 
   console.log(`부분 자동 수집 — 대상 작품 ${targets.length}편 (카탈로그 ${shows.length}편)`);

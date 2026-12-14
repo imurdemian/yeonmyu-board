@@ -452,9 +452,9 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 ### 검증
 
 - 중계 서버 `2.2.0`: `node scratch/verify-29/worker-test.mjs` — **16/16**(계정 주소 스캔 · `mode:scan-profile` · 다른 작품 글 제외 · 원문 주소·이미지 수집 · 429 때 두 갈래 시도와 안내 · 관계없는 글만 있을 때 · 개별 트윗 링크 회귀 · 내부 주소 거부). 실제 X 응답(2026-12-15 저장분, `@m_mahagonny` 101글 · `@nangman_b20` 91글)으로도 파서가 돕니다.
-- 예매처 어댑터: `node scratch/verify-29/adapter-test.mjs` — **11/11**(브로큰 넘버스·겨울왕국·2호선 세입자·행오버 모두 회차를 읽고 `no-rounds` 건너뜀 없음 · 오류 0). 사이트 달력과 같은 시각(브로큰 넘버스 12/16 16:00·20:00, 겨울왕국 12/16 14:30·19:30 …). 실수집 **115작품 1,423회차** 추가(회차 603 → 2,026건), 기간 밖 0건·오류 0건, `update-catalog.mjs --check` 문제 0.
+- 예매처 어댑터: `node scratch/verify-29/adapter-test.mjs` — **11/11**(브로큰 넘버스·겨울왕국·2호선 세입자·행오버 모두 회차를 읽고 `no-rounds` 건너뜀 없음 · 오류 0). 사이트 달력과 같은 시각(브로큰 넘버스 12/16 16:00·20:00, 겨울왕국 12/16 14:30·19:30 …). 실수집 **회차 603 → 6,144건**(공연 중 143작품 중 회차가 빈 곳 11편만 남음), 기간 밖 0건·오류 0건, `update-catalog.mjs --check` 문제 0.
 - 문법: `node --check` — `scripts/sync-extras.mjs` · `worker/src/index.js` · `js/app.js` · `js/notice-parse.js` 통과.
-- 라이브 (`https://imurdemian.github.io/yeonmyu-board/`, 커밋 `e6f0283` · `pages build and deployment` run `49366514800` **success** · 푸터 `29차 수정` · `sw.js` `CACHE_VERSION = 'ymv2-p4-v28'` · `catalog/shows.json` 회차 603 → **2,026건**)
+- 라이브 (`https://imurdemian.github.io/yeonmyu-board/`, 커밋 `e6f0283` · `pages build and deployment` run `49366514800` **success** · 푸터 `29차 수정` · `sw.js` `CACHE_VERSION = 'ymv2-p4-v28'` · `catalog/shows.json` 회차 603 → **6,144건**)
   - 겨울왕국 공연정보 → `🔄 최신 정보 동기화` → **`이벤트 · 회차 달력 이벤트 0 · 회차 60`** · 날짜 칸마다 `14:30 / 19:30` 시간이 찍힘(출연진은 미공개) — 배포된 카탈로그에서 회차가 실제로 채워집니다.
   - 스크린샷: `browser/live-29-rounds-60-2026-12-15-035956.png`
   - 중계 서버는 아직 **`2.1.0`** 입니다 — Cloudflare `yeonmyu-relay` 재배포 뒤 `GET /health` 의 `version` 이 `2.2.0` 인지 확인하면 앱의 X 계정 스캔이 바로 켜집니다.
