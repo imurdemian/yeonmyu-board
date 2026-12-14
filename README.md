@@ -461,9 +461,10 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - `node scripts/sync-extras.mjs --dry-run` — 제작사 공식 링크 **+3** · 공지 검증 동작 확인(다른 작품 공지 → `block` · `ok=false`, 같은 작품 공지 → 통과) · 오류 0
 - 극장 매칭 단위 확인 — 위 8곳 이름 변형은 붙고, `예스24아트원 (1관)`·`스콘2관`·`대극장`·`드림 1관`·`링크아트센터 페이코홀` 은 붙지 않음 · 좌석 표기 8종(`R석 1층 B열 012번 · 013번` 등)이 각 배치도의 칸으로 그대로 풀림
 
-### 검증 — 라이브 (GitHub Pages, 24차 배포 `6b28a78` · run `49342584274`)
+### 검증 — 라이브 (GitHub Pages, 24차 배포 `6b28a78` · run `49342584274` · 보완 배포 `0bdd3cf` · run `49343776928`)
 
-- 배포: `pages build and deployment` **completed success** (2026-12-15 02:02 KST) · 푸터 `연뮤 정산판 v2 · 4단계 · 24차 수정`
+- 배포: `pages build and deployment` **completed success** (2026-12-15 02:02 KST · 보완 02:08 KST) · 푸터 `연뮤 정산판 v2 · 4단계 · 24차 수정`
+- 보완 배포 뒤 라이브 재확인 — `sw.js` `ymv2-p4-v23b` · `venues 8` · `대학로 TOM 2관`→`tom2`(venue-catalog) · `예스24 스테이지(구. DCF대명문화공장) (1관)`→`yes24_1`(venue-catalog) · 기록 0건(테스트 기록 삭제 유지)
 - 서버 파일: `sw.js` `CACHE_VERSION = 'ymv2-p4-v23'` · `CORE_ASSETS` 에 `./js/venues.js`·`./catalog/venues.json` · `NETWORK_FIRST` 에 `venues.json` · `catalog/venues.json` **200 · 88,717바이트 · 8곳**
 - **`🔄 최신 정보 동기화` — `🎭 공연정보` → `인트라 무로스`**
   - 히어로에 `button "최신 정보 동기화"` 와 칩 `💺 충무아트센터 중극장 블랙 좌석배치도`(공연장 이름으로 자동 연결) 표시
