@@ -25,6 +25,12 @@ const STATUS = {
   transfer: { label: '양도·양수·나눔', emoji: '🔄', cls: 'transfer', desc: '주고받은 티켓' },
 };
 const STATUS_ORDER = ['planned', 'booked', 'transfer'];
+
+/* 20차 수정 — 이벤트 등록·수정 UI 전부 숨김.
+   이벤트는 자동 수집·공지로만 채운다. false 로 두면 이벤트 폼을 여는 버튼과
+   `🎉 이벤트 달력이 아직 없어요` 안내 모달이 뜨지 않는다(함수·핸들러는 모두 남아 있음).
+   다시 열 때는 true 로 바꾸면 된다(버튼 세 곳과 안내 모달이 함께 돌아온다). */
+const EVENT_MANUAL_UI = false;
 const TRANSFER_KINDS = { out: '양도', in: '양수', share: '나눔' };
 const TRANSFER_FILTERS = [['all', '전체'], ['out', '양도'], ['in', '양수'], ['share', '나눔']];
 
@@ -1532,8 +1538,10 @@ async function saveRecord(formEl) {
       existing ? '일정을 수정했어요.' : '달력에 일정을 담았어요.',
       wasPlanned && record.status === 'booked' ? '🎫' : existing ? '✏️' : '✅',
     );
-    /* 처음 담는 작품에 이벤트 달력이 없으면 지금 만들지 묻는다 (모달이 닫힌 뒤에 띄운다) */
-    if (!existing) {
+    /* 처음 담는 작품에 이벤트 달력이 없으면 지금 만들지 묻는다 (모달이 닫힌 뒤에 띄운다)
+       20차 수정 — 이벤트 직접 등록을 화면에서 뺐으므로 이 안내 모달도 띄우지 않는다.
+       offerEventCalendar() 함수는 지우지 않고 남겨 두었다(다시 열 때 EVENT_MANUAL_UI = true). */
+    if (EVENT_MANUAL_UI && !existing) {
       const savedShow = showById(record.showId) || state.shows.find((s) => s.id === record.showId);
       if (savedShow) setTimeout(() => offerEventCalendar(savedShow), 80);
     }
@@ -3862,7 +3870,9 @@ function missingBannerHTML(show) {
       <div class="ev-missing-title">⚠️ 아직 채우지 못한 정보가 있어요</div>
       <ul class="ev-missing-list">${gaps.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
       <div class="ev-missing-actions">
-        <button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>
+        ${/* 20차 수정 — 이벤트 직접 등록 버튼은 화면에서 뺐다(이벤트는 자동 수집·공지로만).
+             openEventForm()·case 'addevent' 핸들러는 그대로 살아 있다. */ ''}
+        ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
         <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
         <button type="button" class="btn ghost sm" data-act="edit">＋ 작품 정보 입력</button>
       </div>
@@ -4072,7 +4082,9 @@ function spEventsHTML(show) {
       </div>
     </div>
     <div class="sp-ev-actions">
-      <button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>
+      ${/* 20차 수정 — `＋ 이벤트 직접 등록` 버튼 숨김(이벤트는 자동 수집·공지로만 채운다).
+           핸들러 case 'addevent' → openEventForm() 은 지우지 않고 남겨 두었다. */ ''}
+      ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
     </div>
     ${missingBannerHTML(show)}
@@ -4196,7 +4208,9 @@ function openShowDateSheet(show, iso) {
         ${ev.desc ? `<p class="ds-desc">${esc(ev.desc)}</p>` : ''}
         <div class="ds-ops">
           ${ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : ''}
-          <button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}">✏️ 수정</button>
+          ${/* 20차 수정 — 날짜 상세 시트의 이벤트 `✏️ 수정` 버튼 숨김.
+               data-ds-edit 클릭 핸들러와 openEventForm() 은 그대로 남겨 두었다. */ ''}
+          ${EVENT_MANUAL_UI ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}">✏️ 수정</button>` : ''}
         </div>
       </div>`;
   }).join('');
