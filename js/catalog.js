@@ -12,13 +12,41 @@ export const CATALOG_PATH = './catalog/shows.json';
 export const CATALOG_SCHEMA = 2;
 
 /* ── 문자열 정규화 ─────────────────────────────────────────────────── */
+/* 같은 제목을 수천 번 다시 정규화하므로 결과를 기억해 둔다 (작품 2천 편이 넘어도
+   검색·병합이 버벅이지 않게). 제목은 몇 천 개뿐이라 캐시가 작다. */
+const normCache = new Map();
+const bareCache = new Map();
+
+function memo(cache, raw, make) {
+  const hit = cache.get(raw);
+  if (hit !== undefined) return hit;
+  const out = make();
+  if (cache.size > 20000) cache.clear();
+  cache.set(raw, out);
+  return out;
+}
+
 export function normalizeTitle(text) {
-  return String(text == null ? '' : text)
+  const raw = String(text == null ? '' : text);
+  return memo(normCache, raw, () => raw
     .replace(/[〈〉《》\[\]『』()（）]/g, ' ')
     .replace(/[·ㆍ.,!?~\-–—:;"'“”‘’]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .toLowerCase();
+    .toLowerCase());
+}
+
+/* 내역서·사용자 입력에는 `뮤지컬 〈브로큰 넘버스〉`, `연극 브로큰 넘버스` 처럼
+   장르 말머리가 붙는 일이 많다. 공용 DB 제목에는 없으니 비교할 때만 떼어 낸다. */
+const GENRE_PREFIX = /^(?:뮤지컬|연극)\s+/;
+export function stripGenrePrefix(text) {
+  return String(text == null ? '' : text).replace(GENRE_PREFIX, '');
+}
+
+/* 띄어쓰기만 다른 제목(`브로큰넘버스` ↔ `브로큰 넘버스`)까지 같은 작품으로 본다.
+   괄호 표시(`(시즌2)`·`(1관)`·`(콘서트)`)는 bareTitle 이 떼지 않으므로 그대로 구분된다. */
+export function looseTitle(text) {
+  return normalizeTitle(stripGenrePrefix(text)).replace(/\s+/g, '');
 }
 
 /* ── 괄호 부제만 다른 제목 맞추기 ─────────────────────────────────────
@@ -41,8 +69,11 @@ function stripSubtitleParens(text) {
 
 /** 괄호 부제를 뺀 제목(정규화). 뗄 부제가 없으면 '' — 같은 작품인지 볼 때만 쓴다. */
 export function bareTitle(text) {
-  const { text: out, stripped } = stripSubtitleParens(text);
-  return stripped ? normalizeTitle(out) : '';
+  const raw = String(text == null ? '' : text);
+  return memo(bareCache, raw, () => {
+    const { text: out, stripped } = stripSubtitleParens(raw);
+    return stripped ? normalizeTitle(out) : '';
+  });
 }
 
 const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
@@ -275,40 +306,101 @@ export function mergeShow(existing, entry) {
   return { show, changed };
 }
 
-/** 카탈로그 항목과 기존 작품을 이어 붙일 짝 찾기 (slug → 제목 → 별칭 → 괄호 부제만 다른 제목) */
-export function findMatch(shows, entry) {
+/** 카탈로그 항목과 기존 작품을 이어 붙일 짝 찾기
+ *  (slug → 제목 → 별칭 → 괄호 부제만 다른 제목 → 띄어쓰기·장르 말머리만 다른 제목) */
+
+/* 작품이 2천 편을 넘어서 매번 목록을 처음부터 훑으면 느리다. 제목·별칭·괄호 뗀
+   제목·띄어쓰기만 다른 제목까지의 색인을 만들어 두고 찾는다. */
+const indexCache = new WeakMap();
+
+function bucketPush(map, key, id) {
+  if (!key) return;
+  const arr = map.get(key);
+  if (arr) { if (!arr.includes(id)) arr.push(id); }
+  else map.set(key, [id]);
+}
+
+function looseKeys(text) {
+  const out = [];
+  const add = (s) => {
+    const key = String(s || '').replace(/\s+/g, '');
+    if (key && !out.includes(key)) out.push(key);
+  };
+  add(normalizeTitle(text));
+  add(normalizeTitle(stripGenrePrefix(text)));
+  add(bareTitle(text));
+  add(bareTitle(stripGenrePrefix(text)));
+  return out;
+}
+
+function createIndex(shows) {
+  const idx = { byId: new Map(), slug: new Map(), exact: new Map(), bare: new Map(), loose: new Map() };
+  for (const show of asArray(shows)) indexAdd(idx, show);
+  return idx;
+}
+
+function indexAdd(idx, show) {
+  if (!show || !show.id) return;
+  idx.byId.set(show.id, show);
+  if (show.catalogSlug) bucketPush(idx.slug, show.catalogSlug, show.id);
+  for (const name of [show.title, show.shortTitle, ...asArray(show.aliases)]) {
+    if (!name) continue;
+    bucketPush(idx.exact, normalizeTitle(name), show.id);
+    bucketPush(idx.bare, bareTitle(name), show.id);
+    for (const key of looseKeys(name)) bucketPush(idx.loose, key, show.id);
+  }
+}
+
+function indexOf(shows) {
   const list = asArray(shows);
-  const bySlug = list.find((s) => s.catalogSlug && s.catalogSlug === entry.slug);
-  if (bySlug) return bySlug;
-  const title = normalizeTitle(entry.title);
-  const byTitle = list.find((s) => normalizeTitle(s.title) === title);
-  if (byTitle) return byTitle;
-  const names = uniq([entry.title, entry.shortTitle, ...asArray(entry.aliases)].map(normalizeTitle)).filter(Boolean);
-  const byAlias = list.find((s) => names.includes(normalizeTitle(s.title)));
-  if (byAlias) return byAlias;
-  /* `브로큰 넘버스`(직접 등록) ↔ `브로큰 넘버스 (BROKEN NUMBERS)`(공용) */
-  const bare = uniq([entry.title, entry.shortTitle, ...asArray(entry.aliases)].map(bareTitle)).filter(Boolean);
-  if (!bare.length) return null;
-  return list.find((s) => bare.includes(normalizeTitle(s.title))) || null;
+  const hit = indexCache.get(list);
+  if (hit && hit.len === list.length) return hit.idx;
+  const idx = createIndex(list);
+  indexCache.set(list, { len: list.length, idx });
+  return idx;
+}
+
+function idsHit(idx, ids) {
+  for (const id of ids || []) {
+    const show = idx.byId.get(id);
+    if (show) return show;
+  }
+  return null;
+}
+
+function indexFind(idx, names, slug = '') {
+  if (slug) {
+    const bySlug = idsHit(idx, idx.slug.get(slug));
+    if (bySlug) return bySlug;
+  }
+  const list = asArray(names).filter(Boolean);
+  for (const name of list) {
+    const byTitle = idsHit(idx, idx.exact.get(normalizeTitle(name)));
+    if (byTitle) return byTitle;
+  }
+  for (const name of list) {
+    const bare = bareTitle(name);
+    const hit = bare ? idsHit(idx, idx.bare.get(bare)) : null;
+    if (hit) return hit;
+  }
+  for (const name of list) {
+    for (const key of looseKeys(name)) {
+      const hit = idsHit(idx, idx.loose.get(key));
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+export function findMatch(shows, entry) {
+  return indexFind(indexOf(shows), [entry.title, entry.shortTitle, ...asArray(entry.aliases)], entry.slug);
 }
 
 /** 제목(별칭 포함)으로 이미 저장된 작품 찾기 — 일정 저장 때 중복 작품을 만들지 않는다 */
 export function matchShowByTitle(shows, title) {
   const want = normalizeTitle(title);
   if (!want) return null;
-  const list = asArray(shows);
-  const exact = list.find((s) => normalizeTitle(s.title) === want);
-  if (exact) return exact;
-  const byName = list.find((s) => {
-    const names = uniq([s.shortTitle, ...asArray(s.aliases)].map(normalizeTitle));
-    return names.includes(want);
-  });
-  if (byName) return byName;
-  /* 공용 쪽 제목에 괄호 부제가 있을 때 — `브로큰 넘버스` 로 적어도 같은 작품 */
-  const hit = list.find((s) => bareTitle(s.title) === want);
-  if (hit) return hit;
-  const wantBare = bareTitle(title);
-  return (wantBare && list.find((s) => normalizeTitle(s.title) === wantBare)) || null;
+  return indexFind(indexOf(shows), [title]);
 }
 
 /** 같은 작품인가 — id → 카탈로그 slug → 제목 → 괄호 부제만 다른 제목
@@ -325,7 +417,10 @@ export function sameShow(a, b) {
   if (ta === tb) return true;
   if (bareTitle(a.title) === tb) return true;
   if (bareTitle(b.title) === ta) return true;
-  return false;
+  /* `뮤지컬 〈브로큰 넘버스〉` · `브로큰넘버스` 처럼 장르 말머리나 띄어쓰기만 다를 때 */
+  const la = looseTitle(a.title);
+  const lb = looseTitle(b.title);
+  return Boolean(la && lb && la === lb);
 }
 
 /* ── 같은 작품이 둘로 남았을 때 하나로 합치기 ────────────────────────
@@ -387,16 +482,53 @@ function absorbShow(target, source) {
  */
 export function consolidateShows(shows, { recordCount = () => 0 } = {}) {
   const list = asArray(shows).filter((s) => s && s.id).map((s) => ({ ...s }));
-  const groups = [];
-  for (const s of list) {
-    const group = groups.find((g) => g.some((o) => sameShow(o, s)));
-    if (group) group.push(s);
-    else groups.push([s]);
+  const idx = createIndex(list);
+  const byId = idx.byId;
+
+  /* 제목이 같은 것끼리 먼저 묶고(색인), 공용 카탈로그와 이어진 작품이 하나라도
+     있는 묶음만 합칩니다 — 사용자가 일부러 나눠 둔 같은 제목 작품은 건드리지 않음. */
+  const parent = new Map(list.map((s) => [s.id, s.id]));
+  const find = (id) => {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root);
+    while (parent.get(id) !== root) { const up = parent.get(id); parent.set(id, root); id = up; }
+    return root;
+  };
+  const union = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+  for (const bucket of [idx.slug, idx.exact, idx.bare]) {
+    for (const ids of bucket.values()) {
+      if (ids.length < 2) continue;
+      const base = ids.find((id) => (byId.get(id) || {}).catalogSlug);
+      if (!base) continue;
+      for (const id of ids) union(id, base);
+    }
   }
+  /* 띄어쓰기·장르 말머리만 다른 묶음은 내가 만든 작품과 공용 작품 사이만 합친다
+     (공용 카탈로그끼리 띄어쓰기만 다르다고 임의로 합치지 않게). */
+  for (const ids of idx.loose.values()) {
+    if (ids.length < 2) continue;
+    const mine = ids.find((id) => (byId.get(id) || {}).origin === 'user');
+    const catalogued = ids.find((id) => (byId.get(id) || {}).catalogSlug);
+    if (mine && catalogued) union(mine, catalogued);
+  }
+
+  const groups = new Map();
+  for (const show of list) {
+    const root = find(show.id);
+    const group = groups.get(root);
+    if (group) group.push(show);
+    else groups.set(root, [show]);
+  }
+
   const merged = [];
   const removed = [];
   const links = [];
-  for (const group of groups) {
+  const removedSet = new Set();
+  for (const group of groups.values()) {
     if (group.length < 2) continue;
     const keeper = group.slice().sort((a, b) => (Number(recordCount(b)) - Number(recordCount(a)))
       || ((a.origin === 'user' ? 0 : 1) - (b.origin === 'user' ? 0 : 1))
@@ -405,11 +537,12 @@ export function consolidateShows(shows, { recordCount = () => 0 } = {}) {
       if (other.id === keeper.id) continue;
       absorbShow(keeper, other);
       removed.push(other.id);
+      removedSet.add(other.id);
       links.push({ from: other.id, to: keeper.id, fromTitle: other.title, toTitle: keeper.title });
     }
     merged.push(keeper);
   }
-  return { shows: list.filter((s) => !removed.includes(s.id)), merged, removed, links };
+  return { shows: list.filter((s) => !removedSet.has(s.id)), merged, removed, links };
 }
 
 /**
@@ -422,11 +555,15 @@ export function mergeCatalog(shows, entries) {
   const unmatched = [];
   let added = 0;
   let updated = 0;
+  const idx = createIndex(next);
+  const at = new Map(next.map((s, i) => [s.id, i]));
   for (const entry of asArray(entries)) {
-    const existing = findMatch(next, entry);
+    const existing = indexFind(idx, [entry.title, entry.shortTitle, ...asArray(entry.aliases)], entry.slug);
     if (!existing) {
       const created = catalogToShow(entry);
       next.push(created);
+      at.set(created.id, next.length - 1);
+      indexAdd(idx, created);
       changed.push(created);
       added += 1;
       unmatched.push(entry.slug);
@@ -434,8 +571,10 @@ export function mergeCatalog(shows, entries) {
     }
     const { show, changed: dirty } = mergeShow(existing, entry);
     if (!dirty) continue;
-    const at = next.findIndex((s) => s.id === existing.id);
-    next[at] = show;
+    const pos = at.has(show.id) ? at.get(show.id) : next.findIndex((s) => s.id === show.id);
+    if (pos < 0) continue;
+    next[pos] = show;
+    idx.byId.set(show.id, show);
     changed.push(show);
     updated += 1;
   }

@@ -355,9 +355,13 @@ function showFor(rec) {
   if (!rec) return null;
   const byId = showById(rec.showId);
   if (byId) return byId;
-  const title = String(rec.showTitle || '').trim().toLowerCase();
+  const title = String(rec.showTitle || '').trim();
   if (!title) return null;
-  return state.shows.find((s) => String(s.title || '').trim().toLowerCase() === title) || null;
+  /* 제목이 `뮤지컬 〈브로큰 넘버스〉`·`브로큰넘버스` 처럼 달라도 공용 DB 작품(포스터·정보)으로 잇는다 */
+  const loose = cat.matchShowByTitle(state.shows, title);
+  if (loose) return loose;
+  const want = title.toLowerCase();
+  return state.shows.find((s) => String(s.title || '').trim().toLowerCase() === want) || null;
 }
 
 function recordShowId(rec) {
@@ -4400,30 +4404,52 @@ function renderShowListInto(bodyEl) {
   const note = $('#catalogNote', bodyEl);
   if (!list) return;
   const q = String(state.showSearch || '').trim().toLowerCase();
-  const rows = state.shows.map((show) => {
-    const mine = myRecordsFor(show).filter((r) => r.status !== 'transfer').length;
-    return { show, mine };
-  }).filter(({ show }) => {
-    if (!q) return true;
+  const all = state.shows.map((show) => {
+    const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
+    const latest = recs.reduce((max, r) => (String(r.date || '') > max ? String(r.date || '') : max), '');
+    return { show, mine: recs.length, latest };
+  });
+  const matches = q ? all.filter(({ show }) => {
     const hay = [show.title, show.subtitle, show.shortTitle, show.venue, ...(Array.isArray(show.aliases) ? show.aliases : [])]
       .filter(Boolean).join(' ').toLowerCase();
     return hay.includes(q);
-  }).sort((a, b) => (b.mine - a.mine) || String(a.show.title).localeCompare(String(b.show.title), 'ko'));
+  }) : all.filter(({ mine }) => mine > 0)
+    .sort((a, b) => String(b.latest).localeCompare(String(a.latest)))
+    .slice(0, 6);
+  const rows = q ? matches.sort((a, b) => (b.mine - a.mine) || String(a.show.title).localeCompare(String(b.show.title), 'ko')) : matches;
 
-  list.innerHTML = rows.length ? rows.map(({ show, mine }) => {
+  const rowHTML = ({ show, mine }) => {
     const url = posterUrlFor(show);
     const bits = [show.venue, fmtPeriod(show)].filter(Boolean);
     const noEvents = !(Array.isArray(show.events) && show.events.length);
     return `
     <button type="button" class="sl-row" data-show="${esc(show.id)}">
-      <span class="sl-poster">${url ? `<img src="${esc(url)}" alt="">` : '<span aria-hidden="true">🎭</span>'}</span>
+      <span class="sl-poster">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '<span aria-hidden="true">🎭</span>'}</span>
       <span class="sl-main">
         <span class="sl-title">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>
         <span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span>
       </span>
       <span class="sl-side">${noEvents ? '<span class="sl-badge is-warn">⚠️ 이벤트 없음</span>' : ''}${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>
     </button>`;
-  }).join('') : '<p class="sp-empty">찾는 작품이 없어요. <b>＋ 공연 직접 등록</b>으로 추가할 수 있어요.</p>';
+  };
+
+  if (q) {
+    /* 검색 결과가 너무 많으면(수백 편) 화면이 버벅이지 않게 앞의 100편만 깐다 */
+    const shown = rows.slice(0, 100);
+    list.innerHTML = shown.length
+      ? shown.map(rowHTML).join('')
+        + (rows.length > shown.length
+          ? `<p class="sl-hint">검색 결과 ${rows.length.toLocaleString('ko-KR')}편 중 ${shown.length}편만 보여요<small>작품명을 더 정확히 적어 보세요</small></p>`
+          : '')
+      : '<p class="sp-empty">찾는 작품이 없어요. <b>＋ 공연 직접 등록</b>으로 추가할 수 있어요.</p>';
+  } else if (rows.length) {
+    /* 검색어가 없을 때는 공용 카탈로그 2천여 편을 깔지 않는다 — 내 기록이 있는 작품만 몇 개 */
+    list.innerHTML = `<p class="sl-section">🎟️ 내 관극 작품</p>${rows.map(rowHTML).join('')}`
+      + `<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
+  } else {
+    list.innerHTML = '<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요'
+      + `<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
+  }
 
   if (note) {
     const c = state.catalog;
@@ -4473,6 +4499,8 @@ async function syncCatalog({ manual = false } = {}) {
     state.catalog = { status: 'ok', syncedAt, added: result.added, updated: result.updated, total: result.total, joined, error: null };
     await db.settingSet('catalog.lastSyncAt', syncedAt);
     if (result.changed.length || joined) { await loadAll(); renderAll(); }
+    /* 목록 시트를 열어 둔 채 새로 고쳤다면 그 자리에서도 바로 갱신 */
+    if (!els.overlay.hidden) renderShowListInto(els.modalBody);
     if (manual) {
       const tail = joined ? ` · 중복 작품 ${joined}개 하나로` : '';
       toast(result.changed.length || joined
@@ -7063,6 +7091,8 @@ window.YMB = {
   openShowPage,
   openShowList,
   syncCatalog,
+  matchShowByTitle: cat.matchShowByTitle,
+  normalizeTitle: cat.normalizeTitle,
   parseReceiptText,
   parseReceiptTicketType,
   parseReceiptCoupon,

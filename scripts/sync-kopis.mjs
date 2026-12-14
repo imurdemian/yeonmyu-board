@@ -30,6 +30,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+/* 작품 맞추기는 앱과 같은 규칙을 쓴다 (js/catalog.js) — 제목 앞 `뮤지컬`·`연극`
+   말머리나 띄어쓰기만 달라도 같은 작품으로 잇는다. */
+import { normalizeTitle, findMatch } from '../js/catalog.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -57,6 +60,19 @@ const NO_POSTERS = flag('no-posters');
 const DAYS = Math.min(31, Math.max(1, Number(valueOf('days', 30)) || 30));
 const MAX_NEW = Number(valueOf('max-new', 0)) || 0;
 const DUMP_PATH = valueOf('dump', '');
+/* ── 백필(과거 공연 되돌아 모으기) 옵션 ───────────────────────────────
+   node scripts/sync-kopis.mjs --year=2026 --include-ended
+   node scripts/sync-kopis.mjs --from=20260101 --to=20260130 --include-ended
+   --time-budget=초 안에서 받을 수 있는 만큼만 받고 저장한다(이어 돌리면 됨).
+   --list-cache/--detail-cache 는 KOPIS 응답을 파일로 기억해 다시 안 부른다. */
+const FROM_ARG = valueOf('from', '');
+const TO_ARG = valueOf('to', '');
+const YEAR = Number(valueOf('year', 0)) || 0;
+const INCLUDE_ENDED = flag('include-ended');
+const NO_EXTRAS = flag('no-extras');
+const LIST_CACHE = valueOf('list-cache', '');
+const DETAIL_CACHE = valueOf('detail-cache', '');
+const TIME_BUDGET = Number(valueOf('time-budget', 0)) || 0;
 
 const KEY = process.env.KOPIS_API_KEY || '';
 
@@ -140,14 +156,11 @@ function dedupeVenue(text) {
   return s;
 }
 
-/* 앱(app.js normalizeTitle)과 같은 방식의 비교용 제목 */
-function normalizeTitle(text) {
-  return String(text == null ? '' : text)
-    .replace(/[〈〉《》\[\]『』()（）]/g, ' ')
-    .replace(/[·ㆍ.,!?~\-–—:;"'“”‘’]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+/* 앱(app.js normalizeTitle)과 같은 방식의 비교용 제목 — js/catalog.js 것을 그대로 쓴다 */
+function startsLikeTitle(cand, key) {
+  if (!cand || !key || !cand.startsWith(`${key} `)) return false;
+  const rest = cand.slice(key.length + 1);
+  return /^[([].*[)\]]$/.test(rest) || /^[a-z0-9&'’\-:. ]+$/.test(rest);
 }
 
 function splitCast(text) {
@@ -170,6 +183,18 @@ async function getXml(url) {
   });
   const text = await res.text();
   return { status: res.status, text };
+}
+
+/* 응답을 파일로 기억한다 — 백필을 여러 번 나눠 돌려도 같은 요청을 다시 부르지 않는다.
+   파일 이름에는 인증키가 들어가지 않는다. */
+async function getXmlCached(url, cachePath) {
+  if (cachePath && fs.existsSync(cachePath)) return { status: 200, text: fs.readFileSync(cachePath, 'utf8'), cached: true };
+  const res = await getXml(url);
+  if (cachePath && res.status === 200 && res.text.includes('<db')) {
+    fs.mkdirSync(path.dirname(cachePath), { recursive: true });
+    fs.writeFileSync(cachePath, res.text, 'utf8');
+  }
+  return res;
 }
 
 function listUrl({ from, to, shcate, prfstate, page }) {
@@ -195,16 +220,22 @@ const STATES = [
   { prfstate: '02', label: '공연중' },
   { prfstate: '01', label: '공연예정' },
 ];
+/* 공연완료(03)는 백필할 때만 — 지난 공연까지 카탈로그에 남긴다 */
+if (INCLUDE_ENDED) STATES.push({ prfstate: '03', label: '공연완료' });
 
-const stats = { calls: 0, listed: 0, dupList: 0, detail: 0, detailFail: 0, posters: 0, posterFail: 0, byGenre: {} };
+const stats = { calls: 0, cached: 0, listed: 0, dupList: 0, detail: 0, detailFail: 0, posters: 0, posterFail: 0, byGenre: {} };
 
 async function collectList(from, to) {
   const out = new Map(); // mt20id → row
   for (const g of GENRES) {
     for (const st of STATES) {
       for (let page = 1; page <= MAX_PAGES; page += 1) {
-        const { status, text } = await getXml(listUrl({ from, to, shcate: g.shcate, prfstate: st.prfstate, page }));
+        const cachePath = LIST_CACHE
+          ? path.join(LIST_CACHE, `${ymd(from)}_${ymd(to)}_${g.shcate}_${st.prfstate}_${page}.xml`)
+          : '';
+        const { status, text, cached } = await getXmlCached(listUrl({ from, to, shcate: g.shcate, prfstate: st.prfstate, page }), cachePath);
         stats.calls += 1;
+        if (cached) stats.cached += 1;
         if (status !== 200) {
           console.error(`목록 응답 ${status} (${g.label}/${st.label} ${page}쪽) — 이 조회는 건너뜁니다.`);
           break;
@@ -228,17 +259,19 @@ async function collectList(from, to) {
           });
         }
         if (rows.length < PAGE_ROWS) break;
-        await sleep(REQ_GAP_MS);
+        if (!cached) await sleep(REQ_GAP_MS);
       }
-      await sleep(REQ_GAP_MS);
+      if (!LIST_CACHE) await sleep(REQ_GAP_MS);
     }
   }
   return out;
 }
 
 async function fetchDetail(mt20id) {
-  const { status, text } = await getXml(`${BASE}/pblprfr/${mt20id}?service=${KEY}`);
+  const cachePath = DETAIL_CACHE ? path.join(DETAIL_CACHE, `${mt20id}.xml`) : '';
+  const { status, text, cached } = await getXmlCached(`${BASE}/pblprfr/${mt20id}?service=${KEY}`, cachePath);
   stats.calls += 1;
+  if (cached) stats.cached += 1;
   stats.detail += 1;
   if (status !== 200) return null;
   const block = (text.match(/<db>([\s\S]*?)<\/db>/) || [])[1] || '';
@@ -358,6 +391,7 @@ function downloadPosters(entries) {
 
 /* ── 실행 ─────────────────────────────────────────────────────────── */
 async function main() {
+  const startedAt = Date.now();
   if (!fs.existsSync(CATALOG_PATH)) {
     console.error(`카탈로그 파일이 없습니다: ${CATALOG_PATH}`);
     process.exit(2);
@@ -374,28 +408,79 @@ async function main() {
   }
 
   /* KOPIS 제목은 "스위니토드 (SWEENEY TODD)"·"아가사 AGATHA" 처럼 영어 부제가
-     붙는다. 기존 작품과 같은 작품이 두 번 들어가지 않도록 느슨하게 잇는다. */
+     붙는다. 기존 작품과 같은 작품이 두 번 들어가지 않도록 느슨하게 잇는다.
+     앱과 같은 기준(js/catalog.js findMatch)을 먼저 쓰고, 영어 부제만 덧붙은
+     제목은 예전처럼 앞부분 비교로 잇는다. */
   function findExisting(row) {
     if (byKopis.has(row.mt20id)) return byKopis.get(row.mt20id);
     const cand = normalizeTitle(stripRegionTags(row.titleRaw));
     if (!cand) return null;
+    const loose = findMatch(shows, {
+      slug: '',
+      title: stripRegionTags(row.titleRaw),
+      shortTitle: '',
+      aliases: [],
+    });
+    if (loose) return loose;
     if (byTitle.has(cand)) return byTitle.get(cand);
     for (const [key, show] of byTitle) {
-      if (!key || !cand.startsWith(`${key} `)) continue;
-      const rest = cand.slice(key.length + 1);
-      if (/^[([].*[)\]]$/.test(rest) || /^[a-z0-9&'’\-:. ]+$/.test(rest)) return show;
+      if (startsLikeTitle(cand, key)) return show;
     }
     return null;
   }
 
-  const today = new Date();
-  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const to = new Date(from);
-  to.setDate(to.getDate() + (DAYS - 1));
-
-  console.log(`KOPIS 수집 — ${ymd(from)} ~ ${ymd(to)} · 서울 · 뮤지컬/연극 · 공연중·공연예정`);
-  const rows = await collectList(from, to);
-  console.log(`목록 ${rows.size}편 (응답 행 ${stats.listed} · 중복 ${stats.dupList})`);
+  /* ── 조회 구간 ───────────────────────────────────────────────────
+     기본은 오늘부터 30일(매일 도는 수집). --year / --from·--to 로 과거까지
+     되돌아 모은다. KOPIS 목록은 한 번에 31일까지만 준다. */
+  const parseYmd = (s) => {
+    const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})$/);
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  const windows = [];
+  if (YEAR) {
+    let d = new Date(YEAR, 0, 1);
+    const last = new Date(YEAR, 11, 31);
+    while (d <= last) {
+      const e = new Date(d);
+      e.setDate(e.getDate() + 29);
+      const end = e > last ? last : e;
+      windows.push([new Date(d), end]);
+      d = new Date(end);
+      d.setDate(d.getDate() + 1);
+    }
+    windows.reverse(); // 최근 공연부터 — 같은 제목이 여러 번 공연됐으면 최근 회차가 남는다
+  } else if (FROM_ARG || TO_ARG) {
+    const today0 = new Date();
+    const from0 = parseYmd(FROM_ARG) || new Date(today0.getFullYear(), today0.getMonth(), today0.getDate());
+    const to0 = parseYmd(TO_ARG) || new Date(from0.getFullYear(), from0.getMonth(), from0.getDate() + DAYS - 1);
+    let d = new Date(from0);
+    while (d <= to0) {
+      const e = new Date(d);
+      e.setDate(e.getDate() + 29);
+      const end = e > to0 ? to0 : e;
+      windows.push([new Date(d), end]);
+      d = new Date(end);
+      d.setDate(d.getDate() + 1);
+    }
+  } else {
+    const from0 = new Date();
+    const to0 = new Date(from0.getFullYear(), from0.getMonth(), from0.getDate() + DAYS - 1);
+    windows.push([from0, to0]);
+  }
+  const stateLabels = STATES.map((s) => s.label).join('·');
+  console.log(`KOPIS 수집 — ${windows.map(([a, b]) => `${ymd(a)}~${ymd(b)}`).join(', ')} · 서울 · 뮤지컬/연극 · ${stateLabels}`);
+  const rows = new Map();
+  for (const [winFrom, winTo] of windows) {
+    const part = await collectList(winFrom, winTo);
+    let added = 0;
+    for (const [id, row] of part) {
+      if (rows.has(id)) continue;
+      rows.set(id, row);
+      added += 1;
+    }
+    console.log(`  ${ymd(winFrom)}~${ymd(winTo)} → ${part.size}편 (새로 ${added}편)`);
+  }
+  console.log(`목록 ${rows.size}편 (응답 행 ${stats.listed} · 중복 ${stats.dupList} · 캐시 ${stats.cached}회)`);
   if (!rows.size) {
     console.error('KOPIS 목록이 비어 있습니다 (점검 중이거나 응답이 없음) — 카탈로그를 건드리지 않고 끝냅니다.');
     return;
@@ -431,17 +516,22 @@ async function main() {
   const targets = MAX_NEW > 0 ? fresh.slice(0, MAX_NEW) : fresh;
   const created = [];
   let childSkipped = 0;
+  let stoppedEarly = false;
+  const budgetOver = () => TIME_BUDGET > 0 && (Date.now() - startedAt) / 1000 >= TIME_BUDGET;
   const childSet = new Set((catalog.kopisSkippedChild || []).map(String));
   const childBefore = childSet.size;
+  let handled = 0;
   for (const row of targets) {
+    if (budgetOver()) { stoppedEarly = true; break; }
     if (childSet.has(String(row.mt20id))) continue; // 이미 아동공연으로 걸러 둔 작품은 다시 받지 않는다
     const detail = await fetchDetail(row.mt20id);
+    handled += 1;
     if (!detail) { stats.detailFail += 1; console.error(`상세 실패: ${row.mt20id} ${row.titleRaw}`); await sleep(REQ_GAP_MS); continue; }
     if (detail.child === 'Y') { childSkipped += 1; childSet.add(String(row.mt20id)); await sleep(REQ_GAP_MS); continue; } // 아동공연 제외
     created.push(buildEntry(detail, row));
     await sleep(REQ_GAP_MS);
   }
-  console.log(`상세 조회 ${created.length}편 (아동공연 제외 ${childSkipped} · 실패 ${stats.detailFail})`);
+  console.log(`상세 조회 ${created.length}편 (아동공연 제외 ${childSkipped} · 실패 ${stats.detailFail}${stoppedEarly ? ' · 시간 예산으로 잠시 멈춤' : ''})`);
 
   /* 같은 제목이 두 번 들어오는 경우(상설공연의 여러 공연장 등)는 앱에서 한 작품으로
      합쳐지므로, 카탈로그에도 하나만 넣는다 — 더 오래 하는 쪽을 남긴다. */
@@ -488,7 +578,9 @@ async function main() {
         url: SOURCE_URL,
         kind: 'public-api',
         collectedAt: new Date().toISOString(),
-        window: `${from.getFullYear()}-${pad2(from.getMonth() + 1)}-${pad2(from.getDate())} ~ ${to.getFullYear()}-${pad2(to.getMonth() + 1)}-${pad2(to.getDate())}`,
+        window: windows.length
+          ? `${windows[windows.length - 1][0].getFullYear()}-${pad2(windows[windows.length - 1][0].getMonth() + 1)}-${pad2(windows[windows.length - 1][0].getDate())} ~ ${windows[0][1].getFullYear()}-${pad2(windows[0][1].getMonth() + 1)}-${pad2(windows[0][1].getDate())}`
+          : '',
       },
     ],
     kopisSkippedChild: Array.from(childSet).sort(),
@@ -496,11 +588,12 @@ async function main() {
   };
 
   const report = {
-    window: `${ymd(from)}~${ymd(to)}`,
+    window: windows.map(([a, b]) => `${ymd(a)}~${ymd(b)}`).join(','),
     listed: rows.size,
     matchedExisting: matched.length,
     linkedKopisId: linked,
     newShows: created.length,
+    freshRemaining: Math.max(0, fresh.length - handled),
     detailCalls: stats.detail,
     detailFailures: stats.detailFail,
     childSkipped,
@@ -509,6 +602,7 @@ async function main() {
     posterFailures: stats.posterFail,
     totalShowsAfter: next.shows.length,
     apiCalls: stats.calls,
+    stoppedEarly,
     dryRun: DRY_RUN,
   };
   console.log(JSON.stringify(report, null, 2));
@@ -545,7 +639,7 @@ async function main() {
 }
 
 main()
-  .then(() => runExtras('KOPIS 수집 뒤'))
+  .then(() => { if (!NO_EXTRAS) runExtras('KOPIS 수집 뒤'); })
   .catch((err) => {
     console.error(err && err.stack ? err.stack : err);
     process.exit(2);
