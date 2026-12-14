@@ -31282,7 +31282,24 @@
           "최수현"
         ]
       },
-      "castNote": "다섯 배역(1·23·21·408·130)을 각 3명이 돌아가며 맡아요."
+      "castNote": "다섯 배역(1·23·21·408·130)을 각 3명이 돌아가며 맡아요.",
+      "actorPhotos": {
+        "박영빈": "./assets/actors/broken-01.webp",
+        "박주혁": "./assets/actors/broken-02.webp",
+        "류찬열": "./assets/actors/broken-03.webp",
+        "김현기": "./assets/actors/broken-04.webp",
+        "김준식": "./assets/actors/broken-05.webp",
+        "노혜성": "./assets/actors/broken-06.webp",
+        "문진아": "./assets/actors/broken-07.webp",
+        "안상은": "./assets/actors/broken-08.webp",
+        "박선영": "./assets/actors/broken-09.webp",
+        "이서후": "./assets/actors/broken-10.webp",
+        "이선주": "./assets/actors/broken-11.webp",
+        "최수현": "./assets/actors/broken-12.webp",
+        "정호준": "./assets/actors/broken-13.webp",
+        "이현재": "./assets/actors/broken-14.webp",
+        "장민수": "./assets/actors/broken-15.webp"
+      }
     },
     {
       "id": "show_cat_k-pf305847",
