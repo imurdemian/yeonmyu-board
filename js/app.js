@@ -5740,12 +5740,10 @@ function matchEvent(events, item) {
   if (!urlKey) return null;
   const urlHit = list.find((ev) => ev && urlKey === eventUrlKey(ev.url || ev.sourceUrl || ev.link));
   if (!urlHit) return null;
-  /* 한 공지에 실린 여러 이벤트 — 차수 표기(1차·2차)가 다르면 링크가 같아도 다른 것 */
+  /* 한 공지에 실린 여러 이벤트 — 양쪽 다 차수 표기(1차·2차)를 쓰는데 서로 다르면 다른 것 */
   const oa = eventOrdinals(item.title);
   const ob = eventOrdinals(urlHit.title);
-  if (oa.length || ob.length) {
-    if (oa.length !== ob.length || oa.some((x) => !ob.includes(x))) return null;
-  }
+  if (oa.length && ob.length && (oa.length !== ob.length || oa.some((x) => !ob.includes(x)))) return null;
   return { ev: urlHit, why: 'url' };
 }
 
