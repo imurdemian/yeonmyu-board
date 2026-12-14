@@ -6,7 +6,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv2-p4-v20';
+const CACHE_VERSION = 'ymv2-p4-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -27,10 +27,22 @@ const CORE_ASSETS = [
 ];
 const NETWORK_FIRST = [/\/catalog\/shows\.json$/];
 
+/* 22차 수정 — GitHub Pages 는 정적 파일에 `cache-control: max-age=600` 을 준다.
+   그래서 배포 직후(=10분 안에) 새 버전을 설치하면 `caches.addAll()` 이 브라우저
+   HTTP 캐시에 있는 **옛 파일**을 그대로 담아 버려, 새 CACHE_VERSION 인데도 옛 코드가
+   남는 일이 있다(20·21차 연속 배포 때 실제로 발생). 항상 네트워크에서 다시 받도록
+   `cache: 'reload'` 로 요청하고, 그것이 실패하면 기존 방식으로 한 번 더 시도한다. */
+const fetchFresh = (url) => fetch(new Request(url, { cache: 'reload' }))
+  .then((res) => {
+    if (res && res.ok) return res;
+    throw new Error(`cache-add ${url}: ${res && res.status}`);
+  })
+  .catch(() => fetch(url));
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => Promise.all(CORE_ASSETS.map((url) => fetchFresh(url).then((res) => cache.put(url, res)))))
       .then(() => self.skipWaiting())
   );
 });
