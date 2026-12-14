@@ -435,6 +435,19 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - `js/app.js` — `spEventsHTML()` 의 `spEventListHTML()` 호출 한 줄 (주석으로 남겨 되살리기 쉽게)
 - `sw.js` — `CACHE_VERSION` `ymv2-p4-v17` → **`ymv2-p4-v18`** · `index.html` 푸터 `19차 수정` · `README.md` 이 절
 
+**검증 — 라이브(GitHub Pages)**
+- 배포: `pages build and deployment` run `49331961671` (커밋 `0fb5c2d`) → **build·deploy 모두 `completed success`**
+- `https://imurdemian.github.io/yeonmyu-board/` 푸터 `연뮤 정산판 v2 · 4단계 · 19차 수정`
+- `🎭 공연정보` → `윌리엄과 윌리엄의 윌리엄들` (12월 21일 회차·10일 빈 날 섞인 달) 2026년 12월 달력에서 계산된 스타일:
+  - 회차 없는 날(12/1) — `background: rgba(0,0,0,0)` · 숫자 `rgb(118,113,101)` · `opacity .45` · `600`
+  - 회차 있는 날(12/8) — `background: rgb(255,255,255)` · 테두리 `color-mix(accent 34%, border)` · `box-shadow rgba(15,23,42,.06)` · 숫자 `rgb(27,26,22)` · `900` · 출연진 글자색 `rgb(48,47,41)`
+  - 이벤트만 있는 날(12/7·12/14) — 연한 남색 칸 + 흐린 숫자, 띠는 그대로 선명
+  - 다크 테마에서도 같은 대비(빈 날은 배경이 `#121110` 로 사라지고 회차 있는 날만 `#1c1b18` 카드로 남음) — 확인 후 테마는 `자동` 으로 되돌림
+- 달력 아래 `📋 등록된 이벤트` 목록과 `✏️ 수정` 버튼 **없음**(`#spEventList` · `.sp-ev-list` · `[data-event-edit]` 0개) — 달력 범례·안내 다음이 바로 `🔗 공유 링크 복사`
+- 날짜 클릭 동작 그대로 — 12/15 클릭 → `12월 15일 (화)` 시트에 이벤트 2건 · 회차 `20:00 박유덕 · 조환지 · 박상혁` · `＋ 관람 예정 등록`
+- 기존 접속자는 첫 화면이 이전 서비스워커 캐시(`v17`)의 `app.js` 로 떠 **한 번 새로 고치면** 목록이 사라지고 새 대비가 적용됨(이번 확인 중에도 같은 동작)
+- 스크린샷: 이전 `downloads/yeonmyu-board-19/ecal-before-live.png` · 이후(라이트) `.../ecal-after-live-light.png` · 이후(다크) `.../ecal-after-live-dark.png`
+
 ## 17차 수정에서 바뀐 것 (2026-12-15 · `ymv2-p4-v16`)
 
 ### 1) 다른 공연의 공지 링크·글을 넣으면 이제 **먼저 확인합니다**
