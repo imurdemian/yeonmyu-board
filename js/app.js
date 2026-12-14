@@ -4080,7 +4080,9 @@ function spEventsHTML(show) {
     <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트·회차 달력">${weeksHtml.join('')}</div>
     <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
     <p class="sp-hint">날짜 칸에 그날 회차 시간과 출연진이 적혀 있어요.${castText ? `<b>${esc(castText)}</b> 보는 중이에요.` : ''} 날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.</p>
-    ${spEventListHTML(show, events)}
+    ${/* 19차 수정 — 등록된 이벤트 목록은 화면에서 뺐다(이벤트는 자동 수집·공지로 채우는 쪽이 안전).
+         spEventListHTML() 함수와 data-event-edit 수정 핸들러는 지우지 않고 남겨 두었다.
+         다시 보이려면 다음 줄 주석을 풀면 된다. spEventListHTML(show, events) */ ''}
     ${!events.length && !perfCount ? '<p class="sp-empty">이 작품에는 아직 이벤트도 회차도 없어요. 위의 버튼으로 채워 주세요.</p>' : ''}
   </section>`;
 }
