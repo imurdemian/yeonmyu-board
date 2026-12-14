@@ -6136,7 +6136,7 @@ function openAutoNotice(show) {
           <p class="field-hint" data-an="linkxNote" hidden></p>
           <p class="field-hint">${defaultProfile
             ? `공식 X 계정 <b>@${esc(defaultProfile)}</b> — 그대로 <b>✨ 공지 읽고 찾기</b>를 누르면 그 계정의 <b>최근 글·캐스팅표</b>를 살펴 회차·이벤트를 찾아요. 개별 글 주소를 넣으면 그 글만 읽어요.`
-            : '`@계정명` 만 적어도 그 계정을 이 작품의 공식 X 계정으로 연결하고 최근 글·캐스팅표를 살펴요. X 게시물·공홈 주소를 넣어도 되고, 비워 두고 아래에 글을 붙여넣어도 돼요.'}</p>
+            : '<b>@계정명</b> 만 적어도 그 계정을 이 작품의 공식 X 계정으로 연결하고 최근 글·캐스팅표를 살펴요. X 게시물·공홈 주소를 넣어도 되고, 비워 두고 아래에 글을 붙여넣어도 돼요.'}</p>
         </div>
         <div class="field">
           <label for="anText">공지 글 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
