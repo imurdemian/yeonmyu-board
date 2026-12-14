@@ -26786,6 +26786,11 @@
       "posterUrl": "./catalog/posters/k-pf303594.jpg",
       "officialLinks": [
         {
+          "label": "공식 X (@nangman_b20)",
+          "kind": "sns",
+          "url": "https://x.com/nangman_b20"
+        },
+        {
           "label": "NHN티켓링크 예매",
           "kind": "ticket",
           "url": "http://www.ticketlink.co.kr/product/66282"
