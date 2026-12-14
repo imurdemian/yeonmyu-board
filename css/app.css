@@ -1033,7 +1033,6 @@ span.detail-poster {
 .cast-roles { display: flex; flex-direction: column; gap: 8px; }
 .cast-role-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 7px; align-items: start; }
 .cast-role-name { font-size: 10.5px; font-weight: 800; color: var(--text-sub); padding-top: 6px; word-break: keep-all; }
-.cast-birth { font-size: 8px; font-weight: 700; opacity: 0.5; margin-left: 3px; }
 /* ── 배우별 관람 횟수 ─────────────────────────────────────────── */
 .cast-count-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .cast-count-chip {
@@ -1105,6 +1104,25 @@ span.detail-poster {
 .img-add .ia-ico { font-size: 22px; }
 .img-add .ia-label { font-size: 12px; font-weight: 800; }
 .img-add .ia-hint { font-size: 10.5px; }
+/* 예매내역서 — 개인정보(예매자·연락처·예매번호)가 담겨 있어 카드에 사진을 깔지 않고
+   같은 자리에 버튼만 놓는다. 누르면 라이트박스로 열린다. */
+.img-private {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  aspect-ratio: 3 / 4;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-3) 78%, transparent);
+  color: var(--text-sub);
+  font-size: 11.5px;
+  text-align: center;
+  cursor: pointer;
+  appearance: none;
+}
+.img-private:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.img-private .ip-ico { font-size: 24px; line-height: 1; }
+.img-private .ip-label { font-size: 12.5px; font-weight: 800; }
+.img-private .ip-hint { font-size: 10px; line-height: 1.35; color: var(--text-muted); }
 .photo-count { font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
 .memo-box {
   padding: 11px 13px;

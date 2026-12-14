@@ -1642,6 +1642,26 @@ function photoSlotHtml(key, url, label, icon) {
     </div>`;
 }
 
+/* 예매내역서 캡처본 칸.
+   내역서에는 예매자 이름·연락처·예매번호가 담겨 있어 카드 본문에 썸네일로 깔지 않고,
+   버튼을 눌렀을 때만 라이트박스로 연다(개인정보가 대놓고 보이지 않게). */
+function receiptSlotHtml(url) {
+  if (!url) {
+    return `<button type="button" class="img-add" data-photo-add="receipt">
+        <span class="ia-ico" aria-hidden="true">🧾</span>
+        <span class="ia-label">내역서 등록</span>
+        <span class="ia-hint">사진 선택</span>
+      </button>`;
+  }
+  return `<div class="img-slot" data-slot="receipt">
+      <button type="button" class="img-private" data-zoom="receipt" aria-label="예매내역서 크게 보기">
+        <span class="ip-ico" aria-hidden="true">🧾</span>
+        <span class="ip-label">예매내역서 보기</span>
+        <span class="ip-hint">개인정보가 있어<br>눌러서 열어요</span>
+      </button>
+    </div>`;
+}
+
 function readOnlyStars(rv) {
   return REVIEW_AXES.map((ax) => {
     const v = Number(rv[ax.key]) || 0;
@@ -1681,8 +1701,9 @@ function openDetail(id) {
   else if (rec.booker) rows.push(['예매자', rec.booker]);
   else if (booker4) rows.push(['연락처 4자리', booker4]);
 
-  const posterBlob = show.poster || rec.receiptImage || null;
-  const posterUrl = posterBlob ? trackUrl(URL.createObjectURL(posterBlob)) : '';
+  /* 대표 이미지 — 공연 포스터(카탈로그 포스터 경로 또는 내가 올린 포스터 Blob).
+     포스터가 없으면 상태 아이콘을 그대로 보여 준다. */
+  const posterUrl = posterUrlFor(show);
   const receiptUrl = rec.receiptImage ? trackUrl(URL.createObjectURL(rec.receiptImage)) : '';
   const seatUrl = rec.seatImage ? trackUrl(URL.createObjectURL(rec.seatImage)) : '';
   const castUrl = rec.castImage ? trackUrl(URL.createObjectURL(rec.castImage)) : '';
@@ -1727,7 +1748,7 @@ function openDetail(id) {
 
       <div class="card-actions">
         ${receiptUrl
-          ? '<button type="button" class="btn ghost sm" data-act="receipt">🧾 내역서 보기</button>'
+          ? '<button type="button" class="btn ghost sm" data-act="receipt">🧾 예매내역서 보기</button>'
           : '<button type="button" class="btn soft sm" data-photo-add="receipt">🧾 내역서 등록</button>'}
         ${seatUrl
           ? '<button type="button" class="btn ghost sm" data-act="seatimg">💺 좌석표 보기</button>'
@@ -1782,10 +1803,10 @@ function openDetail(id) {
           <span class="photo-count">${[receiptUrl, seatUrl].filter(Boolean).length} / 2 등록</span>
         </div>
         <div class="img-grid">
-          ${photoSlotHtml('receipt', receiptUrl, '내역서', '🧾')}
+          ${receiptSlotHtml(receiptUrl)}
           ${photoSlotHtml('seat', seatUrl, '좌석표', '💺')}
         </div>
-        <p class="field-hint">예매 뒤에 생긴 좌석표 사진은 여기서 바로 붙이고, 바꾸고, 지울 수 있어요.</p>
+        <p class="field-hint">내역서는 개인정보가 있어 사진을 바로 띄우지 않고, 버튼을 누르면 크게 열려요. 좌석표 사진은 여기서 바로 붙이고 바꿀 수 있어요.</p>
         <input type="file" id="detailFileReceipt" accept="image/*">
         <input type="file" id="detailFileSeat" accept="image/*">
       </div>
@@ -4053,8 +4074,8 @@ function spCastHTML(show) {
     </section>`;
   }
   const sel = state.showPage.cast;
-  const birth = (show.actorBirthYear && typeof show.actorBirthYear === 'object') ? show.actorBirthYear : {};
-  const chip = (name) => `<button type="button" class="chip-toggle sp-cast" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${esc(name)}${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}${Number(birth[name]) ? `<span class="cast-birth">${Number(birth[name])}</span>` : ''}</button>`;
+  /* 출생연도는 정렬에만 쓰고 화면에는 표시하지 않는다 */
+  const chip = (name) => `<button type="button" class="chip-toggle sp-cast" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${esc(name)}${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
   return `
   <section class="sp-sec" id="spCast">
     <div class="sp-sec-head">
@@ -4067,7 +4088,7 @@ function spCastHTML(show) {
         <span class="sp-chips">${group.actors.map(chip).join('')}</span>
       </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
+    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
   </section>`;
 }
 
@@ -5491,7 +5512,7 @@ function renderSeatCast(recs, show = null) {
       <span class="cast-count-chip${row.count ? '' : ' is-zero'}"><span class="ccc-name">${esc(row.name)}</span>${row.role ? `<span class="ccc-role">${esc(row.role)}</span>` : ''}<span class="ccc-n">${row.count}회</span></span>`).join('')}
     </div>`;
   if (els.castMeta) els.castMeta.textContent = `전 캐스트 ${table.total}명 중 ${table.seen}명 관람`;
-  if (els.castHint) els.castHint.textContent = '작품의 전 캐스트를 배역 순서대로, 같은 배역은 나이 많은 배우부터 놓았어요. 내가 본 배우는 강조색, 아직 못 본 배우는 회색 0회예요.';
+  if (els.castHint) els.castHint.textContent = '작품의 전 캐스트를 배역 순서대로 놓았어요. 내가 본 배우는 강조색, 아직 못 본 배우는 회색 0회예요.';
 }
 
 /* ── ③ 정산 이미지(PNG) ──────────────────────────────────────────── */
