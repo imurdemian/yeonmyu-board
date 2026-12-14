@@ -360,6 +360,82 @@ export function buildShowShare(show) {
   };
 }
 
+/* ── 공유 링크 (11차 수정) ──────────────────────────────────────────
+   `buildShowShare` 의 JSON 을 **압축해 URL 해시 한 줄**로 만든다.
+   받는 사람은 앱에서 그 링크를 열고 [추가] 한 번만 누르면 된다.
+   담기는 것은 작품의 공식 정보·이벤트·회차뿐 — 개인 관극 기록·좌석·금액·
+   메모·OCR 키는 처음부터 들어가지 않는다.
+
+   형식: `#share-show=` + `z`(deflate-raw 압축) 또는 `p`(압축 없음) + base64url
+   압축은 브라우저의 CompressionStream 을 쓴다(없으면 압축 없이 base64).
+   ========================================================================= */
+export const SHARE_HASH_KEY = 'share-show';
+
+export function b64urlFromBytes(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function bytesFromB64url(text) {
+  const src = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = src.length % 4 ? '='.repeat(4 - (src.length % 4)) : '';
+  const bin = atob(src + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function deflateRawBytes(bytes) {
+  if (typeof CompressionStream !== 'function') return null;
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (_) {
+    return null;
+  }
+}
+
+async function inflateRawBytes(bytes) {
+  if (typeof DecompressionStream !== 'function') bad('이 브라우저에서는 공유 링크를 열 수 없습니다.');
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (_) {
+    bad('공유 링크의 내용을 풀지 못했습니다. 링크가 잘리지 않았는지 확인해 주세요.');
+  }
+}
+
+/** 공연 정보 → 공유 링크 토큰 (해시 값). */
+export async function encodeShowShare(show) {
+  const payload = buildShowShare(show);
+  const raw = new TextEncoder().encode(JSON.stringify(payload));
+  const packed = await deflateRawBytes(raw);
+  if (packed) return `z${b64urlFromBytes(packed)}`;
+  return `p${b64urlFromBytes(raw)}`;
+}
+
+/** 공유 링크 토큰 → 공연 정보(show 모양). 형식이 어긋나면 Error. */
+export async function decodeShowShare(token) {
+  const text = String(token || '').trim();
+  if (!text) bad('공유 링크에 공연 정보가 없습니다.');
+  const head = text[0];
+  const body = text.slice(1);
+  let json = null;
+  try {
+    if (head === 'z') json = JSON.parse(new TextDecoder().decode(await inflateRawBytes(bytesFromB64url(body))));
+    else if (head === 'p') json = JSON.parse(new TextDecoder().decode(bytesFromB64url(body)));
+  } catch (err) {
+    if (err && err.code === 'catalog_invalid') throw err;
+    bad('공유 링크를 읽지 못했습니다. 링크가 잘리지 않았는지 확인해 주세요.');
+  }
+  if (!json) bad('공유 링크 형식을 알 수 없습니다.');
+  return parseShowShare(json);
+}
+
 /* ── 공용 DB 제보 (10차 수정) ───────────────────────────────────────
    앱에서 만든 회차·이벤트를 공용 카탈로그에 보태 달라고 제보하는 JSON.
    **공식 공연 정보만** 담고, 예매번호·좌석·금액·메모·후기 같은 개인 기록은
@@ -441,8 +517,10 @@ export function buildSubmission(show) {
  * 끝내 자리가 없으면 **요약만** 담고 "클립보드의 JSON을 붙여넣어 달라"고 안내한다.
  * @returns {{url:string, truncated:boolean, level:string, pasteNeeded:boolean, body:string}}
  */
-export function submissionIssue({ payload, repo = SUBMISSION_REPO, maxUrl = 8000 } = {}) {
+export function submissionIssue({ payload, repo = SUBMISSION_REPO, maxUrl = 8000, noticeUrl = '', memo = '' } = {}) {
   if (!payload || !payload.show) bad('제보 내용이 비어 있습니다.');
+  const extraUrl = /^https?:\/\//i.test(String(noticeUrl || '')) ? String(noticeUrl).trim() : '';
+  const extraMemo = String(memo || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   const title = `[제보] ${payload.show.title} 공연 정보`;
   const perfs = asArray(payload.show.performances);
   const events = asArray(payload.show.events);
@@ -503,13 +581,15 @@ export function submissionIssue({ payload, repo = SUBMISSION_REPO, maxUrl = 8000
       `- 담긴 것: 공식 이벤트 ${counts.events}건 · 회차 ${counts.perfs}건 · 공식 링크 ${counts.links}개`,
       '- 빠진 것: 예매번호·좌석·금액·메모·후기 같은 개인 기록 (앱이 넣지 않습니다)',
       '- 출처: 연뮤 정산판 v2 앱의 [공용 DB에 제보하기]',
+      ...(extraUrl ? [`- 공지 링크: ${extraUrl}`] : []),
+      ...(extraMemo ? [`- 제보 메모: ${extraMemo}`] : []),
       '',
       '확인한 뒤 그대로 제출해 주세요. 관리자가 검수해 공용 DB(`catalog/shows.json`)에 합칩니다.',
       '',
     ];
     if (spec.level !== 'full') {
-      lines.push('> 회차가 많아 본문에는 일부만 담았습니다. **전체 JSON은 앱이 클립보드에 복사해 두었어요.**');
-      lines.push('> 아래 ```json 블록을 지우고 클립보드의 JSON을 그대로 붙여넣어 주세요.');
+      lines.push('> 제보 내용이 길어 아래 ```json 블록에는 회차·설명을 줄여 담았습니다.');
+      lines.push('> 작품 정보는 관리자가 공식 공지로 확인해 채웁니다.');
       lines.push('');
     }
     lines.push('```json', json, '```', '');
@@ -520,7 +600,7 @@ export function submissionIssue({ payload, repo = SUBMISSION_REPO, maxUrl = 8000
   for (const spec of levels) {
     const body = bodyOf(JSON.stringify(variantOf(spec)), spec);
     const url = `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-    best = { url, truncated: spec.level !== 'full', level: spec.level, pasteNeeded: spec.level !== 'full', body };
+    best = { url, truncated: spec.level !== 'full', level: spec.level, pasteNeeded: false, body };
     if (url.length <= maxUrl) return best;
   }
   return best;

@@ -4121,14 +4121,176 @@ function openShowDateSheet(show, iso) {
 }
 
 function spFootHTML(show) {
+  const evCount = Array.isArray(show.events) ? show.events.length : 0;
+  const pfCount = Array.isArray(show.performances) ? show.performances.length : 0;
   return `
   <section class="sp-foot">
+    <button type="button" class="btn primary sm" data-act="shareshow">🔗 공유 링크 복사</button>
     <button type="button" class="btn soft sm" data-act="submitdb">📤 공용 DB에 제보하기</button>
-    <button type="button" class="btn ghost sm" data-act="export">📤 공연 JSON 내보내기</button>
     <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
-    <p class="sp-hint">공용 DB에 제보하면 이 작품의 <b>공식 정보·이벤트·회차</b>만 담깁니다. 내 관극 기록·좌석·금액·메모는 들어가지 않아요.</p>
+    <p class="sp-hint">공유 링크에는 이 작품의 <b>공식 정보 · 이벤트 ${evCount}건 · 회차 ${pfCount}건</b>만 담겨요. 내 관극 기록·좌석·금액·메모·OCR 키는 들어가지 않아요.</p>
     <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>
   </section>`;
+}
+
+/* ── 공유 링크 (11차 수정) ────────────────────────────────────────
+   공연정보 페이지의 [🔗 공유 링크 복사] → 작품의 공식 정보·이벤트·회차만
+   압축해 URL 해시로 만들고 클립보드에 복사한다(복사가 막히면 공유 시트,
+   그마저 없으면 링크를 화면에 띄운다). */
+async function shareShowLink(show) {
+  let url = '';
+  try {
+    const token = await cat.encodeShowShare(show);
+    url = `${location.origin}${location.pathname}${location.search}#${cat.SHARE_HASH_KEY}=${token}`;
+  } catch (err) {
+    console.error('[share]', err);
+    toast(err && err.message ? err.message : '공유 링크를 만들지 못했어요.', '⚠️');
+    return;
+  }
+  if (await copyText(url)) {
+    toast('공유 링크를 복사했어요. 붙여넣어 보내면 받은 사람이 한 번에 추가할 수 있어요.', '🔗');
+    return;
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `${show.title} 공연 정보`, text: `${show.title} 공식 정보·이벤트·회차를 연뮤 정산판에 담아 보세요.`, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('[share]', err);
+    }
+  }
+  openShareLinkSheet(show, url);
+}
+
+function openShareLinkSheet(show, url) {
+  openModal({
+    title: '🔗 공유 링크',
+    body: `
+      <p class="set-note"><b>${esc(show.title)}</b> 공연 정보 링크예요. 복사해서 그대로 보내 주세요.</p>
+      <div class="field">
+        <label for="shareUrl">공유 링크</label>
+        <textarea id="shareUrl" rows="4" readonly spellcheck="false">${esc(url)}</textarea>
+        <p class="field-hint">링크를 길게 눌러 직접 복사해도 돼요.</p>
+      </div>`,
+    foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>'
+      + '<button type="button" class="btn primary" data-act="copy">📋 복사</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="copy"]').addEventListener('click', async () => {
+        const area = $('#shareUrl', bodyEl);
+        const ok = await copyText(url);
+        if (!ok && area) { area.focus(); area.select(); }
+        toast(ok ? '공유 링크를 복사했어요.' : '복사가 막혔어요. 링크를 길게 눌러 복사해 주세요.', ok ? '📋' : '⚠️');
+      });
+    },
+  });
+}
+
+/* 해시의 공유 링크를 지운다 — 새로 고쳐도 같은 확인창이 또 뜨지 않게 */
+function clearShareHash() {
+  try { history.replaceState(null, '', `${location.pathname}${location.search}`); } catch (_) { /* noop */ }
+}
+
+let shareHashBusy = false;
+async function handleShareHash() {
+  const hash = String(location.hash || '');
+  const prefix = `#${cat.SHARE_HASH_KEY}=`;
+  if (!hash.startsWith(prefix) || shareHashBusy) return;
+  shareHashBusy = true;
+  const token = hash.slice(prefix.length);
+  let parsed;
+  try {
+    parsed = await cat.decodeShowShare(decodeURIComponent(token));
+  } catch (err) {
+    console.warn('[share]', err);
+    toast('공유 링크를 읽지 못했어요. 링크가 잘리지 않았는지 확인해 주세요.', '⚠️');
+    clearShareHash();
+    shareHashBusy = false;
+    return;
+  }
+  clearShareHash();
+  shareHashBusy = false;
+  openShareReceiveSheet(parsed);
+}
+
+/* 받은 공연 정보 확인 시트 — [추가]를 눌러야 정산판에 담는다 */
+function openShareReceiveSheet(parsed) {
+  const evCount = Array.isArray(parsed.events) ? parsed.events.length : 0;
+  const pfCount = Array.isArray(parsed.performances) ? parsed.performances.length : 0;
+  const existing = cat.matchShowByTitle(state.shows, parsed.title);
+  const period = [parsed.periodStart, parsed.periodEnd].filter(Boolean).join(' ~ ');
+  const meta = [parsed.venue, period].filter(Boolean).join(' · ');
+  openModal({
+    title: '🔗 공유받은 공연 정보',
+    body: `
+      <p class="share-lead"><b>${esc(parsed.title)}</b> 공연 정보(이벤트 <b>${evCount}건</b> · 회차 <b>${pfCount}건</b>)를 내 정산판에 추가할까요?</p>
+      ${meta ? `<p class="share-meta">${esc(meta)}</p>` : ''}
+      <ul class="sb-safe">
+        <li><b>추가되는 것</b> — 작품 정보 · 공식 이벤트 · 회차</li>
+        <li><b>들어 있지 않은 것</b> — 보낸 사람의 관극 기록 · 좌석 · 금액 · 메모 · 사진</li>
+      </ul>
+      ${existing ? '<p class="sp-hint">이미 정산판에 있는 작품이에요. <b>빠진 이벤트·회차만</b> 더하고, 내가 고친 값과 관극 기록은 그대로 둘게요.</p>' : ''}`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">나중에</button>'
+      + '<button type="button" class="btn primary" data-act="add">내 정산판에 추가</button>',
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', () => {
+        closeModal();
+        toast('공유받은 정보를 담지 않았어요.', '🔗');
+      });
+      footEl.querySelector('[data-act="add"]').addEventListener('click', async (evt) => {
+        const btn = evt.currentTarget;
+        btn.disabled = true;
+        try {
+          const saved = await saveParsedShowShare(parsed);
+          closeModal();
+          openShowPage(saved.id, {});
+          toast(existing ? '같은 작품 정보에 합쳤어요.' : '공유받은 공연 정보를 추가했어요.', '📥');
+        } catch (err) {
+          console.error(err);
+          toast('추가하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* 공유·가져온 공연 정보를 저장한다 — 같은 작품이면 합치고, 내 값은 지키다 */
+async function saveParsedShowShare(parsed) {
+  const now = new Date().toISOString();
+  const existing = cat.matchShowByTitle(state.shows, parsed.title);
+  let saved;
+  if (existing) {
+    const { show } = cat.mergeShow(existing, {
+      slug: existing.catalogSlug || `user-${existing.id}`,
+      title: parsed.title,
+      shortTitle: parsed.shortTitle,
+      aliases: parsed.aliases,
+      venue: parsed.venue,
+      periodStart: parsed.periodStart,
+      periodEnd: parsed.periodEnd,
+      runtimeMin: parsed.runtimeMin,
+      runtimeText: parsed.runtimeText,
+      posterUrl: parsed.posterUrl,
+      officialLinks: parsed.officialLinks,
+      roles: parsed.roles,
+      cast: parsed.cast,
+      castRoles: parsed.castRoles,
+      actorBirthYear: parsed.actorBirthYear,
+      schedule: parsed.schedule,
+      performances: parsed.performances,
+      events: parsed.events,
+      updatedAt: now,
+    });
+    saved = { ...show, events: mergeUserEvents(show.events, parsed.events) };
+  } else {
+    saved = { ...parsed, id: newId('show'), createdAt: now, updatedAt: now };
+  }
+  await db.put('shows', saved);
+  await loadAll();
+  renderAll();
+  return saved;
 }
 
 /* ── 회차 → 관람 예정 등록 ──────────────────────────────────────── */
@@ -4186,7 +4348,6 @@ function openShowList() {
       <p class="field-hint" id="catalogNote"></p>
       <div class="sl-list" id="slList"></div>`,
     foot: '<button type="button" class="btn ghost" data-act="addshow">＋ 공연 직접 등록</button>'
-      + '<button type="button" class="btn ghost" data-act="import">📥 JSON 가져오기</button>'
       + '<button type="button" class="btn primary" data-act="close">닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
       const search = $('#showSearch', bodyEl);
@@ -4206,7 +4367,6 @@ function openShowList() {
         }
       });
       footEl.querySelector('[data-act="addshow"]').addEventListener('click', () => openShowSheet('', {}));
-      footEl.querySelector('[data-act="import"]').addEventListener('click', () => importShowJsonFromPicker());
       footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
       renderShowListInto(bodyEl);
     },
@@ -4283,12 +4443,16 @@ async function syncCatalog({ manual = false } = {}) {
    등록 폼을 채운다. 채운 값은 언제나 화면에서 확인·수정한 뒤 저장한다. */
 const NOTICE_IMAGE_OPTS = { maxW: 1800, quality: 0.88, maxBytes: 1400000, minWidth: 1000, minQuality: 0.55 };
 
-function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabel, parseLabel, open = false }) {
+function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabel, parseLabel, open = false, link = true, linkLabel = '🔗 링크 불러오기' }) {
   return `
     <details class="ai-box" id="${id}"${open ? ' open' : ''}>
       <summary>${summary}</summary>
       <div class="ai-body">
         <p class="ai-lead">${lead}</p>
+        ${link ? `<div class="ai-link">
+          <input type="url" class="ai-link-input" id="${id}Link" inputmode="url" autocomplete="off" spellcheck="false" placeholder="공지 링크 (https://x.com/…)" aria-label="공지 링크">
+          <button type="button" class="btn soft sm" data-ai="link">${linkLabel}</button>
+        </div>` : ''}
         <textarea class="ai-text" id="${id}Text" rows="${rows}" spellcheck="false" placeholder="${esc(placeholder)}"></textarea>
         <div class="ai-actions">
           <button type="button" class="btn soft sm" data-ai="image">${imageLabel}</button>
@@ -4304,6 +4468,7 @@ function aiParts(root, id) {
   return {
     box: $(`#${id}`, root),
     text: $(`#${id}Text`, root),
+    link: $(`#${id}Link`, root),
     status: $(`[data-ai="status"]`, root),
     extra: $(`[data-ai="extra"]`, root),
   };
@@ -4351,6 +4516,117 @@ async function readNoticeImage({ statusEl, textEl }) {
     console.warn('[OCR]', err);
     setAiStatus(statusEl, 'fail', ocrErrorMessage(err));
     return '';
+  }
+}
+
+/* ── 공지 링크 읽기 (11차 수정) ──────────────────────────────────────
+   X(트위터) 공지는 공개 oembed(`publish.twitter.com/oembed`)로 본문 글자를
+   읽는다 — 공개 읽기용 엔드포인트라 CORS 가 허용된다(로그인·키 필요 없음).
+   인스타그램·예매처처럼 링크를 직접 읽을 수 없는 곳은 원문 링크 칸만 채우고
+   “공지 캡처를 올리거나 글을 붙여넣어 달라”고 안내한다. */
+const NOTICE_LINK_TIMEOUT = 12000;
+
+/* 붙여넣은 링크 → { kind: 'x' | 'other' | 'x-profile' | 'empty' | 'invalid' } */
+function parseNoticeLink(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return { kind: 'empty' };
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  } catch (_) {
+    return { kind: 'invalid' };
+  }
+  if (!/^https?:$/.test(url.protocol) || !url.hostname.includes('.')) return { kind: 'invalid' };
+  const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+  if (host === 'x.com' || host === 'twitter.com') {
+    const hit = url.pathname.match(/\/status(?:es)?\/(\d+)/);
+    if (!hit) return { kind: 'x-profile', url: url.href, host };
+    return { kind: 'x', id: hit[1], url: `https://x.com/i/status/${hit[1]}`, original: url.href, host };
+  }
+  return { kind: 'other', url: url.href, host };
+}
+
+const HTML_ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…',
+  mdash: '—', ndash: '–', middot: '·', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+};
+
+function decodeHtmlEntities(text) {
+  return String(text || '').replace(/&(#[\d]+|#x[0-9a-f]+|[a-z]+);/gi, (all, code) => {
+    if (code[0] === '#') {
+      const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      return Number.isFinite(n) ? String.fromCodePoint(n) : all;
+    }
+    const hit = HTML_ENTITIES[code.toLowerCase()];
+    return hit != null ? hit : all;
+  });
+}
+
+/* oembed 의 blockquote HTML → 공지 글자. 사진·짧은 링크·해시태그 링크는 뺀다. */
+function tweetHtmlToText(html) {
+  const block = String(html || '');
+  const body = (block.match(/<p[^>]*>([\s\S]*?)<\/p>/i) || [null, block])[1];
+  const text = body
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (all, href, label) => {
+      if (/pic\.twitter\.com|\/\/t\.co\//i.test(href) || /\/hashtag\//i.test(href)) return '';
+      return label;
+    })
+    .replace(/<[^>]+>/g, '');
+  return decodeHtmlEntities(text)
+    .replace(/pic\.twitter\.com\/\S+/gi, '')
+    .replace(/\s*—\s*[^\n]{0,80}\(@[^)]*\)[^\n]*$/m, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function fetchNoticeFromLink(info) {
+  const endpoint = `https://publish.twitter.com/oembed?url=${encodeURIComponent(info.url)}&omit_script=1&dnt=true&lang=ko`;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), NOTICE_LINK_TIMEOUT) : null;
+  try {
+    const res = await fetch(endpoint, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return { text: tweetHtmlToText(data && data.html), author: (data && data.author_name) || '' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function readNoticeLink({ statusEl, textEl, linkEl }) {
+  const info = parseNoticeLink(linkEl ? linkEl.value : '');
+  if (info.kind === 'empty') {
+    setAiStatus(statusEl, 'fail', '공지 링크를 먼저 넣어 주세요.');
+    return null;
+  }
+  if (info.kind === 'invalid') {
+    setAiStatus(statusEl, 'fail', '링크 주소를 확인해 주세요. https:// 로 시작하는 주소를 넣어야 해요.');
+    return null;
+  }
+  if (info.kind === 'x-profile') {
+    setAiStatus(statusEl, 'fail', 'X 게시물 주소가 아니에요. 공지 게시물(/status/숫자) 링크를 넣어 주세요.');
+    return { ok: false, url: '', text: '', reason: 'not-post' };
+  }
+  if (info.kind !== 'x') {
+    setAiStatus(statusEl, 'fail', '링크 내용을 직접 읽을 수 없는 사이트예요. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.');
+    return { ok: false, url: info.url, text: '', reason: 'not-readable' };
+  }
+  setAiStatus(statusEl, 'loading', '⏳ 공지 링크에서 글을 읽는 중…');
+  try {
+    const got = await fetchNoticeFromLink(info);
+    if (!got.text) {
+      setAiStatus(statusEl, 'fail', '링크에서 글자를 찾지 못했어요. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.');
+      return { ok: false, url: info.url, text: '', reason: 'empty' };
+    }
+    if (textEl) textEl.value = got.text;
+    return { ok: true, url: info.url, text: got.text, author: got.author };
+  } catch (err) {
+    console.warn('[notice-link]', err);
+    const why = err && err.name === 'AbortError' ? '링크를 읽는 데 시간이 너무 오래 걸렸어요' : '링크를 읽지 못했어요';
+    setAiStatus(statusEl, 'fail', `${why}. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.`);
+    return { ok: false, url: info.url, text: '', reason: 'error' };
   }
 }
 
@@ -4411,6 +4687,14 @@ function bindNoticeImport({ bodyEl, show }) {
   parts.box.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
+    if (btn.dataset.ai === 'link') {
+      const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
+      if (!got) return;
+      const urlEl = $('#eUrl', bodyEl);
+      if (urlEl && got.url) urlEl.value = got.url;
+      if (got.ok && got.text) applyNoticeToEventForm(bodyEl, show, got.text);
+      return;
+    }
     if (btn.dataset.ai === 'image') {
       const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
       if (got) applyNoticeToEventForm(bodyEl, show, got);
@@ -4424,24 +4708,25 @@ function bindNoticeImport({ bodyEl, show }) {
 function noticeImportPanelHTML() {
   return aiImportPanelHTML({
     id: 'evImport',
-    summary: '📷 공지 이미지 OCR · 📋 공지 글 붙여넣기로 자동 채우기',
-    lead: '공지 캐스처를 올리거나 공지 글을 복사해 붙여넣으면 <b>이름·기간·시간·장소</b>를 찾아 채워요. 저장 전에 화면에서 확인해 주세요.',
+    summary: '📷 공지 이미지 OCR · 🔗 공지 링크 · 📋 글 붙여넣기',
+    lead: '공지 캡처를 올리거나, 공지 링크를 붙여넣거나, 공지 글을 그대로 붙여넣으면 <b>이름·기간·시간·장소</b>를 찾아 채워요. 저장 전에 화면에서 확인해 주세요.',
     placeholder: '[이벤트] 커튼콜 위크 · 포토카드 증정 - 12/15(화)~12/20(일)\n장소: 대학로 TOM 1관 1층 로비',
     rows: 4,
     imageLabel: '📷 공지 이미지 OCR로 채우기',
     parseLabel: '📋 붙여넣은 글 자동 읽기',
+    open: true,
   });
 }
 function perfBulkPanelHTML() {
   return aiImportPanelHTML({
     id: 'pfBulk',
-    summary: '📷 캐스팅표 OCR · 📋 스케줄 글 일괄 등록',
+    summary: '📷 캐스팅표 OCR · 🔗 공지 링크 · 📋 스케줄 글 일괄 등록',
     lead: '공식 캐스팅표 캡처를 올리거나 스케줄 글을 붙여넣으면 회차를 한 번에 만들어요. <b>미리보기에서 회차를 골라</b> 등록하세요.',
     placeholder: '12/15(화) 20:00 원종환, 박민성, 이진우\n12/16(수) 15:00 박유덕, 김지철, 이세헌\n…',
     rows: 5,
     imageLabel: '📷 캐스팅표 이미지 OCR',
     parseLabel: '📋 미리보기 만들기',
-    open: false,
+    open: true,
   });
 }
 
@@ -4524,6 +4809,12 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
   parts.box.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
+    if (btn.dataset.ai === 'link') {
+      const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
+      if (!got) return;
+      if (got.ok && got.text) parseNow(got.text);
+      return;
+    }
     if (btn.dataset.ai === 'image') {
       const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
       if (got) parseNow(got);
@@ -4730,9 +5021,7 @@ function openPerformanceForm({ show, perf = null }) {
   });
 }
 
-/* ── 공용 DB 제보 (10차 수정) ───────────────────────────────────────
-   이 작품의 공식 정보(이벤트·회차·공식 링크)만 JSON으로 묶어 클립보드에 복사하고,
-   미리 채워진 GitHub 이슈 작성 창을 연다. 개인 기록은 처음부터 담지 않는다. */
+/* ── 클립보드 공통 도우미 ─────────────────────────────────────────── */
 async function copyText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext !== false) {
@@ -4758,63 +5047,86 @@ async function copyText(text) {
 }
 
 function openSubmitSheet(show) {
-  let payload;
-  let issue;
+  let basePayload;
   try {
-    payload = cat.buildSubmission(show);
-    issue = cat.submissionIssue({ payload });
+    basePayload = cat.buildSubmission(show);
   } catch (err) {
     console.error(err);
-    toast(err && err.message ? err.message : '제보 내용을 만들지 못했어요.', '⚠️');
+    toast(err && err.message ? err.message : '제보 내용을 만들지 못했어요.', '\u26A0\uFE0F');
     return;
   }
-  const json = JSON.stringify(payload, null, 2);
-  const events = payload.show.events.length;
-  const perfs = payload.show.performances.length;
-  const links = payload.show.officialLinks.length;
+  const evCount = basePayload.show.events.length;
+  const pfCount = basePayload.show.performances.length;
   openModal({
-    title: '📤 공용 DB에 제보하기',
-    wide: true,
+    title: '\u{1F4E4} 공용 DB에 제보하기',
     body: `
-      <p class="set-note"><b>${esc(show.title)}</b>의 공식 정보만 담았어요. 아래 내용을 확인한 뒤 제보해 주세요.</p>
+      <p class="set-note">공식 공지를 찾았으면 <b>링크와 메모만</b> 적어 주세요. 나머지는 정산판에 있는 공식 정보로 채워 보내요.</p>
       <div class="sb-facts">
-        <span class="fact">공식 이벤트 ${events}건</span>
-        <span class="fact">회차 ${perfs}건</span>
-        <span class="fact">공식 링크 ${links}개</span>
+        <span class="fact">공식 이벤트 ${evCount}건</span>
+        <span class="fact">회차 ${pfCount}건</span>
+      </div>
+      <div class="field">
+        <label for="sbTitle">작품명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
+        <input type="text" id="sbTitle" value="${esc(show.title || '')}" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="sbUrl">공지 링크</label>
+        <input type="url" id="sbUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/…">
+        <p class="field-hint">공식 계정·예매처의 공지 주소를 붙여넣어 주세요.</p>
+      </div>
+      <div class="field">
+        <label for="sbMemo">간단 메모 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
+        <textarea id="sbMemo" rows="3" maxlength="500" placeholder="예: 12/15 커튼콜 위크 공지가 빠져 있어요"></textarea>
       </div>
       <ul class="sb-safe">
-        <li><b>담기는 것</b> — 작품명·공연장·기간·출연진·회차 캐스팅·이벤트·공식 링크</li>
-        <li><b>빠지는 것</b> — 예매번호·좌석·금액·예매자·메모·후기·내 사진 (개인 기록은 넣지 않아요)</li>
-      </ul>
-      <pre class="sb-json" id="sbJson" tabindex="0" aria-label="제보 JSON">${esc(json)}</pre>
-      <p class="sp-hint" id="sbHint">${issue.pasteNeeded
-        ? '회차가 많아 이슈 본문에는 요약만 담겨요. <b>전체 JSON은 [📋 JSON 복사]로 복사</b>되니, 이슈 본문의 ```json 블록에 붙여넣어 주세요.'
-        : 'GitHub 이슈에 전체 내용이 채워진 새 창이 열립니다.'}</p>
-      <a class="btn ghost sm sb-link" id="sbIssueLink" href="${esc(issue.url)}" target="_blank" rel="noopener noreferrer" hidden>GitHub 이슈 열기 ↗</a>`,
+        <li><b>담기는 것</b> — 작품명·공연장·기간·출연진·회차 캐스팅·이벤트·공식 링크·공지 링크·메모</li>
+        <li><b>빠지는 것</b> — 예매번호·좌석·금액·예매자·후기·내 사진 (개인 기록은 넣지 않아요)</li>
+      </ul>`,
     foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>'
-      + '<button type="button" class="btn soft" data-act="copy">📋 JSON 복사</button>'
-      + '<button type="button" class="btn primary" data-act="issue">GitHub 이슈로 제보 ↗</button>',
+      + '<button type="button" class="btn primary" data-act="issue">GitHub 이슈로 제보 \u2197</button>',
     onMount: ({ bodyEl, footEl }) => {
       footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
-      footEl.querySelector('[data-act="copy"]').addEventListener('click', async () => {
-        const ok = await copyText(json);
-        const hint = $('#sbHint', bodyEl);
-        if (hint) hint.textContent = ok
-          ? '복사했어요. GitHub 이슈 본문에 붙여넣으면 됩니다.'
-          : '자동 복사가 막혔어요. 아래 JSON을 길게 눌러 직접 복사해 주세요.';
-        toast(ok ? '제보 JSON을 복사했어요.' : '복사하지 못했어요. 화면의 JSON을 직접 복사해 주세요.', ok ? '📋' : '⚠️');
-      });
-      footEl.querySelector('[data-act="issue"]').addEventListener('click', async () => {
-        await copyText(json);
+      footEl.querySelector('[data-act="issue"]').addEventListener('click', async (evt) => {
+        const titleInput = $('#sbTitle', bodyEl);
+        const title = (titleInput.value || '').trim();
+        const noticeUrl = ($('#sbUrl', bodyEl).value || '').trim();
+        const memo = ($('#sbMemo', bodyEl).value || '').trim();
+        if (!title) { toast('작품명을 적어 주세요.', '\u270F\uFE0F'); titleInput.focus(); return; }
+        if (noticeUrl && !/^https?:\/\//i.test(noticeUrl)) { toast('공지 링크는 https://로 시작해야 해요.', '\u{1F517}'); $('#sbUrl', bodyEl).focus(); return; }
+        if (!noticeUrl && !memo) { toast('공지 링크나 메모 중 하나는 적어 주세요.', '\u270F\uFE0F'); $('#sbUrl', bodyEl).focus(); return; }
+        const payload = { ...basePayload, show: { ...basePayload.show, title } };
+        let issue;
+        try {
+          issue = cat.submissionIssue({ payload, noticeUrl, memo });
+        } catch (err) {
+          console.error(err);
+          toast(err && err.message ? err.message : '제보 내용을 만들지 못했어요.', '\u26A0\uFE0F');
+          return;
+        }
+        const btn = evt.currentTarget;
+        btn.disabled = true;
         let opened = null;
         try { opened = window.open(issue.url, '_blank', 'noopener'); } catch (err) { console.warn(err); }
-        if (!opened) {
-          const link = $('#sbIssueLink', bodyEl);
-          if (link) link.hidden = false;
-          toast('새 창이 막혔어요. 화면의 [GitHub 이슈 열기]를 눌러 주세요.', '🔗');
-        } else {
-          toast('GitHub 이슈 창을 열었어요. 내용을 확인하고 제출해 주세요.', '📤');
+        btn.disabled = false;
+        if (opened) {
+          closeModal();
+          toast('GitHub 이슈 창을 열었어요. 내용을 확인하고 제출해 주세요.', '\u{1F4E4}');
+          return;
         }
+        const body2 = document.createElement('p');
+        body2.className = 'sp-hint';
+        body2.innerHTML = '새 창이 막혔어요. 아래 링크를 눌러 이어서 제보해 주세요.';
+        const link = document.createElement('a');
+        link.className = 'btn soft sm';
+        link.href = issue.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'GitHub 이슈 열기 \u2197';
+        link.style.textDecoration = 'none';
+        link.style.marginTop = '8px';
+        bodyEl.appendChild(body2);
+        bodyEl.appendChild(link);
+        toast('새 창이 막혔어요. 화면의 링크를 눌러 주세요.', '\u{1F517}');
       });
     },
   });
@@ -4862,42 +5174,14 @@ function importShowJsonFromPicker() {
     try {
       const text = await file.text();
       const parsed = cat.parseShowShare(JSON.parse(text));
-      const now = new Date().toISOString();
       const existing = cat.matchShowByTitle(state.shows, parsed.title);
-      let saved;
-      if (existing) {
-        const { show } = cat.mergeShow(existing, {
-          slug: existing.catalogSlug || `user-${existing.id}`,
-          title: parsed.title,
-          shortTitle: parsed.shortTitle,
-          aliases: parsed.aliases,
-          venue: parsed.venue,
-          periodStart: parsed.periodStart,
-          periodEnd: parsed.periodEnd,
-          runtimeMin: parsed.runtimeMin,
-          runtimeText: parsed.runtimeText,
-          posterUrl: parsed.posterUrl,
-          officialLinks: parsed.officialLinks,
-          roles: parsed.roles,
-          cast: parsed.cast,
-          schedule: parsed.schedule,
-          performances: parsed.performances,
-          events: parsed.events,
-          updatedAt: now,
-        });
-        saved = { ...show, events: mergeUserEvents(show.events, parsed.events) };
-      } else {
-        saved = { ...parsed, id: newId('show'), createdAt: now, updatedAt: now };
-      }
-      await db.put('shows', saved);
-      await loadAll();
-      renderAll();
+      const saved = await saveParsedShowShare(parsed);
       if (!els.overlay.hidden) closeModal();
       openShowPage(saved.id, {});
-      toast(existing ? '같은 작품 정보에 합쳤어요.' : '공연 정보를 가져왔어요.', '📥');
+      toast(existing ? '같은 작품 정보에 합쳤어요.' : '공연 정보를 가져왔어요.', '\u{1F4E5}');
     } catch (err) {
       console.error(err);
-      toast(err && err.message ? err.message : '공연 정보 파일을 읽지 못했어요.', '⚠️');
+      toast(err && err.message ? err.message : '공연 정보 파일을 읽지 못했어요.', '\u26A0\uFE0F');
     }
   });
   input.click();
@@ -4994,7 +5278,7 @@ function bindShowPage() {
         renderShowPage();
         break;
       }
-      case 'export': exportShowJson(show); break;
+      case 'shareshow': shareShowLink(show); break;
       case 'submitdb': openSubmitSheet(show); break;
       case 'showlist': openShowList(); break;
       default: break;
@@ -5060,6 +5344,9 @@ async function openSettings(focusSection = null) {
   const lastBackup = state.settings['backup.lastAt'] ? fmtStamp(state.settings['backup.lastAt']) : '아직 없음';
   const theme = state.settings['ui.theme'] || 'auto';
   const ocrKey = state.settings['ocr.key'] || '';
+  const showOptions = state.shows.slice()
+    .sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'))
+    .map((sh) => `<option value="${esc(sh.id)}">${esc(sh.title)}</option>`).join('') || '<option value="">등록된 작품 없음</option>';
   const keyTail = ocrKey ? ocrKey.slice(-4) : '';
 
   const body = `
@@ -5129,6 +5416,18 @@ async function openSettings(focusSection = null) {
           <input type="file" id="importFile" accept="application/json,.json">
           <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(파일의 항목만 바꾸고 나머지는 유지)을 고를 수 있어요.</p>
           <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
+        </div>
+      </section>
+
+      <section class="set-section" id="setShowFile">
+        <h3>공연 정보 파일 (JSON)</h3>
+        <div class="set-card">
+          <p class="set-note">공연정보 페이지에서는 <b>🔗 공유 링크</b>로 주고받아요. 파일로 주고받아야 할 때만 여기서 내보내고 가져와요. 공연 정보만 담기고 내 관극 기록·OCR 키는 들어가지 않아요.</p>
+          <label class="mini-select"><span>작품</span><select id="setShowExportSel" aria-label="내보낼 작품">${showOptions}</select></label>
+          <div class="set-actions">
+            <button type="button" class="btn ghost sm" id="btnShowJsonExport">📤 공연 JSON 내보내기</button>
+            <button type="button" class="btn ghost sm" id="btnShowJsonImport">📥 공연 JSON 가져오기</button>
+          </div>
         </div>
       </section>
 
@@ -5243,6 +5542,18 @@ async function openSettings(focusSection = null) {
         if (!file) return;
         await startImport(file);
       });
+
+      const showExportSel = $('#setShowExportSel', bodyEl);
+      const showExportBtn = $('#btnShowJsonExport', bodyEl);
+      if (showExportBtn) {
+        showExportBtn.addEventListener('click', () => {
+          const picked = showExportSel && showExportSel.value ? showById(showExportSel.value) : null;
+          if (!picked) { toast('내보낼 작품을 골라 주세요.', '🎭'); return; }
+          exportShowJson(picked);
+        });
+      }
+      const showImportBtn = $('#btnShowJsonImport', bodyEl);
+      if (showImportBtn) showImportBtn.addEventListener('click', () => importShowJsonFromPicker());
 
       $('#btnReset', bodyEl).addEventListener('click', () => {
         const counts = summary.counts;
@@ -6340,6 +6651,9 @@ async function init() {
   renderAll();
   updateBrandSub();
   registerServiceWorker();
+  /* 공유 링크(#share-show=…)로 열렸다면 확인 시트를 띄운다 */
+  handleShareHash().catch(() => {});
+  window.addEventListener('hashchange', () => { handleShareHash().catch(() => {}); });
   /* 공용 카탈로그는 화면을 띄운 뒤 조용히 확인한다 (실패해도 앱은 그대로 동작) */
   const lastSync = state.settings['catalog.lastSyncAt'] || '';
   const stale = !lastSync || (Date.now() - new Date(lastSync).getTime()) > 6 * 3600 * 1000;
@@ -6397,6 +6711,16 @@ window.YMB = {
   openSubmitSheet,
   buildSubmission: cat.buildSubmission,
   submissionIssue: cat.submissionIssue,
+  /* 11차 수정 — 공지 링크 읽기 · 공유 링크 */
+  parseNoticeLink,
+  tweetHtmlToText,
+  readNoticeLink,
+  shareShowLink,
+  openShareReceiveSheet,
+  handleShareHash,
+  saveParsedShowShare,
+  encodeShowShare: cat.encodeShowShare,
+  decodeShowShare: cat.decodeShowShare,
   /* 4단계 — 지출·좌석표·정산 이미지 */
   settleModel: seatSettleModel,
   seatSettleModel,

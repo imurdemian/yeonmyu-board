@@ -2411,6 +2411,17 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 }
 .ai-lead { margin: 8px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--text-sub); }
 .ai-lead b { color: var(--text); font-weight: 800; }
+.ai-link { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-link-input {
+  flex: 1 1 160px; min-width: 0; font-family: inherit; font-size: 12px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 10px; padding: 9px 10px;
+}
+.ai-link-input:focus { outline: 2px solid var(--accent-soft-2); border-color: var(--accent); }
+.ai-link .btn { flex: 0 0 auto; justify-content: center; white-space: nowrap; }
+.share-lead { margin: 0 0 4px; font-size: 13px; line-height: 1.6; color: var(--text); }
+.share-lead b { font-weight: 800; }
+.share-meta { margin: 0 0 6px; font-size: 11px; color: var(--text-sub); }
 .ai-text {
   width: 100%; min-height: 84px; resize: vertical; font-family: inherit;
   font-size: 12px; line-height: 1.55; color: var(--text);
