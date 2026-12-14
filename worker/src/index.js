@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -176,8 +176,21 @@ function xStatusOf(raw) {
   if (host !== 'x.com' && host !== 'twitter.com') return null;
   const m = url.pathname.match(/\/status(?:es)?\/(\d+)/);
   if (!m) return null;
-  return { id: m[1], url: `https://x.com/i/status/${m[1]}`, original: url.href };
+  /* 계정 이름이 있으면 함께 돌려준다 — FxTwitter 는 `/i/status/…` 보다
+     `/<계정>/status/…` 를 안정적으로 받아 준다(32차). */
+  const h = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/\d+/);
+  return { id: m[1], handle: h ? h[1] : '', url: `https://x.com/i/status/${m[1]}`, original: url.href };
 }
+
+/* X 글을 대신 읽어 주는 공개 API(FxTwitter·VxTwitter)는 **User-Agent 가 없으면 401** 을 준다.
+   Cloudflare Workers 의 fetch 는 기본으로 UA 를 보내지 않아, 31차까지 이 경로가 늘 401 로
+   실패하고 oembed(글자만·사진 없음)로 떨어졌다. 32차 실측 — 같은 주소가 UA 없이는 401,
+   UA 를 붙이면 200 이다. */
+const X_API_HEADERS = {
+  accept: 'application/json',
+  'accept-language': 'ko-KR,ko;q=0.9',
+  'user-agent': 'Mozilla/5.0 (compatible; yeonmyu-notice/2.4; +https://github.com/imurdemian/yeonmyu-board)',
+};
 
 /* pbs.twimg.com 은 `?name=orig` 로 받아야 글자가 덜 뭉개진다 */
 function origImageUrl(raw) {
@@ -240,13 +253,16 @@ function tweetHtmlToText(html) {
 
 async function readXPost(info) {
   const tried = [];
+  const fxUrls = [];
+  if (info.handle) fxUrls.push({ name: 'fxtwitter:handle', url: `https://api.fxtwitter.com/${info.handle}/status/${info.id}` });
+  fxUrls.push({ name: 'fxtwitter', url: `https://api.fxtwitter.com/i/status/${info.id}` });
   const apis = [
-    { name: 'fxtwitter', url: `https://api.fxtwitter.com/i/status/${info.id}`, describe: describeFxTweet },
+    ...fxUrls.map((x) => ({ ...x, describe: describeFxTweet })),
     { name: 'vxtwitter', url: `https://api.vxtwitter.com/i/status/${info.id}`, describe: describeVxTweet },
   ];
   for (const api of apis) {
     try {
-      const res = await fetchWithTimeout(api.url, { headers: { accept: 'application/json' } });
+      const res = await fetchWithTimeout(api.url, { headers: X_API_HEADERS });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const got = api.describe(await res.json());
       if (got && (got.text || got.images.length)) return { ...got, source: api.name, tried };
@@ -375,21 +391,30 @@ async function readXProfile(handle) {
     { name: 'syndication', url: `https://syndication.twitter.com/srv/timeline-profile/screen-name/${handle}?showReplies=false&withTweets=true` },
     { name: 'syndication-basic', url: `https://syndication.twitter.com/srv/timeline-profile/screen-name/${handle}` },
   ];
+  /* 32차 — X 는 Cloudflare 공유 IP 를 429(rate limit)로 자주 막는다. 같은 주소가
+     일반 회선에서는 200 이라, **잠깐 쉬었다 다시** 한 번 더 두드린다(합계 최대 3회).
+     그래도 429 면 계정 스캔은 포기하고, 개별 글 주소를 쓰도록 안내한다. */
+  const BACKOFF_MS = [0, 700, 1800];
   for (const route of routes) {
-    try {
-      const res = await fetchWithTimeout(route.url, {
-        headers: {
-          accept: 'text/html,application/xhtml+xml',
-          'accept-language': 'ko-KR,ko;q=0.9',
-          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        },
-      }, 15000);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const posts = parseSyndicationTweets(await res.text());
-      if (posts.length) return { posts, source: route.name, tried };
-      tried.push(`${route.name}: 글 없음(비공개·신규 계정이거나 X가 비워 보냄)`);
-    } catch (err) {
-      tried.push(`${route.name}: ${str(err && err.message) || '실패'}`);
+    for (let attempt = 0; attempt < BACKOFF_MS.length; attempt += 1) {
+      if (BACKOFF_MS[attempt]) await new Promise((r) => setTimeout(r, BACKOFF_MS[attempt]));
+      try {
+        const res = await fetchWithTimeout(route.url, {
+          headers: {
+            accept: 'text/html,application/xhtml+xml',
+            'accept-language': 'ko-KR,ko;q=0.9',
+            'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          },
+        }, 15000);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const posts = parseSyndicationTweets(await res.text());
+        if (posts.length) return { posts, source: route.name, tried };
+        tried.push(`${route.name}: 글 없음(비공개·신규 계정이거나 X가 비워 보냄)`);
+        break;
+      } catch (err) {
+        const why = str(err && err.message) || '실패';
+        if (attempt === BACKOFF_MS.length - 1) tried.push(`${route.name}: ${why}`);
+      }
     }
   }
   return { posts: [], source: '', tried };
@@ -1241,7 +1266,9 @@ async function handleAnalyze(request, env) {
           tried: got.tried || [],
         },
         notes: [`@${profile.handle} 최근 글 ${(got.posts || []).length}개를 살폈어요.`],
-        hint: '개별 트윗(공지·캐스팅표) 링크를 넣거나 공지 캡처를 올려 주세요.',
+        hint: (got.tried || []).some((t) => /429/.test(t))
+          ? 'X가 이 서버의 계정 스캔을 잠시 막았어요(429). 공지·캐스팅표 트윗 링크를 넣어 주시면 글이든 이미지든 읽어 드려요.'
+          : '개별 트윗(공지·캐스팅표) 링크를 넣거나 공지 캡처를 올려 주세요.',
         version: VERSION,
       }, 200, origin, env);
     }

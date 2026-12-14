@@ -17,7 +17,12 @@
   → 출력 `{ ok, sourceUrl, rawText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요.
 
-## 2.1.0 (27차) — 응답 안 중복 정리
+## 2.4.0 (32차) — X 개별 글에서 사진까지 · 계정 스캔 재시도
+
+- **버그 수정**: FxTwitter(`api.fxtwitter.com`)·VxTwitter(`api.vxtwitter.com`)는 **User-Agent 없는 요청에 `401`** 을 돌려줍니다. Cloudflare Workers 의 `fetch` 는 기본으로 UA 를 보내지 않아 31차까지 이 두 경로가 늘 실패했고, 개별 트윗 링크는 `oembed` 로 떨어져 **사진(캐스팅표)을 읽지 못했습니다**. 이제 UA·`accept-language` 를 붙이고 `/<계정>/status/<번호>` 주소를 먼저 시도합니다 → 트윗 글 + 첨부 사진 주소를 받아 Gemini 비전까지 이어집니다.
+- **계정 스캔**: `syndication.twitter.com` 은 **Cloudflare 공유 IP 에서 `429`** 가 잦습니다(2026-12-15 실측 — 같은 주소·같은 UA 가 일반 회선에서는 `200`). 잠깐 쉬었다(0 · 0.7 · 1.8초) 다시 두드려 보고, 그래도 막히면 `hint` 로 **공지 트윗 링크를 넣어 달라**고 안내합니다.
+- Nitter 계열은 X 의 법적 요구로 사실상 종료됐고(`nitter.net` 공지 · `xcancel.com` 451 · `lightbrd.com` 403 · `nitter.tiekoetter.com` 봇 검사), `r.jina.ai` 는 Cloudflare 에서 `429` 입니다 — **계정 타임라인을 대신 읽어 줄 공개 경로는 현재 없습니다**. 그래서 매일 도는 GitHub Actions 수집(`scripts/sync-extras.mjs`)이 **뮤지컬 모아 캐스팅 JSON** 으로 그 자리를 메웁니다.
+
 
 비전과 글자 파서가 **같은 이벤트·회차를 두 번** 담아 오면 서버에서 먼저 1건으로 합칩니다.
 제목이 같거나, 짧은 제목이 긴 제목에 들어 있거나(`[공지]`·`안내` 같은 앞뒤 표기 차이), 기간이 겹치며 핵심 낱말이 절반 이상 겹치면 같은 이벤트로 봅니다.

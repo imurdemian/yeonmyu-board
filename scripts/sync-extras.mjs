@@ -991,6 +991,147 @@ function addEvents(show, events, changed) {
   return added;
 }
 
+/* ── 뮤지컬 모아 캐스팅 JSON — 배역 + 회차별 출연진 (32차) ─────────────
+   2026-12-15 실측 — `musical-moa.vercel.app/data/casting/<KOPIS ID>.json` 이
+   토큰 없이 열려 있고(HTTP 200), **배역 이름 배열 + 회차별 배우 배열**을 준다.
+     · `roles: ["벨마 켈리", …]` — 표의 열 순서 그대로
+     · `shows: [{date, time, cast: [배우…]}]` — cast 도 roles 와 같은 순서
+     · `checkedAt` — 자료 확인 날짜, `source` — 원문(티켓링크·멜론 캐스팅 일정 등)
+   리티켓과 달리 요청 제한이 없어 매일 돌릴 수 있고, 값이 표와 1:1 이라
+   **배역 수와 회차 출연진 수가 모든 줄에서 같을 때만** 채택한다.
+   (이미 배역이 있는 작품은 건드리지 않는다 — 손으로 넣은 값을 지키기 위해.) */
+const MOA_INDEX_URL = 'https://musical-moa.vercel.app/data/shows.json';
+const MOA_CASTING_URL = (id) => `https://musical-moa.vercel.app/data/casting/${id}.json`;
+const MAX_MOA_ROLE_SHOWS = Math.max(0, Number(valueOf('moa', 30)) || 30);
+
+async function enrichCastFromMusicalMoa(shows) {
+  if (!MAX_MOA_ROLE_SHOWS) return;
+  const idx = await fetchJsonBody(MOA_INDEX_URL, { referer: 'https://musical-moa.vercel.app/' });
+  await sleep(GAP_MS);
+  if (!idx.ok || !Array.isArray(idx.json && idx.json.shows)) {
+    report.skipped.push({ slug: '', url: MOA_INDEX_URL, reason: `musical-moa-index: ${idx.reason || 'fetch-failed'}` });
+    return;
+  }
+  const byKopis = new Map();
+  for (const row of idx.json.shows) {
+    const id = String((row && row.id) || '').trim().toUpperCase();
+    if (id) byKopis.set(id, row);
+  }
+  const today = todayKst();
+  const soon = (() => {
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 21);
+    return d.toISOString().slice(0, 10);
+  })();
+  const targets = shows.filter((s) => {
+    if (!s || !s.kopisId) return false;
+    if (s.castRoles && Object.keys(s.castRoles).length) return false;      /* 이미 배역표가 있음 */
+    const start = s.periodStart || '';
+    const end = s.periodEnd || '';
+    if (!start || !end) return false;
+    if (!(start <= soon && end >= today)) return false;                    /* 막 시작·공연 중 */
+    return byKopis.has(String(s.kopisId).toUpperCase());
+  }).sort((a, b) => String(b.periodStart).localeCompare(String(a.periodStart)))
+    .slice(0, MAX_MOA_ROLE_SHOWS);
+  if (!targets.length) return;
+
+  let filled = 0;
+  for (const show of targets) {
+    if (outOfBudget()) break;
+    const row = byKopis.get(String(show.kopisId).toUpperCase());
+    const got = await fetchJsonBody(MOA_CASTING_URL(row.id), { referer: `https://musical-moa.vercel.app/show/${row.id}` });
+    await sleep(GAP_MS);
+    if (!got.ok || !got.json) {
+      report.skipped.push({ slug: show.slug, url: MOA_CASTING_URL(row.id), reason: `musical-moa-casting: ${got.reason || 'fetch-failed'}` });
+      continue;
+    }
+    const data = got.json;
+    const roles = (Array.isArray(data.roles) ? data.roles : []).map((r) => String(r).trim()).filter(Boolean);
+    if (roles.length < 2 || roles.length > 12) {
+      report.skipped.push({ slug: show.slug, url: MOA_CASTING_URL(row.id), reason: `musical-moa: 배역 ${roles.length}개` });
+      continue;
+    }
+    /* 제목 대조 — 같은 번호라도 다른 작품이면 넣지 않는다 */
+    const pageTitle = String(data.title || row.title || '');
+    if (pageTitle && !titleLooksSame(show, pageTitle)) {
+      report.skipped.push({ slug: show.slug, url: MOA_CASTING_URL(row.id), reason: `musical-moa: 제목 불일치(${pageTitle.slice(0, 24)})` });
+      continue;
+    }
+    const rows = [];
+    const posOf = new Map();
+    let bad = 0;
+    for (const r of Array.isArray(data.shows) ? data.shows : []) {
+      const date = String((r && r.date) || '');
+      const time = String((r && r.time) || '');
+      const cast = (Array.isArray(r && r.cast) ? r.cast : []).map((n) => String(n).trim()).filter(Boolean);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) continue;
+      if (!withinPeriod(show, date)) continue;
+      if (cast.length !== roles.length) { bad += 1; continue; }
+      cast.forEach((name, i) => {
+        if (!posOf.has(name)) posOf.set(name, new Set());
+        posOf.get(name).add(i);
+      });
+      rows.push({ date, time, cast });
+    }
+    if (rows.length < 5 || bad > 0) {
+      report.skipped.push({ slug: show.slug, url: MOA_CASTING_URL(row.id), reason: `musical-moa: 쓸 수 있는 회차 ${rows.length} (불일치 ${bad})` });
+      continue;
+    }
+    const shifted = Array.from(posOf.entries()).filter(([, set]) => set.size > 1);
+    if (shifted.length > 2) {
+      report.skipped.push({ slug: show.slug, url: MOA_CASTING_URL(row.id), reason: `musical-moa: 배역 자리 흔들림 ${shifted.length}명` });
+      continue;
+    }
+    const known = new Set((Array.isArray(show.cast) ? show.cast : [])
+      .map((v) => String(typeof v === 'string' ? v : (v && v.name) || '').replace(/\s+/g, '')).filter(Boolean));
+    const names = Array.from(posOf.keys());
+    if (known.size) {
+      const hit = names.filter((n) => known.has(n.replace(/\s+/g, ''))).length;
+      if (hit / names.length < 0.5) {
+        report.skipped.push({ slug: show.slug, url: MOA_CASTING_URL(row.id), reason: `musical-moa: 출연진 대조 실패(${hit}/${names.length})` });
+        continue;
+      }
+    }
+
+    const changed = [];
+    setCastRoles(show, roles, rows, changed);
+    addCast(show, names, changed);
+    /* 회차 — 이미 있는 회차에는 비어 있는 출연진만 채운다 */
+    const map = new Map((show.performances || []).map((p) => [`${p.date} ${p.time}`, p]));
+    let updated = 0;
+    for (const r of rows) {
+      const key = `${r.date} ${r.time}`;
+      const old = map.get(key);
+      if (old) {
+        if (!Array.isArray(old.cast) || !old.cast.length) { old.cast = r.cast.slice(); updated += 1; }
+      } else {
+        map.set(key, { date: r.date, time: r.time, cast: r.cast.slice() });
+        updated += 1;
+      }
+    }
+    if (updated) {
+      show.performances = Array.from(map.values()).sort(cmpPerf);
+      changed.push(`회차 출연진 ${updated}`);
+    }
+    if (!show.schedule || !show.schedule.sourceLabel) {
+      const dates = rows.map((r) => r.date).sort();
+      show.schedule = {
+        published: `${dates[0].replace(/-/g, '.')} ~ ${dates[dates.length - 1].replace(/-/g, '.')}`,
+        note: `캐스팅 공개된 ${rows.length}회차 · 이후 회차는 캐스팅 공개 전`,
+        sourceLabel: `뮤지컬 모아 캐스팅 일정(${String(data.checkedAt || '').trim()} 확인) · ${String(data.source || '').slice(0, 40)}`,
+        sourceUrl: `https://musical-moa.vercel.app/show/${row.id}`,
+      };
+      changed.push('schedule');
+    }
+    if (!changed.length) continue;
+    show.updatedAt = new Date().toISOString();
+    filled += 1;
+    report.updated.push({ slug: show.slug, title: show.title, fields: changed, source: 'musical-moa-casting', url: MOA_CASTING_URL(row.id) });
+    console.log(`  + ${show.title} ← 뮤지컬 모아 캐스팅: 배역 ${roles.length} · 회차 ${rows.length} (${changed.join(', ')})`);
+  }
+  console.log(`  뮤지컬 모아 캐스팅 — ${targets.length}편 확인 · 채움 ${filled}편`);
+}
+
 /* ── 어댑터 선택 ──────────────────────────────────────────────────── */
 function adapterFor(url) {
   let host = '';
@@ -1049,6 +1190,8 @@ async function main() {
      예매처 어댑터(회차 수집)가 시간 상한을 다 써 버리면 배역이 늘 뒤로 밀리므로
      먼저 돌린다(작품 수 상한 MAX_ROLE_SHOWS — 기본 40). */
   await enrichRolesFromReticket(shows);
+  /* 32차 — 리티켓이 못 채우는 몫을 뮤지컬 모아 캐스팅 JSON 으로 채운다(요청 제한 없음) */
+  await enrichCastFromMusicalMoa(shows);
 
   if (!targets.length) {
     console.log('수집할 수 있는 공식 페이지가 없습니다 — 건너뜁니다.');
