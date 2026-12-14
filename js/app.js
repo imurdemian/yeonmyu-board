@@ -4238,7 +4238,7 @@ function openShowDateSheet(show, iso) {
     foot: `<button type="button" class="btn ghost" data-ds-close>닫기</button>
       <button type="button" class="btn soft" data-ds-addperf>＋ 회차 등록</button>`,
     onMount: ({ bodyEl, footEl }) => {
-      bodyEl.addEventListener('click', (ev) => {
+      const onBodyClick = (ev) => {
         const edit = ev.target.closest('[data-ds-edit]');
         if (edit) {
           const found = (show.events || []).find((e) => e.id === edit.dataset.dsEdit);
@@ -4253,9 +4253,15 @@ function openShowDateSheet(show, iso) {
           closeModal();
           registerPlanned(show, perf);
         }
-      });
+      };
+      bodyEl.addEventListener('click', onBodyClick);
       footEl.querySelector('[data-ds-close]').addEventListener('click', () => closeModal());
       footEl.querySelector('[data-ds-addperf]').addEventListener('click', () => { closeModal(); openPerformanceForm({ show }); });
+      /* 20차 수정 보완 — `openModal()` 은 `els.modalBody` 의 **innerHTML 만** 비우고 그 요소의
+         리스너는 남긴다. 정리하지 않으면 날짜 시트를 열 때마다 bodyEl 클릭 리스너가 하나씩 쌓여
+         `＋ 관람 예정 등록` 한 번에 같은 관극 기록이 두 건 이상 저장된다(7차 수정부터 있던 버그).
+         시트가 닫힐 때 이 리스너를 떼어 낸다(발치 버튼은 innerHTML 과 함께 사라지므로 그 둘만). */
+      modalCleanup = () => { bodyEl.removeEventListener('click', onBodyClick); };
     },
   });
 }
