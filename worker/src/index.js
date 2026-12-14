@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.4.0';
+const VERSION = '2.4.1';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -32,7 +32,10 @@ const MAX_PROFILE_POSTS = 5;     // 프로필 스캔에서 쓰는 최근 글 상
 const PROFILE_LOOKBACK_DAYS = 240;
 const MAX_IMAGE_BYTES = 5000000; // 이미지 한 장 상한(약 5MB)
 const MAX_ROWS = 300;            // 회차·이벤트 행 상한
-const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+/* 2026-12-15 실측 — `gemini-2.5-flash`·`gemini-2.0-flash` 는 "no longer available to
+   new users" 404 로 거절된다(모델 목록에는 남아 있어도 호출은 안 된다). 지금 열려 있는
+   모델로 바꾸고, 하나가 막히면 다음 모델로 넘어가게 둔다. */
+const DEFAULT_MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-flash-latest'];
 
 /* ── CORS ───────────────────────────────────────────────────────────── */
 function allowedOrigins(env) {
