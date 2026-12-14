@@ -418,6 +418,17 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 - 회차 등록은 달력 위 `＋ 회차 등록` 한 곳에서, 작품 정보 수정은 헤더의 `✏️` 에서 그대로 됩니다. `data-act="addperf"`·`data-act="edit"`·`data-act="addevent"` 핸들러와 `openEventForm()` 은 지우지 않았습니다(다시 배너에 버튼을 두려면 `missingBannerHTML()` 에 한 줄만 더하면 됩니다).
 - `css/app.css` 의 `.ev-missing-actions` 규칙도 지우지 않고 주석만 달아 두었습니다.
 
+### 검증 — 라이브 (GitHub Pages, 배포 `e09bf89` · deployment `8542873799`)
+
+- 배포 `pages build and deployment` **completed success**(2026-12-15 02:17 KST) · 푸터 `연뮤 정산판 v2 · 4단계 · 25차 수정` · 서버 `sw.js` `CACHE_VERSION = 'ymv2-p4-v24'`
+- **`🎭 공연정보` → `브로큰 넘버스 (BROKEN NUMBERS)`** (이벤트 4 · 회차 0) — 모바일 폭 390px
+  - 달력 위 `.sp-ev-actions` 버튼은 **`＋ 회차 등록` 1개**
+  - ⚠️ 배너는 `⚠️ 아직 채우지 못한 정보가 있어요` + `• 회차·캐스팅 스케줄이 비어 있어요` **문구만** · 배너 안 버튼 **0개**(`.ev-missing-actions` 0)
+  - 화면 전체 `data-act="addperf"` **1개** · `data-act="edit"` 0개(헤더 `✏️` 가 그 역할) · `data-act="addevent"` 0개
+  - 위 `＋ 회차 등록` → `＋ 회차·캐스팅 직접 등록` 폼이 **정상으로 열림**(취소 · 데이터 변화 없음)
+- 문법: `js/app.js`·`sw.js` QuickJS 파싱 OK
+- 스크린샷: `scratch/verify-25/live-25-mobile-banner-2026-12-15-021925.png`(390×844)
+
 ## 24차 수정에서 바뀐 것 — 1단계 자동 등록 (2026-12-15 · `ymv2-p4-v23`)
 
 작품마다 좌석도·공식 링크를 손으로 넣지 않아도 되게, **공용 자료를 파일로 나누고 작품에 자동으로 붙이는** 단계입니다.
