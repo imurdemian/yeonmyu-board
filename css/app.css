@@ -2447,6 +2447,16 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .ai-status.done { background: var(--accent-soft); color: var(--accent-ink); }
 .ai-status.loading { background: var(--gold-soft); color: var(--gold); }
 .ai-status.fail { background: var(--danger-soft); color: var(--danger); }
+/* 13차 — 공지 링크에 첨부 이미지가 있을 때의 안내·미리보기 */
+.ai-hint { display: flex; flex-direction: column; gap: 6px; }
+.ai-hint[hidden] { display: none; }
+.ai-hint .btn { justify-content: center; }
+.ai-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ai-thumbs a { display: block; }
+.ai-thumbs img {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover;
+  border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2, #f1f1f1);
+}
 .ai-prev { display: flex; flex-direction: column; gap: 6px; }
 .ai-prev-head {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px;

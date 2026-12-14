@@ -3133,6 +3133,11 @@ async function ocrSpaceParse(blob, key) {
   } finally {
     clearTimeout(timer);
   }
+  return readOcrResponse(res);
+}
+
+/* OCR.space 응답 해석 — 사진 업로드와 이미지 주소(`parse/imageurl`)가 함께 쓴다. */
+async function readOcrResponse(res) {
   if (res.status === 429) throw new Error('E501: 분당/월 요청 한도 초과');
   if (res.status === 413) throw new Error('E413: 파일 용량 초과');
   if (!res.ok) throw new Error(`OCR 서버 응답 ${res.status}`);
@@ -4504,6 +4509,7 @@ function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabe
           <button type="button" class="btn soft sm" data-ai="parse">${parseLabel}</button>
         </div>
         <p class="ai-status" data-ai="status" hidden></p>
+        <div class="ai-hint" data-ai="hint" hidden></div>
         <div class="ai-extra" data-ai="extra"></div>
       </div>
     </details>`;
@@ -4515,6 +4521,7 @@ function aiParts(root, id) {
     text: $(`#${id}Text`, root),
     link: $(`#${id}Link`, root),
     status: $(`[data-ai="status"]`, root),
+    hint: $(`[data-ai="hint"]`, root),
     extra: $(`[data-ai="extra"]`, root),
   };
 }
@@ -4564,12 +4571,18 @@ async function readNoticeImage({ statusEl, textEl }) {
   }
 }
 
-/* ── 공지 링크 읽기 (11차 수정) ──────────────────────────────────────
-   X(트위터) 공지는 공개 oembed(`publish.twitter.com/oembed`)로 본문 글자를
-   읽는다 — 공개 읽기용 엔드포인트라 CORS 가 허용된다(로그인·키 필요 없음).
+/* ── 공지 링크 읽기 (11차 · 13차 확장) ──────────────────────────────
+   X(트위터) 공지는 공개 JSON API 로 **본문 + 첨부 이미지 주소**까지 받는다.
+     · fxtwitter `api.fxtwitter.com/i/status/{id}`   — 1순위(이미지 원본 주소)
+     · vxtwitter `api.vxtwitter.com/i/status/{id}`   — 2순위(같은 모양으로 맞춰 읽음)
+   둘 다 CORS `*` 로 열려 있고 로그인·키가 필요 없다(2026-12-14 실측).
+   트윗 주소의 숫자 id 만 쓰므로 사용자 이름·내 계정 정보는 어디로도 나가지 않는다.
+   둘 다 실패하면 oembed(`publish.twitter.com/oembed`)로 본문 글자만 읽는다.
    인스타그램·예매처처럼 링크를 직접 읽을 수 없는 곳은 원문 링크 칸만 채우고
    “공지 캡처를 올리거나 글을 붙여넣어 달라”고 안내한다. */
 const NOTICE_LINK_TIMEOUT = 12000;
+/* OCR 호출을 아끼려고 공지 이미지는 앞 3장까지만 읽는다(무료 키는 월 25,000회) */
+const NOTICE_MAX_IMAGES = 3;
 
 /* 붙여넣은 링크 → { kind: 'x' | 'other' | 'x-profile' | 'empty' | 'invalid' } */
 function parseNoticeLink(raw) {
@@ -4626,18 +4639,156 @@ function tweetHtmlToText(html) {
     .trim();
 }
 
-async function fetchNoticeFromLink(info) {
-  const endpoint = `https://publish.twitter.com/oembed?url=${encodeURIComponent(info.url)}&omit_script=1&dnt=true&lang=ko`;
+/* X 이미지 주소는 `?name=orig`(원본 크기)로 받아야 OCR 이 잘 읽는다 */
+function xImageUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^https:\/\/pbs\.twimg\.com\/media\//i.test(raw) && !/[?&]name=/.test(raw)) return `${raw}?name=orig`;
+  return raw;
+}
+
+/* fxtwitter 응답(`{ tweet: { text, author, media } }`) → { text, author, images } */
+function describeFxTweet(payload) {
+  const tweet = payload && payload.tweet;
+  if (!tweet) return null;
+  const media = tweet.media || {};
+  const photos = Array.isArray(media.photos)
+    ? media.photos
+    : (Array.isArray(media.all) ? media.all : []).filter((m) => m && (m.type === 'photo' || m.type === 'image'));
+  const images = photos
+    .map((p) => ({ url: xImageUrl(p && p.url), width: (p && p.width) || null, height: (p && p.height) || null }))
+    .filter((p) => p.url);
+  return {
+    text: String(tweet.text || tweet.raw_text || '').trim(),
+    author: (tweet.author && (tweet.author.name || tweet.author.screen_name)) || '',
+    images,
+  };
+}
+
+/* vxtwitter 응답(`{ text, media_extended[] }`) → 같은 모양 */
+function describeVxTweet(payload) {
+  if (!payload || (!payload.text && !payload.media_extended && !payload.mediaURLs)) return null;
+  const list = Array.isArray(payload.media_extended) && payload.media_extended.length
+    ? payload.media_extended
+    : (payload.mediaURLs || []).map((url) => ({ url }));
+  const images = list
+    .filter((m) => m && (!m.type || m.type === 'image' || m.type === 'photo'))
+    .map((m) => ({
+      url: xImageUrl(m.url),
+      width: (m.size && m.size.width) || null,
+      height: (m.size && m.size.height) || null,
+    }))
+    .filter((m) => m.url);
+  return {
+    text: String(payload.text || '').trim(),
+    author: payload.user_name || payload.user_screen_name || '',
+    images,
+  };
+}
+
+/* 공개 X JSON API — 앞에서부터 차례로 시도하고, 모두 실패하면 oembed 로 내려간다.
+   주소에 트윗 **id 만** 넣는다(작성자 이름·검색어 없음). */
+const NOTICE_X_APIS = [
+  { name: 'fxtwitter', endpoint: (info) => `https://api.fxtwitter.com/i/status/${info.id}`, describe: describeFxTweet },
+  { name: 'vxtwitter', endpoint: (info) => `https://api.vxtwitter.com/i/status/${info.id}`, describe: describeVxTweet },
+];
+
+async function fetchJsonWithTimeout(url, timeout = NOTICE_LINK_TIMEOUT) {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), NOTICE_LINK_TIMEOUT) : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeout) : null;
   try {
-    const res = await fetch(endpoint, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return { text: tweetHtmlToText(data && data.html), author: (data && data.author_name) || '' };
+    return await res.json();
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+async function fetchNoticeFromLink(info) {
+  let lastErr = null;
+  for (const api of NOTICE_X_APIS) {
+    try {
+      const got = api.describe(await fetchJsonWithTimeout(api.endpoint(info)));
+      if (got && (got.text || got.images.length)) return { ...got, source: api.name };
+    } catch (err) {
+      lastErr = err;
+      console.info(`[notice-link] ${api.name} 실패:`, err && err.message);
+    }
+  }
+  /* 마지막 — oembed(본문 글자만, 이미지 없음) */
+  try {
+    const data = await fetchJsonWithTimeout(`https://publish.twitter.com/oembed?url=${encodeURIComponent(info.url)}&omit_script=1&dnt=true&lang=ko`);
+    return { text: tweetHtmlToText(data && data.html), author: (data && data.author_name) || '', images: [], source: 'oembed' };
+  } catch (err) {
+    throw lastErr || err;
+  }
+}
+
+/* OCR.space — 이미지 **주소**를 그대로 넘긴다(`parse/imageurl`).
+   pbs.twimg.com 은 브라우저 CORS 를 막아 두어 직접 내려받을 수 없지만,
+   OCR 서버가 대신 받아 읽으므로 사진을 저장·재업로드하지 않아도 된다. */
+async function ocrSpaceParseUrl(imageUrl, key) {
+  if (!imageUrl) throw new Error('이미지 주소가 없어요.');
+  const params = new URLSearchParams({
+    apikey: key,
+    url: imageUrl,
+    language: 'kor',
+    isOverlayRequired: 'false',
+    detectOrientation: 'true',
+    scale: 'true',
+    OCREngine: '2',
+    isTable: 'true',
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  let res;
+  try {
+    res = await fetch(`https://api.ocr.space/parse/imageurl?${params.toString()}`, { cache: 'no-store', signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+  return readOcrResponse(res);
+}
+
+/* 공지 이미지 여러 장 → 글자. 한 장씩 차례로 읽어 무료 키 한도를 아끼고,
+   한 장이 실패해도 나머지는 계속 읽는다. 키 오류면 그 자리에서 멈춘다. */
+async function ocrNoticeImages(images, { key, statusEl } = {}) {
+  const list = (images || []).slice(0, NOTICE_MAX_IMAGES);
+  const texts = [];
+  const failed = [];
+  let keyError = null;
+  for (let i = 0; i < list.length; i += 1) {
+    if (statusEl) setAiStatus(statusEl, 'loading', `⏳ 공지 이미지 ${i + 1}/${list.length}장에서 글자를 읽는 중…`);
+    try {
+      const got = String((await ocrSpaceParseUrl(list[i].url, key)) || '').trim();
+      if (got) texts.push(got);
+      else failed.push(i + 1);
+    } catch (err) {
+      console.warn('[notice-image-ocr]', err);
+      failed.push(i + 1);
+      if (/apikey|api\s*key|unauthor|invalid|forbidden|40[13]|E5\d\d|한도|429/i.test(String((err && err.message) || ''))) {
+        keyError = err;
+        break;
+      }
+    }
+  }
+  return { text: texts.join('\n\n'), read: texts.length, total: list.length, failed, keyError };
+}
+
+/* 본문 글 + 이미지 OCR 글을 한 덩어리로 — 파서는 위에서부터 읽으므로 본문이 먼저 */
+function joinNoticeTexts(baseText, ocrText) {
+  return [String(baseText || '').trim(), String(ocrText || '').trim()].filter(Boolean).join('\n\n');
+}
+
+/* 이미지까지 읽었으면 채운 결과 안내 뒤에 덧붙인다 */
+function noteNoticeImages(statusEl, ocr) {
+  if (!statusEl || !ocr || !ocr.total) return;
+  const bits = [];
+  if (ocr.read) bits.push(`📎 공지 이미지 ${ocr.read}장 읽음`);
+  if (ocr.failed && ocr.failed.length) bits.push(`이미지 ${ocr.failed.length}장은 읽지 못했어요`);
+  if (!bits.length) return;
+  statusEl.textContent = `${statusEl.textContent} · ${bits.join(' · ')}`;
 }
 
 async function readNoticeLink({ statusEl, textEl, linkEl }) {
@@ -4658,25 +4809,82 @@ async function readNoticeLink({ statusEl, textEl, linkEl }) {
     setAiStatus(statusEl, 'fail', '링크 내용을 직접 읽을 수 없는 사이트예요. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.');
     return { ok: false, url: info.url, text: '', reason: 'not-readable' };
   }
-  setAiStatus(statusEl, 'loading', '⏳ 공지 링크에서 글을 읽는 중…');
+  setAiStatus(statusEl, 'loading', '⏳ 공지 링크에서 글과 첨부 이미지를 찾는 중…');
   try {
     const got = await fetchNoticeFromLink(info);
-    if (!got.text) {
-      setAiStatus(statusEl, 'fail', '링크에서 글자를 찾지 못했어요. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.');
-      return { ok: false, url: info.url, text: '', reason: 'empty' };
+    const images = got.images || [];
+    if (!got.text && !images.length) {
+      setAiStatus(statusEl, 'fail', '링크에서 글자도 이미지도 찾지 못했어요. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.');
+      return { ok: false, url: info.url, text: '', images: [], reason: 'empty' };
     }
-    if (textEl) textEl.value = got.text;
-    return { ok: true, url: info.url, text: got.text, author: got.author };
+    if (textEl && got.text) textEl.value = got.text;
+    return { ok: true, url: info.url, text: got.text, author: got.author, images, source: got.source };
   } catch (err) {
     console.warn('[notice-link]', err);
     const why = err && err.name === 'AbortError' ? '링크를 읽는 데 시간이 너무 오래 걸렸어요' : '링크를 읽지 못했어요';
     setAiStatus(statusEl, 'fail', `${why}. 공지 캡처를 올리거나 글을 복사해 붙여넣어 주세요.`);
-    return { ok: false, url: info.url, text: '', reason: 'error' };
+    return { ok: false, url: info.url, text: '', images: [], reason: 'error' };
   }
 }
 
-/* 공지 글 → 이벤트 폼. 이미 적은 값은 덮지 않고, 무엇을 채웠는지 알린다. */
-function applyNoticeToEventForm(root, show, text) {
+/* ── 공지 이미지까지 자동으로 (13차) ───────────────────────────────
+   키가 없으면 본문 글자만 먼저 넘기고, 공지 이미지가 몇 장인지 알리며 키 입력으로
+   이어 준다. 키를 넣으면 그 이미지를 그 자리에서 읽어 같은 폼에 마저 채운다. */
+function noticeKeyHintHTML({ total, shown, images = [] }) {
+  const tail = total > shown ? ` (앞 ${shown}장까지)` : '';
+  return `${noticeThumbsHTML(images)}
+    <p class="ai-note">📎 공지에 이미지 <b>${total}장</b>${tail}이 있어요. 이미지 속 글자까지 자동으로 채우려면 <b>무료 OCR 키</b>가 필요해요 — 키는 이 기기에만 저장됩니다.</p>
+    <button type="button" class="btn soft sm block" data-ai="ocr-image">🔑 무료 OCR 키 넣고 이미지까지 읽기</button>`;
+}
+
+function showNoticeKeyHint(parts, info) {
+  if (!parts.hint) return;
+  parts.hint.hidden = false;
+  parts.hint.innerHTML = noticeKeyHintHTML(info);
+}
+
+function hideNoticeKeyHint(parts) {
+  if (!parts.hint) return;
+  parts.hint.hidden = true;
+  parts.hint.innerHTML = '';
+}
+
+/* 공지 이미지 미리보기 — 읽은 이미지를 눈으로 확인할 수 있게 */
+function noticeThumbsHTML(images) {
+  const list = (images || []).slice(0, NOTICE_MAX_IMAGES);
+  if (!list.length) return '';
+  return `<div class="ai-thumbs">${list.map((im, i) => `<a href="${esc(im.url)}" target="_blank" rel="noopener noreferrer" title="공지 이미지 ${i + 1} 원본 열기"><img src="${esc(im.url)}" alt="공지 이미지 ${i + 1}" loading="lazy"></a>`).join('')}</div>`;
+}
+
+/* 이미지까지 읽었을 때 — 읽은 이미지를 보여 준다(키 안내 없이) */
+function showNoticeThumbs(parts, { images = [] } = {}) {
+  if (!parts.hint || !images.length) return;
+  parts.hint.hidden = false;
+  parts.hint.innerHTML = noticeThumbsHTML(images);
+}
+
+/* 키를 넣은 뒤 미뤄 둔 공지 이미지를 마저 읽어 apply 로 넘긴다. */
+async function readPendingNoticeImages({ parts, pending, apply }) {
+  if (!pending || !pending.images.length) return;
+  const okKey = await askOcrKey({ skipLabel: '건너뛰고 직접 입력' });
+  const key = okKey ? await ocrKeyNow() : '';
+  if (!key) { setAiStatus(parts.status, 'loading', '본문 글자만 채웠어요. 공지 이미지는 직접 확인해 주세요.'); return; }
+  const ocr = await ocrNoticeImages(pending.images, { key, statusEl: parts.status });
+  if (ocr.keyError) {
+    setAiStatus(parts.status, 'fail', ocrErrorMessage(ocr.keyError));
+    return;
+  }
+  const combined = joinNoticeTexts(pending.text, ocr.text);
+  if (parts.text) parts.text.value = combined;
+  hideNoticeKeyHint(parts);
+  pending.images = [];
+  apply(combined, { images: ocr, thumbs: pending.thumbs || [] });
+}
+
+/* 공지 글 → 이벤트 폼. 이미 적은 값은 덮지 않고, 무엇을 채웠는지 알린다.
+   `autoValues` 는 **아까 우리가 자동으로 채운 칸**의 지도 — 그 칸은 사람이 적은 값이
+   아니므로 이미지 OCR 결과가 더 좋은 값일 때 덮어쓴다(13차). */
+function applyNoticeToEventForm(root, show, text, { autoValues = null } = {}) {
   const { status } = aiParts(root, 'evImport');
   if (!String(text || '').trim()) {
     setAiStatus(status, 'fail', '공지 글을 먼저 붙여넣어 주세요.');
@@ -4690,12 +4898,16 @@ function applyNoticeToEventForm(root, show, text) {
   });
   const filled = [];
   const kept = [];
+  const prevAuto = autoValues || {};
+  const mine = {};
   const put = (sel, value, label, { force = false } = {}) => {
     if (!value) return;
     const el = $(sel, root);
     if (!el) return;
-    if (el.value && el.value !== value && !force) { if (!kept.includes(label)) kept.push(label); return; }
+    const ours = prevAuto[sel] != null && prevAuto[sel] === el.value;
+    if (el.value && el.value !== value && !force && !ours) { if (!kept.includes(label)) kept.push(label); return; }
     el.value = value;
+    mine[sel] = value;
     if (!filled.includes(label)) filled.push(label);
     return el;
   };
@@ -4723,29 +4935,83 @@ function applyNoticeToEventForm(root, show, text) {
     const first = $('#eTitle', root);
     if (first) { try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* noop */ } }
   }
-  return { parsed, filled, kept };
+  return { parsed, filled, kept, autoValues: mine };
 }
 
 function bindNoticeImport({ bodyEl, show }) {
   const parts = aiParts(bodyEl, 'evImport');
   if (!parts.box) return;
+  let autoValues = {};                            // 우리가 자동으로 채운 칸(사람이 고친 칸은 아님)
+  let pending = { images: [], text: '', thumbs: [] };  // 키가 없어 미뤄 둔 공지 이미지
+  let busy = false;
+
+  const applyEvent = (text, { images = null, thumbs = null } = {}) => {
+    const res = applyNoticeToEventForm(bodyEl, show, text, { autoValues });
+    if (res) autoValues = res.autoValues;
+    if (images) noteNoticeImages(parts.status, images);
+    if (thumbs && thumbs.length) showNoticeThumbs(parts, { images: thumbs, ocr: images });
+    return res;
+  };
+
+  /* 공지 링크 → 본문 + (키가 있으면) 첨부 이미지까지 읽어 채운다 */
+  const importFromLink = async () => {
+    const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
+    if (!got) return;
+    const urlEl = $('#eUrl', bodyEl);
+    if (urlEl && got.url) urlEl.value = got.url;
+    if (!got.ok) return;
+    const images = got.images || [];
+    const hasText = !!String(got.text || '').trim();
+    if (!images.length) { applyEvent(got.text); return; }
+    const key = await ocrKeyNow();
+    if (!key) {
+      pending = { images, text: got.text, thumbs: images };
+      if (hasText) applyEvent(got.text);
+      else setAiStatus(parts.status, 'loading', `공지에 이미지 ${images.length}장만 있어요. 이미지 속 글자를 읽어 채우려면 무료 OCR 키가 필요해요.`);
+      showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
+      /* 무료 키를 아직 본 적 없는 사용자면 그자리에서 키 입력으로 이어 준다 */
+      if (!(await db.settingGet('ocr.tutorialSeen', false))) {
+        await readPendingNoticeImages({ parts, pending, apply: applyEvent });
+      }
+      return;
+    }
+    const ocr = await ocrNoticeImages(images, { key, statusEl: parts.status });
+    if (ocr.keyError) {
+      if (hasText) applyEvent(got.text);
+      noteNoticeImages(parts.status, ocr);
+      pending = { images, text: got.text, thumbs: images };
+      showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
+      return;
+    }
+    const combined = joinNoticeTexts(got.text, ocr.text);
+    if (parts.text) parts.text.value = combined;
+    applyEvent(combined, { images: ocr, thumbs: images });
+  };
+
   parts.box.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
-    if (btn.dataset.ai === 'link') {
-      const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
-      if (!got) return;
-      const urlEl = $('#eUrl', bodyEl);
-      if (urlEl && got.url) urlEl.value = got.url;
-      if (got.ok && got.text) applyNoticeToEventForm(bodyEl, show, got.text);
-      return;
+    if (busy && (btn.dataset.ai === 'link' || btn.dataset.ai === 'ocr-image')) return;
+    try {
+      if (btn.dataset.ai === 'link') {
+        busy = true;
+        await importFromLink();
+        return;
+      }
+      if (btn.dataset.ai === 'ocr-image') {
+        busy = true;
+        await readPendingNoticeImages({ parts, pending, apply: applyEvent });
+        return;
+      }
+      if (btn.dataset.ai === 'image') {
+        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
+        if (got) applyEvent(got);
+        return;
+      }
+      if (btn.dataset.ai === 'parse') applyEvent(parts.text ? parts.text.value : '');
+    } finally {
+      busy = false;
     }
-    if (btn.dataset.ai === 'image') {
-      const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
-      if (got) applyNoticeToEventForm(bodyEl, show, got);
-      return;
-    }
-    if (btn.dataset.ai === 'parse') applyNoticeToEventForm(bodyEl, show, parts.text ? parts.text.value : '');
   });
 }
 
@@ -4754,7 +5020,7 @@ function noticeImportPanelHTML() {
   return aiImportPanelHTML({
     id: 'evImport',
     summary: '📷 공지 이미지 OCR · 🔗 공지 링크 · 📋 글 붙여넣기',
-    lead: '공지 캡처를 올리면 <b>이름·기간·시간·장소</b>를 찾아 채워요. 공지 링크나 공지 글을 붙여넣어도 돼요. 저장 전에 화면에서 확인해 주세요.',
+    lead: '공지 캡처를 올리면 <b>이름·기간·시간·장소</b>를 찾아 채워요. X 공지 <b>링크</b>를 넣으면 첨부 이미지까지 찾아 글자를 읽어요. 저장 전에 화면에서 확인해 주세요.',
     placeholder: '[이벤트] 커튼콜 위크 · 포토카드 증정 - 12/15(화)~12/20(일)\n장소: 대학로 TOM 1관 1층 로비',
     rows: 4,
     imageLabel: '📷 공지 이미지로 자동 채우기',
@@ -4766,7 +5032,7 @@ function perfBulkPanelHTML() {
   return aiImportPanelHTML({
     id: 'pfBulk',
     summary: '📷 캐스팅표 OCR · 🔗 공지 링크 · 📋 스케줄 글 일괄 등록',
-    lead: '공식 캐스팅표·공지 캡처를 올리면 회차를 한 번에 찾아요. 공지 링크나 스케줄 글을 붙여넣어도 돼요. <b>미리보기에서 회차를 골라</b> 등록하세요.',
+    lead: '공식 캐스팅표·공지 캡처를 올리면 회차를 한 번에 찾아요. X 공지 <b>링크</b>를 넣으면 첨부 이미지까지 읽어요. <b>미리보기에서 회차를 골라</b> 등록하세요.',
     placeholder: '12/15(화) 20:00 원종환, 박민성, 이진우\n12/16(수) 15:00 박유덕, 김지철, 이세헌\n…',
     rows: 5,
     imageLabel: '📷 공지 이미지로 자동 채우기',
@@ -4851,21 +5117,71 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
     renderPreview(parsed);
   };
 
+  let pending = { images: [], text: '', thumbs: [] };  // 키가 없어 미뤄 둔 공지 이미지
+  let busy = false;
+
+  const applyParsed = (text, { images = null, thumbs = null } = {}) => {
+    parseNow(text);
+    if (images) noteNoticeImages(parts.status, images);
+    if (thumbs && thumbs.length) showNoticeThumbs(parts, { images: thumbs, ocr: images });
+  };
+
+  /* 공지 링크 → 본문 + (키가 있으면) 첨부 이미지(캐스팅표)까지 읽는다 */
+  const importFromLink = async () => {
+    const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
+    if (!got) return;
+    if (!got.ok) return;
+    const images = got.images || [];
+    const hasText = !!String(got.text || '').trim();
+    if (!images.length) { applyParsed(got.text); return; }
+    const key = await ocrKeyNow();
+    if (!key) {
+      pending = { images, text: got.text, thumbs: images };
+      if (hasText) applyParsed(got.text);
+      else setAiStatus(parts.status, 'loading', `공지에 이미지 ${images.length}장만 있어요. 이미지 속 글자를 읽어 채우려면 무료 OCR 키가 필요해요.`);
+      showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
+      if (!(await db.settingGet('ocr.tutorialSeen', false))) {
+        await readPendingNoticeImages({ parts, pending, apply: applyParsed });
+      }
+      return;
+    }
+    const ocr = await ocrNoticeImages(images, { key, statusEl: parts.status });
+    if (ocr.keyError) {
+      if (hasText) applyParsed(got.text);
+      noteNoticeImages(parts.status, ocr);
+      pending = { images, text: got.text, thumbs: images };
+      showNoticeKeyHint(parts, { total: images.length, shown: Math.min(images.length, NOTICE_MAX_IMAGES), images });
+      return;
+    }
+    const combined = joinNoticeTexts(got.text, ocr.text);
+    if (parts.text) parts.text.value = combined;
+    applyParsed(combined, { images: ocr, thumbs: images });
+  };
+
   parts.box.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ai]');
     if (!btn || btn.tagName === 'SUMMARY') return;
-    if (btn.dataset.ai === 'link') {
-      const got = await readNoticeLink({ statusEl: parts.status, textEl: parts.text, linkEl: parts.link });
-      if (!got) return;
-      if (got.ok && got.text) parseNow(got.text);
-      return;
+    if (busy && (btn.dataset.ai === 'link' || btn.dataset.ai === 'ocr-image')) return;
+    try {
+      if (btn.dataset.ai === 'link') {
+        busy = true;
+        await importFromLink();
+        return;
+      }
+      if (btn.dataset.ai === 'ocr-image') {
+        busy = true;
+        await readPendingNoticeImages({ parts, pending, apply: applyParsed });
+        return;
+      }
+      if (btn.dataset.ai === 'image') {
+        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
+        if (got) applyParsed(got);
+        return;
+      }
+      if (btn.dataset.ai === 'parse') applyParsed(parts.text ? parts.text.value : '');
+    } finally {
+      busy = false;
     }
-    if (btn.dataset.ai === 'image') {
-      const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
-      if (got) parseNow(got);
-      return;
-    }
-    if (btn.dataset.ai === 'parse') parseNow(parts.text ? parts.text.value : '');
   });
 
   bulkBtn.addEventListener('click', async (ev) => {
