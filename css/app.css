@@ -759,6 +759,10 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
 .modal-foot .btn.ghost { flex: 0 1 auto; }
 /* 키보드가 올라온 동안에는 홈 인디케이터 안전여백이 자판에 가려지므로 줄여 본문이 더 보이게 한다 */
 html.kbd-open .modal-foot { padding-bottom: 12px; }
+/* 넓은 화면(태블릿 가로 등)에서 자판이 올라오면 가운데 정렬·4vh 여백이 헤더를 화면 밖으로 밀어내므로,
+   자판이 열린 동안만 아래에 붙여 시트 전체가 보이게 한다 */
+html.kbd-open .overlay { align-items: flex-end; padding-bottom: 0; }
+html.kbd-open .modal { margin-bottom: 0; }
 
 /* ── 폼 ───────────────────────────────────────────────────────────── */
 .form { display: flex; flex-direction: column; gap: 13px; }

@@ -407,7 +407,7 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 | 1 | 뷰포트 메타 | `<meta name="viewport" … interactive-widget=resizes-content>` — 키보드가 뜨면 레이아웃까지 줄어드는 브라우저(Chrome·Edge Android, 최신 삼성 인터넷)에서는 화면 자체가 자판 위까지만 남습니다 |
 | 2 | `.overlay` | `bottom: var(--vv-bottom, 0px)` — `interactive-widget` 을 지원하지 않는 브라우저/PWA(iOS Safari·홈 화면 앱 등)에서도 **자판 높이만큼 오버레이가 위로** 올라갑니다 |
 | 3 | `.modal` | `max-height: min(93dvh, calc(var(--vvh, 100dvh) - 16px))` — 시트가 보이는 높이를 넘지 않아 **헤더(제목·검색창)와 검색 결과(`.modal-body` 스크롤 영역)가 자판 위에** 들어옵니다 |
-| 4 | 데스크톱 규칙 | `@media (min-width: 760px)` 의 `max-height: 88vh` 는 그대로 두고 같은 `--vvh` 기준만 덧붙였습니다(PC 화면 모양 변화 없음) |
+| 4 | 데스크톱 규칙 | `@media (min-width: 760px)` 의 `max-height: 88vh` 는 그대로 두고 같은 `--vvh` 기준만 덧붙였습니다(PC 화면 모양 변화 없음). 가운데 정렬·`4vh` 여백 때문에 넓은 화면(태블릿 가로 등)에서 자판이 뜨면 시트 위 4~11px 이 화면 밖으로 나가므로, `html.kbd-open` 일 때만 `.overlay` 를 아래에 붙이고 `.modal` 의 `margin-bottom` 을 없앱니다 |
 | 5 | `.showpage` | 공연정보 전체 화면 레이어에도 같은 `bottom` 을 줘서, 자판이 올라와도 페이지가 자판 뒤로 숨지 않습니다 |
 | 6 | 자판 높이 추적 | `syncVisualViewport()` 가 `window.visualViewport` 의 `resize`·`scroll`, `window` 의 `resize`·`orientationchange`, `focusout` 마다 `--vvh`·`--vv-bottom`·`html.kbd-open` 을 rAF 로 모아 갱신 |
 | 7 | `kbd-open` | 자판이 올라온 동안 `.modal-foot` 아래 홈 인디케이터 안전여백(약 34px)을 12px로 줄여 결과가 한 줄이라도 더 보입니다 (기기 화면보다 120px 넘게 줄거나 아래가 120px 넘게 가려지면 자판으로 판단, 회전 시 기준 초기화) |
@@ -415,7 +415,7 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
 
 **바뀐 파일**
 - `index.html` — 뷰포트 메타 `interactive-widget=resizes-content` · 푸터 `16차 수정`
-- `css/app.css` — `.overlay`·`.showpage` 의 `bottom` · `.modal` `max-height`(모바일·데스크톱) · `html.kbd-open .modal-foot`
+- `css/app.css` — `.overlay`·`.showpage` 의 `bottom` · `.modal` `max-height`(모바일·데스크톱) · `html.kbd-open .modal-foot` · `html.kbd-open .overlay`/`.modal`(넓은 화면에서 자판이 뜰 때 아래에 붙이기)
 - `js/app.js` — `syncVisualViewport()`·`queueVisualViewportSync()`·`watchVisualViewport()` (init 에서 호출)
 - `sw.js` — `CACHE_VERSION` `ymv2-p4-v15` · `README.md` — 이 절
 
