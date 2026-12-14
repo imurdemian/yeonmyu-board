@@ -4244,13 +4244,17 @@ function openShowDateSheet(show, iso) {
   });
 }
 
+/* 18차 수정 — `📤 공용 DB에 제보하기` 는 보류. 화면에서 버튼만 빼고
+   openSubmitSheet() · cat.buildSubmission() · cat.submissionIssue() ·
+   scripts/merge-submission.mjs 는 지우지 않고 그대로 둔다.
+   다시 열 때는 spFootHTML() 에서 아래 `data-act="submitdb"` 버튼 한 줄만 되살리면 된다
+   (액션 핸들러 case 'submitdb' 와 시트·window.__YM 내보내기도 살아 있음). */
 function spFootHTML(show) {
   const evCount = Array.isArray(show.events) ? show.events.length : 0;
   const pfCount = Array.isArray(show.performances) ? show.performances.length : 0;
   return `
   <section class="sp-foot">
     <button type="button" class="btn primary sm" data-act="shareshow">🔗 공유 링크 복사</button>
-    <button type="button" class="btn soft sm" data-act="submitdb">📤 공용 DB에 제보하기</button>
     <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
     <p class="sp-hint">공유 링크에는 이 작품의 <b>공식 정보 · 이벤트 ${evCount}건 · 회차 ${pfCount}건</b>만 담겨요. 내 관극 기록·좌석·금액·메모·OCR 키는 들어가지 않아요.</p>
     <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>
