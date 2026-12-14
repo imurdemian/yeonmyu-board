@@ -1,7 +1,12 @@
-name: 공용 카탈로그 점검·갱신
+name: 공용 카탈로그 점검·갱신 (KOPIS 자동 수집)
 
-# catalog/shows.json (작품의 공식 공연 정보)을 주기적으로 점검하고,
-# 값이 어긋난 경우에만 정규화해서 커밋합니다. 검증에 실패하면 아무것도 쓰지 않습니다.
+# catalog/shows.json (작품의 공식 공연 정보)을 매일 새로 모으고 점검합니다.
+#   1) KOPIS 공연예술통합전산망 오픈API → 서울 연극·뮤지컬 공연중·공연예정 작품
+#      (기본 정보·포스터·공연장·기간·출연진 명단·예매처 링크)
+#   2) 스키마 검증·정규화 (값이 어긋난 경우에만 파일을 다시 씀)
+#   3) 바뀐 내용이 있으면 커밋·푸시 → GitHub Pages 로 배포
+# 인증키는 저장소 Secret `KOPIS_API_KEY` 로만 쓰고, 로그에 남기지 않습니다.
+# Secret 이 없으면 KOPIS 수집만 건너뛰고 점검은 그대로 돕니다.
 
 on:
   schedule:
@@ -9,8 +14,12 @@ on:
     - cron: '0 21 * * *'
   workflow_dispatch:
     inputs:
-      skip_links:
-        description: '공식 링크 응답 확인 생략 (사이트가 봇을 막을 때)'
+      check_links:
+        description: '공식 링크 응답 확인까지 하기 (기본은 생략)'
+        type: boolean
+        default: false
+      skip_kopis:
+        description: 'KOPIS 수집 생략 (카탈로그 점검만)'
         type: boolean
         default: false
 
@@ -24,7 +33,7 @@ concurrency:
 jobs:
   catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: 저장소 받기
         uses: actions/checkout@v4
@@ -36,24 +45,38 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Python 준비 (포스터 축소용)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pillow 설치 (포스터를 400px JPEG 로 줄이는 데 씀)
+        run: python3 -m pip install --quiet --disable-pip-version-check Pillow
+
+      - name: KOPIS 공연정보 수집 (서울 · 연극/뮤지컬 · 공연중·공연예정)
+        if: ${{ github.event.inputs.skip_kopis != 'true' }}
+        env:
+          KOPIS_API_KEY: ${{ secrets.KOPIS_API_KEY }}
+        run: node scripts/sync-kopis.mjs
+
       - name: 카탈로그 검증 (스키마·포스터·날짜 형식)
         run: node scripts/update-catalog.mjs --check
 
       - name: 정규화·갱신 (내용이 바뀔 때만 파일을 다시 씀)
-        run: node scripts/update-catalog.mjs ${{ github.event.inputs.skip_links == 'true' && '--no-links' || '' }}
+        run: node scripts/update-catalog.mjs ${{ github.event.inputs.check_links == 'true' && '' || '--no-links' }}
 
       - name: 바뀐 내용이 있으면 안전하게 커밋·푸시
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME:-main}"
-          if git diff --quiet -- catalog/shows.json; then
+          if git diff --quiet -- catalog/shows.json && [ -z "$(git status --porcelain catalog/posters)" ]; then
             echo "변경 없음 — 커밋하지 않습니다."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add catalog/shows.json
-          git commit -m "chore(catalog): 공연정보 정규화 자동 갱신 [skip ci]"
+          git add catalog/shows.json catalog/posters
+          git commit -m "chore(catalog): KOPIS 공연정보 자동 수집·정규화 [skip ci]"
           # 그새 배포 브랜치가 움직였을 수 있으니 rebase 후 push (force-push 금지)
           for attempt in 1 2 3; do
             if git pull --rebase --autostash origin "$BRANCH" && git push origin "HEAD:$BRANCH"; then
