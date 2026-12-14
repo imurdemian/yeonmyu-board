@@ -671,6 +671,7 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
   color: var(--text-muted);
 }
 .dot-sep { opacity: 0.6; }
+.footer-src a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ── 모달 ─────────────────────────────────────────────────────────── */
 .overlay {
@@ -2106,6 +2107,8 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   font-size: 11px; font-weight: 700; color: var(--text-sub);
 }
 .sp-foot { display: flex; flex-direction: column; gap: 6px; }
+.sp-src { margin: 2px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--text-muted); word-break: keep-all; }
+.sp-src a { color: var(--accent-ink); font-weight: 700; text-decoration: none; }
 
 /* ── 작품 목록 시트 ─────────────────────────────────────────────── */
 .sl-tools { display: flex; gap: 6px; align-items: center; }

@@ -1623,45 +1623,8 @@ function reviewHasContent(rv) {
   return !!(Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim());
 }
 
-/* 관극 카드의 내역서·좌석표 칸 하나.
-   사진이 없으면 그 자리에서 바로 등록만 할 수 있고, 사진이 있으면 크게 보기만 한다.
-   사진 교체·삭제는 `수정` 폼에서만 한다(카드에서는 바꾸지 않는다). */
-function photoSlotHtml(key, url, label, icon) {
-  if (!url) {
-    return `<button type="button" class="img-add" data-photo-add="${key}">
-        <span class="ia-ico" aria-hidden="true">${icon}</span>
-        <span class="ia-label">${label} 등록</span>
-        <span class="ia-hint">사진 선택</span>
-      </button>`;
-  }
-  return `<div class="img-slot" data-slot="${key}">
-      <button type="button" class="img-card" data-zoom="${key}" aria-label="${label} 크게 보기">
-        <img src="${url}" alt="${label}"><span class="img-tag">${label}</span>
-        <span class="img-zoom" aria-hidden="true">🔍 크게 보기</span>
-      </button>
-    </div>`;
-}
-
-/* 예매내역서 캡처본 칸.
-   내역서에는 예매자 이름·연락처·예매번호가 담겨 있어 카드 본문에 썸네일로 깔지 않고,
-   버튼을 눌렀을 때만 라이트박스로 연다(개인정보가 대놓고 보이지 않게). */
-function receiptSlotHtml(url) {
-  if (!url) {
-    return `<button type="button" class="img-add" data-photo-add="receipt">
-        <span class="ia-ico" aria-hidden="true">🧾</span>
-        <span class="ia-label">내역서 등록</span>
-        <span class="ia-hint">사진 선택</span>
-      </button>`;
-  }
-  return `<div class="img-slot" data-slot="receipt">
-      <button type="button" class="img-private" data-zoom="receipt" aria-label="예매내역서 크게 보기">
-        <span class="ip-ico" aria-hidden="true">🧾</span>
-        <span class="ip-label">예매내역서 보기</span>
-        <span class="ip-hint">개인정보가 있어<br>눌러서 열어요</span>
-      </button>
-    </div>`;
-}
-
+/* 관극 카드의 내역서·좌석표는 상단 버튼(`🧾 예매내역서 보기` / `💺 좌석표 보기`) 하나로만
+   다룬다. 사진이 있으면 눌러서 크게 보고, 없으면 그 자리에서 등록한다(중복 타일 없음). */
 function readOnlyStars(rv) {
   return REVIEW_AXES.map((ax) => {
     const v = Number(rv[ax.key]) || 0;
@@ -1797,19 +1760,8 @@ function openDetail(id) {
       </div>
 
       ${rec.memo ? `<div class="field"><label>관극 메모</label><div class="memo-box">${esc(rec.memo)}</div></div>` : ''}
-      <div class="card-sec" id="photoSec">
-        <div class="card-sec-head">
-          <span class="card-sec-title">🖼️ 내역서 · 좌석표</span>
-          <span class="photo-count">${[receiptUrl, seatUrl].filter(Boolean).length} / 2 등록</span>
-        </div>
-        <div class="img-grid">
-          ${receiptSlotHtml(receiptUrl)}
-          ${photoSlotHtml('seat', seatUrl, '좌석표', '💺')}
-        </div>
-        <p class="field-hint">내역서는 개인정보가 있어 사진을 바로 띄우지 않고, 버튼을 누르면 크게 열려요. 좌석표 사진은 여기서 바로 붙이고 바꿀 수 있어요.</p>
-        <input type="file" id="detailFileReceipt" accept="image/*">
-        <input type="file" id="detailFileSeat" accept="image/*">
-      </div>
+      <input type="file" id="detailFileReceipt" accept="image/*">
+      <input type="file" id="detailFileSeat" accept="image/*">
       <input type="hidden" id="detailId" value="${esc(rec.id)}">`,
     foot: `
       <button type="button" class="btn ghost" data-act="close">닫기</button>
@@ -4173,6 +4125,7 @@ function spFootHTML(show) {
     <button type="button" class="btn ghost sm" data-act="export">📤 공연 JSON 내보내기</button>
     <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
     <p class="sp-hint">내보낸 JSON에는 작품 정보·이벤트·회차만 담겨요. 내 관극 기록·좌석·금액은 들어가지 않아요.</p>
+    <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>
   </section>`;
 }
 
