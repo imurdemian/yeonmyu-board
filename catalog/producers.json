@@ -2,21 +2,22 @@
   "schemaVersion": 1,
   "app": "yeonmyu-board-v2",
   "kind": "producer-catalog",
-  "generatedAt": "2026-12-15T02:00:00.000Z",
-  "sourceNote": "제작사(기획·제작사)의 공식 SNS·홈페이지만 담았습니다. 확인된 주소만 넣고, 확인되지 않은 계정은 넣지 않습니다. `scripts/sync-extras.mjs` 가 작품의 공식 링크가 비어 있을 때만 이 주소를 보탭니다.",
+  "generatedAt": "2026-12-14T20:40:51.054Z",
+  "sourceNote": "제작사(기획·제작사)의 공식 SNS·홈페이지만 담았습니다. 확인된 주소만 넣고, 확인되지 않은 계정은 넣지 않습니다. `scripts/sync-extras.mjs` 가 작품의 공식 링크가 비어 있을 때만 이 주소를 보탭니다. 31차(2026-12-15)에 공연 중 작품의 제작사 30곳과 작품 전용 계정 23건을 확인해 병합했습니다(작품 계정은 `showAccounts`).",
   "producers": [
     {
       "id": "thebestplay",
       "name": "연극열전",
-      "aliases": ["(주)연극열전", "더베스트플레이"],
+      "aliases": ["(주)연극열전", "더베스트플레이", "The Best Plays"],
       "officialLinks": [
         { "label": "X @thebestplays", "kind": "sns", "url": "https://x.com/thebestplays" },
-        { "label": "연극열전 공식 홈페이지", "kind": "site", "url": "https://www.thebestplay.co.kr" }
+        { "label": "연극열전 공식 홈페이지", "kind": "site", "url": "https://www.thebestplay.co.kr" },
+        { "label": "IG @thebestplay2017", "kind": "sns", "url": "https://www.instagram.com/thebestplay2017" }
       ],
       "shows": ["wilsam"],
       "titles": ["윌리엄과 윌리엄의 윌리엄들"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 wilsam 공식 링크 'X @thebestplays' 와 schedule.sourceLabel '연극열전 공식' · sync-extras 가 쓰는 연극열전 공식 홈페이지(thebestplay.co.kr)"
+      "evidence": "catalog/shows.json 의 wilsam 공식 링크 'X @thebestplays' 와 schedule.sourceLabel '연극열전 공식' · sync-extras 가 쓰는 연극열전 공식 홈페이지(thebestplay.co.kr) · 31차 보강: 공식 홈페이지 메타데이터(host.io 인덱스: Twitter @thebestplays, Instagram @thebestplay2017)와 공식 리틀리(litt.ly/thebestplay, 'thebestplay2017') 링크로 확인. X는 2026-12-11 <엠.버터플라이> 캐스팅 변경 공지로 현행 확인. IG 핸들은 기존 producers.json에 없어 추가 제안."
     },
     {
       "id": "odcompany",
@@ -24,12 +25,13 @@
       "aliases": ["오디컴퍼니㈜", "(주)오디컴퍼니", "OD Company"],
       "officialLinks": [
         { "label": "X @od_musical", "kind": "sns", "url": "https://x.com/od_musical" },
-        { "label": "오디컴퍼니 공식 홈페이지", "kind": "site", "url": "https://www.odmusical.com" }
+        { "label": "오디컴퍼니 공식 홈페이지", "kind": "site", "url": "https://www.odmusical.com" },
+        { "label": "IG @od_musical", "kind": "sns", "url": "https://www.instagram.com/od_musical" }
       ],
       "shows": ["sweeney"],
       "titles": ["스위니토드"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 sweeney 공식 링크 'X @od_musical' · 오디컴퍼니 공식 홈페이지의 2026-2027 스위니토드 10주년 공연 정보"
+      "evidence": "catalog/shows.json 의 sweeney 공식 링크 'X @od_musical' · 오디컴퍼니 공식 홈페이지의 2026-2027 스위니토드 10주년 공연 정보 · 31차 보강: 공식 홈페이지(odmusical.com) 푸터에 twitter.com/od_musical · instagram.com/od_musical/ 링크 확인(curl). 사이트 내 2026-2027 <스위니토드> 10주년 프로덕션 정보 확인."
     },
     {
       "id": "mbz",
@@ -39,10 +41,10 @@
         { "label": "X @mbz_company", "kind": "sns", "url": "https://x.com/mbz_company" },
         { "label": "엠비제트컴퍼니 인스타그램", "kind": "sns", "url": "https://www.instagram.com/mbz_company" }
       ],
-      "shows": ["intra"],
-      "titles": ["인트라 무로스"],
+      "shows": ["intra", "k-pf305728"],
+      "titles": ["인트라 무로스", "두 번째 아이"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 intra 공식 링크 'X @mbz_company' · 제작사 ㈜엠비제트컴퍼니(기업정보 홈페이지 instagram.com/mbz_company)"
+      "evidence": "catalog/shows.json 의 intra 공식 링크 'X @mbz_company' · 제작사 ㈜엠비제트컴퍼니(기업정보 홈페이지 instagram.com/mbz_company) · 31차 보강: 기존 catalog/shows.json intra 공식 링크(X @mbz_company·IG)와 LG아트센터 공연 상세의 '제작 ㈜엠비제트컴퍼니' 표기. <두 번째 아이>는 작품 전용 X(@mbz_numerodeux)를 따로 운영."
     },
     {
       "id": "newpro",
@@ -54,31 +56,32 @@
       "shows": ["shining"],
       "titles": ["샤이닝"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 shining 공식 링크 'X @newpro_shining' · 2026 재연 보도에서 제작사 ㈜뉴프로덕션"
+      "evidence": "catalog/shows.json 의 shining 공식 링크 'X @newpro_shining' · 2026 재연 보도에서 제작사 ㈜뉴프로덕션 · 31차 보강: 기존 catalog/shows.json shining 공식 링크(X @newpro_shining)와 2026 재연 보도의 '제작사 ㈜뉴프로덕션'."
     },
     {
       "id": "neoproduction",
       "name": "네오프로덕션",
-      "aliases": ["(주)네오프로덕션", "㈜네오프로덕션"],
+      "aliases": ["(주)네오프로덕션", "㈜네오프로덕션", "주식회사 네오", "네오", "Neo Production"],
       "officialLinks": [
-        { "label": "X @m_mahagonny", "kind": "sns", "url": "https://x.com/m_mahagonny" }
+        { "label": "X @m_mahagonny", "kind": "sns", "url": "https://x.com/m_mahagonny" },
+        { "label": "X @ShootTheCrow_KR (연극 슛 더 크로우)", "kind": "sns", "url": "https://x.com/ShootTheCrow_KR" }
       ],
-      "shows": ["mahagoni"],
-      "titles": ["마하고니"],
+      "shows": ["mahagoni", "k-pf305968"],
+      "titles": ["마하고니", "슛 더 크로우"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 mahagoni 공식 링크 'X @m_mahagonny' · 공연 정보의 제작사 (주)네오프로덕션"
+      "evidence": "catalog/shows.json 의 mahagoni 공식 링크 'X @m_mahagonny' · 공연 정보의 제작사 (주)네오프로덕션 · 31차 보강: 기존 catalog/shows.json mahagoni 공식 링크(X @m_mahagonny). 티켓링크 <슛 더 크로우> 2차 공지 기획사정보에 '제작 : 네오프로덕션 / SNS: https://x.com/ShootTheCrow_KR' 명시. 회사 공통 X는 확인되지 않고 작품별 계정을 씀."
     },
     {
       "id": "nep",
       "name": "네버엔딩플레이",
-      "aliases": ["N.E.P Contents", "네버엔딩플레이(N.E.P Contents)"],
+      "aliases": ["N.E.P Contents", "네버엔딩플레이(N.E.P Contents)", "(주)네버엔딩플레이"],
       "officialLinks": [
         { "label": "X @nepcontents", "kind": "sns", "url": "https://x.com/nepcontents" }
       ],
-      "shows": ["surewheel"],
-      "titles": ["수레바퀴 아래서"],
+      "shows": ["surewheel", "k-pf306847"],
+      "titles": ["수레바퀴 아래서", "리플리"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 surewheel 공식 링크 'X @nepcontents' · 공연 정보의 주최·제작 네버엔딩플레이(N.E.P Contents)"
+      "evidence": "catalog/shows.json 의 surewheel 공식 링크 'X @nepcontents' · 공연 정보의 주최·제작 네버엔딩플레이(N.E.P Contents) · 31차 보강: X 프로필 소개에 '수레바퀴 아래서 서포트 / 리플리 서포트 / 범도 문의'가 걸려 있고 2026-12-04 <리플리> 1차 티켓오픈 게시 확인(teapawt 미러). 홍익대 대학로 아트센터 공지의 제작 (주)네버엔딩플레이 표기와 일치."
     },
     {
       "id": "sumnavi",
@@ -90,7 +93,7 @@
       "shows": ["narcissus"],
       "titles": ["나르치스와 골드문트"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 narcissus 공식 링크 'X @sum_navi' · 공연 정보의 제작사 (주)섬으로간 나비"
+      "evidence": "catalog/shows.json 의 narcissus 공식 링크 'X @sum_navi' · 공연 정보의 제작사 (주)섬으로간 나비 · 31차 보강: 기존 catalog/shows.json narcissus 공식 링크(X @sum_navi)와 공연 정보의 '제작사 (주)섬으로간 나비'."
     },
     {
       "id": "ninestory",
@@ -103,7 +106,7 @@
       "shows": ["agatha"],
       "titles": ["아가사"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 agatha 공식 링크 'X @ninestory9'·'IG @ninestory_official' · 공연 정보의 제작 (주)나인스토리"
+      "evidence": "catalog/shows.json 의 agatha 공식 링크 'X @ninestory9'·'IG @ninestory_official' · 공연 정보의 제작 (주)나인스토리 · 31차 보강: 기존 catalog/shows.json agatha 공식 링크(X @ninestory9·IG @ninestory_official)와 공연 정보의 '제작 (주)나인스토리'."
     },
     {
       "id": "welcomecompany",
@@ -115,7 +118,589 @@
       "shows": ["sachungi"],
       "titles": ["사춘기"],
       "verifiedAt": "2026-12-15",
-      "evidence": "catalog/shows.json 의 sachungi 공식 링크 'X @welcomefunny_' · 공연 정보의 제작 ㈜웰컴퍼니"
+      "evidence": "catalog/shows.json 의 sachungi 공식 링크 'X @welcomefunny_' · 공연 정보의 제작 ㈜웰컴퍼니 · 31차 보강: 기존 catalog/shows.json sachungi 공식 링크(X @welcomefunny_)와 공연 정보의 '제작 ㈜웰컴퍼니'."
+    },
+    {
+      "id": "shownote",
+      "name": "쇼노트",
+      "aliases": ["(주)쇼노트", "SHOWNOTE", "SHOWNOTE CO., LTD."],
+      "officialLinks": [
+        { "label": "X @shownote", "kind": "sns", "url": "https://x.com/shownote" },
+        { "label": "IG @shownote_theatre", "kind": "sns", "url": "https://www.instagram.com/shownote_theatre" },
+        { "label": "쇼노트 공식 홈페이지", "kind": "site", "url": "https://www.shownote.com" }
+      ],
+      "shows": ["k-pf300974"],
+      "titles": ["두 도시 이야기"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "공식 홈페이지(www.shownote.com/Main/Index) 푸터에 twitter.com/shownote · instagram.com/shownote_theatre 링크 확인(curl). X 계정은 2026-12-01 '뮤지컬 <두 도시 이야기> 전석 15% 할인' 게시물로 현행 계정 확인(미러 teapawt/nitter). IG는 2026-09 블로그에 '쇼노트(@shownote_theatre) 팔로워 91K' 인용."
+    },
+    {
+      "id": "emk",
+      "name": "EMK뮤지컬컴퍼니",
+      "aliases": ["(주)이엠케이뮤지컬컴퍼니", "EMK Musical Company", "EMK MUSICAL"],
+      "officialLinks": [
+        { "label": "X @emk_musical", "kind": "sns", "url": "https://x.com/emk_musical" },
+        { "label": "IG @emk_musical", "kind": "sns", "url": "https://www.instagram.com/emk_musical" },
+        { "label": "EMK뮤지컬컴퍼니 공식 홈페이지", "kind": "site", "url": "https://emkmusical.com" }
+      ],
+      "shows": ["k-pf302516"],
+      "titles": ["레베카"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "멜론티켓 공연 기획사정보에 '인스타그램 https://www.instagram.com/emk_musical/' · 'EMK MUSICAL COMPANY Official X' 표기, 나무위키 공식채널(공식 인스타그램·공식 X), 2026-12-08 '<레베카> 4차 티켓오픈' X 게시물로 현행 확인. ※ 공식 홈페이지는 JS 안티봇(cupid.js)으로 직접 크롤 불가."
+    },
+    {
+      "id": "seensee",
+      "name": "신시컴퍼니",
+      "aliases": ["(주)신시컴퍼니", "신시뮤지컬컴퍼니", "SEENSEE", "i_seensee"],
+      "officialLinks": [
+        { "label": "X @i_seensee", "kind": "sns", "url": "https://x.com/i_seensee" },
+        { "label": "IG @i_seensee", "kind": "sns", "url": "https://www.instagram.com/i_seensee" },
+        { "label": "신시컴퍼니 공식 홈페이지", "kind": "site", "url": "https://www.iseensee.com" }
+      ],
+      "shows": ["k-pf302015", "k-pf296104"],
+      "titles": ["시카고", "콰이어 오브 맨"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "공식 홈페이지(iseensee.com/Home/Main.aspx)에 twitter.com/i_seensee · instagram.com/i_seensee/ 링크 확인(curl). 2026-10 블로그가 '신시컴퍼니(@i_seensee) 팔로워 85K' 인용. 이 홈페이지 공지로 <시카고> 3차 티켓오픈(2026-12-16 14시) 확인."
+    },
+    {
+      "id": "snco",
+      "name": "에스앤코",
+      "aliases": ["에스앤코(주)", "S&Co", "SNCO", "에스앤코 주식회사"],
+      "officialLinks": [
+        { "label": "IG @snco_korea", "kind": "sns", "url": "https://www.instagram.com/snco_korea" },
+        { "label": "에스앤코 공식 홈페이지", "kind": "site", "url": "https://sncokorea.com" }
+      ],
+      "shows": ["k-pf292160", "k-pf302842"],
+      "titles": ["겨울왕국", "오페라의 유령 40주년 스페셜 시즌"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "공식 홈페이지(sncokorea.com)에서 instagram.com/snco_korea/ 및 작품별 계정(instagram.com/musicalfrozen_kr 등) 링크 확인(curl). 나무위키 공식채널도 인스타그램만 등재 — 공식 X 계정은 확인되지 않아 넣지 않음."
+    },
+    {
+      "id": "library",
+      "name": "라이브러리컴퍼니",
+      "aliases": ["(주)라이브러리컴퍼니", "LIBRARY COMPANY"],
+      "officialLinks": [
+        { "label": "X @Librarytheatre_", "kind": "sns", "url": "https://x.com/Librarytheatre_" },
+        { "label": "IG @library_theatre", "kind": "sns", "url": "https://www.instagram.com/library_theatre" },
+        { "label": "라이브러리컴퍼니 공식 홈페이지", "kind": "site", "url": "https://www.librarycompany.co.kr" }
+      ],
+      "shows": ["k-pf307703"],
+      "titles": ["바닷마을 다이어리"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "공식 홈페이지(librarycompany.co.kr) 푸터에 x.com/Librarytheatre_ · instagram.com/library_theatre 링크 확인(curl). 같은 푸터에 콘서트(@we_classic_), 아티스트(@Library_artists) 계정이 따로 있어 연극·뮤지컬 계정은 @library_theatre로 구분."
+    },
+    {
+      "id": "hjculture",
+      "name": "HJ컬쳐",
+      "aliases": ["에이치제이컬쳐", "HJ CULTURE", "(주)에이치제이컬쳐"],
+      "officialLinks": [
+        { "label": "X @HJCULTURE", "kind": "sns", "url": "https://x.com/HJCULTURE" },
+        { "label": "IG @hj_culture", "kind": "sns", "url": "https://www.instagram.com/hj_culture" },
+        { "label": "HJ컬쳐 공식 홈페이지", "kind": "site", "url": "https://hjculture.com" }
+      ],
+      "shows": ["k-pf304068"],
+      "titles": ["앨런 튜링"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "공식 홈페이지(hjculture.com)에 twitter.com/hjculture · instagram.com/hj_culture/ 링크 확인(curl). X는 2026-12-14 '<앨런 튜링> 개막 D-2' 연속 게시로 현행 계정 확인. 홈페이지 PORTFOLIO에 '뮤지컬 [앨런 튜링] 2026.12.16~2027.03.14' 표기."
+    },
+    {
+      "id": "gleam",
+      "name": "글림컴퍼니",
+      "aliases": ["(주)글림아티스트", "글림아티스트", "GLEAM COMPANY"],
+      "officialLinks": [
+        { "label": "X @gleam__company", "kind": "sns", "url": "https://x.com/gleam__company" }
+      ],
+      "shows": ["k-pf305850", "k-pf306851"],
+      "titles": ["언더 문보우", "하트셉수트"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 소개에 '뮤지컬 언더 문보우 12.12~27.02.28 NOL 서경 스콘2관 / 하트셉수트 12.19~27.03.21 예스24아트원 2관'이 걸려 있고 2026-12-14 <하트셉수트> D-5 게시 확인(teapawt 미러). 보도에서 <하트셉수트> 주최·제작 ㈜글림아티스트 확인. 공식 IG는 확인되지 않음."
+    },
+    {
+      "id": "doublek",
+      "name": "더블케이엔터테인먼트",
+      "aliases": ["(주)더블케이엔터테인먼트", "더블케이", "doublekent"],
+      "officialLinks": [
+        { "label": "X @doublek_ent", "kind": "sns", "url": "https://x.com/doublek_ent" },
+        { "label": "IG @doublekent_official", "kind": "sns", "url": "https://www.instagram.com/doublekent_official" },
+        { "label": "더블케이엔터테인먼트 공식 홈페이지", "kind": "site", "url": "https://doublekent.co.kr" }
+      ],
+      "shows": ["k-pf302924", "k-pf306822"],
+      "titles": ["포쉬", "돌아온다"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 공지(연극 <아트> 3차) 할인정보에 '트위터(X) @doublek_ent 인스타그램 @doublekent_official 팔로잉 필수'로 두 계정 명시. X 프로필에 '연극 포쉬 2026.11.03-2027.01.24 / 연극 돌아온다 2026.12.13-2027.01.24' 소개와 12/14 <포쉬> 당일할인 게시 확인."
+    },
+    {
+      "id": "page1",
+      "name": "페이지원",
+      "aliases": ["(주)페이지1", "PAGE1", "페이지1"],
+      "officialLinks": [
+        { "label": "X @page1company", "kind": "sns", "url": "https://x.com/page1company" },
+        { "label": "IG @page1company", "kind": "sns", "url": "https://www.instagram.com/page1company" },
+        { "label": "페이지원 공식 홈페이지", "kind": "site", "url": "http://page1company.com" }
+      ],
+      "shows": [],
+      "titles": [],
+      "verifiedAt": "2026-12-15",
+      "confidence": "medium",
+      "evidence": "X 프로필 소개에 곤투모로우·아마데우스·차미·파과 등 자사 레퍼토리와 2026-12-10 곤투모로우 10주년 클립 게시 확인(teapawt 미러). 공식 홈페이지의 INSTAGRAM 섹션, instabio.cc/page1company 링크로 IG 핸들 확인. ※ 이번 카탈로그의 2026-12-15 이후 공연 중 페이지원 작품은 없음(곤투모로우 11/29 종료)."
+    },
+    {
+      "id": "nangman",
+      "name": "낭만바리케이트",
+      "aliases": ["(주)낭만바리케이트", "낭만바리케이트", "nangman barricade"],
+      "officialLinks": [
+        { "label": "X @nangman_b20", "kind": "sns", "url": "https://x.com/nangman_b20" }
+      ],
+      "shows": ["k-pf303594"],
+      "titles": ["브로큰 넘버스"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 소개에 '뮤지컬 브로큰 넘버스 2026.11.18-2027.02.07 / 하트비트 2026.10.20-2027.01.03' 표기, 2026-12-14 2차 스페셜 커튼콜 위크 게시 확인. 문화체육관광부 공연정보에도 '낭만바리케이트 SNS(@nangman_b20)'로 표기. 기존 shows.json의 '공식 X (@nangman_b20)'와 일치."
+    },
+    {
+      "id": "momentmaker",
+      "name": "모먼트메이커",
+      "aliases": ["(주)모먼트메이커", "Moment Maker"],
+      "officialLinks": [
+        { "label": "X @Midnight_M2017", "kind": "sns", "url": "https://x.com/Midnight_M2017" },
+        { "label": "IG @momentmakers_musical", "kind": "sns", "url": "https://www.instagram.com/momentmakers_musical" }
+      ],
+      "shows": ["k-pf306377"],
+      "titles": ["미드나잇: 액터뮤지션 THE FINAL"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 2022 <미드나잇:액터뮤지션> 공지에 '공식 트위터 @Midnight_M2017 / 공식 인스타그램 momentmakers_musical' 명시. X는 2026-12 프로필이 '<미드나잇:액터뮤지션 THE FINAL> 2026.12.01-2027.01.31 NOL유니플렉스 3관'으로 갱신되어 있고 12/15 캐스팅 변경 공지 게시 확인. IG는 2022년 안내 기준이라 최신 활동은 미확인."
+    },
+    {
+      "id": "rang",
+      "name": "주식회사 랑",
+      "aliases": ["랑", "COMPANY RANG", "(주)랑"],
+      "officialLinks": [
+        { "label": "X @companyrang", "kind": "sns", "url": "https://x.com/companyrang" }
+      ],
+      "shows": ["k-pf305499"],
+      "titles": ["풍월주"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 소개에 '뮤지컬 풍월주 2026.12.09-2027.03.01 플러스시어터', 2026-12-14 [풍월주류] 영상 게시 확인(teapawt 미러). 공식 홈페이지는 확인되지 않음."
+    },
+    {
+      "id": "beautifulway",
+      "name": "(주)뷰티풀웨이",
+      "aliases": ["뷰티풀웨이", "Beautiful Way", "㈜뷰티풀웨이"],
+      "officialLinks": [
+        { "label": "X @beautifulway21", "kind": "sns", "url": "https://x.com/beautifulway21" }
+      ],
+      "shows": ["k-pf305999"],
+      "titles": ["얼음나무 숲"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 소개에 '창작뮤지컬 #얼음나무숲 #종의기원 #메리셸리', 2026-12-10 2차 티켓오픈·12-14 D-9 게시 확인(teapawt 미러). 티켓링크 <얼음나무 숲> 기획사정보의 '기획 ㈜뷰티풀웨이 / 제작 ㈜엠에이뮤지컬컴퍼니, ㈜뷰티풀웨이'와 일치."
+    },
+    {
+      "id": "imculture",
+      "name": "㈜아이엠컬처",
+      "aliases": ["아이엠컬처", "imculture", "IM CULTURE"],
+      "officialLinks": [
+        { "label": "X @Im_culture", "kind": "sns", "url": "https://x.com/Im_culture" },
+        { "label": "IG @sixthemusical_kr", "kind": "sns", "url": "https://www.instagram.com/sixthemusical_kr" }
+      ],
+      "shows": ["k-pf302744"],
+      "titles": ["식스 더 뮤지컬"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 소개가 '식스 더 뮤지컬 26.12.15-27.03.01 홍익대 대학로 아트센터 대극장'이고 2026-12-14 D-1 게시 확인(teapawt 미러). 제작사는 홍익대 아트센터 공지의 '제작 ㈜아이엠컬처'. IG @sixthemusical_kr은 2023 초연 보도와 2026-09 블로그가 '식스 더 뮤지컬 코리아 공식 인스타그램'으로 인용."
+    },
+    {
+      "id": "cultureicon",
+      "name": "(주)문화아이콘",
+      "aliases": ["문화아이콘", "MUNHWA ICON"],
+      "officialLinks": [
+        { "label": "X @mhicon_musical (뮤지컬 도둑맞은 책)", "kind": "sns", "url": "https://x.com/mhicon_musical" }
+      ],
+      "shows": ["k-pf306492"],
+      "titles": ["도둑맞은 책"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필이 '뮤지컬 도둑맞은 책 2026.12.19-2027.02.28 링크 더 스토리(구. 세우아트센터 1관)'로 갱신, 2026-12-14 D-5 게시 확인(teapawt 미러). 제작사는 보도(더인터뷰·위드인뉴스)의 '(주)문화아이콘 제작'. ※ 작품 전용 계정이며 회사 계정은 확인되지 않음."
+    },
+    {
+      "id": "kontentz",
+      "name": "콘텐츠플래닝",
+      "aliases": ["(주)콘텐츠플래닝", "KONTENTZ PLANNING", "콘텐츠 플래닝"],
+      "officialLinks": [
+        { "label": "X @kontentz", "kind": "sns", "url": "https://x.com/kontentz" },
+        { "label": "IG @kontentz_planning", "kind": "sns", "url": "https://www.instagram.com/kontentz_planning" }
+      ],
+      "shows": ["k-pf305019"],
+      "titles": ["피장파장의 오류"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 <피장파장의 오류> 2차 공지 말미 '[(주)콘텐츠플래닝 SNS] 인스타그램 https://instagram.com/kontentz_planning · X https://twitter.com/kontentz' 명시. 보도(ABC뉴스·한국금융경제신문)의 제작사 콘텐츠플래닝 표기와 일치."
+    },
+    {
+      "id": "studiosunday",
+      "name": "스튜디오선데이",
+      "aliases": ["㈜스튜디오선데이", "Studio Sunday", "(주)스튜디오선데이"],
+      "officialLinks": [
+        { "label": "IG @mrs.doubtfire_musical_kr (뮤지컬 미세스 다웃파이어 한국 프로덕션)", "kind": "sns", "url": "https://www.instagram.com/mrs.doubtfire_musical_kr" }
+      ],
+      "shows": ["k-pf302677"],
+      "titles": ["미세스 다웃파이어"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 <미세스 다웃파이어> 공지 '오피셜 사이트 - 뮤지컬<미세스 다웃파이어> 한국 프로덕션 인스타그램 https://www.instagram.com/mrs.doubtfire_musical_kr/'. GS아트센터 공연 상세의 '제작 ㈜샘컴퍼니, ㈜스튜디오선데이' 확인. ※ 회사 자체 공식 SNS는 확인되지 않아 작품 계정만 기재."
+    },
+    {
+      "id": "tankoffire",
+      "name": "극단 불의전차",
+      "aliases": ["불의전차", "TANK OF FIRE"],
+      "officialLinks": [
+        { "label": "X @tank_of_fire", "kind": "sns", "url": "https://x.com/tank_of_fire" }
+      ],
+      "shows": ["k-pf306732"],
+      "titles": ["WBB: We Borrowed Brokenness"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필이 극단 소개와 함께 2026-12-11 개막·2026.12.11-2027.03.07 링크 더 스페이스 2관 게시를 이어감(teapawt 미러). 공연 소개 페이지(공모메이트)도 '극단 불의전차가 제작'으로 표기."
+    },
+    {
+      "id": "seolnsu",
+      "name": "설앤수컴퍼니",
+      "aliases": ["설앤수", "SEOLNSU COMPANY"],
+      "officialLinks": [
+        { "label": "IG @seolnsucom", "kind": "sns", "url": "https://www.instagram.com/seolnsucom" },
+        { "label": "설앤수컴퍼니 공식 홈페이지", "kind": "site", "url": "https://seolnsu.com" }
+      ],
+      "shows": ["k-pf216355"],
+      "titles": ["오마이갓"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "카카오톡 예약하기 '연극 오마이갓' 판매자 정보(상호 설앤수컴퍼니) 홈페이지란에 https://www.instagram.com/seolnsucom/ 기재. 공식 홈페이지(seolnsu.com)에 <오마이갓>·<핫식스>·<너의 목소리가 들려> 전 작품 직접 창작·제작 표기."
+    },
+    {
+      "id": "yeonwoo",
+      "name": "연우무대",
+      "aliases": ["(주)연우무대", "극단 연우무대", "YEONWOO"],
+      "officialLinks": [
+        { "label": "X @thegoddess_yw (뮤지컬 여신님이 보고 계셔)", "kind": "sns", "url": "https://x.com/thegoddess_yw" },
+        { "label": "연우무대 공식 홈페이지", "kind": "site", "url": "https://iyeonwoo.com" }
+      ],
+      "shows": ["k-pf303673"],
+      "titles": ["여신님이 보고 계셔"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "보도(공연시선 2026-12-02)가 '작품 공식 SNS(X, 인스타그램 @thegoddess_yeonwoo)'라 표기했고, X 프로필은 '뮤지컬 여신님이 보고 계셔 2026.11.24-2027.03.01 NOL 유니플렉스 1관'으로 2026-12-14 게시 확인. ※ 기사 속 인스타 핸들(@thegoddess_yeonwoo)과 실제 X 핸들(@thegoddess_yw)이 달라 인스타는 확인 보류."
+    },
+    {
+      "id": "ntck",
+      "name": "국립극단",
+      "aliases": ["National Theater Company of Korea", "국립극단(NTCK)"],
+      "officialLinks": [
+        { "label": "X @NTCK_", "kind": "sns", "url": "https://x.com/NTCK_" },
+        { "label": "IG @ntckall", "kind": "sns", "url": "https://www.instagram.com/ntckall" },
+        { "label": "국립극단 공식 홈페이지", "kind": "site", "url": "https://www.ntck.or.kr" }
+      ],
+      "shows": ["k-pf304705"],
+      "titles": ["안트로폴리스 Ⅴ: 안티고네/에필로그"],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "문화포털 문화시설 공개데이터에 국립극단 인스타(instagram.com/ntckall)·홈페이지(ntck.or.kr) 표기, X @NTCK_ 프로필(소개 ntck.or.kr, 팔로워 1.2만)로 현행 확인. 문화포털 '문화SNS 모음'에도 국립극단 instagram·facebook·youtube·twitter 등재."
+    }
+  ],
+  "showAccounts": [
+    {
+      "slug": "k-pf292160",
+      "title": "겨울왕국",
+      "producerId": "snco",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "IG @musicalfrozen_kr", "kind": "sns", "url": "https://www.instagram.com/musicalfrozen_kr" },
+        { "label": "뮤지컬 겨울왕국 한국 초연 공식 홈페이지", "kind": "site", "url": "https://www.frozenthemusical.co.kr" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "클립서비스 공연 상세(playNum=79228)의 '공식SNS: https://www.instagram.com/musicalfrozen_kr/' 및 공식 홈페이지 frozenthemusical.co.kr. 나무위키도 '2026년 3월 공식 인스타그램 계정 오픈'으로 서술. 제작 S&CO."
+    },
+    {
+      "slug": "k-pf302842",
+      "title": "오페라의 유령 40주년 스페셜 시즌",
+      "producerId": "snco",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "IG @musicofthenightkr", "kind": "sns", "url": "https://www.instagram.com/musicofthenightkr" },
+        { "label": "오페라의 유령 공식 홈페이지", "kind": "site", "url": "https://www.phantomoftheopera.co.kr" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "보도(톱스타뉴스 2026-09-01, 서울자치신문 2026-11-05)가 '공식 SNS 계정(@musicofthenightkr)'으로 명시. 제작 에스앤코·주최 클립서비스. ※ 클립서비스 예매 페이지의 인스타 링크는 lifeofpi_kr로 잘못 복사돼 있어 근거로 쓰지 않음."
+    },
+    {
+      "slug": "k-pf302744",
+      "title": "식스 더 뮤지컬 (SIX THE MUSICAL)",
+      "producerId": "imculture",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "IG @sixthemusical_kr", "kind": "sns", "url": "https://www.instagram.com/sixthemusical_kr" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "2026-09 블로그가 '식스 더 뮤지컬 코리아 공식 인스타그램(@sixthemusical_kr)'에서 캐스팅·OST 소식 인용, 2023 초연 보도(스포츠경향 계열)도 '공식 인스타그램(@sixthemusical_kr)'. 제작 ㈜아이엠컬처(홍익대 아트센터 공지)."
+    },
+    {
+      "slug": "k-pf302677",
+      "title": "미세스 다웃파이어",
+      "producerId": "studiosunday",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "IG @mrs.doubtfire_musical_kr", "kind": "sns", "url": "https://www.instagram.com/mrs.doubtfire_musical_kr" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 공지의 '뮤지컬<미세스 다웃파이어> 한국 프로덕션 인스타그램' 링크(2022·2025 시즌 공지 동일). GS아트센터 2026-2027 공연 상세(제작 ㈜샘컴퍼니, ㈜스튜디오선데이)로 현행 시즌 확인."
+    },
+    {
+      "slug": "k-pf303673",
+      "title": "여신님이 보고 계셔",
+      "producerId": "yeonwoo",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "X @thegoddess_yw", "kind": "sns", "url": "https://x.com/thegoddess_yw" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 '뮤지컬 여신님이 보고 계셔 2026.11.24-2027.03.01 NOL 유니플렉스 1관', 2026-12-14 당일 특별할인·12-12 캐스팅 변경 공지 게시 확인(teapawt 미러). 보도(공연시선)도 작품 공식 SNS 운영을 명시."
+    },
+    {
+      "slug": "k-pf305728",
+      "title": "두 번째 아이",
+      "producerId": "mbz",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "X @mbz_numerodeux", "kind": "sns", "url": "https://x.com/mbz_numerodeux" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 '연극 두 번째 아이 2026.12.8-2027.3.28 LG아트센터 서울, U+ 스테이지', 2026-12-14 3차 티켓오픈(12/18 14시) 캐스팅 스케줄 게시 확인. LG아트센터 공지의 제작 LG아트센터·㈜엠비제트컴퍼니."
+    },
+    {
+      "slug": "k-pf305968",
+      "title": "슛 더 크로우 (Shoot the Crow)",
+      "producerId": "neoproduction",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "X @ShootTheCrow_KR", "kind": "sns", "url": "https://x.com/ShootTheCrow_KR" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 <슛 더 크로우> 2차 티켓오픈 공지 기획사정보 '제작 : 네오프로덕션 / SNS: https://x.com/ShootTheCrow_KR'."
+    },
+    {
+      "slug": "k-pf306492",
+      "title": "도둑맞은 책",
+      "producerId": "cultureicon",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "X @mhicon_musical", "kind": "sns", "url": "https://x.com/mhicon_musical" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 프로필 '뮤지컬 도둑맞은 책 2026.12.19-2027.02.28 링크 더 스토리(구. 세우아트센터 1관)', 2026-12-14 D-5·12-09 연습실 산책 게시 확인(teapawt 미러). 제작 (주)문화아이콘(보도)."
+    },
+    {
+      "slug": "k-pf306377",
+      "title": "미드나잇: 액터뮤지션 THE FINAL",
+      "producerId": "momentmaker",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "X @Midnight_M2017", "kind": "sns", "url": "https://x.com/Midnight_M2017" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 2026 THE FINAL 3차 공지(기획/제작 ㈜모먼트메이커)와 X 프로필의 'THE_FINAL 2026.12.01-2027.01.31 NOL유니플렉스 3관' 및 12/15 캐스팅 변경 공지."
+    },
+    {
+      "slug": "k-pf306732",
+      "title": "WBB: We Borrowed Brokenness",
+      "producerId": "tankoffire",
+      "accountScope": "show",
+      "officialLinks": [
+        { "label": "X @tank_of_fire", "kind": "sns", "url": "https://x.com/tank_of_fire" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X에 [#WBB] 개막·무대사진·2차 스케줄 게시가 2026-12-11~14 이어짐, 공연 정보(링크더스페이스 2관 2026.12.11-2027.03.07)와 일치."
+    },
+    {
+      "slug": "k-pf305999",
+      "title": "얼음나무 숲",
+      "producerId": "beautifulway",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @beautifulway21", "kind": "sns", "url": "https://x.com/beautifulway21" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X에 [#얼음나무숲] 2차 티켓오픈(12/10)과 D-9 카운트다운 게시, 26.12.23-27.03.14 동덕여대 코튼홀 표기 확인(teapawt 미러)."
+    },
+    {
+      "slug": "k-pf305850",
+      "title": "언더 문보우 (UNDER MOONBOW)",
+      "producerId": "gleam",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @gleam__company", "kind": "sns", "url": "https://x.com/gleam__company" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "글림컴퍼니 X 프로필에 '뮤지컬 언더 문보우 12.12~27.02.28 NOL 서경 스콘2관' 표기."
+    },
+    {
+      "slug": "k-pf306851",
+      "title": "하트셉수트",
+      "producerId": "gleam",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @gleam__company", "kind": "sns", "url": "https://x.com/gleam__company" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "글림컴퍼니 X의 <하트셉수트> 2026.12.19-2027.03.21 예스24아트원 2관 캐스팅/D-day 연속 게시(2026-12-14)와 보도의 '㈜글림아티스트 주최·제작'."
+    },
+    {
+      "slug": "k-pf303594",
+      "title": "브로큰 넘버스 (BROKEN NUMBERS)",
+      "producerId": "nangman",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @nangman_b20", "kind": "sns", "url": "https://x.com/nangman_b20" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X에 <브로큰 넘버스> 2026.11.18-2027.02.07 링크더스페이스 1관 게시 지속, 12/14 2차 스페셜 커튼콜 위크 공지."
+    },
+    {
+      "slug": "k-pf305019",
+      "title": "피장파장의 오류",
+      "producerId": "kontentz",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @kontentz", "kind": "sns", "url": "https://x.com/kontentz" },
+        { "label": "IG @kontentz_planning", "kind": "sns", "url": "https://www.instagram.com/kontentz_planning" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "티켓링크 <피장파장의 오류> 2차 공지에 제작사 (주)콘텐츠플래닝의 인스타그램·X 주소를 직접 명시."
+    },
+    {
+      "slug": "k-pf305499",
+      "title": "풍월주",
+      "producerId": "rang",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @companyrang", "kind": "sns", "url": "https://x.com/companyrang" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "주식회사 랑 X 프로필 '뮤지컬 풍월주 2026.12.09-2027.03.01 플러스씨어터' 및 12/14 [풍월주류] 게시."
+    },
+    {
+      "slug": "k-pf304068",
+      "title": "앨런 튜링",
+      "producerId": "hjculture",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @HJCULTURE", "kind": "sns", "url": "https://x.com/HJCULTURE" },
+        { "label": "IG @hj_culture", "kind": "sns", "url": "https://www.instagram.com/hj_culture" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "HJ컬쳐 공식 홈페이지 PORTFOLIO '뮤지컬 [앨런 튜링] 2026.12.16~2027.03.14'와 X의 D-2 연습실 공개 게시(2026-12-14)."
+    },
+    {
+      "slug": "k-pf300974",
+      "title": "두 도시 이야기",
+      "producerId": "shownote",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @shownote", "kind": "sns", "url": "https://x.com/shownote" },
+        { "label": "IG @shownote_theatre", "kind": "sns", "url": "https://www.instagram.com/shownote_theatre" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "쇼노트 X 2026-12-01 '<두 도시 이야기> 전석 15% 할인(12/1~12/31)' 게시, 공식 홈페이지 공연 상세(2026.11.11-2027.02.08 광림아트센터 BBCH홀)."
+    },
+    {
+      "slug": "k-pf302516",
+      "title": "레베카",
+      "producerId": "emk",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @emk_musical", "kind": "sns", "url": "https://x.com/emk_musical" },
+        { "label": "IG @emk_musical", "kind": "sns", "url": "https://www.instagram.com/emk_musical" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "X 2026-12-08 '<2026 Musical REBECCA> 4차 티켓 오픈(일반예매 12/15 11시)' 및 12/11 커튼콜 데이 공지. 공연 정보(충무아트센터 대극장 2026.11.24-2027.3.14) 일치."
+    },
+    {
+      "slug": "k-pf302015",
+      "title": "시카고",
+      "producerId": "seensee",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @i_seensee", "kind": "sns", "url": "https://x.com/i_seensee" },
+        { "label": "IG @i_seensee", "kind": "sns", "url": "https://www.instagram.com/i_seensee" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "신시컴퍼니 공식 홈페이지 공지 '뮤지컬<시카고> 3차 티켓 오픈 안내(2026-12-08, 12/16 14시)'와 블로그들이 '신시컴퍼니 공식 인스타그램'에서 캐스팅·할인 이미지 인용. ※ 미국 브로드웨이 <시카고> 계정(@chicagomusical)은 한국 공연 계정이 아니므로 제외."
+    },
+    {
+      "slug": "k-pf296104",
+      "title": "콰이어 오브 맨",
+      "producerId": "seensee",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @i_seensee", "kind": "sns", "url": "https://x.com/i_seensee" },
+        { "label": "IG @i_seensee", "kind": "sns", "url": "https://www.instagram.com/i_seensee" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "신시컴퍼니 공식 홈페이지 공연목록에 '뮤지컬 <콰이어 오브 맨> 2026.09.18-2027.01.03 NOL 씨어터 대학로' 표기, 예매처에 '신시컴퍼니' 포함."
+    },
+    {
+      "slug": "k-pf307703",
+      "title": "바닷마을 다이어리",
+      "producerId": "library",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "X @Librarytheatre_", "kind": "sns", "url": "https://x.com/Librarytheatre_" },
+        { "label": "IG @library_theatre", "kind": "sns", "url": "https://www.instagram.com/library_theatre" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "라이브러리컴퍼니 공식 홈페이지 연극 목록 '바닷마을 다이어리 (2026) 2026.12.17-2027.03.14' 및 푸터의 연극·뮤지컬 SNS 링크."
+    },
+    {
+      "slug": "k-pf216355",
+      "title": "오마이갓",
+      "producerId": "seolnsu",
+      "accountScope": "producer",
+      "officialLinks": [
+        { "label": "IG @seolnsucom", "kind": "sns", "url": "https://www.instagram.com/seolnsucom" }
+      ],
+      "verifiedAt": "2026-12-15",
+      "confidence": "high",
+      "evidence": "카카오톡 예약하기 판매자(설앤수컴퍼니) 홈페이지란의 인스타그램 주소, 설앤수컴퍼니 공식 홈페이지의 <오마이갓> 제작·운영 표기."
     }
   ]
 }

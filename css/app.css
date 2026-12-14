@@ -2197,6 +2197,28 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 .sp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .sp-cast { font-size: 11.5px; padding: 5px 9px; }
 .sp-cast b { font-size: 9.5px; font-weight: 800; opacity: 0.7; margin-left: 2px; }
+/* 31차 — 배우 이름 앞 20px 동그란 프로필 사진 */
+.sp-cast.has-face { padding-left: 4px; gap: 5px; }
+.sp-cast .sp-face {
+  flex: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 38%;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent);
+  display: block;
+}
+.sp-cast .sp-cast-name { white-space: nowrap; }
+/* 회차 상세 시트의 출연진 — 16px 사진 + 이름 */
+.ds-cast { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+.ds-actor { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.sp-face.sm { width: 16px; height: 16px; }
+
+/* 31차 — 정식 예매처 링크는 색을 조금 더 준다 */
+.sp-link-ticket { background: var(--booked-soft); color: var(--booked); border-color: color-mix(in srgb, var(--booked) 22%, transparent); }
+.sp-link-ticket:hover { background: color-mix(in srgb, var(--booked-soft) 70%, var(--booked) 12%); }
+.ai-note-sub { color: var(--text-muted); font-weight: 600; }
 
 /* ── 회차 리스트 ────────────────────────────────────────────────── */
 .perf-month {

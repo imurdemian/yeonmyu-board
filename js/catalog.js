@@ -128,6 +128,9 @@ export function validateCatalog(data) {
     if (s.actorBirthYear != null && (typeof s.actorBirthYear !== 'object' || Array.isArray(s.actorBirthYear))) {
       bad(`${s.slug}: actorBirthYear 형식이 올바르지 않습니다.`);
     }
+    if (s.actorPhotos != null && (typeof s.actorPhotos !== 'object' || Array.isArray(s.actorPhotos))) {
+      bad(`${s.slug}: actorPhotos 형식이 올바르지 않습니다.`);
+    }
     if (s.venueId != null && typeof s.venueId !== 'string') {
       bad(`${s.slug}: venueId 형식이 올바르지 않습니다.`);
     }
@@ -164,6 +167,7 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     cast: asArray(entry.cast).slice(),
     castRoles: castRolesOf(entry),
     actorBirthYear: birthMapOf(entry),
+    actorPhotos: photoMapOf(entry),
     castNote: entry.castNote || '',
     schedule: entry.schedule && typeof entry.schedule === 'object' ? { ...entry.schedule } : null,
     performances,
@@ -219,6 +223,33 @@ function birthMapOf(entry) {
   return out;
 }
 
+/* 31차 — 배우 프로필 사진 `actorPhotos` (배우 → 경량 썸네일 주소).
+   https 주소·상대 경로(`./assets/actors/…`) 만 받는다(그 밖의 값은 버린다). */
+function photoMapOf(entry) {
+  const out = {};
+  const raw = entry && entry.actorPhotos;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [name, url] of Object.entries(raw)) {
+    const key = String(name || '').trim();
+    const value = String(url || '').trim();
+    if (!key || !value) continue;
+    if (!/^\.?\//.test(value) && !/^https?:\/\//i.test(value)) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
+/* 배우 사진 붙이기 — 이미 있는 사진은 그대로 두고 빈 배우만큼만 더한다 */
+function mergePhotoMaps(cur, incoming) {
+  const base = cur && typeof cur === 'object' && !Array.isArray(cur) ? { ...cur } : {};
+  const add = incoming && typeof incoming === 'object' && !Array.isArray(incoming) ? incoming : {};
+  let changed = false;
+  for (const [name, url] of Object.entries(add)) {
+    if (!base[name] && url) { base[name] = url; changed = true; }
+  }
+  return { map: base, changed };
+}
+
 /* ── 기존 show + 카탈로그 항목 병합 ────────────────────────────────
    사용자가 직접 고치거나 넣은 값은 절대 덮어쓰지 않는다.
    비어 있는 칸만 카탈로그 값으로 채우고, 회차·이벤트는 더하기만 한다. */
@@ -269,6 +300,12 @@ export function mergeShow(existing, entry) {
   if (Object.keys(incomingBirth).length) {
     const mergedBirth = { ...incomingBirth, ...(show.actorBirthYear || {}) };
     if (JSON.stringify(mergedBirth) !== JSON.stringify(show.actorBirthYear || {})) { show.actorBirthYear = mergedBirth; changed = true; }
+  }
+  /* 31차 — 배우 프로필 사진: 기존 사진이 없을 때만 카탈로그 사진을 더한다 */
+  const incomingPhotos = photoMapOf(entry);
+  if (Object.keys(incomingPhotos).length) {
+    const merged = mergePhotoMaps(show.actorPhotos, incomingPhotos);
+    if (merged.changed) { show.actorPhotos = merged.map; changed = true; }
   }
   if (!show.castNote && entry.castNote) { show.castNote = entry.castNote; changed = true; }
 
@@ -459,6 +496,7 @@ function absorbShow(target, source) {
   target.cast = uniqCast([...asArray(target.cast), ...asArray(source.cast)]);
   target.castRoles = { ...(source.castRoles || {}), ...(target.castRoles || {}) };
   target.actorBirthYear = { ...(source.actorBirthYear || {}), ...(target.actorBirthYear || {}) };
+  { const photos = mergePhotoMaps(target.actorPhotos, source.actorPhotos); if (Object.keys(photos.map).length) target.actorPhotos = photos.map; }
   const links = new Map(asArray(target.officialLinks).filter((l) => l && l.url).map((l) => [l.url, l]));
   for (const l of asArray(source.officialLinks)) if (l && l.url && !links.has(l.url)) links.set(l.url, l);
   target.officialLinks = Array.from(links.values());
@@ -633,6 +671,7 @@ export function buildShowShare(show) {
       cast: asArray(show.cast),
       castRoles: show.castRoles && typeof show.castRoles === 'object' ? show.castRoles : {},
       actorBirthYear: show.actorBirthYear && typeof show.actorBirthYear === 'object' ? show.actorBirthYear : {},
+      actorPhotos: photoMapOf(show),
       castNote: show.castNote || '',
       schedule: show.schedule || null,
       performances: asArray(show.performances).map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}) })),
@@ -917,6 +956,7 @@ export function parseShowShare(payload) {
     cast: asArray(s.cast),
     castRoles: s.castRoles && typeof s.castRoles === 'object' ? s.castRoles : {},
     actorBirthYear: s.actorBirthYear && typeof s.actorBirthYear === 'object' ? s.actorBirthYear : {},
+    actorPhotos: photoMapOf(s),
     castNote: s.castNote || '',
     schedule: s.schedule && typeof s.schedule === 'object' ? s.schedule : null,
     performances: asArray(s.performances)

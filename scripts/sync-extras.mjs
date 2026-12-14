@@ -55,6 +55,10 @@ const BUDGET_MS = Math.max(30, Number(valueOf('budget', 240)) || 240) * 1000;
    준 실행에서만 시도한다(막히면 그 작품은 바로 멈춘다). */
 const MAX_CAST_ROUNDS = Math.max(0, Number(valueOf('cast', 0)) || 0);
 const MAX_ROUND_DATES = Math.max(1, Number(valueOf('dates', 40)) || 40);  /* 날짜별로 회차를 물어보는 어댑터의 날짜 상한 */
+/* 31차 — 리티켓 색인에서 배역·배우를 보강할 작품 수(기본 40, 0 = 끔).
+   `--roles-only` 로 이 단계만 따로 돌릴 수 있다. */
+const MAX_ROLE_SHOWS = Math.max(0, Number(valueOf('roles', 40)) || 0);
+const ROLES_ONLY = flag('roles-only');
 const DEADLINE = Date.now() + BUDGET_MS;
 const outOfBudget = () => Date.now() > DEADLINE;
 
@@ -384,9 +388,15 @@ async function collectReticket(show, url) {
   }
   const tableLines = lines.slice(start, Math.min(end, start + 500));
   const roles = [];
-  for (let i = start + 2; i < lines.length; i += 1) {
+  /* 31차 — 배역 칸은 `사무엘` 한 낱말일 수도 있고 `시드니 칼튼`·`마담 드파르주` 처럼
+     두 낱말일 수도 있다(리티켓 표). 날짜 줄이 나오면 배역 칸이 끝난 것이다. */
+  for (let i = start + 2; i < Math.min(lines.length, start + 30); i += 1) {
     if (/^\d{1,2}[.\-/]\d{1,2}/.test(lines[i])) break;
-    if (/^[가-힣]{1,6}$/.test(lines[i]) && !/^(날짜|시간)$/.test(lines[i])) roles.push(lines[i]);
+    const cell = lines[i].replace(/\s+/g, ' ').trim();
+    if (!cell) continue;
+    if (/^(날짜|시간|배역|배우|출연진)$/.test(cell)) continue;
+    if (!/^[가-힣A-Za-z][가-힣A-Za-z0-9\s()·.'\-]{0,20}$/.test(cell)) break;
+    if (!roles.includes(cell)) roles.push(cell);
   }
   const parsed = parseCastSchedule(tableLines.join('\n'), {
     castNames: actorNames.length ? actorNames : (show.cast || []).map((v) => (typeof v === 'string' ? v : v && v.name)).filter(Boolean),
@@ -420,9 +430,13 @@ async function collectMusicalMoa(show, url) {
   const start = lines.findIndex((l, i) => l === '일시' && /^[가-힣]{2,6}$/.test(lines[i + 1] || ''));
   if (start < 0) return { reason: 'no-table' };
   const roles = [];
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (/^\d{1,2}[.\-/]\d{1,2}$/.test(lines[i])) break;
-    if (/^[가-힣]{1,6}$/.test(lines[i])) roles.push(lines[i]);
+  for (let i = start + 1; i < Math.min(lines.length, start + 30); i += 1) {
+    if (/^\d{1,2}[.\-/]\d{1,2}/.test(lines[i])) break;
+    const cell = lines[i].replace(/\s+/g, ' ').trim();
+    if (!cell) continue;
+    if (/^(일시|날짜|시간|배역|배우)$/.test(cell)) continue;
+    if (!/^[가-힣A-Za-z][가-힣A-Za-z0-9\s()·.'\-]{0,20}$/.test(cell)) break;
+    if (!roles.includes(cell)) roles.push(cell);
   }
   const parsed = parseCastSchedule(lines.slice(start, Math.min(lines.length, start + 400)).join('\n'), {
     castNames: actorNames.length ? actorNames : (show.cast || []).map((v) => (typeof v === 'string' ? v : v && v.name)).filter(Boolean),
@@ -439,6 +453,141 @@ async function collectMusicalMoa(show, url) {
     rows: parsed.rows,
     sourceLabel: '뮤지컬 모아 캐스팅 일정',
   };
+}
+
+/* ── 어댑터: 리티켓 색인 — 배역·배우 보강 (31차) ────────────────────
+   티켓링크·NOL·클립서비스가 주는 것은 **날짜·시간**뿐이고 배역은 주지 않는다
+   (2026-12-15 실측 — NOL `remaining-seats` 의 casting 은 manName 만, 티켓링크
+   `roundByUtc` 는 위조방지 토큰, 클립서비스 sequences 는 시각만).
+   리티켓(`www.reticket.co.kr/shows`)은 공연 중 작품 전체 목록과 작품별
+   **회차별 캐스팅 표(배역 열 + 배우)** 를 공개 HTML 로 준다.
+     · 목록 1회로 제목 → PF번호 색인을 만들고, 제목이 **정확히 같은** 작품만 쓴다
+     · 작품 페이지 1장당 1회(작품 수 상한 MAX_ROLE_SHOWS), 이미 배역이 있으면 건너뜀
+     · 표의 배역 열 수와 회차 출연진 수가 모든 줄에서 같을 때만 채택(collectReticket) */
+const RETICKET_INDEX_URL = 'https://www.reticket.co.kr/shows';
+
+async function fetchReticketIndex() {
+  const page = await fetchPage(RETICKET_INDEX_URL);
+  if (!page.ok) return { ok: false, reason: page.reason || 'fetch-failed', map: new Map() };
+  const map = new Map();
+  const re = /<a href="\/show\/(PF\d+)\/"[^>]*>([\s\S]*?)<\/a>/g;
+  let m;
+  while ((m = re.exec(page.html)) !== null) {
+    const title = decodeEntities(m[2].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+    const key = titleKey(title);
+    if (key && !map.has(key)) map.set(key, { id: m[1], title });
+  }
+  return { ok: true, map };
+}
+
+/* 리티켓 작품 페이지의 캐스팅 표를 **HTML 칸 단위로** 읽는다.
+     <thead><tr><th>날짜</th><th>시간</th><th>배역…</th></tr></thead>
+     <tbody><tr><td>12.16(수)</td><td>19:00</td><td><a …>배우</a></td>…</tr></tbody>
+   글자로 펼치면 `시드니 칼튼` 같은 두 낱말 배역이나 빈 칸이 섞여 어긋나므로
+   칸 수가 머리글과 같은 줄만 쓴다(배역 열 ↔ 배우가 정확히 짝지어진다). */
+function reticketCastTable(html, show) {
+  const src = String(html || '');
+  const thead = src.match(/<thead>([\s\S]*?)<\/thead>/i);
+  if (!thead) return null;
+  const cellText = (frag) => decodeEntities(String(frag || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const heads = [...thead[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/gi)].map((m) => cellText(m[1]));
+  if (heads.length < 3 || heads[0] !== '날짜' || heads[1] !== '시간') return null;
+  const roles = heads.slice(2).filter(Boolean);
+  if (!roles.length) return null;
+  /* 한 칸에 배역 여러 개를 몰아 적은 표(`쿠킨, 바실리, 스미르닌, 샤샤`)는
+     배역과 배우를 1:1로 맞출 수 없다 — 틀린 배역을 만들지 않고 건너뛴다. */
+  if (roles.some((r) => /[,\uFF0C、·\/]/.test(r) || /등$/.test(r) || r.length > 14 || /\d/.test(r))) return null;
+  const tbody = src.match(/<tbody>([\s\S]*?)<\/tbody>/i);
+  if (!tbody) return null;
+
+  const baseYear = Number(String(show.periodStart || '').slice(0, 4)) || new Date().getUTCFullYear();
+  const iso = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+  const rows = [];
+  for (const tr of tbody[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const cells = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => cellText(m[1]));
+    if (cells.length !== heads.length) continue;
+    const dm = cells[0].match(/^(\d{1,2})\s*[.\-/]\s*(\d{1,2})/);
+    if (!dm) continue;
+    const tm = cells[1].match(/^(\d{1,2})\s*[:：]\s*(\d{2})$/);
+    if (!tm) continue;
+    /* 해가 바뀌는 시즌(11월 ~ 다음 해 2월)은 기간에 맞는 해를 고른다 */
+    let date = iso(baseYear, dm[1], dm[2]);
+    if (show.periodStart && date < show.periodStart) {
+      const alt = iso(baseYear + 1, dm[1], dm[2]);
+      if (!show.periodEnd || alt <= show.periodEnd) date = alt;
+    }
+    const cast = cells.slice(2).map((c) => c.replace(/\s+/g, ''));
+    if (cast.some((n) => !/^[가-힣]{2,6}$/.test(n) && !/^[A-Za-z][A-Za-z.\-']{1,19}$/.test(n))) continue;
+    rows.push({ date, time: `${pad2(tm[1])}:${tm[2]}`, cast });
+  }
+  if (rows.length < 2) return null;
+  /* 산인 검사 — 배역 칸에 배우 이름이 들어간 표가 있다(리티켓이 배역을 공개하지
+     않은 작품을 배우 이름으로 나열한 경우). 머리글이 같은 표의 배우 이름과
+     겹치거나 한글·영문을 섮은 표기(`IS인별`)면 배역표로 보지 않는다. */
+  const rowNames = new Set(rows.flatMap((r) => r.cast));
+  if (roles.some((r) => rowNames.has(r.replace(/\s+/g, '')) || (/[A-Za-z]/.test(r) && /[가-힣]/.test(r)))) return null;
+  return { roles, rows };
+}
+
+async function enrichRolesFromReticket(shows) {
+  if (MAX_ROLE_SHOWS <= 0) return 0;
+  const idx = await fetchReticketIndex();
+  if (!idx.ok) {
+    report.skipped.push({ slug: '', url: RETICKET_INDEX_URL, reason: `reticket-index: ${idx.reason}` });
+    if (VERBOSE) console.log(`  - 리티켓 색인 건너뜀 — ${idx.reason}`);
+    return 0;
+  }
+  const today = todayKst();
+  const targets = shows.filter((s) => {
+    if (ONLY.length && !ONLY.includes(s.slug)) return false;
+    if (!(s.periodStart && s.periodEnd && s.periodStart <= today && today <= s.periodEnd)) return false;
+    const has = s.castRoles && typeof s.castRoles === 'object' && Object.keys(s.castRoles).length;
+    return !has;
+  });
+  let looked = 0;
+  let filled = 0;
+  for (const show of targets) {
+    if (looked >= MAX_ROLE_SHOWS || outOfBudget()) break;
+    const hit = idx.map.get(titleKey(show.title));
+    if (!hit) continue;
+    const url = `https://www.reticket.co.kr/show/${hit.id}/`;
+    try {
+      const page = await fetchPage(url);
+      looked += 1;
+      if (!page.ok) continue;
+      const table = reticketCastTable(page.html, show);
+      if (!table) continue;
+      const rows = table.rows.filter((r) => withinPeriod(show, r.date));
+      if (rows.length < 2) continue;
+      /* 이 작품 출연진과 한 명이라도 맞물리는지 확인 — 다른 공연 캐스팅이
+         섞이지 않게(제목이 같은 다른 시즌 페이지를 막는 마지막 그물).
+         KOPIS 출연진 목록은 일부만 실려 있어 비율로는 재지 않는다. */
+      const known = new Set((Array.isArray(show.cast) ? show.cast : [])
+        .map((v) => String(typeof v === 'string' ? v : (v && v.name) || '').replace(/\s+/g, '').trim()).filter(Boolean));
+      const names = [...new Set(rows.flatMap((r) => r.cast))];
+      const overlap = names.filter((n) => known.has(n)).length;
+      if (known.size && !overlap) {
+        report.skipped.push({ slug: show.slug, url, reason: 'reticket-index: 출연진 대조 실패' });
+        if (VERBOSE) console.log(`  - ${show.title} (리티켓 색인) 출연진 대조 실패 — 건너뜀`);
+        continue;
+      }
+      const changed = [];
+      setCastRoles(show, table.roles, rows, changed);
+      if (changed.length) {
+        filled += 1;
+        show.updatedAt = new Date().toISOString();
+        report.updated.push({ slug: show.slug, title: show.title, fields: changed, source: 'reticket-index', url });
+        console.log(`  + ${show.title} ← 리티켓 색인: ${table.roles.join('·')} (${changed.join(', ')})`);
+      } else if (VERBOSE) {
+        console.log(`  · ${show.title} (리티켓 색인) 이미 배역이 있거나 표를 채택하지 못했습니다`);
+      }
+    } catch (err) {
+      report.errors.push(`reticket-index ${show.slug}: ${err && err.message ? err.message : err}`);
+    }
+    await sleep(GAP_MS);
+  }
+  console.log(`  리티켓 색인 — 작품 페이지 ${looked}장 확인 · 배역 채움 ${filled}편`);
+  return filled;
 }
 
 /* ── 어댑터: 티켓링크 (회차 시간표) ──────────────────────────────────
@@ -486,7 +635,42 @@ function nolProductId(url) {
   return byPath ? byPath[1] : '';
 }
 
+/* 31차 — NOL·인터파크 상품 페이지에 들어 있는 `castCredits`(배역 characterName ↔ 배우 manName).
+   예매처 API(remaining-seats)는 배우 이름만 주지만, 상품 페이지 HTML 안의 이 JSON 은
+   **배역과 배우를 쌍으로** 준다. 여기서는 배역·배우만 꺼낸다(사진은 31차 수집분 사용). */
+const QUOTE = String.fromCharCode(92) + '"';
+function castCreditsOf(html) {
+  /* 페이지 HTML 은 JSON 이 한 번 더 이스케이프돼 있다 — 두 단계를 차례로 풀어 둔다 */
+  const flat = String(html || '').split(QUOTE + QUOTE).join('"').split(QUOTE).join('"');
+  const re = /"characterName":"([^"]{1,20})","manNo":"\d+","manName":"([^"]{1,20})"/g;
+  const map = {};
+  let m;
+  while ((m = re.exec(flat)) !== null) {
+    const role = m[1].replace(/\s+/g, ' ').trim();
+    const actor = m[2].replace(/\s+/g, '').trim();
+    if (!role || role.length > 20 || !/^[가-힣]{2,6}$/.test(actor)) continue;
+    if (!map[role]) map[role] = [];
+    if (!map[role].includes(actor)) map[role].push(actor);
+  }
+  return map;
+}
+
+/* 배역이 비어 있는 작품에만, 출연진과 한 명이라도 맞물리면 배역표를 넣는다 */
+function applyCastRoles(show, castRoles, changed) {
+  if (!castRoles || !Object.keys(castRoles).length) return 0;
+  if (show.castRoles && typeof show.castRoles === 'object' && Object.keys(show.castRoles).length) return 0;
+  const known = new Set((Array.isArray(show.cast) ? show.cast : [])
+    .map((v) => String(typeof v === 'string' ? v : (v && v.name) || '').replace(/\s+/g, '').trim()).filter(Boolean));
+  const names = Object.values(castRoles).flat();
+  if (known.size && !names.some((n) => known.has(n))) return 0;
+  show.castRoles = castRoles;
+  if (!Array.isArray(show.roles) || !show.roles.length) show.roles = Object.keys(castRoles);
+  changed.push('배역별 배우');
+  return 1;
+}
+
 async function collectNol(show, url) {
+  /* 31차 — 이 페이지 HTML 안의 `castCredits`(배역 ↔ 배우)도 함께 읽어 돌려준다 */
   const id = nolProductId(url);
   if (!id) return { reason: 'no-goods-code' };
   const pageUrl = `https://nol.yanolja.com/ticket/products/${id}`;
@@ -551,11 +735,12 @@ async function collectNol(show, url) {
   }
   for (const row of rows) delete row.playSeq;
   const castCount = rows.filter((r) => r.cast.length).length;
-  if (!castRounds) return { rows, sourceLabel: 'NOL·인터파크 회차 시간표', url };
+  const castRoles = castCreditsOf(page.html);
+  if (!castRounds) return { rows, sourceLabel: 'NOL·인터파크 회차 시간표', url, castRoles };
   const note = castBlocked
     ? `출연진 조회 ${castCount}회차만 (이후 차단 429 — 다음 실행에서 이어감)`
     : `출연진 ${castCount}/${Math.min(rows.length, MAX_CAST_ROUNDS)}회차`;
-  return { rows, sourceLabel: 'NOL·인터파크 회차 시간표', url, note };
+  return { rows, sourceLabel: 'NOL·인터파크 회차 시간표', url, note, castRoles };
 }
 
 /* ── 어댑터: 클립서비스 (회차 시간표) ────────────────────────────────
@@ -828,6 +1013,19 @@ async function main() {
   }
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
   const shows = Array.isArray(catalog.shows) ? catalog.shows : [];
+  /* 31차 — `--roles-only` 는 리티켓 색인의 배역·배우 보강만 하고 끝낸다 */
+  if (ROLES_ONLY) {
+    await enrichRolesFromReticket(shows);
+    if (report.updated.length && !DRY_RUN) {
+      catalog.shows = shows;
+      catalog.generatedAt = new Date().toISOString();
+      fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
+      console.log(`카탈로그 저장 — ${CATALOG_PATH} (배역 보강 ${report.updated.length}편)`);
+    } else {
+      console.log('바뀐 배역 정보가 없습니다 — 카탈로그 파일을 건드리지 않았습니다.');
+    }
+    return;
+  }
   const targets = shows.filter((s) => {
     if (ONLY.length && !ONLY.includes(s.slug)) return false;
     const links = Array.isArray(s.officialLinks) ? s.officialLinks : [];
@@ -846,6 +1044,12 @@ async function main() {
     .slice(0, MAX_SHOWS);
 
   console.log(`부분 자동 수집 — 대상 작품 ${targets.length}편 (카탈로그 ${shows.length}편)`);
+
+  /* ── 리티켓 색인으로 배역·배우 보강 (31차) ────────────────────────
+     예매처 어댑터(회차 수집)가 시간 상한을 다 써 버리면 배역이 늘 뒤로 밀리므로
+     먼저 돌린다(작품 수 상한 MAX_ROLE_SHOWS — 기본 40). */
+  await enrichRolesFromReticket(shows);
+
   if (!targets.length) {
     console.log('수집할 수 있는 공식 페이지가 없습니다 — 건너뜁니다.');
     return;
@@ -890,6 +1094,7 @@ async function main() {
           addPerformances(show, res.rows, changed);
           setCastRoles(show, res.roles || [], res.rows, changed);
         }
+        if (res.castRoles) applyCastRoles(show, res.castRoles, changed);
         if (res.scheduleText && isEmpty(show.schedule)) {
           show.schedule = {
             published: res.period ? `${res.period.start.replace(/-/g, '.')} ~ ${res.period.end.replace(/-/g, '.')}` : '',

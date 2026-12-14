@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -591,6 +591,151 @@ function splitNames(text) {
     .slice(0, 12);
 }
 
+/* ── 배역 → 배우 (31차 · 2.3.0) ──────────────────────────────────────
+   공지·캐스팅표 글에서 `배역: 배우, 배우` 꼴을 보수적으로 읽는다.
+   확실하지 않은 줄은 버린다 — 틀린 배역은 화면을 더 헷갈리게 한다. */
+const ROLE_STOP = new Set([
+  '배역', '배우', '출연', '출연진', '캐스팅', '역할', '역할명', '구분', '이름', '성명', '날짜', '시간', '일시', '요일',
+  '장소', '기간', '공연', '회차', '공연일', '비고', '안내', '공지', '주연', '조연', '역', '성별', '나이', '소개',
+  '예매', '예매처', '문의', '할인', '가격', '금액', '주최', '주관', '제작', '기획', '협찬', '후원', '티켓',
+  '대상', '조건', '혜택', '런타임', '관람', '장르', '극장', '공연장', '작품', '제목', '팀', '파트', '프로필',
+]);
+const ACTOR_SPLIT = /[,，、·\/|]+|\s{2,}/;
+
+function isActorToken(token) {
+  const s = str(token);
+  if (!s || s.length > 20) return false;
+  if (/^[가-힣]{2,6}$/.test(s)) return true;
+  return /^[A-Za-z][A-Za-z.\-']{1,19}(?:\s[A-Za-z][A-Za-z.\-']{1,19}){0,2}$/.test(s);
+}
+
+function roleLabelOf(token) {
+  const s = str(token).replace(/[\[\]【】]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 14) return '';
+  if (/[0-9:：%~]/.test(s)) return '';
+  if (!/[가-힣A-Za-z]/.test(s)) return '';
+  const bare = s.replace(/\s*역$/, '').replace(/\s*\(역\)$/, '').trim();
+  if (!bare || ROLE_STOP.has(bare.replace(/\s/g, ''))) return '';
+  return bare;
+}
+
+function looksLikeHeaderLine(line) {
+  const t = str(line).replace(/\s+/g, '');
+  return /^(배역|배우|출연|출연진|캐스팅|날짜|시간|일시|요일|구분|회차)$/.test(t)
+    || /^(배역)?(배우|출연진)?(날짜|시간)?$/.test(t);
+}
+
+export function extractRolePairs(raw, castNames = []) {
+  const known = new Set((Array.isArray(castNames) ? castNames : []).map(str).filter(Boolean));
+  const lines = String(raw || '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/[\t│┃｜]/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter((l) => l && !/^[-=_~·.\s|]+$/.test(l));
+  const map = new Map();
+  const add = (role, names) => {
+    const key = str(role).trim();
+    if (!key) return;
+    /* 한 칸에 `원종환 김지철` 처럼 여러 이름을 적은 경우도 이름 단위로 나눈다 */
+    const list = [];
+    for (const raw of (Array.isArray(names) ? names : [])) {
+      const t = str(raw);
+      if (!t) continue;
+      if (isActorToken(t)) { list.push(t); continue; }
+      for (const part of t.split(/\s+/)) if (isActorToken(part)) list.push(part);
+    }
+    if (!list.length) return;
+    if (!map.has(key)) map.set(key, []);
+    const bucket = map.get(key);
+    for (const n of list) if (!bucket.includes(n)) bucket.push(n);
+  };
+
+  for (const line0 of lines.slice(0, 400)) {
+    const line = line0.replace(/^[•·▶■◆*-]\s*/, '').trim();
+    if (!line || looksLikeHeaderLine(line)) continue;
+
+    /* ① `배우(배역)` 꼴 */
+    const paren = [...line.matchAll(/([가-힣]{2,6}|[A-Za-z][A-Za-z.\-']{1,19})\s*[\(\[]\s*([^)\]]{1,16})\s*[\)\]]/g)];
+    if (paren.length) {
+      for (const m of paren) {
+        const role = roleLabelOf(m[2]);
+        const name = str(m[1]).trim();
+        if (role && isActorToken(name) && !known.has(role)) add(role, [name]);
+      }
+      continue;
+    }
+
+    /* ② 칸 나누기 — `|`, `:`, `역 -`, 두 칸 이상 공백 */
+    let cells = line.split(/\s*[|｜]\s*/).map((c) => c.trim()).filter(Boolean);
+    if (cells.length < 2) {
+      const m = line.match(/^(.{1,16}?)\s*[:：]\s*(.+)$/);
+      if (m) cells = [m[1].trim(), m[2].trim()];
+    }
+    if (cells.length < 2) {
+      const m = line.match(/^([^\s].{0,14}?)\s{2,}(.+)$/);
+      if (m) cells = [m[1].trim(), m[2].trim()];
+    }
+    if (cells.length < 2) {
+      const m = line.match(/^(.{1,16}?)\s*역\s*[-–—:]\s*(.+)$/);
+      if (m) cells = [m[1].trim(), m[2].trim()];
+    }
+    if (cells.length < 2) continue;
+
+    const role = roleLabelOf(cells[0]);
+    if (!role || known.has(role)) continue;      // 배역 칸이 배우 이름이면 배역이 아니다
+    const names = cells.slice(1).join(' ').split(ACTOR_SPLIT).map((t) => t.trim()).filter(Boolean);
+    if (names.some((n) => ROLE_STOP.has(str(n).replace(/\s/g, '')))) continue;
+    add(role, names);
+  }
+
+  const castRoles = {};
+  const roles = [];
+  for (const [role, actors] of map) {
+    if (!actors.length) continue;
+    castRoles[role] = actors;
+    roles.push(role);
+  }
+  const total = roles.reduce((n, r) => n + castRoles[r].length, 0);
+  const hitKnown = roles.some((r) => castRoles[r].some((n) => known.has(n)));
+  if (roles.length >= 2 && total >= 2) return { roles, castRoles };
+  if (roles.length === 1 && hitKnown) return { roles, castRoles };
+  return { roles: [], castRoles: {} };
+}
+
+/* 응답에 실을 배역 정보 다듬기 — 비전 JSON 의 roles/castRoles 를 검증한다 */
+function normalizeRoles(rawRoles, rawCastRoles, castNames = []) {
+  const known = new Set((Array.isArray(castNames) ? castNames : []).map(str).filter(Boolean));
+  const castRoles = {};
+  const src = rawCastRoles && typeof rawCastRoles === 'object' && !Array.isArray(rawCastRoles) ? rawCastRoles : {};
+  for (const [roleRaw, actorsRaw] of Object.entries(src).slice(0, 30)) {
+    const role = str(roleRaw).replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!role || ROLE_STOP.has(role.replace(/\s/g, '')) || known.has(role)) continue;
+    const list = (Array.isArray(actorsRaw) ? actorsRaw : [actorsRaw]).map((n) => str(n).replace(/[()]/g, '')).filter(isActorToken);
+    const uniq = [];
+    for (const n of list) if (!uniq.includes(n)) uniq.push(n);
+    if (uniq.length) castRoles[role] = uniq.slice(0, 12);
+  }
+  const order = [];
+  for (const r of Array.isArray(rawRoles) ? rawRoles : []) {
+    const role = str(r).replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (role && !order.includes(role)) order.push(role);
+  }
+  for (const role of Object.keys(castRoles)) if (!order.includes(role)) order.push(role);
+  return { roles: order.filter((r) => !!castRoles[r]), castRoles };
+}
+
+function mergeRoleData(base, extra) {
+  const roles = (Array.isArray(base && base.roles) ? base.roles : []).slice();
+  const castRoles = { ...((base && base.castRoles) || {}) };
+  for (const [role, actors] of Object.entries((extra && extra.castRoles) || {})) {
+    if (!castRoles[role]) castRoles[role] = [];
+    for (const a of actors) if (!castRoles[role].includes(a)) castRoles[role].push(a);
+    if (!roles.includes(role)) roles.push(role);
+  }
+  for (const role of (Array.isArray(extra && extra.roles) ? extra.roles : [])) if (!roles.includes(role)) roles.push(role);
+  return { roles: roles.filter((r) => castRoles[r] && castRoles[r].length), castRoles };
+}
+
 /**
  * 공지 글 → { events, performances, warnings }
  * 비전을 못 쓰거나 링크 본문이 글자뿐일 때 쓰는 **보수적인** 파서.
@@ -714,7 +859,9 @@ export function parseTextNotice(raw, opts = {}) {
     performances.length = MAX_ROWS;
     warnings.push(`회차가 너무 많아 앞 ${MAX_ROWS}개만 담았어요.`);
   }
-  return { events: events.slice(0, MAX_ROWS), performances, warnings };
+  /* 31차 — 글에 배역 칸이 있으면 배역별 배우도 돌려준다 */
+  const roleData = extractRolePairs(raw, Array.isArray(opts.castNames) ? opts.castNames : []);
+  return { events: events.slice(0, MAX_ROWS), performances, warnings, roles: roleData.roles, castRoles: roleData.castRoles };
 }
 
 /* ── Gemini 비전 ───────────────────────────────────────────────────── */
@@ -728,13 +875,15 @@ function visionPrompt({ showTitle, periodStart, periodEnd, castNames }) {
     '',
     '이미지에 실제로 보이는 것만 뽑아라. 보이지 않는 값은 빈 문자열로 두고 절대 지어내지 마라.',
     '- performances: 날짜별 회차. date 는 YYYY-MM-DD, time 은 24시간 HH:MM, cast 는 그 회차 출연 배우 이름 배열.',
+    '- roles: 표에 **배역(역할) 칸**이 보이면 배역 이름을 표에 나온 순서대로 배열로 적어라. 배역 칸이 없으면 [].',
+    '- castRoles: { "배역명": ["배우1", "배우2"] } — 배역별 배우. 표에 없는 배우는 넣지 마라. 배역 칸이 없으면 {}.',
     '- events: 이벤트·혜택·공지. title, dateStart/dateEnd(YYYY-MM-DD), timeText, place, desc(조건·대상 요약 100자 이내).',
     '- noticeShowTitle: 공지 이미지 안에 적힌 작품 이름(있으면).',
     '- 이미지가 다른 작품 공지면 noticeShowTitle 에 그 작품 이름을 적어라.',
     '- 캐스팅표는 표의 열(날짜·시간·배우)을 정확히 따라 읽어라. 배우 이름은 위 목록의 철자를 우선하되, 목록에 없으면 보이는 그대로 적어라.',
     '',
     '아래 JSON 만 출력해라(설명·마크다운 없이):',
-    '{"noticeShowTitle":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"warnings":[""]}',
+    '{"noticeShowTitle":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"roles":[""],"castRoles":{"배역명":["배우"]},"warnings":[""]}',
   ].filter(Boolean).join('\n');
 }
 
@@ -1191,6 +1340,8 @@ async function handleAnalyze(request, env) {
 
   let events = [];
   let performances = [];
+  /* 31차 — 배역별 출연진(roles · castRoles) */
+  let roleData = { roles: [], castRoles: {} };
   const dedupeStats = { merged: 0 };   // 27차 — 한 응답 안에서 1건으로 합친 수
   let visionUsed = false;
   let visionModel = '';
@@ -1212,6 +1363,9 @@ async function handleAnalyze(request, env) {
       }
       events = normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats);
       performances = normalizePerformances(data.performances, { periodStart, periodEnd, baseYear }, dedupeStats);
+      /* 31차 — 비전이 읽은 배역표 */
+      const visionRoles = normalizeRoles(data.roles, data.castRoles, castNames);
+      if (visionRoles.roles.length) roleData = mergeRoleData(roleData, visionRoles);
       for (const w of Array.isArray(data.warnings) ? data.warnings.slice(0, 6) : []) {
         const line = str(w);
         if (line) warnings.push(line.slice(0, 200));
@@ -1229,7 +1383,8 @@ async function handleAnalyze(request, env) {
   /* ④ 글자 파서 — 비전 결과와 **합친다**. 같은 회차·이벤트는 1건만 남긴다(27차) */
   let deduped = 0;
   if (rawText) {
-    const parsed = parseTextNotice(rawText, { periodStart, periodEnd });
+    const parsed = parseTextNotice(rawText, { periodStart, periodEnd, castNames });
+    if (parsed.roles && parsed.roles.length) roleData = mergeRoleData(roleData, { roles: parsed.roles, castRoles: parsed.castRoles });
     if (parsed.performances.length) {
       const textPerfs = normalizePerformances(parsed.performances, { periodStart, periodEnd, baseYear }, dedupeStats);
       const m = mergePerformanceLists(performances, textPerfs);
@@ -1283,6 +1438,8 @@ async function handleAnalyze(request, env) {
     images,
     events,
     performances,
+    roles: roleData.roles,
+    castRoles: roleData.castRoles,
     deduped,
     visionAvailable,
     visionUsed,

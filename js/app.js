@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
-import { parseEventNoticeText, parseCastSchedule, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
+import { parseEventNoticeText, parseCastSchedule, parseCastRoles, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -3767,6 +3767,50 @@ function showCastGroups(show) {
   return groups;
 }
 
+/* 31차 — 배우 프로필 사진 주소(`show.actorPhotos[배우]`) — 없으면 '' */
+function actorPhotoOf(show, name) {
+  const map = show && show.actorPhotos;
+  if (!map || typeof map !== 'object') return '';
+  const url = map[name] || map[String(name || '').trim()];
+  return typeof url === 'string' ? url : '';
+}
+
+/* 배역 → 배우 — 공지에서 읽은 배역 정보를 작품에 보탠다(31차).
+   이미 있는 배역·배우는 지우지 않고, 없던 것만 더한다. 저장할 게 없으면 null. */
+function mergeCastRoles(show, incoming) {
+  if (!show || !incoming || !Array.isArray(incoming.roles) || !incoming.roles.length) return null;
+  const roles = Array.isArray(show.roles) ? show.roles.slice() : [];
+  const castRoles = { ...(castRolesOf(show) || {}) };
+  let changed = false;
+  for (const role of incoming.roles) {
+    const actors = (incoming.castRoles && incoming.castRoles[role]) || [];
+    if (!castRoles[role]) { castRoles[role] = []; changed = true; }
+    for (const n of actors) {
+      if (!castRoles[role].includes(n)) { castRoles[role].push(n); changed = true; }
+    }
+    if (!roles.includes(role)) { roles.push(role); changed = true; }
+  }
+  return changed ? { roles, castRoles } : null;
+}
+
+/* 공지 응답·글에서 배역 정보를 꺼낸다 — 서버가 읽은 값 우선, 없으면 글에서 직접 */
+function rolesFromNoticeData(data, rawText, show) {
+  const clean = (obj) => {
+    const src = obj && typeof obj.castRoles === 'object' && !Array.isArray(obj.castRoles) ? obj.castRoles : {};
+    const out = {};
+    for (const [role, actors] of Object.entries(src)) {
+      const list = (Array.isArray(actors) ? actors : []).map((n) => String(n || '').trim()).filter(Boolean);
+      if (role && list.length) out[String(role).trim()] = list;
+    }
+    const order = (Array.isArray(obj && obj.roles) ? obj.roles : []).map((r) => String(r || '').trim()).filter((r) => out[r]);
+    for (const role of Object.keys(out)) if (!order.includes(role)) order.push(role);
+    return { roles: order, castRoles: out };
+  };
+  const fromWorker = clean(data);
+  if (fromWorker.roles.length) return fromWorker;
+  try { return clean(parseCastRoles(rawText || '', { castNames: showCastNames(show) })); } catch (_) { return { roles: [], castRoles: {} }; }
+}
+
 function myRecordsFor(show) {
   if (!show || !show.id) return [];
   return state.records.filter((r) => recordShowId(r) === show.id);
@@ -3831,7 +3875,12 @@ function spHeroHTML(show) {
   const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
   const planned = recs.filter((r) => r.status === 'planned').length;
   const booked = recs.filter((r) => r.status === 'booked').length;
-  const links = (Array.isArray(show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
+  const allLinks = officialLinksOf(show);
+  /* 31차 — 정식 티켓팅 오픈 예매처만 보여 준다 */
+  const links = allLinks.filter(isVisibleOfficialLink);
+  const linksHint = allLinks.length
+    ? '정식 오픈한 예매처가 아직 없어요. 공식 X·공홈에서 열림 소식을 확인해 주세요.'
+    : '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.';
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)가 이 작품에 붙었는지 */
   const layout = layoutForVenue(show.venue, show.venueId);
   const seatChip = layout
@@ -3856,7 +3905,7 @@ function spHeroHTML(show) {
       <p class="sp-kicker">🎭 공연정보</p>
       <h3 class="sp-name">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</h3>
       ${meta.join('')}
-      ${links.length ? `<div class="sp-links">${links.map((l) => `<a class="sp-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : '<p class="sp-hint">공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.</p>'}
+      ${links.length ? `<div class="sp-links">${links.map((l) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}
       ${mine}
       <div class="sp-tools">
         <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span> 최신 정보 동기화</button>
@@ -4182,8 +4231,13 @@ function spCastHTML(show) {
     </section>`;
   }
   const sel = state.showPage.cast;
+  /* 31차 — 배우 프로필 사진(`show.actorPhotos`)이 있으면 이름 앞에 작고 동그란 썸네일 */
+  const faceOf = (name) => actorPhotoOf(show, name);
   /* 출생연도는 정렬에만 쓰고 화면에는 표시하지 않는다 */
-  const chip = (name) => `<button type="button" class="chip-toggle sp-cast" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${esc(name)}${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
+  const chip = (name) => {
+    const face = faceOf(name);
+    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="20" height="20" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
+  };
   return `
   <section class="sp-sec" id="spCast">
     <div class="sp-sec-head">
@@ -4240,7 +4294,12 @@ function openShowDateSheet(show, iso) {
         <div class="ds-perf-top"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>
           ${p.badge ? `<span class="ds-badge">${esc(p.badge)}</span>` : ''}
           ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : '🎫 실예매'}</span>` : ''}</div>
-        <p class="ds-cast">${esc((Array.isArray(p.cast) ? p.cast : []).join(' · ') || '출연진 미공개')}</p>
+        <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
+          ? (Array.isArray(p.cast) ? p.cast : []).map((n) => {
+              const face = actorPhotoOf(show, n);
+              return `<span class="ds-actor">${face ? `<img class="sp-face sm" src="${esc(face)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : ''}${esc(n)}</span>`;
+            }).join('')
+          : '출연진 미공개'}</p>
         <div class="ds-ops"><button type="button" class="btn ${rec ? 'soft' : 'primary'} sm" data-ds-perf="${esc(p.date)}|${esc(p.time)}">${rec ? '내 관극 카드 열기' : '＋ 관람 예정 등록'}</button></div>
       </div>`;
   }).join('');
@@ -5395,6 +5454,8 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
   const bulkBtn = footEl.querySelector('[data-act="bulk"]');
   if (!parts.box || !bulkBtn) return;
   let rows = [];
+  /* 31차 — 캐스팅표에서 읽은 배역·배우 (등록 시 작품 정보에 함께 저장) */
+  let rolesFromTable = { roles: [], castRoles: {} };
 
   const existingOf = () => new Map((show.performances || []).map((p) => [`${p.date}|${normTime(p.time)}`, p]));
   const syncFoot = () => {
@@ -5406,6 +5467,7 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
   };
 
   const renderPreview = (parsed, check = null) => {
+    if (parsed && parsed.roles && parsed.roles.length) rolesFromTable = { roles: parsed.roles, castRoles: parsed.castRoles || {} };
     const existing = existingOf();
     const roles = Array.isArray(show.roles) ? show.roles : [];
     const roleMap = castRolesOf(show);
@@ -5582,11 +5644,13 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
       const isObj = before.length > 0 && typeof before[0] === 'object';
       const byName = new Map(before.map((v) => [typeof v === 'string' ? v : (v && v.name) || '', v]));
       const cast = names.map((n) => byName.get(n) || (isObj ? { name: n } : n));
-      await db.put('shows', { ...show, performances, cast, updatedAt: new Date().toISOString() });
+      /* 31차 — 캐스팅표에 배역 칸이 있었으면 배역·배우도 함께 저장 */
+      const rolePatch = mergeCastRoles(show, rolesFromTable);
+      await db.put('shows', { ...show, ...(rolePatch || {}), performances, cast, updatedAt: new Date().toISOString() });
       await loadAll();
       renderAll();
       closeModal();
-      toast(`${picked.length}회차를 한 번에 등록했어요.`, '🗓️');
+      toast(`${picked.length}회차를 한 번에 등록했어요.${rolePatch ? ' 배역 정보도 함께 저장했어요.' : ''}`, '🗓️');
     } catch (err) {
       console.error(err);
       toast('저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
@@ -5625,6 +5689,41 @@ function linkHostOf(raw) {
 
 function officialLinksOf(show) {
   return (Array.isArray(show && show.officialLinks) ? show.officialLinks : []).filter((l) => l && l.url);
+}
+
+/* ── 31차 — 정식 티켓팅 오픈 예매처만 표시 ─────────────────────────────
+   사용자 요청: "정식 티켓팅 오픈이 열리는 사이트만 예매링크 표시하고 나머진 숨겨".
+   `catalog/shows.json` 의 데이터는 그대로 두고 **화면에서만** 거른다(지운 게 아니라 숨긴 것).
+   · kind !== 'ticket' (공식 X·인스타·공홈 등) 은 모두 그대로 보여 준다.
+   · kind === 'ticket' 이거나 라벨이 `예매` 로 끝나는 링크는 아래 정식 예매처만 보여 준다.
+     할인·대행·커머스(타임티켓·코스타·플레이티켓·네이버예약·카카오·쿠팡·11번가·29CM·2TM 등)는 숨긴다. */
+const OFFICIAL_TICKET_DOMAINS = [
+  /* 놀유니버스(인터파크) */ 'interpark.com', 'nol.yanolja.com', 'nol.world',
+  /* NHN티켓링크 */ 'ticketlink.co.kr',
+  /* 예스24 */ 'yes24.com',
+  /* 멜론티켓 */ 'ticket.melon.com', 'melon.com',
+  /* 클립서비스 */ 'clipservice.co.kr',
+  /* 주요 극장·공공 자체 예매처 */
+  'sejongpac.or.kr', 'ntck.or.kr', 'ntok.go.kr', 'theater.arko.or.kr', 'lgart.com', 'sac.or.kr',
+  'moduarttheater.or.kr', 'quad.or.kr', 'charlottetheater.co.kr', 'bluesquare.kr', 'bscc.or.kr', 'gdfac.or.kr',
+];
+
+function isTicketPurchaseLink(l) {
+  if (!l) return false;
+  if (String(l.kind || '').toLowerCase() === 'ticket') return true;
+  return /예매$/.test(String(l.label || '').replace(/\s+/g, ''));
+}
+
+function isOfficialTicketingHost(host) {
+  const h = String(host || '').toLowerCase();
+  if (!h) return false;
+  return OFFICIAL_TICKET_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
+function isVisibleOfficialLink(l) {
+  if (!l || !l.url) return false;
+  if (!isTicketPurchaseLink(l)) return true;
+  return isOfficialTicketingHost(linkHostOf(l.url));
 }
 
 /* 29차 — X **계정 주소**(`https://x.com/<handle>`)인지. 개별 글(`/status/…`)과 구분한다.
@@ -6105,7 +6204,8 @@ function openAutoNotice(show) {
   if (!show) return;
   if (!workerUrlNow()) { openWorkerSetupGuide(show); return; }
 
-  const links = officialLinksOf(show);
+  /* 31차 — 드롭다운에도 정식 예매처만 (숨긴 예매 링크는 공지 읽기 대상으로도 고를 수 없게) */
+  const links = officialLinksOf(show).filter(isVisibleOfficialLink);
   /* 29차 — 공식 X 계정이 있으면 그것을 기본으로 고른다. 공지 트윗 주소를 직접
      복사해 넣지 않아도 [✨ 공지 읽고 찾기] 한 번으로 최근 글·캐스팅표를 살핀다. */
   const profileLink = links.find((l) => xProfileHandleOf(l.url)) || null;
@@ -6168,6 +6268,8 @@ function openAutoNotice(show) {
       let rawText = '';
       let sourceUrl = '';
       let busy = false;
+      /* 31차 — 공지에서 읽은 배역별 출연진 (등록 시 작품 정보에 함께 저장) */
+      let roleSuggest = { roles: [], castRoles: {} };
 
       /* 30차 — `@계정명`·`x.com/계정명` 한 줄로도 이 작품의 공식 X 계정을 연결한다 */
       const linkXRow = $('[data-an="linkx"]', bodyEl);
@@ -6283,13 +6385,17 @@ function openAutoNotice(show) {
         lastView = { notes: [], warnings: [], merged: 0, ...view };
         const { notes, warnings, merged } = lastView;
         rows.forEach((row, i) => { row.idx = i; });
-        if (!rows.length) { parts.extra.innerHTML = ''; syncSave(); return; }
+        const roleNote = roleSuggest.roles.length
+          ? `<p class="ai-note">🎭 배역 ${roleSuggest.roles.length}개도 읽었어요 — ${esc(roleSuggest.roles.slice(0, 6).join(' · '))}${roleSuggest.roles.length > 6 ? ' …' : ''} <span class="ai-note-sub">(등록하면 작품 정보에 함께 저장돼요)</span></p>`
+          : '';
+        if (!rows.length) { parts.extra.innerHTML = roleNote; syncSave(); return; }
         const blockedRows = rows.filter((r) => r.blocked);
         const dupRows = rows.filter((r) => !r.blocked && r.dup);
         const newRows = rows.filter((r) => !r.blocked && !r.dup);
         const newEv = newRows.filter((r) => r.kind === 'event');
         const newPf = newRows.filter((r) => r.kind === 'perf');
         parts.extra.innerHTML = `
+          ${roleNote}
           ${warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : ''}
           ${notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : ''}
           ${merged ? `<p class="ai-note">같은 내용이 두 번 온 ${merged}건은 하나로 합쳤어요.</p>` : ''}
@@ -6356,6 +6462,8 @@ function openAutoNotice(show) {
         const existingPerf = new Map((Array.isArray(show.performances) ? show.performances : [])
           .map((p) => [`${p.date}|${normTime(p.time)}`, p]));
         const existingEvents = Array.isArray(show.events) ? show.events : [];
+        /* 31차 — 이 공지에서 읽은 배역·배우 */
+        roleSuggest = rolesFromNoticeData(data, rawText, showNow());
 
         for (const ev of events) rows.push({ kind: 'event', item: ev });
         for (const p of perfs) rows.push({ kind: 'perf', item: p });
@@ -6529,11 +6637,14 @@ function openAutoNotice(show) {
           const byName = new Map(before.map((v) => [typeof v === 'string' ? v : (v && v.name) || '', v]));
           const cast = names.map((n) => byName.get(n) || (isObj ? { name: n } : n));
           /* 30차 — 이 모달에서 공식 X 계정을 방금 저장했을 수 있으니 쓰기 직전의 작품을 다시 읽는다 */
-          await db.put('shows', { ...showNow(), events, performances, cast, updatedAt: new Date().toISOString() });
+          const curShow = showNow();
+          /* 31차 — 읽어 둔 배역·배우도 함께 저장(비어 있거나 보강할 게 있을 때만) */
+          const rolePatch = mergeCastRoles(curShow, roleSuggest);
+          await db.put('shows', { ...curShow, ...(rolePatch || {}), events, performances, cast, updatedAt: new Date().toISOString() });
           await loadAll();
           renderAll();
           closeModal();
-          toast(`${pfAdded ? `회차 ${pfAdded}개 ` : ''}${evAdded ? `이벤트 ${evAdded}개 ` : ''}달력에 등록했어요.${evSkipped ? ` (이미 있는 이벤트 ${evSkipped}건은 그대로 뒀어요)` : ''}`.trim(), '✨');
+          toast(`${pfAdded ? `회차 ${pfAdded}개 ` : ''}${evAdded ? `이벤트 ${evAdded}개 ` : ''}달력에 등록했어요.${rolePatch ? ' 배역 정보도 함께 저장했어요.' : ''}${evSkipped ? ` (이미 있는 이벤트 ${evSkipped}건은 그대로 뒀어요)` : ''}`.trim(), '✨');
         } catch (err) {
           console.error(err);
           toast('등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
@@ -8518,6 +8629,10 @@ window.YMB = {
   renderSettlePNG,
   savePng,
   shares: { seatKeysFor, layoutForVenue },
+  /* 31차 — 정식 예매처 필터 */
+  isVisibleOfficialLink,
+  isTicketPurchaseLink,
+  OFFICIAL_TICKET_DOMAINS,
   /* 1단계 — 공용 극장 좌석배치도 · 🔄 최신 정보 동기화 */
   loadVenues,
   refreshLatest,

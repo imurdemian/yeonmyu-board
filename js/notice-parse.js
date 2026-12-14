@@ -342,6 +342,115 @@ export function orderCastByRole(names, { roles = [], castRoles = null } = {}) {
   return out;
 }
 
+/* ── 배역 → 배우 (31차) ──────────────────────────────────────────────
+   캐스팅표·공지 글에서 `배역: 배우, 배우` 꼴을 **보수적으로** 읽는다.
+   확실하지 않은 줄은 배역으로 만들지 않는다(잘못된 배역은 화면을 더 헷갈리게 한다).
+   지원하는 모양
+     · `사무엘: 원종환, 박민성` · `사무엘 | 원종환 김지철` · `사무엘   원종환 박민성`
+     · `원종환(사무엘), 박민성(사무엘)`
+     · `사무엘 역 - 원종환`
+   결과: { roles: ['사무엘', ...], castRoles: { 사무엘: ['원종환', ...] } } */
+const ROLE_STOP = new Set([
+  '배역', '배우', '출연', '출연진', '캐스팅', '역할', '역할명', '구분', '이름', '성명', '날짜', '시간', '일시', '요일',
+  '장소', '기간', '공연', '회차', '공연일', '비고', '안내', '공지', '주연', '조연', '역', '성별', '나이', '소개',
+  '예매', '예매처', '문의', '할인', '가격', '금액', '주최', '주관', '제작', '기획', '협찬', '후원', '티켓',
+  '대상', '조건', '혜택', '런타임', '관람', '장르', '극장', '공연장', '작품', '제목', '팀', '파트', '프로필',
+]);
+const ACTOR_SPLIT = /[,，、·\/|]+|\s{2,}/;
+
+function isActorToken(t) {
+  const s = String(t || '').trim();
+  if (!s || s.length > 20) return false;
+  if (/^[가-힣]{2,6}$/.test(s)) return true;
+  return /^[A-Za-z][A-Za-z.\-']{1,19}(?:\s[A-Za-z][A-Za-z.\-']{1,19}){0,2}$/.test(s);
+}
+
+function roleLabelOf(t) {
+  const s = String(t || '').replace(/[\[\]【】]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 14) return '';
+  if (/[0-9:：%~]/.test(s)) return '';
+  if (!/[가-힣A-Za-z]/.test(s)) return '';
+  const bare = s.replace(/\s*역$/, '').replace(/\s*\(역\)$/, '').trim();
+  if (!bare || ROLE_STOP.has(bare.replace(/\s/g, ''))) return '';
+  return bare;
+}
+
+export function parseCastRoles(raw, { castNames = [] } = {}) {
+  const known = new Set((castNames || []).map((n) => String(n || '').trim()).filter(Boolean));
+  const map = new Map();
+  const add = (role, names) => {
+    const key = String(role || '').trim();
+    if (!key) return;
+    /* 한 칸에 `원종환 김지철` 처럼 여러 이름을 적은 경우도 이름 단위로 나눈다
+       (영문 두 낱말 이름은 먼저 통째로 시도한다) */
+    const list = [];
+    for (const raw of (Array.isArray(names) ? names : [])) {
+      const t = String(raw || '').trim();
+      if (!t) continue;
+      if (isActorToken(t)) { list.push(t); continue; }
+      for (const part of t.split(/\s+/)) if (isActorToken(part)) list.push(part);
+    }
+    if (!list.length) return;
+    if (!map.has(key)) map.set(key, []);
+    const bucket = map.get(key);
+    for (const n of list) if (!bucket.includes(n)) bucket.push(n);
+  };
+
+  for (const raw0 of cleanLines(raw)) {
+    const line = String(raw0 || '').replace(/^[•·▶■◆*-]\s*/, '').trim();
+    if (!line) continue;
+    if (HEADER_WORDS.test(line) || lineLooksLikeHeader(line)) continue;
+
+    /* ① `배우(배역)` 꼴 — 한 줄에 여러 명이 있어도 된다 */
+    const paren = [...line.matchAll(/([가-힣]{2,6}|[A-Za-z][A-Za-z.\-']{1,19})\s*[\(\[]\s*([^)\]]{1,16})\s*[\)\]]/g)];
+    if (paren.length) {
+      for (const m of paren) {
+        const role = roleLabelOf(m[2]);
+        const name = m[1].trim();
+        if (role && isActorToken(name) && !known.has(role)) add(role, [name]);
+      }
+      continue;
+    }
+
+    /* ② 칸 나누기 — `|`, `:`, `-`, 두 칸 이상 공백 */
+    let cells = line.split(/\s*[|｜]\s*/).map((c) => c.trim()).filter(Boolean);
+    if (cells.length < 2) {
+      const m = line.match(/^(.{1,16}?)\s*[:：]\s*(.+)$/);
+      if (m) cells = [m[1].trim(), m[2].trim()];
+    }
+    if (cells.length < 2) {
+      const m = line.match(/^([^\s].{0,14}?)\s{2,}(.+)$/);
+      if (m) cells = [m[1].trim(), m[2].trim()];
+    }
+    if (cells.length < 2) {
+      const m = line.match(/^(.{1,16}?)\s*역\s*[-–—:]\s*(.+)$/);
+      if (m) cells = [m[1].trim(), m[2].trim()];
+    }
+    if (cells.length < 2) continue;
+
+    const role = roleLabelOf(cells[0]);
+    if (!role || known.has(role)) continue;   // 배역 칸이 배우 이름이면 배역이 아니다
+    const names = cells.slice(1).join(' ').split(ACTOR_SPLIT).map((t) => t.trim()).filter(Boolean);
+    /* 배역 칸 뒤에 `배우` 같은 머리글이 섞였으면 건너뛴다 */
+    if (names.some((n) => ROLE_STOP.has(n.replace(/\s/g, '')))) continue;
+    add(role, names);
+  }
+
+  const castRoles = {};
+  const roles = [];
+  for (const [role, actors] of map) {
+    if (!actors.length) continue;
+    castRoles[role] = actors;
+    roles.push(role);
+  }
+  const total = roles.reduce((n, r) => n + castRoles[r].length, 0);
+  const hitKnown = roles.some((r) => castRoles[r].some((n) => known.has(n)));
+  /* 확실한 경우만 남긴다 — 배역 2개 이상, 또는 확인된 출연진 이름과 맞물린 1개 */
+  if (roles.length >= 2 && total >= 2) return { roles, castRoles };
+  if (roles.length === 1 && hitKnown) return { roles, castRoles };
+  return { roles: [], castRoles: {} };
+}
+
 /* ── 공지 글 → 이벤트 ──────────────────────────────────────────────── */
 function stripDateParts(text) {
   let out = String(text || '');
@@ -630,7 +739,9 @@ export function parseCastSchedule(raw, opts = {}) {
 
   const unmatchedAll = [];
   for (const row of out) for (const n of row.unmatched) if (!unmatchedAll.includes(n)) unmatchedAll.push(n);
-  return { rows: out, warnings, unmatched: unmatchedAll };
+  /* 31차 — 같은 글에 배역 칸이 있으면 배역별 배우도 함께 돌려준다 */
+  const roleData = parseCastRoles(raw, { castNames });
+  return { rows: out, warnings, unmatched: unmatchedAll, roles: roleData.roles, castRoles: roleData.castRoles };
 }
 
 /* ── 이 공지가 이 작품 것인지 검증 (17차 수정) ──────────────────────

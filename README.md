@@ -32,6 +32,8 @@
 
 > **30차 수정 (2026-12-15) — `@계정명` 만으로 공식 X 계정 연결·저장** — `✨ 공지 자동 찾기` 의 `공지 링크` 칸에 **`@nangman_b20` 처럼 계정명만** 적어도 `https://x.com/nangman_b20` 으로 알아보고, 아직 이 작품의 공식 X 계정이 아니면 **`이 작품의 공식 X 계정으로 연결·저장`**(기본 체크)이 나타납니다. `✨ 공지 읽고 찾기` 한 번에 **① 작품 `officialLinks` 맨 앞에 `공식 X (@handle)` 저장 → ② 그 계정의 최근 글·캐스팅표 스캔** 이 이어지고, 결과가 0건이어도 연결은 남습니다(스캔 없이 **`🔗 연결만 저장`** 도 가능). `✏️ 작품 정보` 의 `공식 링크` 칸도 **`@계정명` 한 줄**이면 공식 X 계정으로 저장하며, `x.com/계정`·`twitter.com/계정/` 도 같은 계정으로 정규화합니다(개별 글 `/status/…` 는 그대로). `ymv2-p4-v29`(`v29b` — 안내 문구의 백틱을 굵은 글씨로).
 
+> **31차 수정 (2026-12-15) — 제작사 SNS 병합 · 정식 예매처만 표시 · 배역/배우 · 배우 프로필 사진** — **① 제작사 공식 X·인스타 병합**: `catalog/producers.json` 을 **9곳 → 30곳**(작품 전용 계정 23건은 `showAccounts`)으로 늘리고, 해당 작품 `officialLinks` 에 **중복 없이** 반영했습니다(29편 +59개 링크 — 연극열전·오디컴퍼니는 인스타도 보강). **② 정식 티켓팅 오픈 예매처만 표시**: 사용자 요청 `"정식 티켓팅 오픈이 열리는 사이트만 예매링크 표시하고 나머진 숨겨"` 대로, 데이터는 지우지 않고 **화면에서만 거릅니다**(`isVisibleOfficialLink`). 인터파크·NOL·티켓링크·예스24·멜론티켓·클립서비스와 주요 극장·공공 예매처만 남기고 타임티켓·코스타·플레이티켓·네이버예약·카카오·쿠팡·11번가·29CM·2TM 등 할인·대행·커머스는 숨깁니다(현재 예매 링크 4,367개 중 **2,407개 표시 / 1,960개 숨김**, 공식 X·인스타·공홈은 그대로). **③ 배역별 출연진 자동 수집**: 공지·캐스팅표에서 **배역↔배우**를 읽어(`roles`·`castRoles`) `선택 항목 달력에 등록` 때 작품 정보에 함께 저장하고, 공용 DB 수집기는 **리티켓 색인**(회차별 캐스팅 표)과 **NOL·인터파크 `castCredits`** 에서 배역을 가져와 공연 중 작품 **9편 → 82편**으로 늘렸습니다. **④ 배우 프로필 사진**: 공식 캐릭터컷 86장 + 공개 배우 프로필 988장을 **72~128px WebP 썸네일**(`assets/actors/`, 1.3MB)로 저장하고, 출연진 칩과 회차 상세의 배우 이름 앞에 **20px 동그란 사진**을 붙입니다(사진 없는 배우는 이름만). `ymv2-p4-v30` · 중계 서버 `2.3.0`.
+
 > **1~4단계 로드맵이 모두 끝났습니다.** 그 뒤 자동 등록을 24차(1단계 · 공용 좌석도·공식 링크)와 26차(2단계 · 공지 자동 찾기)로 나누어 더했습니다.
 
 ---
@@ -54,12 +56,13 @@ yeonmyu-board-v2/
 ├─ catalog/
 │  ├─ shows.json              공용 카탈로그 — 작품의 공식 공연 정보만 (개인 기록 0건) · 2,382작품
 │  ├─ venues.json             공용 극장 좌석배치도 8곳 — 작품의 공연장 이름으로 자동 연결 (개인 기록 0건)
-│  ├─ producers.json          제작사 공식 SNS·홈페이지 9곳 — 확인된 주소만
+│  ├─ producers.json          제작사 공식 SNS·홈페이지 30곳 + 작품 전용 계정 23건(`showAccounts`) — 확인된 주소만
 │  └─ posters/*.jpg           작품 포스터 (가로 400~480px, 합계 약 13MB — KOPIS 수집 포스터 포함)
+├─ assets/actors/*.webp       배우 프로필 사진 1,229장 (72~128px, 1.3MB) — `actorPhotos` 가 가리킨다
 ├─ scripts/update-catalog.mjs 카탈로그·극장 좌석배치도 검증·정규화 스크립트 (로컬·CI 공용)
 ├─ scripts/build-venues.mjs   `js/seatmap.js` 의 배치도에서 `catalog/venues.json` 을 그대로 뽑음 (`--check` 로 드리프트 확인)
 ├─ scripts/sync-kopis.mjs     KOPIS 오픈API 수집 — 서울 연극·뮤지컬 공연중·예정 (키는 환경변수 `KOPIS_API_KEY`) · 끝에서 `sync-extras.mjs` 를 함께 실행
-├─ scripts/sync-extras.mjs    예매처·공식 페이지 부분 수집 — 회차 시간표(티켓링크·NOL/인터파크·클립서비스)·회차 캐스팅·공식 이벤트 (공지 검증 통과분만 · 제작사 공식 SNS 보강 · 차단·타임아웃은 건너뜀 · 시간 상한 `--budget`)
+├─ scripts/sync-extras.mjs    예매처·공식 페이지 부분 수집 — 회차 시간표(티켓링크·NOL/인터파크·클립서비스)·회차 캐스팅·**배역표(리티켓 색인·NOL castCredits)**·공식 이벤트 (공지 검증 통과분만 · 제작사 공식 SNS 보강 · 차단·타임아웃은 건너뜀 · 시간 상한 `--budget` · `--roles-only` 로 배역만)
 ├─ scripts/merge-submission.mjs  사용자 제보 JSON 검사·병합 CLI (개인정보 있으면 거절)
 ├─ scripts/resize-posters.py  내려받은 포스터를 가로 400px JPEG 로 줄임 (Pillow)
 ├─ scripts/update-catalog.workflow.yml  워크플로 정의 사본 (GitHub 앱 workflows 권한이 없을 때 대비)
@@ -460,6 +463,67 @@ KOPIS가 주지 않는 **회차별 캐스팅 · 공식 이벤트 공지**를 세
   - 겨울왕국 공연정보 → `🔄 최신 정보 동기화` → **`이벤트 · 회차 달력 이벤트 0 · 회차 60`** · 날짜 칸마다 `14:30 / 19:30` 시간이 찍힘(출연진은 미공개) — 배포된 카탈로그에서 회차가 실제로 채워집니다.
   - 스크린샷: `browser/live-29-rounds-60-2026-12-15-035956.png`
   - 중계 서버는 아직 **`2.1.0`** 입니다 — Cloudflare `yeonmyu-relay` 재배포 뒤 `GET /health` 의 `version` 이 `2.2.0` 인지 확인하면 앱의 X 계정 스캔이 바로 켜집니다.
+
+## 31차 수정에서 바뀐 것 — 제작사 SNS · 정식 예매처 필터 · 배역/배우 · 배우 프로필 사진 (2026-12-15 · `ymv2-p4-v30` · 중계 서버 `2.3.0`)
+
+네 가지 요청을 한 번에 반영했습니다. ① 제작사 공식 X·인스타 병합 ② `${'정식 티켓팅 오픈이 열리는 사이트만 예매링크 표시'}` ③ 배역별 출연진 자동 추출·수집 ④ 배우 프로필 사진 수집 + 칩 썸네일.
+
+### ① 제작사 공식 X·인스타 병합 — `catalog/producers.json` 9곳 → 30곳
+
+| 구분 | 내용 |
+|---|---|
+| 제작사 | 기존 9곳의 id·이름은 그대로 두고 **21곳 추가**(쇼노트·EMK·신시컴퍼니·에스앤코·라이브러리컴퍼니·HJ컬쳐·글림·더블케이·페이지원·낭만바리케이트·모먼트메이커·랑·뷰티풀웨이·아이엠컬처·문화아이콘·콘텐츠플래닝·스튜디오선데이·불의전차·설앤수·연우무대·국립극단) |
+| 기존 보강 | 연극열전 `IG @thebestplay2017` · 오디컴퍼니 `IG @od_musical` · 네오프로덕션 `X @ShootTheCrow_KR` |
+| 작품 계정 | `showAccounts` **23건**(겨울왕국 `IG @musicalfrozen_kr` · 오페라의 유령 `IG @musicofthenightkr` · SIX `IG @sixthemusical_kr` 등) — 작품별 전용 계정 |
+| 작품 반영 | `catalog/shows.json` 의 해당 작품 `officialLinks` 에 **중복 주소 없이** 추가 — 29편 +59개(작품당 최대 8개 상한 유지) |
+| 확인 못 한 곳 | 아떼오드·씨에이치수박·달컴퍼니 등 9곳은 공식 X·인스타 계정을 확인하지 못해 **넣지 않았습니다**(`scratch/producers-discovered.json` 의 `notFound`) |
+
+### ② 정식 티켓팅 오픈 예매처만 표시 — `isVisibleOfficialLink(l)` (`js/app.js`)
+
+데이터는 **지우지 않고 화면에서만** 거릅니다(나중에 다시 열 수 있게). `spHeroHTML` 의 공식 링크 칩과 `openAutoNotice` 의 `공지 링크` 드롭다운에 같은 규칙을 씁니다.
+
+| 표시 | 주소 |
+|---|---|
+| 놀유니버스(인터파크) | `interpark.com` · `nol.yanolja.com` · `nol.world` |
+| NHN티켓링크 | `ticketlink.co.kr` |
+| 예스24 | `yes24.com` |
+| 멜론티켓 | `ticket.melon.com` · `melon.com` |
+| 클립서비스 | `clipservice.co.kr` |
+| 극장·공공 자체 예매 | `sejongpac.or.kr` `ntck.or.kr` `ntok.go.kr` `theater.arko.or.kr` `lgart.com` `sac.or.kr` `moduarttheater.or.kr` `quad.or.kr` `charlottetheater.co.kr` `bluesquare.kr` `bscc.or.kr` `gdfac.or.kr` |
+
+- `kind !== 'ticket'`(공식 X·인스타·공홈·리티켓 캐스팅 일정 등)은 **그대로 표시**합니다. `kind` 가 `ticket` 이거나 라벨이 `예매` 로 끝나면 위 정식 예매처만 남깁니다.
+- 숨는 곳(할인·대행·커머스): 타임티켓 · 코스타 · 플레이티켓 · 네이버N예약 · 대학로티켓닷컴 · 나눔티켓 · L티켓 · 공기 · 카카오톡예약 · 쿠팡 · 11번가 · 29CM · 2TM · TINY티켓 · 위메프 · 리티켓/뮤지컬모아.
+- 현재 카탈로그 예매 링크 **4,367개 중 2,407개 표시 · 1,960개 숨김**. 정식 예매처가 하나도 없는 작품은 `정식 오픈한 예매처가 아직 없어요. 공식 X·공홈에서 열림 소식을 확인해 주세요.` 로 안내합니다.
+- `✨ 공지 자동 찾기` 가 중계 서버에 보내는 `officialLinks` 는 **전체 목록** 그대로입니다(공지 읽기 대상은 줄이지 않음).
+
+### ③ 배역별 출연진 — 공지에서 읽고, 공용 DB에서 모읍니다
+
+| 위치 | 바뀐 것 |
+|---|---|
+| 중계 서버 `2.3.0` (`worker/src/index.js`) | Gemini 비전 프롬프트와 글자 파서가 **`roles`(배역 순서)·`castRoles`({배역: [배우]})** 를 함께 돌려줍니다. 표에 배역 칸이 없으면 빈 배열·빈 객체(지어내지 않음).`extractRolePairs()` · `normalizeRoles()` · `mergeRoleData()` |
+| 앱 (`js/app.js` · `js/notice-parse.js`) | `✨ 공지 자동 찾기` 결과 위에 `🎭 배역 N개도 읽었어요 — 사무엘 · H · 헨리 …` 안내가 뜨고, **`선택 항목 달력에 등록`** 을 누르면 작품의 `roles`·`castRoles` 에 **비어 있거나 보강할 게 있을 때만** 함께 저장합니다(토스트 `배역 정보도 함께 저장했어요`). `＋ 회차 등록` 의 **📷 캐스팅표 OCR · 스케줄 글** 도 `parseCastSchedule()` 이 배역을 같이 읽어 저장합니다. 같은 역할의 `parseCastRoles()` 는 `사무엘: 원종환, 박민성` · `원종환(사무엘)` · `사무엘 \| 원종환 김지철` · `사무엘 역 - 원종환` 네 모양을 읽고, **배역 2개 이상이거나 확인된 출연진과 맞물린 1개**만 채택합니다 |
+| 공용 DB (`scripts/sync-extras.mjs`) | **리티켓 색인**(`www.reticket.co.kr/shows` → 제목이 정확히 같은 작품의 회차별 캐스팅 표를 **HTML 칸 단위로** 읽음)과 **NOL·인터파크 `castCredits`**(상품 페이지 HTML 안 `characterName` ↔ `manName`)를 붙였습니다. 작품 기간 안 회차만, 표 머리글과 칸 수가 같은 줄만, 한 칸에 배역 여러 개를 몰아 쓴 표(`쿠킨, 바실리, …`)·배우 이름을 머리글에 넣은 표는 **건너뜁니다** |
+| 결과 | 공연 중 작품의 배역표 **9편 → 82편**(리티켓 8편 + NOL `castCredits` 65편). 배역표에만 있던 배우 678명을 작품 `cast` 목록에도 넣어 그룹에서 빠지지 않게 했습니다 |
+
+- 예매처 **API** 로는 배역을 얻을 수 없다는 것을 실제로 확인했습니다 — 티켓링크 `roundByUtc`(회차별 출연진)는 페이지마다 새 위조방지 토큰이 필요하고, NOL `remaining-seats` 는 `manName`(배우 이름)만, 클립서비스는 회차 시각만 줍니다. 플레이DB는 이 환경에서 접속이 막혔습니다(HTTP 000). 그래서 배역은 **리티켓 표 + NOL·인터파크 상품 페이지 `castCredits`** 에서 가져옵니다.
+
+### ④ 배우 프로필 사진 — `show.actorPhotos` + 20px 원형 썸네일
+
+| 수집원 | 장수 | 저장 |
+|---|---|---|
+| 공식 캐릭터 프로필(직전 미니앱에서 확보한 6개 공연 + 윌삼·스위니토드 공식 캐릭터컷) | 110장 | 128px WebP `assets/actors/<작품>-NN.webp` |
+| NOL·인터파크 공개 배우 프로필(`manLargeImageUrl`) | 988장 | 72px WebP `assets/actors/actor-<manNo>.webp` (작품 간 같은 파일 공유) |
+| 합계 | **1,229항목 · 84작품 · 1.3MB** | `catalog/shows.json` 의 `actorPhotos: { "배우": "./assets/actors/….webp" }` |
+
+- 화면: `.sp-cast` 칩의 배우 이름 **왼쪽에 20×20px 원형 사진**(`border-radius:50%` · `object-fit:cover` · `loading="lazy"`), 회차 상세 시트는 16px. 사진이 없는 배우는 기존처럼 이름만 나옵니다.
+- `catalog/mergeShow()` 가 **기존 사진이 없을 때만** 카탈로그 `actorPhotos` 를 더합니다(사용자가 넣은 사진은 덮지 않음). `catalog.js` 는 `actorPhotos` 형식도 검증합니다.
+- 사진을 얻지 못한 배우·작품은 **비워 두었습니다**(거짓으로 채우지 않음).
+
+### 검증
+
+- 단위: `node scratch/verify-31/unit-test.mjs` — **60/60**. 정식 예매처 22표시 · 할인·대행 17숨김 · 라벨 규칙 2 · 배역 파서 8모양 · 카탈로그 `actorPhotos` 병합 3 · 중계 서버 배역 읽기 3.
+- 데이터: `node scratch/verify-31/data-check.mjs` — **25/25**. 제작사 30·기존 9 id·작품 계정 23·중복 0 · 작품 링크 8개 상한 · **허용 목록 밖 표시 0건** · 배역표 82편의 `roles`↔`castRoles` 일치 · 배역표 배우가 모두 `cast` 에 있음 · 사진 파일 1,229개 실제 존재 · 사진 1.3MB.
+- 문법: `node --check` — `js/app.js` · `js/catalog.js` · `js/notice-parse.js` · `scripts/sync-extras.mjs` · `worker/src/index.js` 통과. `node scripts/update-catalog.mjs --check` — **문제 0 · 경고 0**(작품 2,382 · 회차 6,144 · 이벤트 83).
 
 ## 30차 수정에서 바뀐 것 — `@계정명` 만으로 공식 X 계정 연결·저장 (2026-12-15 · `ymv2-p4-v29` · `v29b`)
 
