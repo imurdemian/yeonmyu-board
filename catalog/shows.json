@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-15T20:18:57.000Z",
+  "generatedAt": "2026-12-15T20:51:31.000Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -804,7 +804,7 @@
           "source": "catalog"
         }
       ],
-      "updatedAt": "2026-12-14T20:43:30.448Z",
+      "updatedAt": "2026-12-15T20:47:53.000Z",
       "castRoles": {
         "사무엘": [
           "원종환",
@@ -862,7 +862,8 @@
           "sourceLabel": "연극열전 공식 X (2026-10-25)",
           "note": "A~R열, 예매처(예스24/티켓링크/연극열전)와 등급 색 구분, 판매보류석 포함."
         }
-      ]
+      ],
+      "season": "삼"
     },
     {
       "id": "show_cat_sweeney",
@@ -3472,19 +3473,6 @@
           "dateEnd": "2026-11-10"
         },
         {
-          "id": "ev-intra-review",
-          "title": "관람 후기 이벤트",
-          "place": "예스24 티켓",
-          "timeText": "~2027-01-31 · 발표 2/1",
-          "desc": "관람 후기 작성 추첨 4명 선물",
-          "url": "https://x.com/mbz_company/status/2124744763106812413",
-          "dates": [
-            "2026-11-23"
-          ],
-          "dateStart": "2026-11-23",
-          "dateEnd": "2026-11-23"
-        },
-        {
           "id": "ev-intra-nolday",
           "title": "NOLDAY 겨울 프로모션 40%",
           "place": "NOL 티켓",
@@ -3499,6 +3487,19 @@
           ],
           "dateStart": "2026-11-23",
           "dateEnd": "2026-11-26"
+        },
+        {
+          "id": "ev-intra-review",
+          "title": "관람 후기 이벤트",
+          "place": "예스24 티켓",
+          "timeText": "~2027-01-31 · 발표 2/1",
+          "desc": "관람 후기 작성 추첨 4명 선물",
+          "url": "https://x.com/mbz_company/status/2124744763106812413",
+          "dates": [
+            "2026-11-23"
+          ],
+          "dateStart": "2026-11-23",
+          "dateEnd": "2026-11-23"
         },
         {
           "id": "ev-intra-todaysale",
@@ -3626,6 +3627,20 @@
           "dateEnd": "2026-12-20"
         },
         {
+          "id": "ev-in-md",
+          "title": "MD 판매 안내 (체인 뱃지)",
+          "place": "충무아트센터 중극장 블랙",
+          "timeText": "12/16 20:00 공연부터",
+          "desc": "체인 뱃지 16,000원 · MD 부스 운영 시간 내 구매 가능",
+          "url": "https://x.com/mbz_company/status/2132766269678248088",
+          "dates": [
+            "2026-12-16"
+          ],
+          "dateStart": "2026-12-16",
+          "dateEnd": "2026-12-16",
+          "source": "catalog"
+        },
+        {
           "id": "ev-intra-sugar",
           "title": "슈가데이 50%",
           "place": "NOL 티켓",
@@ -3654,7 +3669,7 @@
           "dateEnd": "2026-12-31"
         }
       ],
-      "updatedAt": "2026-12-15T05:39:14.980Z",
+      "updatedAt": "2026-12-15T20:51:31.000Z",
       "castRoles": {
         "앙쥬": [
           "이석준",
@@ -8341,7 +8356,7 @@
           "source": "catalog"
         }
       ],
-      "updatedAt": "2026-12-15T19:59:08.000Z",
+      "updatedAt": "2026-12-15T20:47:53.000Z",
       "castRoles": {
         "A": [
           "이승준",
@@ -8410,7 +8425,8 @@
         "김시유": "M",
         "김찰리": "M"
       },
-      "castNote": ""
+      "castNote": "",
+      "season": "초"
     },
     {
       "id": "show_cat_mahagoni",
@@ -31963,6 +31979,20 @@
           "source": "catalog"
         },
         {
+          "id": "ev-bn-lastopen",
+          "title": "마지막 티켓오픈 (1/19~2/7)",
+          "place": "티켓링크",
+          "timeText": "12/22(화) 15:00 오픈",
+          "desc": "오픈 회차 2027-01-19 ~ 2027-02-07 · 티켓링크 단독",
+          "url": "https://x.com/nangman_b20/status/2132717288625193426",
+          "dates": [
+            "2026-12-22"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-22",
+          "source": "catalog"
+        },
+        {
           "id": "ev-bn-polaroid",
           "title": "지정 폴라로이드 증정 이벤트",
           "place": "",
@@ -31997,7 +32027,7 @@
       "kopisId": "PF303594",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-30T11:33:52+09:00",
-      "updatedAt": "2026-12-15T20:18:57.000Z",
+      "updatedAt": "2026-12-15T20:51:31.000Z",
       "castRoles": {
         "1": [
           "박영빈",
@@ -32056,7 +32086,8 @@
           "sourceLabel": "낭만바리케이트 공식 X (마지막 티켓오픈)",
           "note": "1층 A~J열 182석 · 2층 A~E열 97석. 기억석(분홍)·기록석(초록)·존재석·판매보류석(회색) 색 구분."
         }
-      ]
+      ],
+      "season": "초"
     },
     {
       "id": "show_cat_k-pf305847",

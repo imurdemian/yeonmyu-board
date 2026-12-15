@@ -176,6 +176,7 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     castGenders: genderMapOf(entry),
     actorPhotos: photoMapOf(entry),
     castNote: entry.castNote || '',
+    season: String(entry.season || ''),
     schedule: entry.schedule && typeof entry.schedule === 'object' ? { ...entry.schedule } : null,
     performances,
     events,
@@ -403,6 +404,8 @@ export function mergeShow(existing, entry) {
     if (merged.changed) { show.actorPhotos = merged.map; changed = true; }
   }
   if (!show.castNote && entry.castNote) { show.castNote = entry.castNote; changed = true; }
+  /* 46차 — 시즌 배지(초·재·삼·사 …) */
+  fill('season', String(entry.season || ''));
 
   if (!show.schedule && entry.schedule) { show.schedule = { ...entry.schedule }; changed = true; }
   else if (show.schedule && entry.schedule) {
