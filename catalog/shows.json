@@ -8145,15 +8145,15 @@
       },
       "seatMapImages": [
         {
-          "id": "sachungi-vendor-grade",
-          "label": "예매처·등급별 좌석배치도",
-          "kind": "vendor-grade",
+          "id": "sachungi-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
           "vendor": "티켓링크 · NOL",
-          "grades": "R · S · A석",
-          "src": "./catalog/seatmaps/sachungi-vendor-grade.jpg",
+          "grades": "",
+          "src": "./catalog/seatmaps/sachungi-vendor.jpg",
           "sourceUrl": "https://x.com/welcomefunny_/status/2130482690742972638",
           "sourceLabel": "뮤지컬 사춘기 공식 X · 마지막 티켓오픈 (2026-12-09)",
-          "note": "예그린씨어터. 예매처별 색과 등급을 함께 표시."
+          "note": "예그린씨어터. 티켓링크/NOL 예매처별 좌석 구분(등급 구분 없음)."
         }
       ]
     },
@@ -30547,7 +30547,7 @@
           "label": "등급별 좌석 운영 안내",
           "kind": "grade",
           "vendor": "공통",
-          "grades": "VIP · R · S · A석",
+          "grades": "VIP · R · S · A석 · 휠체어석(R)",
           "src": "./catalog/seatmaps/twocities-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2128715927780729149",
           "sourceLabel": "쇼노트 공식 X · 4차 티켓오픈 (2026-12-04)",
@@ -34152,7 +34152,7 @@
           "label": "등급별 좌석배치도",
           "kind": "grade",
           "vendor": "공통",
-          "grades": "VIP · R · S · 시야제한석 · 미판매석",
+          "grades": "VIP · R · S · 시야제한석 · 미판매석 · 휠체어석",
           "src": "./catalog/seatmaps/goddess-grade.jpg",
           "sourceUrl": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26014511",
           "sourceLabel": "NOL티켓 상품 상세 (2026-12-15 확인)",
@@ -39870,7 +39870,7 @@
           "label": "좌석배치도",
           "kind": "vendor-grade",
           "vendor": "예스24 · NOL · 판매보류석",
-          "grades": "구역별 등급",
+          "grades": "예매처별 좌석 구분 · 판매보류석",
           "src": "./catalog/seatmaps/openthedoor-vendor-grade.jpg",
           "sourceUrl": "https://x.com/kwaksunyoung511/status/2112006321285591536",
           "sourceLabel": "X @kwaksunyoung511 · 캐스팅 스케줄·좌석배치도 (2026-10-19)",
@@ -41661,15 +41661,15 @@
       "updatedAt": "2026-12-14T20:40:51.055Z",
       "seatMapImages": [
         {
-          "id": "pijang-vendor-grade",
-          "label": "예매처·등급별 좌석배치도",
-          "kind": "vendor-grade",
+          "id": "pijang-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
           "vendor": "티켓링크 · 예스24 · 판매보류석",
-          "grades": "R · S석",
-          "src": "./catalog/seatmaps/pijang-vendor-grade.jpg",
+          "grades": "",
+          "src": "./catalog/seatmaps/pijang-vendor.jpg",
           "sourceUrl": "https://x.com/kontentz/status/2125144934563131886",
           "sourceLabel": "피장파장의 오류 공식 X · 2차 티켓오픈 (2026-11-24)",
-          "note": "브릭스씨어터. 10/30 좌석배치도 수정 안내 이후 최종본."
+          "note": "브릭스씨어터 A~K열. 예매처별 좌석 구분. A열은 무대와 눈높이가 달라 관람 시 불편할 수 있음."
         }
       ]
     },
@@ -43769,7 +43769,7 @@
           "label": "좌석배치도",
           "kind": "vendor-grade",
           "vendor": "예스24 · 티켓링크 · 판매보류석",
-          "grades": "구역별 등급",
+          "grades": "예매처별 좌석 구분 · 판매보류석",
           "src": "./catalog/seatmaps/human-vendor-grade.jpg",
           "sourceUrl": "https://x.com/arthus_initium/status/2120336069677990304",
           "sourceLabel": "아더스 이니티움 공식 X · 좌석배치도 안내 (2026-11-11)",
