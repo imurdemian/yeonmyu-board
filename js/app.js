@@ -3882,6 +3882,10 @@ function spHeroHTML(show) {
      SNS(X·인스타)는 예매 버튼 줄에 섞이면 이름만 길어 줄을 잡아먹어서, 아래 작은 칩 줄로 뺐다. */
   const snsLinks = links.filter((l) => String(l.kind || '').toLowerCase() === 'sns');
   const bookingLinks = links.filter((l) => String(l.kind || '').toLowerCase() !== 'sns');
+  /* 36차 — 버튼 이름은 화면에서만 짧게 통일하고(카탈로그 원본 라벨은 그대로),
+     2개 이상이면 한 줄에 2개씩 놓는다. */
+  const bookingItems = bookingLinkItems(bookingLinks);
+  const linksClass = bookingItems.length >= 2 ? 'sp-links two-col' : 'sp-links';
   const linksHint = allLinks.length
     ? '정식 오픈한 예매처가 아직 없어요. 공식 X·공홈에서 열림 소식을 확인해 주세요.'
     : '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.';
@@ -3909,8 +3913,8 @@ function spHeroHTML(show) {
       <p class="sp-kicker">🎭 공연정보</p>
       <h3 class="sp-name">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</h3>
       ${meta.join('')}
-      ${bookingLinks.length ? `<div class="sp-links">${bookingLinks.map((l) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}
-      ${snsLinks.length ? `<div class="sp-sns-links"><span class="sp-sns-tag">SNS</span>${snsLinks.map((l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || 'SNS')} ↗</a>`).join('')}</div>` : ''}
+      ${bookingItems.length ? `<div class="${linksClass}">${bookingItems.map(({ link: l, label }) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || label)}">${esc(label)} ↗</a>`).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}
+      ${snsLinks.length ? `<div class="sp-sns-links"><span class="sp-sns-tag">SNS</span>${snsLinks.map((l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || 'SNS')}">${esc(shortSnsLinkLabel(l) || 'SNS')} ↗</a>`).join('')}</div>` : ''}
       ${mine}
       <div class="sp-tools">
         <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span> 최신 정보 동기화</button>
@@ -5729,6 +5733,97 @@ function isVisibleOfficialLink(l) {
   if (!l || !l.url) return false;
   if (!isTicketPurchaseLink(l)) return true;
   return isOfficialTicketingHost(linkHostOf(l.url));
+}
+
+/* 36차 — 공연정보 상단 버튼 이름을 짧게 통일한다.
+   `catalog/shows.json` 의 원본 라벨은 건드리지 않고 화면에 그릴 때만 줄인다.
+   `NHN티켓링크 예매` → `티켓링크`, `신시컴퍼니 공식 홈페이지` → `신시컴퍼니 공홈`,
+   `공식 X (@handle)` → `X @handle`, `... 인스타그램` → `IG @handle`. */
+const SHORT_LINK_ALIASES = [
+  [/^(?:nhn)?\s*티켓링크/i, '티켓링크'],
+  [/^놀\s*유니버스/, '놀유니버스'],
+  [/^(?:yes|예스)\s*24/i, '예스24'],
+  [/^네이버\s*n?\s*예약/i, '네이버예약'],
+  [/^클립서비스/, '클립서비스'],
+  [/^카카오톡?\s*예약/, '카카오예약'],
+  [/^코스타/, '코스타'],
+  [/^대학로\s*티켓닷컴/, '대학로티켓'],
+  [/^2tm/i, '2TM'],
+  [/^lg\s*아트센터/i, 'LG아트센터'],
+  /* 이름이 길어 2열 칸을 넘기던 곳은 짧은 이름으로 (36차) */
+  [/^아르코대학로예술극장/, '아르코대학로'],
+  [/^더블케이엔터테인먼트/, '더블케이'],
+  [/^emk\s*뮤지컬컴퍼니/i, 'EMK'],
+  [/^라이브러리컴퍼니/, '라이브러리'],
+  [/^설앤수컴퍼니/, '설앤수'],
+  [/^뮤지컬\s*겨울왕국/, '겨울왕국'],
+];
+
+function shortOfficialLinkLabel(link) {
+  const kind = String((link && link.kind) || '').toLowerCase();
+  const raw = String((link && link.label) || '').trim();
+  if (kind === 'sns') return shortSnsLinkLabel(link) || 'SNS';
+  if (!raw) return '공식 링크';
+  /* 뒤에 붙은 안내(회차·캐스팅)는 버튼에서 뺀다 — `티켓링크 66624 · 출연 일정` → `티켓링크` */
+  let s = raw.split(/\s*[·|]\s*/)[0].trim();
+  /* `… 공식 홈페이지` → `… 공홈` */
+  s = s.replace(/\s*공식\s*홈페이지\s*$/, ' 공홈').trim();
+  /* 끝의 `예매`·`예약`은 뺀다 — `놀유니버스 예매` → `놀유니버스` */
+  s = s.replace(/\s*(?:예매|예약하기|예약)\s*$/, '').trim();
+  /* 이름 뒤 괄호 부연은 뺀다 — `코스타(Coaster)` → `코스타` */
+  s = s.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  let tail = '';
+  if (/\s공홈$/.test(s)) { tail = ' 공홈'; s = s.replace(/\s공홈$/, '').trim(); }
+  /* 상품 번호 같은 꼬리 숫자는 뺀다 — `리티켓 PF303133` → `리티켓` */
+  s = s.replace(/\s+(?:[A-Za-z]{0,4})?\d{3,}.*$/, '').trim();
+  for (const [re, short] of SHORT_LINK_ALIASES) {
+    if (re.test(s)) { s = short; break; }
+  }
+  if (!s) return tail ? tail.trim() : (raw || '공식 링크');
+  return s + tail;
+}
+
+/* 인스타그램 **계정 주소**(`instagram.com/<handle>`)에서 핸들만 꺼낸다 */
+const IG_RESERVED = /^(p|reel|reels|explore|explore\/|accounts|stories|tv|about|legal)$/i;
+function instagramHandleOf(raw) {
+  try {
+    const url = new URL(String(raw || '').trim());
+    const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+    if (host !== 'instagram.com') return '';
+    const m = url.pathname.match(/^\/([A-Za-z0-9_.]{1,30})\/?$/);
+    if (!m || IG_RESERVED.test(m[1])) return '';
+    return m[1];
+  } catch (_) { return ''; }
+}
+
+function shortSnsLinkLabel(link) {
+  const raw = String((link && link.label) || '').trim();
+  const url = String((link && link.url) || '');
+  const xh = xProfileHandleOf(url);
+  if (xh) return `X @${xh}`;
+  const igh = instagramHandleOf(url);
+  if (igh) return `IG @${igh}`;
+  /* 주소에서 못 꺼내면 라벨의 `@handle` 을 쓴다 — `공식 X (@nangman_b20)` */
+  const m = raw.match(/@\s*([A-Za-z0-9_.]{1,30})/);
+  if (m) return `${/인스타|instagram|^ig\b/i.test(raw) ? 'IG' : 'X'} @${m[1]}`;
+  return raw.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/* 예매처·공홈 버튼 목록. 같은 이름이 한 작품에 두 번 나오면(예: `국립극단 예매` +
+   `국립극단 공식 홈페이지`) 뒤엣것을 `공홈`·상품 번호로 구분해 준다. */
+function bookingLinkItems(links) {
+  const used = new Set();
+  return (links || []).map((l) => {
+    let label = shortOfficialLinkLabel(l);
+    if (used.has(label)) {
+      const isSite = String(l.kind || '').toLowerCase() === 'site';
+      const code = (String(l.url || '').match(/(?:product\/|bizes\/|idx=|id=|GoodsCode=|p_idx=|playNum=|\/)(\d{4,})/i) || [])[1] || '';
+      const alt = isSite ? `${label} 공홈` : (code ? `${label} ${code}` : label);
+      if (!used.has(alt)) label = alt;
+    }
+    used.add(label);
+    return { link: l, label };
+  });
 }
 
 /* 29차 — X **계정 주소**(`https://x.com/<handle>`)인지. 개별 글(`/status/…`)과 구분한다.

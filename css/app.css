@@ -1894,14 +1894,17 @@ span.rv-star { cursor: default; }
 .sp-name { font-size: 16px; font-weight: 850; letter-spacing: -0.03em; line-height: 1.25; }
 .sp-name small { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin-top: 1px; }
 .sp-line { font-size: 11.5px; color: var(--text-sub); line-height: 1.45; word-break: keep-all; }
-/* 35차 — 예매처 버튼을 한 단계 더 콤팩트하게 (여러 개가 한 줄에 단정하게) */
+/* 35차 — 예매처 버튼을 한 단계 더 콤팩트하게 (여러 개가 한 줄에 단정하게)
+   36차 — 2개 이상이면 한 줄에 정확히 2개씩 (2열 그리드) */
 .sp-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.sp-links.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sp-link {
-  display: inline-flex; align-items: center; gap: 3px;
-  padding: 2.5px 7px; border-radius: 999px;
+  display: block; min-width: 0;
+  padding: 3px 6px; border-radius: 999px;
   font-size: 10px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; text-decoration: none;
   color: var(--accent-ink); background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  text-align: center;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .sp-link:hover { background: var(--accent-soft-2); }
@@ -1912,11 +1915,12 @@ span.rv-star { cursor: default; }
   color: var(--text-muted); opacity: 0.85;
 }
 .sp-link-sns {
-  display: inline-flex; align-items: center; gap: 3px;
+  display: block; min-width: 0;
   padding: 2px 6px; border-radius: 6px;
   font-size: 10px; font-weight: 700; line-height: 1.35; text-decoration: none;
   color: var(--text-sub); background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--text-muted) 20%, transparent);
+  text-align: center;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .sp-link-sns:hover { color: var(--text); background: var(--surface-3); }
@@ -2360,6 +2364,8 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 
 @media (min-width: 560px) {
   .sp-body { max-width: 780px; margin: 0 auto; width: 100%; }
+  /* 36차 — 넓은 화면에서 2열 버튼이 지나치게 늘어나지 않게 */
+  .sp-links.two-col { max-width: 360px; }
   .ecal { gap: 4px; }
   .ecell { min-height: 46px; }
   .ecell .enum { font-size: 12px; }
