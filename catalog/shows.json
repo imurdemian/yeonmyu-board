@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-15T19:38:58.000Z",
+  "generatedAt": "2026-12-15T19:40:50.000Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -7973,8 +7973,8 @@
           "title": "앵콜 데이",
           "place": "예그린씨어터",
           "timeText": "11/24~11/29",
-          "desc": "앵콜 넘버 M6 열대야·M6 ONE·M13",
-          "url": "https://x.com/welcomefunny_/status/2125035955954540957",
+          "desc": "커튼콜 종료 후 2곡 앵콜 (플래시 없이 촬영 가능)",
+          "url": "https://x.com/welcomefunny_/status/2121779484739424711",
           "dates": [
             "2026-11-24",
             "2026-11-25",
@@ -8104,7 +8104,7 @@
           "title": "앵콜 데이",
           "place": "예그린씨어터",
           "timeText": "12/15~12/20",
-          "desc": "앵콜 데이",
+          "desc": "커튼콜 종료 후 3곡 앵콜 (촬영 불가)",
           "url": "https://x.com/welcomefunny_/status/2129809403901796405",
           "dates": [
             "2026-12-15",
@@ -8294,7 +8294,7 @@
           "source": "catalog"
         }
       ],
-      "updatedAt": "2026-12-15T19:38:58.000Z",
+      "updatedAt": "2026-12-15T19:40:50.000Z",
       "castRoles": {
         "B": [
           "김시유",
