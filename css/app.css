@@ -2063,21 +2063,21 @@ html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .
 .ecell.has-mine.picked { background: color-mix(in srgb, var(--mine) 14%, var(--accent-soft-2)); }
 .ec-perfs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 /* ── 37차 수정 — 날짜 칸 안 출연진 글씨 ─────────────────────────────
-   기존 6.5px 는 휴대폰에서 읽기 어려웠다. 시간·출연진을 9px 안팎으로 키우고,
+   기존 6.5px 는 휴대폰에서 읽기 어려웠다. 시간·출연진을 9.5px(시간 10px)로 키우고,
    칸 폭을 넘는 출연진 목록은 줄 수를 잘라 말줄임표(…)로 생략한다.
    - 글씨가 칸 밖으로 새지 않게 칸(.ecell)은 min-width:0 · overflow:hidden.
    - 줄바꿈은 이름 사이 공백에서 먼저 일어나고(word-break: keep-all),
      이름 하나가 칸보다 길 때만 글자 사이에서 끊는다(overflow-wrap: break-word).
    - 회차가 하나뿐인 날은 칸이 넉넉하니 세 줄까지 보여 준다(.ep:only-child). */
-.ep { display: block; min-width: 0; max-width: 100%; font-size: 9px; line-height: 1.22; overflow: hidden; }
+.ep { display: block; min-width: 0; max-width: 100%; font-size: 9.5px; line-height: 1.22; overflow: hidden; }
 .ep b {
-  display: block; font-size: 9.5px; font-weight: 850; color: var(--accent-ink);
+  display: block; font-size: 10px; font-weight: 850; color: var(--accent-ink);
   letter-spacing: -0.02em; line-height: 1.2;
 }
 .ep i {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   overflow: hidden; text-overflow: ellipsis;
-  font-style: normal; font-size: 9px; line-height: 1.22;
+  font-style: normal; font-size: 9.5px; line-height: 1.22;
   color: var(--text-sub);
   word-break: keep-all; overflow-wrap: break-word;
   letter-spacing: -0.02em; word-spacing: 0;
@@ -2405,8 +2405,8 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   .perf-act { font-size: 9.5px; padding: 3px 5px; }
   .ecell { min-height: 36px; }
   /* 37차 수정 — 아주 좁은 화면(갤럭시 폴드 접힘 등)에서는 한 단계만 작게 */
-  .ep, .ep i, .ep:only-child i { font-size: 8px; }
-  .ep b { font-size: 8.5px; }
+  .ep, .ep i, .ep:only-child i { font-size: 8.5px; }
+  .ep b { font-size: 9px; }
 }
 
 /* =========================================================================
