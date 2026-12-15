@@ -5757,6 +5757,7 @@ const SHORT_LINK_ALIASES = [
   [/^라이브러리컴퍼니/, '라이브러리'],
   [/^설앤수컴퍼니/, '설앤수'],
   [/^뮤지컬\s*겨울왕국/, '겨울왕국'],
+  [/^오페라의\s*유령/, '오페라유령'],
 ];
 
 function shortOfficialLinkLabel(link) {
