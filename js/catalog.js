@@ -134,6 +134,12 @@ export function validateCatalog(data) {
     if (s.venueId != null && typeof s.venueId !== 'string') {
       bad(`${s.slug}: venueId 형식이 올바르지 않습니다.`);
     }
+    if (s.seatMapImages != null && !Array.isArray(s.seatMapImages)) {
+      bad(`${s.slug}: seatMapImages 형식이 올바르지 않습니다.`);
+    }
+    for (const m of asArray(s.seatMapImages)) {
+      if (!m || !m.src) bad(`${s.slug}: 좌석배치도 이미지 주소가 없습니다.`);
+    }
   });
   return true;
 }
@@ -172,6 +178,7 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     schedule: entry.schedule && typeof entry.schedule === 'object' ? { ...entry.schedule } : null,
     performances,
     events,
+    seatMapImages: seatMapImagesOf(entry),
     createdAt: now,
     updatedAt: now,
   };
@@ -191,6 +198,25 @@ function catalogEvent(e) {
     dateEnd: e.dateEnd || dates[dates.length - 1] || '',
     source: 'catalog',
   };
+}
+
+/* 공식 좌석배치도 이미지 — 예매처·등급별로 여러 장을 담는다.
+   `src` 는 저장소 안 경로(./catalog/seatmaps/…)이고 `sourceUrl` 은 그 배치도를 올린
+   공식 게시물·예매처 주소다. 없는 작품은 빈 배열. */
+function seatMapImagesOf(entry) {
+  return asArray(entry && entry.seatMapImages)
+    .filter((m) => m && m.src)
+    .map((m, i) => ({
+      id: String(m.id || `seatmap-${i + 1}`),
+      label: String(m.label || '좌석배치도'),
+      kind: String(m.kind || 'grade'),
+      vendor: String(m.vendor || ''),
+      grades: String(m.grades || ''),
+      src: String(m.src),
+      sourceUrl: String(m.sourceUrl || ''),
+      sourceLabel: String(m.sourceLabel || ''),
+      note: String(m.note || ''),
+    }));
 }
 
 function cmpPerf(a, b) {

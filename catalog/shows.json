@@ -783,6 +783,25 @@
           ],
           "dateStart": "2026-12-15",
           "dateEnd": "2026-12-20"
+        },
+        {
+          "id": "ev-ws-photocards",
+          "title": "미공개 프로필 포토카드 증정",
+          "place": "대학로 TOM 1관",
+          "timeText": "증정 기간 12/22(화)~12/27(일)",
+          "desc": "공연 관람 시 미공개 프로필 포토카드 증정. 세부 내용은 공식 공지 이미지 참고.",
+          "url": "https://x.com/thebestplays/status/2132717291171180890",
+          "dates": [
+            "2026-12-22",
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+            "2026-12-27"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-27",
+          "source": "catalog"
         }
       ],
       "updatedAt": "2026-12-14T20:43:30.448Z",
@@ -830,7 +849,20 @@
         "박상혁": "./assets/actors/wilsam-08.webp",
         "이세헌": "./assets/actors/wilsam-09.webp",
         "이진우": "./assets/actors/wilsam-10.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "wilsam-seatmap",
+          "label": "예매처·등급별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "예스24 · 티켓링크 · 연극열전",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/wilsam-seatmap.jpg",
+          "sourceUrl": "https://x.com/thebestplays/status/2114175116519076262",
+          "sourceLabel": "연극열전 공식 X (2026-10-25)",
+          "note": "A~R열, 예매처(예스24/티켓링크/연극열전)와 등급 색 구분, 판매보류석 포함."
+        }
+      ]
     },
     {
       "id": "show_cat_sweeney",
@@ -1099,7 +1131,7 @@
             "최재웅",
             "황순종",
             "성민재",
-            "이형준"
+            "서만석"
           ]
         },
         {
@@ -1112,7 +1144,7 @@
             "최재웅",
             "황순종",
             "성민재",
-            "이형준"
+            "서만석"
           ]
         },
         {
@@ -1138,7 +1170,7 @@
             "최재웅",
             "황순종",
             "성민재",
-            "이형준"
+            "서만석"
           ]
         },
         {
@@ -1151,7 +1183,7 @@
             "최재웅",
             "황순종",
             "장혜린",
-            "이형준"
+            "서만석"
           ]
         },
         {
@@ -1191,7 +1223,7 @@
             "최재웅",
             "황순종",
             "장혜린",
-            "이형준"
+            "서만석"
           ]
         },
         {
@@ -2241,7 +2273,32 @@
         "서만석": "./assets/actors/sweeney-18.webp",
         "진상현": "./assets/actors/sweeney-19.webp",
         "김지유": "./assets/actors/sweeney-20.webp"
-      }
+      },
+      "castNote": "2026-12-14 오디컴퍼니 공지 — 피렐리役 이형준(공연 중 갈비뼈 골절) → 서만석. 대상 회차: 12/16 14:30·19:30, 12/18 14:30·19:30, 12/20 14:00. 출처 https://x.com/od_musical/status/2132348617461821493",
+      "seatMapImages": [
+        {
+          "id": "sweeney-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP · R · S · A · 휠체어석",
+          "src": "./catalog/seatmaps/sweeney-grade.jpg",
+          "sourceUrl": "https://x.com/od_musical/status/2107697997329109131",
+          "sourceLabel": "오디컴퍼니 공식 X · 1차 티켓오픈 (2026-10-13)",
+          "note": "디큐브 링크아트센터 1F A·B·C구역 1~20열 / 2F A·B·C구역 1~12열."
+        },
+        {
+          "id": "sweeney-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "티켓링크 · NOL티켓",
+          "grades": "휠체어석 포함",
+          "src": "./catalog/seatmaps/sweeney-vendor.jpg",
+          "sourceUrl": "https://x.com/od_musical/status/2107697997329109131",
+          "sourceLabel": "오디컴퍼니 공식 X · 1차 티켓오픈 (2026-10-13)",
+          "note": "예매처별 배정 색 구분(티켓링크 / NOL티켓), 일부 좌석은 판매 보류."
+        }
+      ]
     },
     {
       "id": "show_cat_intra",
@@ -5537,6 +5594,25 @@
           "dateEnd": "2026-12-20"
         },
         {
+          "id": "ev-sw-timesale-1215",
+          "title": "타임세일",
+          "place": "SH아트홀 · 예매처 확인",
+          "timeText": "예매 12/15(화) 9:00~12/20(일) 13:00 · 적용 12/15~12/20",
+          "desc": "수레바퀴 아래서 타임세일. 할인율·권종은 공식 공지 이미지 참고.",
+          "url": "https://x.com/nepcontents/status/2132626877353484445",
+          "dates": [
+            "2026-12-15",
+            "2026-12-16",
+            "2026-12-17",
+            "2026-12-18",
+            "2026-12-19",
+            "2026-12-20"
+          ],
+          "dateStart": "2026-12-15",
+          "dateEnd": "2026-12-20",
+          "source": "catalog"
+        },
+        {
           "id": "ev-swl-xmas",
           "title": "크리스마스 럭키드로우 & 트리플 적립",
           "place": "SH아트홀",
@@ -6842,6 +6918,20 @@
           ],
           "dateStart": "2026-12-15",
           "dateEnd": "2027-01-03"
+        },
+        {
+          "id": "ev-ag-open3",
+          "title": "3차 티켓오픈 (1/12~1/31)",
+          "place": "NOL · YES24",
+          "timeText": "12/18(금) 13:00 (11:00 → 13:00 변경)",
+          "desc": "3차 티켓오픈 대상 회차 1/12(화)~1/31(일). 오픈 시간이 오후 1시로 변경됨.",
+          "url": "https://x.com/ninestory9/status/2132747092791861737",
+          "dates": [
+            "2026-12-18"
+          ],
+          "dateStart": "2026-12-18",
+          "dateEnd": "2026-12-18",
+          "source": "catalog"
         },
         {
           "id": "ev-aga-curtain",
@@ -29045,6 +29135,20 @@
           "dateEnd": "2026-12-20"
         },
         {
+          "id": "ev-posh-today-1215",
+          "title": "당일 공연 특별 할인 (일반석 3만원)",
+          "place": "티켓링크",
+          "timeText": "판매 12/14(월) 18:00~ · 적용 12/15(화) 20시",
+          "desc": "일반석 3만원, 1인 4매까지.",
+          "url": "https://x.com/doublek_ent/status/2132400822130766253",
+          "dates": [
+            "2026-12-15"
+          ],
+          "dateStart": "2026-12-15",
+          "dateEnd": "2026-12-15",
+          "source": "catalog"
+        },
+        {
           "id": "ev-pos-curtain",
           "title": "앵콜 커튼콜 촬영 위크",
           "place": "더굿씨어터",
@@ -30220,6 +30324,25 @@
           ],
           "dateStart": "2026-12-15",
           "dateEnd": "2027-01-03"
+        },
+        {
+          "id": "ev-dc-curtain-xmas",
+          "title": "크리스마스 커튼콜 위크",
+          "place": "광림아트센터 BBCH홀",
+          "timeText": "12/22(화)~12/27(일) 총 10회차",
+          "desc": "해당 10회차만 커튼콜 촬영 허용. 그 외 회차는 커튼콜 포함 사전 협의 없는 촬영 불가(빈 무대 촬영은 가능).",
+          "url": "https://x.com/shownote/status/2132717296208752689",
+          "dates": [
+            "2026-12-22",
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+            "2026-12-27"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-27",
+          "source": "catalog"
         },
         {
           "id": "ev-tc-lettercheck",
@@ -31420,6 +31543,20 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2026-12-20"
+        },
+        {
+          "id": "ev-bn-open4",
+          "title": "마지막 티켓오픈 (1/19~2/7)",
+          "place": "티켓링크 단독",
+          "timeText": "12/22(화) 15:00",
+          "desc": "마지막 티켓오픈 대상 회차 2027년 1월 19일(화)~2월 7일(일).",
+          "url": "https://x.com/nangman_b20/status/1450621836308279298",
+          "dates": [
+            "2026-12-22"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-22",
+          "source": "catalog"
         },
         {
           "id": "ev-bn-polaroid",
@@ -33718,6 +33855,20 @@
           ],
           "dateStart": "2026-12-14",
           "dateEnd": "2027-01-31"
+        },
+        {
+          "id": "ev-gd-today-1215",
+          "title": "당일 공연 특별 할인 50%",
+          "place": "NOL",
+          "timeText": "12/15(화) 20시 회차",
+          "desc": "당일 공연 특별 할인 전석 50%, 예매처 NOL.",
+          "url": "https://x.com/thegoddess_yw/status/2103766260303740928",
+          "dates": [
+            "2026-12-15"
+          ],
+          "dateStart": "2026-12-15",
+          "dateEnd": "2026-12-15",
+          "source": "catalog"
         },
         {
           "id": "ev-gd-curtain",
@@ -36412,7 +36563,8 @@
         "조재철": "./assets/actors/actor-43651.webp",
         "김동빈": "./assets/actors/actor-58135.webp",
         "임지은": "./assets/actors/actor-57542.webp"
-      }
+      },
+      "castNote": "2026-12-14 공식 공지 캐스팅 변경 — 12/15 20:00 플레이어2 김소진→정우림, 12/17 20:00 정우림→김소진, 12/30 16:00·20:00 플레이어1 김솔→양정현, 12/31 19:30·22:20 양정현→김솔. (회차별 전체 캐스팅은 공식 스케줄 미공개) 출처 https://x.com/Midnight_M2017/status/2132309616398893558"
     },
     {
       "id": "show_cat_k-pf304705",
@@ -36466,7 +36618,7 @@
         "홍지인",
         "김명수",
         "김신효",
-        "이호재",
+        "남기애",
         "신현종",
         "조승연"
       ],
@@ -36523,11 +36675,35 @@
           "cast": []
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-ant-resume",
+          "title": "공연 재개 (12/17부터)",
+          "place": "국립극단 명동예술극장",
+          "timeText": "12/17(목)부터 재개",
+          "desc": "〈안티고네/에필로그〉 공연 재개. 테이레시아스 역 남기애로 출연자 변경.",
+          "url": "https://x.com/NTCK_/status/2130890258535596175",
+          "dates": [
+            "2026-12-17",
+            "2026-12-18",
+            "2026-12-19",
+            "2026-12-20",
+            "2026-12-22",
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26"
+          ],
+          "dateStart": "2026-12-17",
+          "dateEnd": "2026-12-26",
+          "source": "catalog"
+        }
+      ],
       "kopisId": "PF304705",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-25T13:54:38+09:00",
-      "updatedAt": "2026-12-14T20:40:51.055Z"
+      "updatedAt": "2026-12-14T20:40:51.055Z",
+      "castNote": "2026-12-10 국립극단 공지 — 12/17(목) 공연 재개, 테이레시아스役 이호재 → 남기애. 12/5 15시 공연은 출연진 건강 사유로 취소. 출처 https://x.com/NTCK_/status/2130890258535596175"
     },
     {
       "id": "show_cat_k-pf282162",
@@ -39047,6 +39223,20 @@
       ],
       "events": [
         {
+          "id": "ev-chi-open3",
+          "title": "3차 티켓오픈 (2027.2/2~2/21)",
+          "place": "NOL · 티켓링크 · LG아트센터 서울 · 신시컴퍼니",
+          "timeText": "12/16(수) 14:00",
+          "desc": "3차 티켓오픈 회차 2027년 2월 2일~2월 21일. 3차 조기예매 할인 15%.",
+          "url": "https://x.com/i_seensee/status/2132717291272085524",
+          "dates": [
+            "2026-12-16"
+          ],
+          "dateStart": "2026-12-16",
+          "dateEnd": "2026-12-16",
+          "source": "catalog"
+        },
+        {
           "id": "ev-cg-romaok",
           "title": "로마옥 마곡 콜라보",
           "place": "로마옥 마곡점 (LG아트센터 서울 3층)",
@@ -40110,6 +40300,20 @@
           ],
           "dateStart": "2026-12-10",
           "dateEnd": "2026-12-27"
+        },
+        {
+          "id": "ev-2nd-open3",
+          "title": "3차 티켓오픈 캐스팅 스케줄 (1/12~1/31)",
+          "place": "LG아트센터 서울 · NOL · 예스24 · 티켓링크",
+          "timeText": "12/18(금) 14:00",
+          "desc": "3차 티켓오픈 대상 회차 1/12(화)~1/31(일)과 캐스팅 스케줄 안내.",
+          "url": "https://x.com/mbz_numerodeux/status/2115648222496727040",
+          "dates": [
+            "2026-12-18"
+          ],
+          "dateStart": "2026-12-18",
+          "dateEnd": "2026-12-18",
+          "source": "catalog"
         }
       ],
       "kopisId": "PF305728",
@@ -43591,7 +43795,27 @@
           "cast": []
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-wbb-specialweek",
+          "title": "오프닝 위크 & 커튼콜 위크 (전석 50%)",
+          "place": "링크 더 스페이스 2관",
+          "timeText": "12/16(수)~12/21(월)",
+          "desc": "스페셜 위크 — 오프닝 위크 & 커튼콜 위크, 전석 50% 할인.",
+          "url": "https://x.com/tank_of_fire/status/2132736421861700021",
+          "dates": [
+            "2026-12-16",
+            "2026-12-17",
+            "2026-12-18",
+            "2026-12-19",
+            "2026-12-20",
+            "2026-12-21"
+          ],
+          "dateStart": "2026-12-16",
+          "dateEnd": "2026-12-21",
+          "source": "catalog"
+        }
+      ],
       "kopisId": "PF306732",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-18T16:06:40+09:00",
@@ -44664,6 +44888,22 @@
           ],
           "dateStart": "2026-12-13",
           "dateEnd": "2026-12-15"
+        },
+        {
+          "id": "ev-dol-refund",
+          "title": "캐스팅 변경 환불 접수 (12/17 18:00까지)",
+          "place": "NOL 티켓 · 티켓링크",
+          "timeText": "접수 12/17(목) 18:00까지 · 12/15(화) 16시 이전 예매 건",
+          "desc": "12/26 15시·12/27 14시 청년役 캐스팅 변경(박명훈↔김수로)에 따른 취소·환불 접수. 예매처 고객센터로 접수하면 취소 수수료 없음.",
+          "url": "https://x.com/doublek_ent/status/2132732399469383755",
+          "dates": [
+            "2026-12-15",
+            "2026-12-16",
+            "2026-12-17"
+          ],
+          "dateStart": "2026-12-15",
+          "dateEnd": "2026-12-17",
+          "source": "catalog"
         }
       ],
       "kopisId": "PF306822",
@@ -44733,7 +44973,8 @@
         "공필주": "./assets/actors/actor-57544.webp",
         "권수빈": "./assets/actors/actor-55496.webp",
         "이유진": "./assets/actors/actor-58130.webp"
-      }
+      },
+      "castNote": "2026-12-15 더블케이엔터테인먼트 공지 — 12/26 15:00 청년役 박명훈→김수로, 12/27 14:00 청년役 김수로→박명훈. 12/17 18:00까지 취소·환불 접수. 출처 https://x.com/doublek_ent/status/2132732399469383755"
     },
     {
       "id": "show_cat_k-pf307553",

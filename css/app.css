@@ -2817,3 +2817,53 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   border-radius: 10px; padding: 10px; white-space: pre; overscroll-behavior: contain;
 }
 .sb-link { align-self: flex-start; text-decoration: none; }
+
+/* ══ 39차 — 🪑 공식 좌석배치도 (예매처·등급별 탭 · 크게 보기) ══════════ */
+.sp-seatmaps {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.sm-head { display: flex; flex-direction: column; gap: 2px; }
+.sm-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 850; letter-spacing: -0.02em; }
+.sm-hint { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; word-break: keep-all; }
+.sm-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.sm-tab {
+  appearance: none; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 5px 10px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-sub); min-width: 0; max-width: 100%;
+}
+.sm-tab b { font-size: 11px; font-weight: 800; letter-spacing: -0.01em; }
+.sm-tab small {
+  font-size: 9px; font-weight: 700; color: var(--text-muted);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sm-tab:hover { background: var(--surface-3); }
+.sm-tab.is-on {
+  color: var(--accent-ink); background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.sm-tab.is-on small { color: var(--accent-ink); opacity: .82; }
+.sm-fig { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.sm-open {
+  appearance: none; cursor: zoom-in; display: block; position: relative;
+  padding: 0; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-2); overflow: hidden; line-height: 0;
+}
+.sm-open img { display: block; width: 100%; height: auto; }
+.sm-zoom {
+  position: absolute; right: 7px; bottom: 7px;
+  font-size: 10px; font-weight: 800; line-height: 1;
+  padding: 5px 8px; border-radius: 999px;
+  color: #fff; background: rgba(20, 18, 24, .62);
+  backdrop-filter: blur(3px);
+}
+.sm-cap { font-size: 10px; color: var(--text-muted); line-height: 1.5; word-break: keep-all; }
+.sm-cap b { color: var(--text-sub); font-weight: 800; }
+.sm-cap a { color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.sm-cap a:hover { text-decoration: underline; }

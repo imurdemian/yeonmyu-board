@@ -3842,6 +3842,7 @@ function openShowPage(showId, { backTo = null, fromRecord = null } = {}) {
     month: { y: d.getFullYear(), m: d.getMonth() },
     cast: [],
     pickDate: '',
+    seatMapId: '',
     showPast: false,
   };
   els.showPage.hidden = false;
@@ -3865,7 +3866,7 @@ function renderShowPage({ keepScroll = true } = {}) {
   if (!show) { closeShowPage(); return; }
   const scrollTop = keepScroll ? els.showPage.scrollTop : 0;
   els.spTitle.textContent = show.title || '공연정보';
-  els.showPageBody.innerHTML = spHeroHTML(show) + spCastHTML(show) + spEventsHTML(show) + spFootHTML(show);
+  els.showPageBody.innerHTML = spHeroHTML(show) + spEventsHTML(show) + spSeatMapHTML(show) + spCastHTML(show) + spFootHTML(show);
   if (keepScroll) els.showPage.scrollTop = scrollTop;
   else els.showPage.scrollTop = 0;
 }
@@ -4015,6 +4016,45 @@ function eventColorOf(events) {
   const map = new Map();
   sorted.forEach((ev, i) => map.set(ev.id, EVENT_COLORS[i % EVENT_COLORS.length]));
   return (id) => map.get(id) || EVENT_COLORS[0];
+}
+
+/* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
+   39차 — 공식 X·예매처 공지에 올라온 좌석배치도 이미지를 카탈로그
+   (`seatMapImages`)에서 그대로 보여 준다. 탭으로 예매처/등급별 배치도를 고르고,
+   이미지를 누르면 크게 보기(lightbox)로 열린다. 없는 작품은 섹션을 그리지 않는다. */
+function spSeatMapHTML(show) {
+  const maps = Array.isArray(show.seatMapImages) ? show.seatMapImages.filter((m) => m && m.src) : [];
+  if (!maps.length) return '';
+  const cur = maps.find((m) => m.id === state.showPage.seatMapId) || maps[0];
+  const tabs = maps.map((m) => {
+    const on = m.id === cur.id;
+    const sub = [m.vendor, m.grades].filter(Boolean).join(' · ');
+    return `<button type="button" class="sm-tab${on ? ' is-on' : ''}" data-seatmap="${esc(m.id)}" aria-pressed="${on ? 'true' : 'false'}">
+        <b>${esc(m.label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}
+      </button>`;
+  }).join('');
+  const caption = [
+    cur.sourceLabel ? esc(cur.sourceLabel) : '',
+    cur.note ? esc(cur.note) : '',
+  ].filter(Boolean).join(' · ');
+  return `
+  <section class="sp-seatmaps" id="spSeatMaps" aria-label="공식 좌석배치도">
+    <div class="sm-head">
+      <h4 class="sm-title">🪑 공식 좌석배치도</h4>
+      <span class="sm-hint">예매처·등급별 공식 배치도예요. 눌러서 크게 볼 수 있어요.</span>
+    </div>
+    ${maps.length > 1 ? `<div class="sm-tabs" role="tablist">${tabs}</div>` : ''}
+    <figure class="sm-fig">
+      <button type="button" class="sm-open" data-seatmap-open="${esc(cur.src)}" data-seatmap-label="${esc(show.title + ' ' + cur.label)}" title="크게 보기">
+        <img src="${esc(cur.src)}" alt="${esc(`${show.title} ${cur.label}`)}" loading="lazy" decoding="async">
+        <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
+      </button>
+      <figcaption class="sm-cap">
+        ${maps.length === 1 ? `<b>${esc(cur.label)}</b> ` : ''}${caption}
+        ${cur.sourceUrl ? ` · <a href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : ''}
+      </figcaption>
+    </figure>
+  </section>`;
 }
 
 function spEventsHTML(show) {
@@ -7268,7 +7308,20 @@ function bindShowPage() {
     }
 
     const act = ev.target.closest('[data-act]');
-    if (!act) return;
+    if (!act) {
+      /* 좌석배치도 탭 · 크게 보기 */
+      const smOpen = ev.target.closest('[data-seatmap-open]');
+      if (smOpen) {
+        openLightbox(smOpen.dataset.seatmapOpen, { label: smOpen.dataset.seatmapLabel || '좌석배치도' });
+        return;
+      }
+      const smTab = ev.target.closest('[data-seatmap]');
+      if (smTab) {
+        sp.seatMapId = smTab.dataset.seatmap;
+        renderShowPage();
+      }
+      return;
+    }
     switch (act.dataset.act) {
       case 'close': closeShowPage(); break;
       case 'edit': openShowSheet(show.id, {}); break;
