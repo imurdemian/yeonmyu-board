@@ -1048,9 +1048,25 @@ span.detail-poster {
 .seat-line .sl-del:hover { color: var(--danger); border-color: var(--danger); }
 .seat-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 /* ── 배역별 출연진 ─────────────────────────────────────────────── */
-.cast-roles { display: flex; flex-direction: column; gap: 8px; }
-.cast-role-row { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 7px; align-items: start; }
-.cast-role-name { font-size: 10.5px; font-weight: 800; color: var(--text-sub); padding-top: 6px; word-break: keep-all; }
+/* 33차 — 배역명 열 폭을 작품마다 가장 긴 배역명에 맞춰(`auto`) 잡고, 행은
+   `display: contents` 로 그리드에 그대로 펼쳐 같은 작품의 모든 행에서
+   배우 칩 시작선이 수직으로 딱 맞게 한다. */
+.cast-roles {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 7px;
+  align-items: start;
+}
+.cast-role-row { display: contents; }
+.cast-role-name {
+  font-size: 10.5px; font-weight: 800; color: var(--text-sub);
+  padding-top: 7px;
+  min-width: 0; max-width: 68px;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 /* ── 배우별 관람 횟수 ─────────────────────────────────────────── */
 .cast-count-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .cast-count-chip {
@@ -2210,6 +2226,13 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   display: block;
 }
 .sp-cast .sp-cast-name { white-space: nowrap; }
+/* 33차 — 좁은 폭(≤430px)에서 배역당 3명이 한 줄에 들어가도록 칩 간격·크기를 미세 조정 */
+@media (max-width: 430px) {
+  .sp-chips { gap: 4px; }
+  .sp-cast { font-size: 11px; padding: 4px 8px; }
+  .sp-cast.has-face { padding-left: 3px; gap: 4px; }
+  .sp-cast .sp-face { width: 18px; height: 18px; }
+}
 /* 회차 상세 시트의 출연진 — 16px 사진 + 이름 */
 .ds-cast { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
 .ds-actor { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
