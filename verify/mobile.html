@@ -15,11 +15,29 @@
   <iframe id="frame" src="../index.html" title="연뮤 정산판 모바일 폭"></iframe>
 </div>
 <script>
-  const w = parseInt(new URLSearchParams(location.search).get('w') || '390', 10);
-  const h = parseInt(new URLSearchParams(location.search).get('h') || '844', 10);
+  const q = new URLSearchParams(location.search);
+  const w = parseInt(q.get('w') || '390', 10);
+  const h = parseInt(q.get('h') || '844', 10);
+  const showId = q.get('show') || '';
   const f = document.getElementById('frame');
   f.width = w; f.height = h;
   f.style.width = w + 'px'; f.style.height = h + 'px';
+
+  /* `?show=<작품 id>` 이면 앱이 스스로 여는 공연정보 화면(openShowPage)을 그대로 띄운다.
+     앱의 테스트 손잡이(YMB)만 쓴다 — 화면 코드는 손대지 않는다. */
+  if (showId) {
+    const t0 = Date.now();
+    const tryOpen = () => {
+      const win = f.contentWindow;
+      if (win && win.YMB && Array.isArray(win.YMB.state && win.YMB.state.shows) && win.YMB.state.shows.length) {
+        win.YMB.openShowPage(showId);
+        document.title = '모바일 폭 검증 · ' + showId;
+        return;
+      }
+      if (Date.now() - t0 < 20000) setTimeout(tryOpen, 200);
+    };
+    f.addEventListener('load', () => setTimeout(tryOpen, 400));
+  }
 </script>
 </body>
 </html>
