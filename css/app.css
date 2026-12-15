@@ -2958,3 +2958,30 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   padding: 0; line-height: 36px;
 }
 .seat-toolbar .mini-select select:focus-visible { outline: none; }
+
+/* ── 44차 — 원형·3면·부채꼴 극장 좌석도 (각도·반지름 좌표) ─────────────── */
+.seatmap-arc-wrap { position: relative; padding: 6px 0 0; }
+.arc-stage {
+  margin: 0 auto 10px; width: 62%; padding: 5px 0;
+  border-radius: 7px; background: var(--accent-soft-2, var(--surface-2));
+  color: var(--accent-ink); font-size: 10px; font-weight: 850; letter-spacing: 0.14em;
+  text-align: center;
+}
+.seatmap-arc { position: relative; width: 100%; }
+.seat-arc {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1 / 1; border-radius: 3px; padding: 0;
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-muted); font-size: 7px; font-weight: 700; line-height: 1;
+  box-sizing: border-box;
+}
+.seat-arc > span { display: block; transform-origin: center; }
+.seat-arc.done { background: var(--booked); border-color: var(--booked); color: #fff; }
+.seat-arc.soon { background: var(--soon, #d9a13b); border-color: var(--soon, #d9a13b); color: #2b2410; }
+.seat-arc.done, .seat-arc.soon { cursor: pointer; }
+.seat-arc.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+.arc-zone-key { margin-left: 6px; font-size: 9px; font-weight: 700; color: var(--text-muted); }
+.arc-zone {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  font-size: 8.5px; font-weight: 850; color: var(--text-muted); letter-spacing: 0.04em;
+}

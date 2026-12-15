@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "app": "yeonmyu-board-v2",
   "kind": "venue-catalog",
-  "generatedAt": "2026-12-15T20:18:57.000Z",
+  "generatedAt": "2026-12-15T20:25:31.000Z",
   "sourceNote": "공연장의 공식 좌석배치도만 담았습니다. 좌석 수·구역·열 나눔은 극장 공식 좌석배치도를 그대로 옮겼고, 개인 예매·좌석·금액 정보는 없습니다.",
   "builtBy": "scripts/build-venues.mjs (js/seatmap.js 의 배치도에서 그대로 뽑음)",
   "venues": [
@@ -2465,7 +2465,7 @@
         "2층": "2F"
       },
       "seatCount": 1209,
-      "note": "디큐브 링크아트센터 공식 좌석배치도 (1F 1~20열 · 2F 1~12열, A·B·C구역)",
+      "note": "디큐브 링크아트센터 공식 좌석배치도 (1F 1~20열 · 2F 1~12열, A·B·C구역이 무대를 감싸는 부채꼴)",
       "floors": [
         {
           "label": "1층",
@@ -7981,7 +7981,22 @@
             }
           ]
         }
-      ]
+      ],
+      "curve": {
+        "zones": {
+          "A": 170,
+          "B": 112,
+          "C": 54
+        },
+        "zoneEnds": {
+          "A": 116,
+          "B": 58,
+          "C": 10
+        },
+        "innerRadius": 0.3,
+        "rowGap": 0.028,
+        "stageAt": "top"
+      }
     },
     {
       "id": "yes24_1",
@@ -9542,7 +9557,7 @@
       "zoneNames": true,
       "keyFmt": "{zone}-{row}-{num}",
       "seatCount": 300,
-      "note": "충무아트센터 중극장 블랙 공식 좌석배치도 (B구역 정면 · A구역 좌 · C구역 우 1~7열)",
+      "note": "충무아트센터 중극장 블랙 공식 좌석배치도 (B구역 정면 · A구역 좌 · C구역 우 1~7열, 무대를 3면이 감싸는 반원 배치)",
       "floors": [
         {
           "label": "B구역 · 정면",
@@ -10921,7 +10936,22 @@
             }
           ]
         }
-      ]
+      ],
+      "curve": {
+        "zones": {
+          "A": 166,
+          "B": 114,
+          "C": 62
+        },
+        "zoneEnds": {
+          "A": 118,
+          "B": 66,
+          "C": 14
+        },
+        "innerRadius": 0.34,
+        "rowGap": 0.062,
+        "stageAt": "top"
+      }
     },
     {
       "id": "seokyeong",

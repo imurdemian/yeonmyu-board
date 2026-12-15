@@ -10,7 +10,7 @@
      · 절대 넣지 않는 것: 예매번호 · 예매자 · 연락처 · 금액 · 내역서 사진 · 후기
    ========================================================================= */
 
-import { rowText } from './seatmap.js';
+import { rowText, curvedSeats } from './seatmap.js';
 
 const W = 820;              // 논리 폭 (×2 로 그려 1640px)
 const SCALE = 2;
@@ -141,6 +141,54 @@ function drawSeatMap(ctx, layout, marks, { x, y, width }) {
     }
   }
   return 20 + layout.floors.length * 12 + layout.floors.reduce((s, f) => s + f.rows.length, 0) * rowH;
+}
+
+/* 44차 — 원형·3면·부채꼴 극장: 각도·반지름 좌표(화면과 같은 `curvedSeats` 엔진) */
+function curvedMapGeometry(layout, width) {
+  const geo = curvedSeats(layout);
+  if (!geo) return null;
+  return { geo, height: Math.round(width * geo.aspect) + 18 };
+}
+
+function drawCurvedMap(ctx, layout, marks, { x, y, width }) {
+  const built = curvedMapGeometry(layout, width);
+  if (!built) return 0;
+  const { geo } = built;
+  const h = built.height - 18;
+  /* STAGE 막대 */
+  const stageW = width * 0.6;
+  ctx.fillStyle = C.stage;
+  roundRect(ctx, x + (width - stageW) / 2, y, stageW, 14, 4);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = FONT(700, 8.5);
+  ctx.textAlign = 'center';
+  ctx.fillText('STAGE', x + width / 2, y + 10);
+  ctx.textAlign = 'left';
+  const top = y + 20;
+  for (const seat of geo.seats) {
+    const px = x + seat.x * width;
+    const py = top + seat.y * h;
+    const size = Math.max(3.6, Math.min(9, seat.size * width * 1.55));
+    const mark = marks && marks.get(seat.key);
+    const n = mark ? ((mark.recs && mark.recs.length) || 1) : 0;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate((seat.rot * Math.PI) / 180);
+    ctx.fillStyle = n >= 4 ? C.visit4 : n === 3 ? C.visit3 : n === 2 ? C.visit2 : n === 1 ? C.visit1 : C.seat;
+    roundRect(ctx, -size / 2, -size / 2, size, size, Math.min(2, size / 3));
+    ctx.fill();
+    ctx.restore();
+  }
+  /* 구역 이름 */
+  ctx.fillStyle = C.muted;
+  ctx.font = FONT(800, 9);
+  ctx.textAlign = 'center';
+  for (const z of (geo.zoneLabels || [])) {
+    ctx.fillText(z.zone, x + z.x * width, top + z.y * h + 3);
+  }
+  ctx.textAlign = 'left';
+  return built.height;
 }
 
 function drawLegend(ctx, x, y) {
@@ -278,7 +326,8 @@ export async function drawSettlePNG(model) {
     const titleLines = wrapLines(measure, sec.title, LEFT_W, 2);
     let leftH = titleLines.length * 32 + 8 + 18 + 12;
     leftH += 74;                                   /* 내 관람 횟수 / 전체 회차 */
-    const geo = sec.layout ? seatMapGeometry(sec.layout, LEFT_W) : { height: 0 };
+    const curved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, LEFT_W) : null;
+    const geo = sec.layout ? (curved || seatMapGeometry(sec.layout, LEFT_W)) : { height: 0 };
     if (sec.layout) leftH += 18 + geo.height + 26;  /* STAGE + 배치도 + 범례 */
     else leftH += 18 + Math.min(6, (sec.seatTexts || []).length) * 16 + 22;
 
@@ -373,7 +422,13 @@ export async function drawSettlePNG(model) {
     ly += 78;
 
     /* ── 좌석배치도 ─────────────────────────────────── */
-    if (sec.layout) {
+    if (sec.layout && sec.layout.curve) {
+      /* 곡선·3면 극장 — 곡선 엔진이 STAGE 막대까지 그린다 */
+      const used = drawCurvedMap(ctx, sec.layout, sec.marks, { x: PAD, y: ly, width: LEFT_W });
+      ly += used + 6;
+      drawLegend(ctx, PAD, ly);
+      ly += 24;
+    } else if (sec.layout) {
       /* STAGE 막대 */
       ctx.fillStyle = C.stage;
       roundRect(ctx, PAD, ly, LEFT_W, 16, 4);

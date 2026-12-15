@@ -10,7 +10,7 @@
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
-import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog } from './seatmap.js';
+import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
@@ -6260,8 +6260,10 @@ function sameEventByTitle(a, b) {
 function matchEvent(events, item) {
   const list = Array.isArray(events) ? events : [];
   if (!item || typeof item !== 'object') return null;
-  /* 40차 — 제목이 같아도 기간이 3일 이상 떨어져 있으면 새 회차의 이벤트다 */
-  const titleHit = list.find((ev) => ev && sameEventByTitle(item, ev) && eventOccurrenceClose(item, ev));
+  /* 40·44차 — 제목이 같아도 기간이 겹치지 않거나(인접 포함) 원문·id 가 다른
+     공식 이벤트면 새 회차의 이벤트다 */
+  const titleHit = list.find((ev) => ev && sameEventByTitle(item, ev)
+    && !officialEventsDiffer(item, ev) && eventOccurrenceClose(item, ev));
   if (titleHit) return { ev: titleHit, why: 'title' };
   const urlKey = eventUrlKey(item.url || item.sourceUrl || item.link);
   if (!urlKey) return null;
@@ -6313,9 +6315,11 @@ function eventRangeGapDays(a, b) {
   return 0;
 }
 
-/* 같은 이름이라도 이만큼(일) 떨어져 있으면 별개 이벤트로 둔다 — 2일까지는
-   연휴·주말처럼 한 묶음으로 이어지는 기간으로 본다. */
-const STORED_EVENT_SAME_GAP_DAYS = 2;
+/* 44차 — 같은 이름이라도 **기간이 실제로 겹칠 때만** 같은 이벤트로 본다.
+   예전에는 2일 이하 간격(인접)도 같은 것으로 봤는데, 월요일 휴관 때문에
+   지난주 일요일에 끝난 `링크위크 타임세일`(12/7~13)과 이번주 화요일에 시작한
+   `타임세일`(12/15~20)이 하나로 합쳐져 12/14가 빈 채 하루짜리 띠로 끊겨 보였다. */
+const STORED_EVENT_SAME_GAP_DAYS = 0;
 
 /* 같은 회차로 볼 만큼 가까운가 (날짜를 모를 때는 예전처럼 같은 것으로 본다) */
 function eventOccurrenceClose(a, b) {
@@ -6323,12 +6327,30 @@ function eventOccurrenceClose(a, b) {
   return gap == null || gap <= STORED_EVENT_SAME_GAP_DAYS;
 }
 
+/* 공용 카탈로그의 공식 이벤트인가 (`evt_` 로 시작하는 id 는 공지에서 만든 것) */
+function isCatalogEvent(ev) {
+  return !!(ev && ev.id && !/^evt[_-]/i.test(String(ev.id)));
+}
+
+/* 공식 이벤트끼리 id·원문 주소가 다르면 서로 다른 이벤트로 굳게 본다.
+   44차 — 같은 이름이라도 원문이 다른 두 공지(주간 타임세일 등)를 합치지 않게. */
+function officialEventsDiffer(a, b) {
+  if (!isCatalogEvent(a) || !isCatalogEvent(b)) return false;
+  if (String(a.id) !== String(b.id)) return true;
+  const ua = eventUrlKey(a.url || a.sourceUrl);
+  const ub = eventUrlKey(b.url || b.sourceUrl);
+  return !!(ua && ub && ua !== ub);
+}
+
 function sameStoredEvent(a, b) {
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
   if (a === b) return true;
   if (a.id && b.id && a.id === b.id) return true;
+  /* 44차 — 원문·id 가 다른 공식 카탈로그 이벤트는 합치지 않는다 */
+  if (officialEventsDiffer(a, b)) return false;
   /* ① 27차 규칙 — 제목 포함 관계·핵심 낱말(차수 표기가 다르면 다른 이벤트)
-     40차 — 제목이 같아도 **기간이 3일 이상 떨어져 있으면** 합치지 않는다 */
+     40차 — 제목이 같아도 기간이 떨어져 있으면 합치지 않는다
+     44차 — 기간이 실제로 겹칠 때만 같은 이벤트(인접 허용 없음) */
   if (sameEventByTitle(a, b) && eventOccurrenceClose(a, b)) return true;
   /* ② 제목↔본문 — 기간이 겹칠 때만 */
   const da = eventDateList(a);
@@ -8316,6 +8338,38 @@ function renderSeatMap(recs) {
   if (layout.source === 'venue-catalog') els.seatMeta.title = '공용 극장 좌석배치도(catalog/venues.json)에서 자동으로 붙인 배치도예요.';
   else els.seatMeta.removeAttribute('title');
   els.seatMap.className = 'seatmap-body';
+  /* 44차 — 원형·3면·부채꼴 극장은 각도·반지름 좌표로 그린다(화면·PNG 같은 엔진) */
+  const curved = layout.curve ? curvedSeats(layout) : null;
+  if (curved && curved.seats.length) {
+    const px = 520;                       /* 좌석 칸이 읽히도록 최소 폭을 두고 가로 스크롤 */
+    const seatPx = curved.seats[0].size * px;
+    const showNum = seatPx >= 9.5;
+    const seatsHTML = curved.seats.map((seat) => {
+      const mark = marks.get(seat.key);
+      const label = seatLabel(layout, seat.key);
+      const inner = showNum ? `<span style="transform:rotate(${-seat.rot}deg)">${seat.num}</span>` : '';
+      if (!mark) {
+        return `<span class="seat-arc" style="left:${(seat.x * 100).toFixed(2)}%;top:${(seat.y * 100).toFixed(2)}%;width:${(seat.size * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${seat.rot.toFixed(1)}deg)" aria-hidden="true">${inner}</span>`;
+      }
+      return `<button type="button" class="seat-arc ${mark.kind}" data-seat="${esc(seat.key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}" style="left:${(seat.x * 100).toFixed(2)}%;top:${(seat.y * 100).toFixed(2)}%;width:${(seat.size * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${seat.rot.toFixed(1)}deg)">${inner}</button>`;
+    }).join('');
+    els.seatMap.innerHTML = `
+      <div class="seatmap-floor">
+        <div class="seat-floor-label"><span class="seat-floor-pill">${esc((layout.floors[0] || {}).label || '객석')}</span><span class="arc-zone-key">${esc(Object.keys((layout.curve || {}).zones || {}).join(' · '))}구역</span></div>
+        <div class="seatmap-scroll"><div class="seatmap-arc-wrap" style="width:${px}px">
+          <div class="arc-stage">STAGE</div>
+          <div class="seatmap-arc" style="padding-bottom:${(curved.aspect * 100).toFixed(1)}%">${seatsHTML}${
+            (curved.zoneLabels || []).map((z) => `<span class="arc-zone" style="left:${(z.x * 100).toFixed(2)}%;top:${(z.y * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${(z.deg - 90).toFixed(1)}deg)"><span style="transform:rotate(${(-(z.deg - 90)).toFixed(1)}deg)">${esc(z.zone)}</span></span>`).join('')
+          }</div>
+        </div></div>
+      </div>`
+      + (unplaced.length
+        ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(seatTextOf(r))).join(', ')}</p>`
+        : '');
+    renderSeatLegend(layout, marks);
+    return;
+  }
+
   const floorsHTML = layout.floors.map((floor) => `
     <div class="seatmap-floor">
       <div class="seat-floor-label"><span class="seat-floor-pill">${esc(floor.label)}</span></div>
@@ -8342,6 +8396,11 @@ function renderSeatMap(recs) {
     + (unplaced.length
       ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(seatTextOf(r))).join(', ')}</p>`
       : '');
+  renderSeatLegend(layout, marks);
+}
+
+/* 좌석 범례 + 안내 (직사각·곡선 배치도 공통) */
+function renderSeatLegend(layout, marks) {
   els.seatDetail.innerHTML = `<div class="seat-legend">
       <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
       <span class="lg"><i class="seat-dot soon"></i>관람 예정</span>

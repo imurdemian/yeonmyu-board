@@ -457,6 +457,130 @@ export function venueCatalog() {
   return venueLayouts;
 }
 
+
+/* ── 44차 — 원형 · 3면 · 부채꼴 극장 범용 배치 엔진 ─────────────────────
+   직사각 행/열 표로는 3면(좌·정면·우)으로 감싸는 극장(충무아트센터 중극장 블랙,
+   디큐브 링크아트센터의 부채꼴 등)이 전혀 닮지 않는다. 그래서 좌석을 **각도·반지름**
+   으로 배치하는 범용 엔진을 둔다. 화면(`app.js`)과 정산표 PNG(`settle-png.js`)가
+   **같은 함수**를 쓰므로 두 곳의 모양이 언제나 같다.
+
+   venues.json 의 층(floor) 또는 극장(layout)에 이런 값을 적으면 켜진다:
+     "curve": {
+       "zones": { "A": 168, "B": 115, "C": 60 },   // 구역별 시작 각(도)
+       "zoneEnds": { "A": 120, "B": 65, "C": 12 }, // 구역별 끝 각(도) — 없으면 다음 구역 시작
+       "innerRadius": 0.34, "rowGap": 0.055,
+       "stageAt": "top"
+     }
+   0도 = 오른쪽, 90도 = 아래. 무대가 위에 있으므로 좌석은 168~12도(아래쪽 부채꼴)에 놓인다.
+
+   반환: { seats:[{key, floor, row, zone, num, x, y, rot, size}], aspect } — x·y·size 는
+   0~1 정규 좌표(폭 기준), rot 은 좌석 타일을 무대 쪽으로 돌리는 각도. */
+const ARC_PAD = 0.04;
+export function curvedSeats(layout) {
+  const curve = layout && layout.curve;
+  if (!curve || !Array.isArray(layout.floors)) return null;
+  const zones = curve.zones || {};
+  const zoneEnds = curve.zoneEnds || {};
+  const zoneOrder = Object.keys(zones);
+  const rowOrder = [];
+  for (const floor of layout.floors) {
+    for (const row of floor.rows) {
+      if (row.gapRow) continue;
+      if (!rowOrder.some((r) => r.label === row.label)) rowOrder.push({ label: row.label });
+    }
+  }
+  const radiusOf = (rowLabel) => {
+    const idx = rowOrder.findIndex((r) => r.label === rowLabel);
+    return (curve.innerRadius != null ? curve.innerRadius : 0.34) + Math.max(0, idx) * (curve.rowGap || 0.055);
+  };
+  const raw = [];
+  for (const floor of layout.floors) {
+    for (const row of floor.rows) {
+      if (row.gapRow) continue;
+      const byZone = new Map();
+      for (const cell of row.cells) {
+        if (!cell || cell.num == null) continue;
+        const zone = cell.zone != null && cell.zone !== '' ? String(cell.zone) : (zoneOrder[0] || '');
+        if (!byZone.has(zone)) byZone.set(zone, []);
+        byZone.get(zone).push(cell);
+      }
+      for (const [zone, cells] of byZone) {
+        const a0 = zones[zone] != null ? zones[zone] : (zones[zoneOrder[0]] != null ? zones[zoneOrder[0]] : 168);
+        let a1 = zoneEnds[zone];
+        if (a1 == null) {
+          const zi = zoneOrder.indexOf(zone);
+          a1 = zi >= 0 && zones[zoneOrder[zi + 1]] != null ? zones[zoneOrder[zi + 1]] : (zi === zoneOrder.length - 1 ? 12 : a0 - 45);
+        }
+        const n = cells.length;
+        cells.forEach((cell, i) => {
+          const t = n === 1 ? 0.5 : i / (n - 1);
+          const deg = a0 + (a1 - a0) * t;
+          const rad = (deg * Math.PI) / 180;
+          const r = radiusOf(row.label);
+          raw.push({
+            key: layout.key(floor.label, row.label, cell),
+            floor: floor.label, row: row.label, zone, num: cell.num,
+            xr: r * Math.cos(rad), yr: r * Math.sin(rad), deg,
+          });
+        });
+      }
+    }
+  }
+  if (!raw.length) return null;
+  /* 정규 좌표로 — 무대(중심 0.5, 0.5)에서의 상대 위치를 0~1 상자에 맞춘다 */
+  const xs = raw.map((p) => p.xr);
+  const ys = raw.map((p) => p.yr);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(1e-6, maxX - minX);
+  const spanY = Math.max(1e-6, maxY - minY);
+  const box = 1 - ARC_PAD * 2;
+  const scale = Math.min(box / spanX, box / spanY);
+  const cx = 0.5 - ((minX + maxX) / 2) * scale;
+  const cy = 0.5 - ((minY + maxY) / 2) * scale;
+  const seats = raw.map((p) => ({
+    key: p.key, floor: p.floor, row: p.row, zone: p.zone, num: p.num,
+    x: cx + p.xr * scale,
+    y: cy + p.yr * scale,
+    rot: p.deg - 90,
+    deg: p.deg,
+  }));
+  /* 좌석 한 칸 크기 — 이웃한 좌석 사이 최소 거리의 0.82 배(폭 기준) */
+  let minDist = 1;
+  for (let i = 0; i < seats.length; i += 1) {
+    for (let j = i + 1; j < seats.length; j += 1) {
+      const dx = seats[i].x - seats[j].x;
+      const dy = seats[i].y - seats[j].y;
+      const d = Math.hypot(dx, dy);
+      if (d > 1e-6 && d < minDist) minDist = d;
+    }
+  }
+  const size = Math.max(0.012, Math.min(0.05, minDist * 0.82));
+  for (const seat of seats) seat.size = size;
+  /* 구역 이름(A·B·C)을 바깥쪽에 놓을 자리 — 3면 구조가 한눈에 보이게 */
+  const zoneLabels = [];
+  const outerRow = rowOrder[rowOrder.length - 1];
+  const outerR = radiusOf(outerRow.label) + (curve.rowGap || 0.055) * 0.9;
+  for (const zone of zoneOrder) {
+    const a0 = zones[zone];
+    let a1 = zoneEnds[zone];
+    if (a1 == null) {
+      const zi = zoneOrder.indexOf(zone);
+      a1 = zi >= 0 && zones[zoneOrder[zi + 1]] != null ? zones[zoneOrder[zi + 1]] : (zi === zoneOrder.length - 1 ? 12 : a0 - 45);
+    }
+    const deg = (a0 + a1) / 2;
+    const rad = (deg * Math.PI) / 180;
+    zoneLabels.push({
+      zone, deg,
+      x: Math.min(0.96, Math.max(0.04, cx + Math.cos(rad) * outerR * scale)),
+      y: Math.min(0.96, Math.max(0.04, cy + Math.sin(rad) * outerR * scale)),
+    });
+  }
+  return { seats, zoneLabels, aspect: (maxY - minY + size) / (maxX - minX + size) || 1, stageAt: curve.stageAt || 'top' };
+}
+
 /* 열 이름 표시 — 숫자 열은 '5열', 글자 열은 'B' 그대로 */
 export function rowText(label) {
   return /^\d+$/.test(String(label)) ? `${label}열` : String(label);
