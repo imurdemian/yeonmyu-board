@@ -1067,6 +1067,10 @@ span.detail-poster {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* 34차 — 배역명 열은 왼쪽 그대로 두고, 오른쪽 칩 목록만 줄마다 가운데로 모은다.
+   `.cast-roles` 그리드의 두 번째 열(`minmax(0, 1fr)`) 폭은 그대로라 33차의
+   자동 열 너비·줄바꿈·모바일 칩 크기는 바뀌지 않는다. */
+.cast-roles .sp-chips { justify-content: center; }
 /* ── 배우별 관람 횟수 ─────────────────────────────────────────── */
 .cast-count-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .cast-count-chip {
