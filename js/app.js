@@ -6145,7 +6145,8 @@ function sameEventByTitle(a, b) {
 function matchEvent(events, item) {
   const list = Array.isArray(events) ? events : [];
   if (!item || typeof item !== 'object') return null;
-  const titleHit = list.find((ev) => ev && sameEventByTitle(item, ev));
+  /* 40차 — 제목이 같아도 기간이 3일 이상 떨어져 있으면 새 회차의 이벤트다 */
+  const titleHit = list.find((ev) => ev && sameEventByTitle(item, ev) && eventOccurrenceClose(item, ev));
   if (titleHit) return { ev: titleHit, why: 'title' };
   const urlKey = eventUrlKey(item.url || item.sourceUrl || item.link);
   if (!urlKey) return null;
@@ -6173,12 +6174,47 @@ function findSameEvent(events, item) {
    더한다. 한쪽 제목이 다른 쪽 본문에 그대로 들어 있으면 제목 칸과 설명 칸이
    뒤바뀐 같은 이벤트로 본다(이때는 `2차` 표기가 한쪽에만 있어도 같은 것으로 본다).
    원문 링크로는 묶지 않는다 — 공지 하나에 서로 다른 이벤트가 여럿 실릴 수 있다. */
+/* ── 40차 수정 — 두 이벤트 기간 사이의 날짜 간격 ────────────────────
+   같은 이름의 이벤트라도 **기간이 떨어져 있으면 다른 회차의 이벤트**다.
+   사춘기의 `앵콜 데이`(11/24~11/29)와 `앵콜 데이`(12/15~12/20)가 제목만 같다는
+   이유로 하나로 합쳐져 11/24~12/20 한 달짜리 띠로 보이던 문제를 막는다.
+   겹치면 0, 떨어져 있으면 사이에 낀 날짜 수(11/29·12/15 → 15일).
+   한쪽이라도 날짜가 없으면 판단하지 않는다(null) — 예전처럼 제목으로만 본다. */
+function eventRangeGapDays(a, b) {
+  const da = eventDateList(a || {});
+  const db = eventDateList(b || {});
+  if (!da.length || !db.length) return null;
+  const dayNo = (s) => {
+    const t = Date.parse(`${String(s || '').slice(0, 10)}T00:00:00Z`);
+    return Number.isFinite(t) ? Math.round(t / 86400000) : NaN;
+  };
+  const a1 = dayNo(da[0]);
+  const a2 = dayNo(da[da.length - 1]);
+  const b1 = dayNo(db[0]);
+  const b2 = dayNo(db[db.length - 1]);
+  if (![a1, a2, b1, b2].every(Number.isFinite)) return null;
+  if (a2 < b1) return b1 - a2 - 1;
+  if (b2 < a1) return a1 - b2 - 1;
+  return 0;
+}
+
+/* 같은 이름이라도 이만큼(일) 떨어져 있으면 별개 이벤트로 둔다 — 2일까지는
+   연휴·주말처럼 한 묶음으로 이어지는 기간으로 본다. */
+const STORED_EVENT_SAME_GAP_DAYS = 2;
+
+/* 같은 회차로 볼 만큼 가까운가 (날짜를 모를 때는 예전처럼 같은 것으로 본다) */
+function eventOccurrenceClose(a, b) {
+  const gap = eventRangeGapDays(a, b);
+  return gap == null || gap <= STORED_EVENT_SAME_GAP_DAYS;
+}
+
 function sameStoredEvent(a, b) {
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
   if (a === b) return true;
   if (a.id && b.id && a.id === b.id) return true;
-  /* ① 27차 규칙 — 제목 포함 관계·핵심 낱말(차수 표기가 다르면 다른 이벤트) */
-  if (sameEventByTitle(a, b)) return true;
+  /* ① 27차 규칙 — 제목 포함 관계·핵심 낱말(차수 표기가 다르면 다른 이벤트)
+     40차 — 제목이 같아도 **기간이 3일 이상 떨어져 있으면** 합치지 않는다 */
+  if (sameEventByTitle(a, b) && eventOccurrenceClose(a, b)) return true;
   /* ② 제목↔본문 — 기간이 겹칠 때만 */
   const da = eventDateList(a);
   const dbList = eventDateList(b);
@@ -6283,7 +6319,7 @@ function dedupeNoticeEvents(list) {
   let merged = 0;
   for (const ev of (Array.isArray(list) ? list : [])) {
     if (!ev || typeof ev !== 'object') continue;
-    const same = out.find((prev) => sameEventByTitle(ev, prev));
+    const same = out.find((prev) => sameEventByTitle(ev, prev) && eventOccurrenceClose(ev, prev));
     if (same) { merged += 1; mergeNoticeEvent(same, ev); continue; }
     out.push({ ...ev });
   }

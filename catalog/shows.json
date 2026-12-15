@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-14T21:45:10.512Z",
+  "generatedAt": "2026-12-15T19:38:58.000Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -7950,6 +7950,25 @@
           "dateEnd": "2026-11-16"
         },
         {
+          "id": "ev-sch-curtainday",
+          "title": "커튼콜 데이",
+          "place": "예그린씨어터",
+          "timeText": "11/17~11/22",
+          "desc": "커튼콜 데이 진행 (11월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19",
+            "2026-11-20",
+            "2026-11-21",
+            "2026-11-22"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-22",
+          "source": "catalog"
+        },
+        {
           "id": "ev-sch-encore-day2",
           "title": "앵콜 데이",
           "place": "예그린씨어터",
@@ -7968,8 +7987,27 @@
           "dateEnd": "2026-11-29"
         },
         {
+          "id": "ev-sch-paircard",
+          "title": "페어 프로필 포토카드 증정",
+          "place": "예그린씨어터",
+          "timeText": "11/24~11/29",
+          "desc": "페어 프로필 포토카드 증정 (11월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2026-11-24",
+            "2026-11-25",
+            "2026-11-26",
+            "2026-11-27",
+            "2026-11-28",
+            "2026-11-29"
+          ],
+          "dateStart": "2026-11-24",
+          "dateEnd": "2026-11-29",
+          "source": "catalog"
+        },
+        {
           "id": "ev-sch-curtaincall",
-          "title": "스페셜 커튼콜 데이",
+          "title": "스페셜 커튼콜 위크",
           "place": "예그린씨어터",
           "timeText": "12/1~12/6",
           "desc": "스페셜 커튼콜 진행",
@@ -7987,21 +8025,20 @@
         },
         {
           "id": "ev-sch-soldout",
-          "title": "매진 공약",
+          "title": "매진 공약 (12/5)",
           "place": "예그린씨어터",
-          "timeText": "12/5·12/12 4회차",
-          "desc": "매진 회차 관객 예매 수수료 3,000원 페이백",
+          "timeText": "12/5(토)",
+          "desc": "12/5(토) 회차 매진 시 약속한 공약 이행",
           "url": "https://x.com/welcomefunny_/status/2128361084373602776",
           "dates": [
-            "2026-12-05",
-            "2026-12-12"
+            "2026-12-05"
           ],
           "dateStart": "2026-12-05",
-          "dateEnd": "2026-12-12"
+          "dateEnd": "2026-12-05"
         },
         {
           "id": "ev-sch-polaroid",
-          "title": "프로필 폴라로이드",
+          "title": "프로필 폴라로이드 데이",
           "place": "예그린씨어터",
           "timeText": "12/8~12/13",
           "desc": "티켓 수령 후 MD 부스에서 당첨권 추첨",
@@ -8047,6 +8084,20 @@
           ],
           "dateStart": "2026-12-10",
           "dateEnd": "2026-12-14"
+        },
+        {
+          "id": "ev-sch-soldout2",
+          "title": "매진 공약 (12/12)",
+          "place": "예그린씨어터",
+          "timeText": "12/12(토)",
+          "desc": "12/12(토) 회차 매진 시 약속한 공약 이행",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2026-12-12"
+          ],
+          "dateStart": "2026-12-12",
+          "dateEnd": "2026-12-12",
+          "source": "catalog"
         },
         {
           "id": "ev-sch-encore",
@@ -8127,9 +8178,123 @@
           ],
           "dateStart": "2026-12-16",
           "dateEnd": "2026-12-16"
+        },
+        {
+          "id": "ev-sch-signing",
+          "title": "사인회",
+          "place": "예그린씨어터",
+          "timeText": "12/22~12/27",
+          "desc": "사인회 진행 (12-1월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2026-12-22",
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+            "2026-12-27"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-27",
+          "source": "catalog"
+        },
+        {
+          "id": "ev-sch-pairpolaroid",
+          "title": "페어 폴라데이",
+          "place": "예그린씨어터",
+          "timeText": "12/29~1/3",
+          "desc": "페어 폴라로이드 데이 진행 (12-1월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "source": "catalog"
+        },
+        {
+          "id": "ev-sch-melodycard",
+          "title": "멜로디카드 증정",
+          "place": "예그린씨어터",
+          "timeText": "1/5~1/10",
+          "desc": "멜로디카드 증정 (12-1월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2027-01-05",
+            "2027-01-06",
+            "2027-01-07",
+            "2027-01-08",
+            "2027-01-09",
+            "2027-01-10"
+          ],
+          "dateStart": "2027-01-05",
+          "dateEnd": "2027-01-10",
+          "source": "catalog"
+        },
+        {
+          "id": "ev-sch-curtain2",
+          "title": "2차 스페셜 커튼콜",
+          "place": "예그린씨어터",
+          "timeText": "1/12~1/17",
+          "desc": "2차 스페셜 커튼콜 진행 (1월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2027-01-12",
+            "2027-01-13",
+            "2027-01-14",
+            "2027-01-15",
+            "2027-01-16",
+            "2027-01-17"
+          ],
+          "dateStart": "2027-01-12",
+          "dateEnd": "2027-01-17",
+          "source": "catalog"
+        },
+        {
+          "id": "ev-sch-curtainday2",
+          "title": "커튼콜데이 & 백스테이지 셀카 폴라데이",
+          "place": "예그린씨어터",
+          "timeText": "1/19~1/24",
+          "desc": "커튼콜데이 · 백스테이지 셀카 폴라데이 (1월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2027-01-19",
+            "2027-01-20",
+            "2027-01-21",
+            "2027-01-22",
+            "2027-01-23",
+            "2027-01-24"
+          ],
+          "dateStart": "2027-01-19",
+          "dateEnd": "2027-01-24",
+          "source": "catalog"
+        },
+        {
+          "id": "ev-sch-lucky",
+          "title": "럭키드로우데이 & 막공 무대인사(금~일)",
+          "place": "예그린씨어터",
+          "timeText": "1/26~1/31",
+          "desc": "럭키드로우데이 · 막공 무대인사(금~일) (1월 EVENT CALENDAR)",
+          "url": "https://x.com/welcomefunny_",
+          "dates": [
+            "2027-01-26",
+            "2027-01-27",
+            "2027-01-28",
+            "2027-01-29",
+            "2027-01-30",
+            "2027-01-31"
+          ],
+          "dateStart": "2027-01-26",
+          "dateEnd": "2027-01-31",
+          "source": "catalog"
         }
       ],
-      "updatedAt": "2026-12-15T05:39:14.980Z",
+      "updatedAt": "2026-12-15T19:38:58.000Z",
       "castRoles": {
         "B": [
           "김시유",
