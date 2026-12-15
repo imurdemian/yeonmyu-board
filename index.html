@@ -125,57 +125,73 @@
     <section class="panel" id="panel-seats" role="tabpanel" aria-labelledby="tab-seats" hidden>
       <div class="section-head">
         <h2>💺 좌석표·지출</h2>
-        <span class="pill">지출 정산 · 좌석표 · 좌석 정산표</span>
+        <span class="pill">좌석표 · 배우별 관람 · 지출 정산</span>
       </div>
 
-      <div class="exp-filters">
-        <label class="mini-select"><span>기간</span><select id="expPeriod" aria-label="지출 기간"></select></label>
-        <label class="mini-select"><span>작품</span><select id="expShow" aria-label="지출 작품"></select></label>
-      </div>
+      <!-- 42차 — 구 버전과 같은 2차 탭: [좌석표 정산](기본) / [지출 정산].
+           좌석표가 먼저 오고, 배우별 관람·좌석 정산표가 그 아래에 붙는다. -->
+      <nav class="settle-sub-tabs" id="settleSubTabs" role="tablist" aria-label="좌석표·지출 정산 보기">
+        <button type="button" class="settle-sub-tab is-on" data-settleview="seat" role="tab" aria-selected="true">좌석표 정산</button>
+        <button type="button" class="settle-sub-tab" data-settleview="expense" role="tab" aria-selected="false">지출 정산</button>
+      </nav>
 
-      <div class="stats-grid" id="expSummary"></div>
-      <p class="exp-note" id="expNote"></p>
-
-      <div class="card exp-card">
-        <div id="expByShow"></div>
-        <div id="expByTicket"></div>
-      </div>
-
-      <div id="expenseList" class="record-list"></div>
-
-      <div class="section-head sub">
-        <h2>좌석표 정산</h2>
-        <span class="pill" id="seatMeta"></span>
-      </div>
-      <div class="seat-toolbar">
-        <label class="mini-select"><span>작품</span><select id="seatShowSel" aria-label="좌석표 작품"></select></label>
-      </div>
-      <div class="seatmap-card">
-        <div class="seatmap-body" id="seatMap"></div>
-        <div class="seat-detail" id="seatDetail"></div>
-      </div>
-
-      <div class="card cast-card">
-        <div class="exp-bars-head">
-          <h3>🎭 배우별 관람 횟수</h3>
-          <span class="pill" id="castMeta"></span>
+      <div class="settle-view" data-settleview-panel="seat">
+        <div class="section-head sub">
+          <h2>좌석표 정산</h2>
+          <span class="pill" id="seatMeta"></span>
         </div>
-        <div id="seatCast"></div>
-        <p class="sp-hint" id="castHint"></p>
+        <div class="seat-toolbar">
+          <label class="mini-select"><span>작품</span><select id="seatShowSel" aria-label="좌석표 작품"></select></label>
+        </div>
+        <div class="seatmap-card">
+          <div class="seatmap-body" id="seatMap"></div>
+          <div class="seat-detail" id="seatDetail"></div>
+        </div>
+
+        <div class="card cast-card">
+          <div class="exp-bars-head">
+            <h3>🎭 배우별 관람 횟수</h3>
+            <span class="pill" id="castMeta"></span>
+          </div>
+          <div id="seatCast"></div>
+          <p class="sp-hint" id="castHint"></p>
+        </div>
+
+        <div class="section-head sub">
+          <h2>좌석 정산표</h2>
+          <span class="pill" id="pngMeta"></span>
+        </div>
+        <div class="png-card">
+          <p class="png-lead">위에서 고른 <b>기간·작품</b> 기준으로 <b>좌석 정산표</b> 한 장을 만들어요. 공식 좌석배치도에 앉은 자리를 표시하고 배우별 관람 횟수를 정리해요. 예매번호·예매자·연락처·금액은 이미지에 들어가지 않아요.</p>
+          <div class="png-preview" id="pngPreview"></div>
+          <div class="png-actions">
+            <button type="button" class="btn soft sm" id="btnPngRegen">🔄 다시 만들기</button>
+            <button type="button" class="btn primary sm" id="btnPngSave">🖼️ 좌석 정산표 PNG 저장</button>
+            <button type="button" class="btn ghost sm" id="btnPngShare">📤 공유</button>
+          </div>
+        </div>
       </div>
 
-      <div class="section-head sub">
-        <h2>좌석 정산표</h2>
-        <span class="pill" id="pngMeta"></span>
-      </div>
-      <div class="png-card">
-        <p class="png-lead">위에서 고른 <b>기간·작품</b> 기준으로 <b>좌석 정산표</b> 한 장을 만들어요. 공식 좌석배치도에 앉은 자리를 표시하고 배우별 관람 횟수를 정리해요. 예매번호·예매자·연락처·금액은 이미지에 들어가지 않아요.</p>
-        <div class="png-preview" id="pngPreview"></div>
-        <div class="png-actions">
-          <button type="button" class="btn soft sm" id="btnPngRegen">🔄 다시 만들기</button>
-          <button type="button" class="btn primary sm" id="btnPngSave">🖼️ 좌석 정산표 PNG 저장</button>
-          <button type="button" class="btn ghost sm" id="btnPngShare">📤 공유</button>
+      <div class="settle-view" data-settleview-panel="expense" hidden>
+        <div class="section-head sub">
+          <h2>지출 정산</h2>
+          <span class="pill">기간·작품별 지출</span>
         </div>
+
+        <div class="exp-filters">
+          <label class="mini-select"><span>기간</span><select id="expPeriod" aria-label="지출 기간"></select></label>
+          <label class="mini-select"><span>작품</span><select id="expShow" aria-label="지출 작품"></select></label>
+        </div>
+
+        <div class="stats-grid" id="expSummary"></div>
+        <p class="exp-note" id="expNote"></p>
+
+        <div class="card exp-card">
+          <div id="expByShow"></div>
+          <div id="expByTicket"></div>
+        </div>
+
+        <div id="expenseList" class="record-list"></div>
       </div>
     </section>
 
@@ -202,7 +218,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 4단계 · 41차 수정</span>
+    <span>연뮤 정산판 v2 · 4단계 · 42차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>

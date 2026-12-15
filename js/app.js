@@ -135,6 +135,7 @@ const state = {
   /* 4단계 — 지출·좌석표·정산 이미지 */
   expPeriod: 'all',
   expShow: 'all',
+  settleView: 'seat',   /* 42차 — 좌석표·지출 2차 탭: 좌석표 정산(기본) / 지출 정산 */
   seatShow: null,
   png: null,
   pending: { receipt: null, seat: null },
@@ -3791,7 +3792,6 @@ function castGendersOf(show) {
   return out;
 }
 
-const GENDER_LABEL = { M: '남', F: '여' };
 
 /* 나이순으로 놓인 이름 목록을 성별로 나눈다 — 남 → 여 → 성별 모름 순.
    한 배역에 남·여가 같이 있을 때만 나누고(그 밖에는 그대로), 각 성별 안에서는
@@ -4383,14 +4383,10 @@ function spCastHTML(show) {
   };
   /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓고
      `남`·`여` 표시를 붙인다. 성별을 모르는 배우는 표시 없이 뒤에 붙는다. */
+  /* 42차 보정 — 성별로 모아 정렬하되 `남`·`여` 글자는 화면에 쓰지 않는다.
+     (같은 배역 안에서 성별끼리 붙여 놓는 것만 유지) */
   const groupChips = (group) => (group.mixed && group.segments.length
-    ? group.segments.map((seg) => {
-        const chips = seg.actors.map(chip);
-        /* 성별 표시는 첫 배우 칩과 한 묶음으로 둔다 — 표시만 앞줄 끝에 떨어져
-           엉뚱한 배우의 성별처럼 보이지 않게 */
-        if (!seg.gender || !chips.length) return chips.join('');
-        return `<span class="cast-gchip"><span class="cast-gender">${GENDER_LABEL[seg.gender]}</span>${chips[0]}</span>${chips.slice(1).join('')}`;
-      }).join('')
+    ? group.segments.map((seg) => seg.actors.map(chip).join('')).join('')
     : group.actors.map(chip).join(''));
   return `
   <section class="sp-sec" id="spCast">
@@ -4404,7 +4400,7 @@ function spCastHTML(show) {
         <span class="sp-chips">${groupChips(group)}</span>
       </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${groups.some((g) => g.mixed) ? ' 같은 배역에 남·여 배우가 있으면 성별로 나눠 놓았어요.' : ''}${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
+    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
   </section>`;
 }
 
@@ -8480,15 +8476,8 @@ function renderSeatCast(recs, show = null) {
   };
   els.seatCast.innerHTML = `<div class="cast-role-blocks">${blocks.map((block) => {
     const seen = block.rows.filter((r) => r.count > 0).length;
-    let lastGender = null;
-    const chips = block.rows.map((row) => {
-      const chip = chipOf(row);
-      if (!(row.roleMixed && row.gender)) return chip;
-      if (row.gender === lastGender) return chip;
-      lastGender = row.gender;
-      /* 표시는 이 배우 칩과 한 묶음으로 — 표시만 윗줄 끝에 떨어지지 않게 */
-      return `<span class="cast-gchip"><span class="cast-gender">${GENDER_LABEL[row.gender]}</span>${chip}</span>`;
-    }).join('');
+    /* 42차 보정 — 성별로 모아 놓기만 하고 `남`·`여` 글자는 쓰지 않는다 */
+    const chips = block.rows.map((row) => chipOf(row)).join('');
     const showHead = blocks.length > 1 || block.role;
     return `<div class="cast-role-block">${showHead ? `<div class="cast-role-head"><span class="cast-role-name">${esc(block.role || '그 외')}</span><span class="cast-role-n">${block.rows.length}명 · ${seen}명 관람</span></div>` : ''}<div class="cast-count-list">${chips}</div></div>`;
   }).join('')}</div>`;
@@ -8568,6 +8557,7 @@ function seatSettleModel() {
       }
     }
 
+    /* 42차 — 정산표 카드에 쓰는 작품 정보(기간·내 관람 횟수·전체 회차수) */
     sections.push({
       title: (show && show.title) || list[0].showTitle || '제목 없음',
       venue,
@@ -8576,6 +8566,11 @@ function seatSettleModel() {
       seats,
       extraSeats,
       seatTexts,
+      periodStart: (show && show.periodStart) || '',
+      periodEnd: (show && show.periodEnd) || '',
+      myCount: list.length,
+      totalRounds: (show && Array.isArray(show.performances)) ? show.performances.length : 0,
+      showId: key,
     });
   }
 
@@ -8583,7 +8578,19 @@ function seatSettleModel() {
   const castGroups = order.map((key, i) => {
     const show = showById(key) || { id: key, title: showTitleOf(key), cast: [] };
     const table = castTableFor(byShow.get(key), show);
-    return { title: sections[i].title, venue: sections[i].venue, rows: table.rows, seen: table.seen, total: table.total };
+    /* 42차 — 배우별 '내 관람 횟수 / 그 배우 전체 출연 회차수'와 프로필 사진 */
+    const roundCount = new Map();
+    for (const p of (Array.isArray(show.performances) ? show.performances : [])) {
+      for (const n of new Set(Array.isArray(p.cast) ? p.cast : [])) {
+        roundCount.set(n, (roundCount.get(n) || 0) + 1);
+      }
+    }
+    const rows = table.rows.map((row) => ({
+      ...row,
+      total: roundCount.get(row.name) || 0,
+      photo: actorPhotoOf(show, row.name),
+    }));
+    return { title: sections[i].title, venue: sections[i].venue, rows, seen: table.seen, total: table.total };
   }).filter((g) => g.rows.length);
   const seenNames = new Set();
   const allNames = new Set();
@@ -8618,11 +8625,11 @@ function pngFileName() {
   return `연뮤_좌석정산_${period}_${safe}.png`;
 }
 
-function renderSettlePNG() {
+async function renderSettlePNG() {
   if (!els.pngPreview) return;
   let built;
   try {
-    built = drawSettlePNG(seatSettleModel());
+    built = await drawSettlePNG(seatSettleModel());
   } catch (err) {
     console.error(err);
     els.pngPreview.innerHTML = '<p class="empty-inline">좌석 정산표를 만들지 못했어요.</p>';
@@ -8736,6 +8743,21 @@ function transferExpenseNote(rec) {
 }
 
 /* ── 탭 ───────────────────────────────────────────────────────────── */
+/* 42차 — 좌석표·지출 패널 안의 2차 탭 표시. 구 버전처럼 [좌석표 정산]이 기본이고
+   지출은 그 두 번째 탭이다. */
+function applySettleView() {
+  const view = state.settleView === 'expense' ? 'expense' : 'seat';
+  state.settleView = view;
+  $$('#settleSubTabs [data-settleview]').forEach((btn) => {
+    const on = btn.dataset.settleview === view;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $$('[data-settleview-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.settleviewPanel !== view;
+  });
+}
+
 function switchTab(tab) {
   state.tab = tab;
   $$('.tab').forEach((btn) => {
@@ -8757,6 +8779,7 @@ function renderAll() {
   renderSeatPanel();
   renderTransferPanel();
   updateBrandSub();
+  applySettleView();
   bindPanelActions();
   if (els.showPage && !els.showPage.hidden) renderShowPage({ keepScroll: true });
 }
@@ -8872,6 +8895,19 @@ function bindEvents() {
   $('#btnNewBoardEmpty').addEventListener('click', newBoard);
 
   $$('.tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  /* 42차 — 좌석표·지출 안의 2차 탭(좌석표 정산 / 지출 정산). 기본은 좌석표 정산. */
+  const settleTabs = $('#settleSubTabs');
+  if (settleTabs) {
+    settleTabs.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-settleview]');
+      if (!btn) return;
+      const view = btn.dataset.settleview === 'expense' ? 'expense' : 'seat';
+      state.settleView = view;
+      applySettleView();
+    });
+  }
+  applySettleView();
 
   els.calGrid.addEventListener('click', (ev) => {
     const cell = ev.target.closest('.cell');
