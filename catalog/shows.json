@@ -3718,7 +3718,20 @@
         "최석진": "./assets/actors/intra-13.webp",
         "한수림": "./assets/actors/intra-14.webp",
         "홍나현": "./assets/actors/intra-15.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "intra-vendor-grade",
+          "label": "예매처·등급별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "NOL · 예스24",
+          "grades": "R · S석",
+          "src": "./catalog/seatmaps/intra-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/risoriusman/status/2130849956437410133",
+          "sourceLabel": "X @risoriusman · 4차 티켓오픈 안내 (2026-12-10)",
+          "note": "충무아트센터 중극장 블랙. 예매처(NOL/예스24)와 등급을 함께 표시한 좌석도."
+        }
+      ]
     },
     {
       "id": "show_cat_shining",
@@ -7070,7 +7083,20 @@
         "한세라": "./assets/actors/agatha-20.webp",
         "홍기범": "./assets/actors/agatha-21.webp",
         "홍나현": "./assets/actors/agatha-22.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "agatha-vendor-grade",
+          "label": "예매처·등급별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "NOL · 예스24",
+          "grades": "R · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/agatha-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/risoriusman/status/2125601272564961767",
+          "sourceLabel": "X @risoriusman · 2차 티켓오픈 안내 (2026-11-25)",
+          "note": "NOL 서경스퀘어 스콘 1관. 2차 티켓오픈(12/22~1/10) 기준."
+        }
+      ]
     },
     {
       "id": "show_cat_sachungi",
@@ -8116,7 +8142,20 @@
         "이승준": "./assets/actors/sachungi-08.webp",
         "임찬민": "./assets/actors/sachungi-09.webp",
         "전하영": "./assets/actors/sachungi-10.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "sachungi-vendor-grade",
+          "label": "예매처·등급별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · NOL",
+          "grades": "R · S · A석",
+          "src": "./catalog/seatmaps/sachungi-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/welcomefunny_/status/2130482690742972638",
+          "sourceLabel": "뮤지컬 사춘기 공식 X · 마지막 티켓오픈 (2026-12-09)",
+          "note": "예그린씨어터. 예매처별 색과 등급을 함께 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_mahagoni",
@@ -25908,7 +25947,31 @@
         "나하나": "./assets/actors/actor-40048.webp",
         "이수빈": "./assets/actors/actor-54209.webp",
         "박슬기": "./assets/actors/actor-46696.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "letmefly-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/letmefly-grade.jpg",
+          "sourceUrl": "https://x.com/letmefly_m/status/2109980058203172888",
+          "sourceLabel": "렛미플라이 공식 X · 3차 티켓오픈 (2026-10-13)",
+          "note": "두산아트센터 연강홀 등급별 배치도."
+        },
+        {
+          "id": "letmefly-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "티켓링크 · 예스24 · NOL · 두산아트센터",
+          "grades": "예매처별 좌석 구분",
+          "src": "./catalog/seatmaps/letmefly-vendor.jpg",
+          "sourceUrl": "https://x.com/letmefly_m/status/2109980058203172888",
+          "sourceLabel": "렛미플라이 공식 X · 3차 티켓오픈 (2026-10-13)",
+          "note": "예매처별 배정 구역. 일부 좌석은 판매 보류."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf300616",
@@ -30477,7 +30540,31 @@
         "나유진": "./assets/actors/actor-12101.webp",
         "박세요": "./assets/actors/actor-44329.webp",
         "김해나": "./assets/actors/actor-57336.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "twocities-grade",
+          "label": "등급별 좌석 운영 안내",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP · R · S · A석",
+          "src": "./catalog/seatmaps/twocities-grade.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2128715927780729149",
+          "sourceLabel": "쇼노트 공식 X · 4차 티켓오픈 (2026-12-04)",
+          "note": "광림아트센터 BBCH홀 등급별 좌석."
+        },
+        {
+          "id": "twocities-vendor",
+          "label": "예매처별 좌석 운영 안내",
+          "kind": "vendor",
+          "vendor": "NOL · 멜론티켓 · 예스24 · 쇼노트",
+          "grades": "예매처별 좌석 구분",
+          "src": "./catalog/seatmaps/twocities-vendor.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2128715927780729149",
+          "sourceLabel": "쇼노트 공식 X · 4차 티켓오픈 (2026-12-04)",
+          "note": "예매처별 배정 구역."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf305735",
@@ -33434,7 +33521,31 @@
         "임현준": "./assets/actors/actor-56965.webp",
         "김현웅": "./assets/actors/actor-31476.webp",
         "김주호": "./assets/actors/actor-22003.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "rebecca-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP · R · S · A석 · 할인R · 할인S석",
+          "src": "./catalog/seatmaps/rebecca-grade.jpg",
+          "sourceUrl": "https://x.com/emk_musical/status/2131217410409836656",
+          "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 4차 티켓오픈 (2026-12-11)",
+          "note": "충무아트센터 대극장 1F~3F 등급 색 구분. 4차 티켓오픈(1/26~2/19) 기준."
+        },
+        {
+          "id": "rebecca-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "충무아트센터 · 멜론티켓 · NOL",
+          "grades": "예매처별 좌석 구분",
+          "src": "./catalog/seatmaps/rebecca-vendor.jpg",
+          "sourceUrl": "https://x.com/emk_musical/status/2131217410409836656",
+          "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 4차 티켓오픈 (2026-12-11)",
+          "note": "예매처별 배정 구역 색 구분. 회차 판매 상황에 따라 좌석은 이동될 수 있음."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf303673",
@@ -34034,7 +34145,20 @@
         "한보라": "./assets/actors/actor-33095.webp",
         "최서연": "./assets/actors/actor-31844.webp",
         "강지혜": "./assets/actors/actor-31435.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "goddess-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP · R · S · 시야제한석 · 미판매석",
+          "src": "./catalog/seatmaps/goddess-grade.jpg",
+          "sourceUrl": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26014511",
+          "sourceLabel": "NOL티켓 상품 상세 (2026-12-15 확인)",
+          "note": "유니플렉스 1관 1F·2F 등급 배치도. NOL 상세페이지 이미지."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf304086",
@@ -39739,7 +39863,20 @@
         "이봉준": "./assets/actors/actor-45802.webp",
         "곽선영": "./assets/actors/actor-4009.webp",
         "공민정": "./assets/actors/actor-31316.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "openthedoor-vendor-grade",
+          "label": "좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "예스24 · NOL · 판매보류석",
+          "grades": "구역별 등급",
+          "src": "./catalog/seatmaps/openthedoor-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/kwaksunyoung511/status/2112006321285591536",
+          "sourceLabel": "X @kwaksunyoung511 · 캐스팅 스케줄·좌석배치도 (2026-10-19)",
+          "note": "예스24 아트원 3관. 배우 팬 계정이 올린 예매처 공식 좌석도를 그대로 저장."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf306618",
@@ -40393,7 +40530,20 @@
         "손우현": "./assets/actors/k-pf305728-01.webp",
         "정택운": "./assets/actors/k-pf305728-02.webp",
         "김지온": "./assets/actors/k-pf305728-03.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "twochildren-seatmap",
+          "label": "좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "무대석(바스톨·타이벌릭·일립석) · 일반석 · 발코니석 · 판매보류석",
+          "src": "./catalog/seatmaps/twochildren-seatmap.jpg",
+          "sourceUrl": "https://www.lgart.com/product/performance/252990",
+          "sourceLabel": "LG아트센터 공식 홈페이지 (2026-12-15 확인)",
+          "note": "LG아트센터 서울 U+스테이지 1F·2F. 무대 위 무대석 좌석 포함."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf308052",
@@ -41508,7 +41658,20 @@
       "kopisId": "PF305019",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-10T09:56:09+09:00",
-      "updatedAt": "2026-12-14T20:40:51.055Z"
+      "updatedAt": "2026-12-14T20:40:51.055Z",
+      "seatMapImages": [
+        {
+          "id": "pijang-vendor-grade",
+          "label": "예매처·등급별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24 · 판매보류석",
+          "grades": "R · S석",
+          "src": "./catalog/seatmaps/pijang-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/kontentz/status/2125144934563131886",
+          "sourceLabel": "피장파장의 오류 공식 X · 2차 티켓오픈 (2026-11-24)",
+          "note": "브릭스씨어터. 10/30 좌석배치도 수정 안내 이후 최종본."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf304403",
@@ -43599,7 +43762,20 @@
       "kopisId": "PF304574",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-10-27T15:00:00+09:00",
-      "updatedAt": "2026-12-14T19:03:41.544Z"
+      "updatedAt": "2026-12-14T19:03:41.544Z",
+      "seatMapImages": [
+        {
+          "id": "human-vendor-grade",
+          "label": "좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "예스24 · 티켓링크 · 판매보류석",
+          "grades": "구역별 등급",
+          "src": "./catalog/seatmaps/human-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/arthus_initium/status/2120336069677990304",
+          "sourceLabel": "아더스 이니티움 공식 X · 좌석배치도 안내 (2026-11-11)",
+          "note": "예스24 스테이지 3관. 예매처별 좌석이 변경된 최종 배치도."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf306732",
@@ -43881,7 +44057,20 @@
       "kopisId": "PF306732",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-18T16:06:40+09:00",
-      "updatedAt": "2026-12-14T20:40:51.055Z"
+      "updatedAt": "2026-12-14T20:40:51.055Z",
+      "seatMapImages": [
+        {
+          "id": "wbb-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 관람우의석",
+          "src": "./catalog/seatmaps/wbb-seatmap.jpg",
+          "sourceUrl": "https://x.com/tank_of_fire/status/2118569067372314745",
+          "sourceLabel": "WBB 공식 X · 1차 티켓오픈 (2026-11-06)",
+          "note": "링크더스페이스 2관 A~K열. 파란 칸은 관람우의석(무대 위 좌석)."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf306251",
