@@ -8490,8 +8490,13 @@ function renderSeatCast(recs, show = null) {
    지출 금액·지출 목록이 아니라 `어느 자리에 앉았는지`를 한 장으로 만든다.
    기간·작품 필터를 그대로 따르고, 예매번호·예매자·연락처는 넣지 않는다. */
 function seatSettleRecords() {
-  return recordsInExpenseFilter().filter((rec) => rec.status === 'booked'
-    || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share')));
+  const usable = (rec) => rec.status === 'booked'
+    || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share'));
+  /* 43차 — 좌석표 정산 탭에서 고른 작품(state.seatShow) 하나만 대상으로 한다.
+     (기간·작품 필터는 [지출 정산] 탭의 값이라 여기서는 쓰지 않는다) */
+  const key = String(state.seatShow || '');
+  if (key) return state.records.filter((rec) => showKeyOf(rec) === key && usable(rec));
+  return recordsInExpenseFilter().filter(usable);
 }
 
 function seatSettleModel() {
@@ -8509,7 +8514,8 @@ function seatSettleModel() {
   }
 
   let title = '전체 작품';
-  if (state.expShow !== 'all') title = showTitleOf(state.expShow);
+  if (state.seatShow) title = showTitleOf(state.seatShow);
+  else if (state.expShow !== 'all') title = showTitleOf(state.expShow);
   else if (order.length === 1 && recs[0]) title = recs[0].showTitle || '전체 작품';
 
   const today = todayISO();
@@ -8619,10 +8625,13 @@ function seatSettleModel() {
 }
 
 function pngFileName() {
-  const period = state.expPeriod === 'all' ? '전체' : state.expPeriod.replace('-', '');
-  const show = state.expShow === 'all' ? '전체작품' : showTitleOf(state.expShow);
+  /* 43차 — 작품별로 따로 저장: `좌석정산표_작품명_날짜.png` */
+  const show = state.seatShow ? showTitleOf(state.seatShow)
+    : (state.expShow === 'all' ? '전체작품' : showTitleOf(state.expShow));
   const safe = String(show).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30);
-  return `연뮤_좌석정산_${period}_${safe}.png`;
+  const d = new Date();
+  const day = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+  return `좌석정산표_${safe}_${day}.png`;
 }
 
 async function renderSettlePNG() {
@@ -8956,6 +8965,8 @@ function bindEvents() {
     els.seatShowSel.addEventListener('change', () => {
       state.seatShow = els.seatShowSel.value;
       renderSeatSection();
+      /* 43차 — 고른 작품 하나로 배우별 관람·좌석 정산표도 함께 다시 그린다 */
+      if (state.tab === 'seats') renderSettlePNG();
     });
   }
   if (els.seatDetail) {

@@ -2945,3 +2945,16 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 .settle-sub-tab[aria-selected="true"] { font-weight: 850; }
+
+/* ── 43차 — 좌석표 정산의 작품 선택기: 뚱뚱한 알약 대신 슬림한 한 줄 ────── */
+.seat-toolbar .mini-select {
+  height: 36px; padding: 0 8px 0 11px; border-radius: 12px;
+  gap: 6px; font-size: 11px; background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
+}
+.seat-toolbar .mini-select span { font-size: 10px; letter-spacing: 0.01em; }
+.seat-toolbar .mini-select select {
+  font-size: 12px; font-weight: 800; max-width: min(68vw, 244px);
+  padding: 0; line-height: 36px;
+}
+.seat-toolbar .mini-select select:focus-visible { outline: none; }

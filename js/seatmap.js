@@ -600,6 +600,10 @@ export function seatLabel(layout, key) {
   const hit = layoutIndex(layout).get(key);
   if (!hit) return key;
   const zone = hit.cell.zone || '';
-  const floor = /^\d층$/.test(hit.floor) && hit.floor !== '1층' ? `${hit.floor} ` : '';
-  return `${floor}${zone ? `${zone}구역 ` : ''}${hit.row}열 ${hit.cell.num}번`;
+  /* 43차 — 층이 둘 이상인 배치도(링크더스페이스 1관 등)는 1층도 층을 붙여
+     `1층 A열 9번`처럼 읽히게 한다(층이 하나뿐이면 예전처럼 생략). */
+  const multiFloor = Array.isArray(layout.floors) && layout.floors.length > 1;
+  const floor = (multiFloor || hit.floor !== '1층') && /층$|^\d+$/.test(String(hit.floor)) ? `${hit.floor} ` : '';
+  const floorText = /층$/.test(String(hit.floor)) ? floor : (/^\d+$/.test(String(hit.floor)) ? `${hit.floor}층 ` : floor);
+  return `${floorText}${zone ? `${zone}구역 ` : ''}${hit.row}열 ${hit.cell.num}번`;
 }
