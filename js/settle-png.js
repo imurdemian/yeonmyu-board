@@ -362,6 +362,8 @@ export function drawSettlePNG(model) {
         const barsX = PAD + 92;
         const barsW = W - PAD - barsX - 46;
         let lastRole = null;
+        let lastGender = null;
+        const GENDER_TXT = { M: '남', F: '여' };
         for (const row of group.rows) {
           if (row.role && row.role !== lastRole) {
             ctx.fillStyle = C.muted;
@@ -369,12 +371,28 @@ export function drawSettlePNG(model) {
             ctx.fillText(row.role, PAD, y + 7);
             y += 11;
             lastRole = row.role;
+            lastGender = null;
+          }
+          /* 41차 — 같은 배역에 남·여가 섞인 작품은 성별이 바뀔 때 이름 앞에 남·여 표시 */
+          let nameX = PAD;
+          if (row.roleMixed && row.gender) {
+            if (row.gender !== lastGender) {
+              ctx.fillStyle = C.accentInk;
+              ctx.font = FONT(700, 8.5);
+              ctx.fillText(GENDER_TXT[row.gender] || '', PAD, y + 9);
+              nameX = PAD + 12;
+              lastGender = row.gender;
+            } else {
+              nameX = PAD + 12;
+            }
+          } else if (lastGender) {
+            nameX = PAD + 12;
           }
           const seenRow = row.count > 0;
           ctx.fillStyle = seenRow ? C.ink : C.muted;
           ctx.font = FONT(seenRow ? 600 : 500, 10.5);
           ctx.textAlign = 'left';
-          ctx.fillText(fitText(ctx, row.name, 84), PAD, y + 9);
+          ctx.fillText(fitText(ctx, row.name, 84 - (nameX - PAD)), nameX, y + 9);
           ctx.fillStyle = C.emptySeat;
           roundRect(ctx, barsX, y + 2, barsW, 6.5, 3.2);
           ctx.fill();

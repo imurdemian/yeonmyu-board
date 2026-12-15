@@ -3751,7 +3751,7 @@ function showCastGroups(show) {
   const names = showCastNames(show);
   if (!names.length) return [];
   const roles = castRolesOf(show);
-  if (!roles) return [{ role: '', actors: sortCastByAge(show, names) }];
+  if (!roles) return [{ role: '', ...genderSplitOf(show, sortCastByAge(show, names)) }];
   const order = Array.isArray(show.roles) && show.roles.length ? show.roles.slice() : Object.keys(roles);
   for (const key of Object.keys(roles)) if (!order.includes(key)) order.push(key);
   const groups = [];
@@ -3760,10 +3760,10 @@ function showCastGroups(show) {
     const list = (roles[role] || []).filter((n) => names.includes(n));
     if (!list.length) continue;
     list.forEach((n) => placed.add(n));
-    groups.push({ role, actors: sortCastByAge(show, list) });
+    groups.push({ role, ...genderSplitOf(show, sortCastByAge(show, list)) });
   }
   const rest = names.filter((n) => !placed.has(n));
-  if (rest.length) groups.push({ role: '그 외', actors: sortCastByAge(show, rest) });
+  if (rest.length) groups.push({ role: '그 외', ...genderSplitOf(show, sortCastByAge(show, rest)) });
   return groups;
 }
 
@@ -3773,6 +3773,49 @@ function actorPhotoOf(show, name) {
   if (!map || typeof map !== 'object') return '';
   const url = map[name] || map[String(name || '').trim()];
   return typeof url === 'string' ? url : '';
+}
+
+/* ── 41차 — 배우 성별 메타 ────────────────────────────────────────
+   `show.castGenders` = { 배우: 'M' | 'F' }. 같은 배역에 남·여가 섞인
+   젠더프리 캐스팅(사춘기 A·B역 등)에서 성별로 나눠 보여 주기 위한 값이다.
+   확인된 배우만 들어 있고, 모르는 배우는 성별 없이 기존 순서(나이순)를 지킨다. */
+function castGendersOf(show) {
+  const raw = show && show.castGenders;
+  if (!raw || typeof raw !== 'object') return {};
+  const out = {};
+  for (const [name, value] of Object.entries(raw)) {
+    const g = String(value || '').trim().toUpperCase();
+    const key = String(name || '').trim();
+    if (key && (g === 'M' || g === 'F')) out[key] = g;
+  }
+  return out;
+}
+
+const GENDER_LABEL = { M: '남', F: '여' };
+
+/* 나이순으로 놓인 이름 목록을 성별로 나눈다 — 남 → 여 → 성별 모름 순.
+   한 배역에 남·여가 같이 있을 때만 나누고(그 밖에는 그대로), 각 성별 안에서는
+   들어온 나이순을 유지한다. */
+function genderSplitOf(show, sortedNames) {
+  const genders = castGendersOf(show);
+  const male = [];
+  const female = [];
+  const unknown = [];
+  for (const name of sortedNames) {
+    const g = genders[name];
+    if (g === 'M') male.push(name);
+    else if (g === 'F') female.push(name);
+    else unknown.push(name);
+  }
+  if (!male.length || !female.length) {
+    return { actors: sortedNames.slice(), segments: [], mixed: false };
+  }
+  const segments = [
+    { gender: 'M', actors: male },
+    { gender: 'F', actors: female },
+    ...(unknown.length ? [{ gender: '', actors: unknown }] : []),
+  ].filter((seg) => seg.actors.length);
+  return { actors: segments.flatMap((seg) => seg.actors), segments, mixed: true };
 }
 
 /* 배역 → 배우 — 공지에서 읽은 배역 정보를 작품에 보탠다(31차).
@@ -4018,6 +4061,53 @@ function eventColorOf(events) {
   return (id) => map.get(id) || EVENT_COLORS[0];
 }
 
+/* ── 41차 — 회차(납공·밤공)에만 걸리는 이벤트 ──────────────────────
+   같은 날이라도 납공과 밤공에 적용되는 이벤트가 다를 수 있다(수레바퀴 아래서
+   12/25 — 14:00 트리플 적립 · 18:00 크리스마스 럭키드로우).
+   이벤트에 `times: ['14:00']`(정확한 시각) 또는 `session: 'matinee'|'evening'`
+   (납공·밤공)을 적으면 그 회차에만 걸리는 이벤트로 다룬다. */
+const SESSION_MATINEE_BEFORE_HOUR = 17;
+
+function eventSessionOf(ev) {
+  if (!ev || typeof ev !== 'object') return null;
+  const times = (Array.isArray(ev.times) ? ev.times : []).map((t) => normTime(t)).filter((t) => /^\d{2}:\d{2}$/.test(t));
+  const session = String(ev.session || '').toLowerCase();
+  const startTime = /^\d{2}:\d{2}$/.test(normTime(ev.startTime)) ? normTime(ev.startTime) : '';
+  const endTime = /^\d{2}:\d{2}$/.test(normTime(ev.endTime)) ? normTime(ev.endTime) : '';
+  if (!times.length && session !== 'matinee' && session !== 'evening' && !startTime && !endTime) return null;
+  return { times, session: session === 'matinee' || session === 'evening' ? session : '', startTime, endTime };
+}
+
+function eventSessionBadge(ev) {
+  const spec = eventSessionOf(ev);
+  if (!spec) return '';
+  if (spec.times.length) return spec.times.map((t) => `${Number(String(t).slice(0, 2))}시`).join('·');
+  if (spec.session) return spec.session === 'matinee' ? '☀️납' : '🌙밤';
+  const h = (t) => `${Number(String(t).slice(0, 2))}시`;
+  if (spec.startTime && spec.endTime) return `${h(spec.startTime)}~${h(spec.endTime)}`;
+  if (spec.startTime) return `${h(spec.startTime)}~`;
+  return `~${h(spec.endTime)}`;
+}
+
+/* 이 회차에 이 이벤트가 걸리는가 — 회차 한정이 아니면 항상 true
+   `startTime`/`endTime` 은 첫날/마지막 날의 경계 회차를 뜻한다
+   (예: `12/25 18:30 공연부터 12/27 14:00 공연까지`) */
+function eventAppliesToPerf(ev, perf) {
+  const spec = eventSessionOf(ev);
+  if (!spec) return true;
+  const time = normTime(perf && perf.time);
+  if (!/^\d{2}:\d{2}$/.test(time)) return true;
+  if (spec.times.length) return spec.times.includes(time);
+  if (spec.session === 'matinee') return Number(time.slice(0, 2)) < SESSION_MATINEE_BEFORE_HOUR;
+  if (spec.session === 'evening') return Number(time.slice(0, 2)) >= SESSION_MATINEE_BEFORE_HOUR;
+  const date = String((perf && perf.date) || '');
+  const first = String(ev.dateStart || (Array.isArray(ev.dates) ? ev.dates[0] : '') || '');
+  const last = String(ev.dateEnd || (Array.isArray(ev.dates) ? ev.dates[ev.dates.length - 1] : '') || '');
+  if (spec.startTime && first && date && date <= first) return time >= spec.startTime;
+  if (spec.endTime && last && date && date >= last) return time <= spec.endTime;
+  return true;
+}
+
 /* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
    39차 — 공식 X·예매처 공지에 올라온 좌석배치도 이미지를 카탈로그
    (`seatMapImages`)에서 그대로 보여 준다. 탭으로 예매처/등급별 배치도를 고르고,
@@ -4148,7 +4238,10 @@ function spEventsHTML(show) {
       const label = `${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${dayPerfs.length ? `, 회차 ${dayPerfs.length}개 ${dayPerfs.map((p) => `${normTime(p.time) || p.time} ${(p.cast || []).join(' ')}`).join(' / ')}` : ''}${my ? ', 내 관극 회차' : ''}`;
       const perfHtml = dayPerfs.length ? `<span class="ec-perfs">${dayPerfs.map((p) => {
         const mineRec = recordForPerformance(show, p);
-        return `<span class="ep${mineRec ? ' is-mine' : ''}"><b>${esc(normTime(p.time) || String(p.time || ''))}</b><i>${esc((Array.isArray(p.cast) ? p.cast : []).join(' ') || '출연진 미공개')}</i></span>`;
+        /* 41차 — 이 회차에만 걸리는 이벤트는 띠 색 그대로 작은 색 점으로 찍는다 */
+        const dots = evs.filter((ev) => eventAppliesToPerf(ev, p) && eventSessionOf(ev))
+          .map((ev) => `<i class="ep-dot" style="--bar-c:${colorOf(ev.id)}" title="${esc(ev.title)}"></i>`).join('');
+        return `<span class="ep${mineRec ? ' is-mine' : ''}"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>${dots ? `<span class="ep-dots">${dots}</span>` : ''}<i>${esc((Array.isArray(p.cast) ? p.cast : []).join(' ') || '출연진 미공개')}</i></span>`;
       }).join('')}</span>` : '';
       return `<button type="button" class="${cls.join(' ')}" style="grid-column:${ci + 1}" data-date="${iso}" aria-label="${esc(label)}">
       <span class="enum">${d.getDate()}</span>
@@ -4165,9 +4258,10 @@ function spEventsHTML(show) {
         const cls = ['ebar'];
         if (ev.source === 'user') cls.push('is-user');
         if (c1 - c0 >= 1) cls.push('is-span');
+        const badge = eventSessionBadge(ev);
         return `<button type="button" class="${cls.join(' ')}" style="grid-column:${c0 + 1} / ${c1 + 2}; grid-row:${lane + 2}; --bar-c:${colorOf(ev.id)}"
-          data-ebar="${esc(ev.id)}" data-ebar-date="${esc(bar.start)}" title="${esc(`${spanText} · ${ev.title}`)}" aria-label="${esc(`${spanText} ${ev.title}`)}">
-          <span class="ebar-t">${esc(ev.title)}</span>
+          data-ebar="${esc(ev.id)}" data-ebar-date="${esc(bar.start)}" title="${esc(`${spanText} · ${badge ? `${badge} ` : ''}${ev.title}`)}" aria-label="${esc(`${spanText} ${badge ? `${badge} ` : ''}${ev.title}`)}">
+          ${badge ? `<span class="ebar-s">${esc(badge)}</span>` : ''}<span class="ebar-t">${esc(ev.title)}</span>
         </button>`;
       }).join('')).join('')
       : '';
@@ -4287,6 +4381,17 @@ function spCastHTML(show) {
     const face = faceOf(name);
     return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="20" height="20" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
   };
+  /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓고
+     `남`·`여` 표시를 붙인다. 성별을 모르는 배우는 표시 없이 뒤에 붙는다. */
+  const groupChips = (group) => (group.mixed && group.segments.length
+    ? group.segments.map((seg) => {
+        const chips = seg.actors.map(chip);
+        /* 성별 표시는 첫 배우 칩과 한 묶음으로 둔다 — 표시만 앞줄 끝에 떨어져
+           엉뚱한 배우의 성별처럼 보이지 않게 */
+        if (!seg.gender || !chips.length) return chips.join('');
+        return `<span class="cast-gchip"><span class="cast-gender">${GENDER_LABEL[seg.gender]}</span>${chips[0]}</span>${chips.slice(1).join('')}`;
+      }).join('')
+    : group.actors.map(chip).join(''));
   return `
   <section class="sp-sec" id="spCast">
     <div class="sp-sec-head">
@@ -4296,10 +4401,10 @@ function spCastHTML(show) {
     <div class="cast-roles">
       ${groups.map((group) => `<div class="cast-role-row">
         <span class="cast-role-name">${esc(group.role || '출연진')}</span>
-        <span class="sp-chips">${group.actors.map(chip).join('')}</span>
+        <span class="sp-chips">${groupChips(group)}</span>
       </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
+    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${groups.some((g) => g.mixed) ? ' 같은 배역에 남·여 배우가 있으면 성별로 나눠 놓았어요.' : ''}${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
   </section>`;
 }
 
@@ -4339,10 +4444,14 @@ function openShowDateSheet(show, iso) {
 
   const perfHtml = perfs.map((p) => {
     const rec = recordForPerformance(show, p);
+    /* 41차 — 이 회차에 걸리는 이벤트를 색 점 + 이름표로 함께 적는다 */
+    const scopeEvents = events.filter((ev) => eventAppliesToPerf(ev, p));
+    const tags = scopeEvents.map((ev) => `<span class="ds-evtag" style="--bar-c:${colorOf(ev.id)}">${esc(ev.title)}</span>`).join('');
     return `<div class="ds-perf${rec ? ' is-mine' : ''}">
         <div class="ds-perf-top"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>
           ${p.badge ? `<span class="ds-badge">${esc(p.badge)}</span>` : ''}
           ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : '🎫 실예매'}</span>` : ''}</div>
+        ${tags ? `<p class="ds-evtags">${tags}</p>` : ''}
         <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
           ? (Array.isArray(p.cast) ? p.cast : []).map((n) => {
               const face = actorPhotoOf(show, n);
@@ -8319,18 +8428,21 @@ function castCountsOf(recs) {
    아직 못 본 배우는 0회로 남기고, 카탈로그에 없는데 기록에만 있는 배우는 뒤에 붙인다. */
 function castTableFor(recs, show = null) {
   const counts = castCountsOf(recs);
+  const genders = show ? castGendersOf(show) : {};
   const rows = [];
   const placed = new Set();
   for (const group of (show ? showCastGroups(show) : [])) {
+    const mixed = !!group.mixed;
     for (const name of group.actors) {
       if (placed.has(name)) continue;
       placed.add(name);
-      rows.push({ name, role: group.role || '', count: counts.get(name) || 0 });
+      rows.push({ name, role: group.role || '', count: counts.get(name) || 0,
+        gender: genders[name] || '', roleMixed: mixed });
     }
   }
   const rest = [];
   for (const [name, count] of counts) {
-    if (!placed.has(name)) rest.push({ name, role: '', count });
+    if (!placed.has(name)) rest.push({ name, role: '', count, gender: genders[name] || '', roleMixed: false });
   }
   rest.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
   rows.push(...rest);
@@ -8350,9 +8462,36 @@ function renderSeatCast(recs, show = null) {
     if (els.castHint) els.castHint.textContent = '';
     return;
   }
-  els.seatCast.innerHTML = `<div class="cast-count-list">${table.rows.map((row) => `
-      <span class="cast-count-chip${row.count ? '' : ' is-zero'}"><span class="ccc-name">${esc(row.name)}</span>${row.role ? `<span class="ccc-role">${esc(row.role)}</span>` : ''}<span class="ccc-n">${row.count}회</span></span>`).join('')}
-    </div>`;
+  /* 41차 — 배역별로 묶어 배역명 머리표를 달고(배역 순서대로), 각 배우에게는
+     작품 안 배우 프로필 사진(`.sp-face`)을 동그랗게 붙인다. 같은 배역에 남·여가
+     섞여 있으면 그 안에서 남 → 여 순으로 나누고 `남`·`여` 표시를 넣는다. */
+  const blocks = [];
+  for (const row of table.rows) {
+    const last = blocks[blocks.length - 1];
+    if (!last || last.role !== row.role) blocks.push({ role: row.role, rows: [row] });
+    else last.rows.push(row);
+  }
+  const faceOf = (name) => actorPhotoOf(show, name);
+  const chipOf = (row) => {
+    const face = faceOf(row.name);
+    return `<span class="cast-count-chip${row.count ? '' : ' is-zero'}${face ? ' has-face' : ''}">${
+      face ? `<img class="sp-face" src="${esc(face)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''
+    }<span class="ccc-name">${esc(row.name)}</span><span class="ccc-n">${row.count}회</span></span>`;
+  };
+  els.seatCast.innerHTML = `<div class="cast-role-blocks">${blocks.map((block) => {
+    const seen = block.rows.filter((r) => r.count > 0).length;
+    let lastGender = null;
+    const chips = block.rows.map((row) => {
+      const chip = chipOf(row);
+      if (!(row.roleMixed && row.gender)) return chip;
+      if (row.gender === lastGender) return chip;
+      lastGender = row.gender;
+      /* 표시는 이 배우 칩과 한 묶음으로 — 표시만 윗줄 끝에 떨어지지 않게 */
+      return `<span class="cast-gchip"><span class="cast-gender">${GENDER_LABEL[row.gender]}</span>${chip}</span>`;
+    }).join('');
+    const showHead = blocks.length > 1 || block.role;
+    return `<div class="cast-role-block">${showHead ? `<div class="cast-role-head"><span class="cast-role-name">${esc(block.role || '그 외')}</span><span class="cast-role-n">${block.rows.length}명 · ${seen}명 관람</span></div>` : ''}<div class="cast-count-list">${chips}</div></div>`;
+  }).join('')}</div>`;
   if (els.castMeta) els.castMeta.textContent = `전 캐스트 ${table.total}명 중 ${table.seen}명 관람`;
   if (els.castHint) els.castHint.textContent = '작품의 전 캐스트를 배역 순서대로 놓았어요. 내가 본 배우는 강조색, 아직 못 본 배우는 회색 0회예요.';
 }

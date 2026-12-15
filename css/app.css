@@ -1085,6 +1085,29 @@ span.detail-poster {
 .cast-count-chip.is-zero { background: transparent; border-style: dashed; }
 .cast-count-chip.is-zero .ccc-name { font-weight: 600; color: var(--text-muted); }
 .cast-count-chip.is-zero .ccc-n { color: var(--text-muted); }
+/* 41차 — 좌석표 화면의 배우별 관람 횟수: 배역별 묶음 + 프로필 사진칩 + 성별 표시 */
+.cast-role-blocks { display: flex; flex-direction: column; gap: 8px; }
+.cast-role-block { display: flex; flex-direction: column; gap: 4px; }
+.cast-role-head { display: flex; align-items: baseline; gap: 6px; }
+.cast-role-head .cast-role-name { padding-top: 0; max-width: none; font-size: 10px; }
+.cast-role-n { font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
+.cast-count-chip.has-face { padding-left: 4px; }
+.cast-count-chip .sp-face {
+  flex: none; width: 18px; height: 18px; border-radius: 50%; object-fit: cover;
+  object-position: center 38%; background: var(--surface-2); display: block;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
+}
+.cast-gender {
+  display: inline-flex; align-items: center; align-self: center;
+  padding: 1px 4px; margin-right: 1px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 8.5px; font-weight: 800; color: var(--text-muted);
+}
+.cast-roles .cast-gender { margin: 0 1px 0 2px; }
+/* 41차 — 성별 표시(남·여)는 첫 배우 칩과 함께 줄바꿈되도록 한 묶음으로 둔다 */
+.cast-gchip { display: inline-flex; align-items: center; gap: 5px; }
+.cast-roles .cast-gchip { gap: 4px; }
+
 .cast-count-more { font-size: 10.5px; color: var(--text-muted); align-self: center; }
 .img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .img-card {
@@ -2005,6 +2028,12 @@ html[data-theme="dark"] .ecal-dow .sun, html[data-theme="auto"] html .ecal-dow .
   column-gap: 3px; row-gap: 2px;
   align-items: stretch;
 }
+/* 41차 — 주(week) 경계를 한눈에: 주 행 사이에 가는 실선과 여백을 준다 */
+.eweek + .eweek {
+  border-top: 1px dashed color-mix(in srgb, var(--border-strong, var(--border)) 70%, transparent);
+  padding-top: 5px;
+  margin-top: 2px;
+}
 .ecell {
   position: relative;
   appearance: none; cursor: pointer;
@@ -2101,6 +2130,37 @@ html[data-theme="auto"] html .ecell.has-mine.upcoming .estar { color: #7cc4f0; }
   text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .ebar.is-user { border-left-style: dashed; }
+/* 41차 — 회차(납공·밤공)에만 걸리는 이벤트는 띠 라벨 앞에 ☀️납 · 🌙밤 · 14시 배지 */
+.ebar-s {
+  display: inline-block; margin-right: 3px; padding: 0 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--bar-c, var(--accent)) 26%, transparent);
+  color: color-mix(in srgb, var(--bar-c, var(--accent)) 84%, #12110e);
+  font-size: 8px; font-weight: 850; line-height: 13px; vertical-align: top;
+}
+html[data-theme="dark"] .ebar-s,
+html[data-theme="auto"] html .ebar-s { color: color-mix(in srgb, var(--bar-c, var(--accent)) 60%, #ffffff); }
+/* 날짜 칸의 회차 옆 — 그 회차에 걸리는 이벤트 색 점 */
+.ep-dots { display: inline-flex; gap: 2px; margin-left: 3px; vertical-align: middle; }
+.ep-dot {
+  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--bar-c, var(--accent)); flex: none;
+}
+/* 날짜 상세 시트의 회차별 이벤트 이름표 */
+.ds-evtags { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 0; }
+.ds-evtag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--bar-c, var(--accent)) 14%, transparent);
+  color: color-mix(in srgb, var(--bar-c, var(--accent)) 80%, #12110e);
+  font-size: 9.5px; font-weight: 750;
+}
+.ds-evtag::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--bar-c, var(--accent));
+}
+html[data-theme="dark"] .ds-evtag,
+html[data-theme="auto"] html .ds-evtag { color: color-mix(in srgb, var(--bar-c, var(--accent)) 62%, #ffffff); }
 html[data-theme="dark"] .ebar,
 html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(--accent)) 58%, #ffffff); }
 /* 이벤트 등록 버튼 줄 */

@@ -173,6 +173,7 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     cast: asArray(entry.cast).slice(),
     castRoles: castRolesOf(entry),
     actorBirthYear: birthMapOf(entry),
+    castGenders: genderMapOf(entry),
     actorPhotos: photoMapOf(entry),
     castNote: entry.castNote || '',
     schedule: entry.schedule && typeof entry.schedule === 'object' ? { ...entry.schedule } : null,
@@ -186,6 +187,12 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
 
 function catalogEvent(e) {
   const dates = uniq(asArray(e.dates)).map(String).sort();
+  /* 41차 — 특정 회차(납공·밤공)에만 걸리는 이벤트는 `times`(정확한 시각)·
+     `session`('matinee'·'evening')을 함께 저장한다. 있는 항목만 넣는다. */
+  const times = asArray(e.times).map((t) => String(t || '').trim()).filter((t) => /^\d{2}:\d{2}$/.test(t));
+  const session = String(e.session || '').toLowerCase();
+  const startTime = /^\d{2}:\d{2}$/.test(String(e.startTime || '')) ? String(e.startTime) : '';
+  const endTime = /^\d{2}:\d{2}$/.test(String(e.endTime || '')) ? String(e.endTime) : '';
   return {
     id: e.id || `ev_${(dates[0] || '')}_${normalizeTitle(e.title).replace(/\s/g, '-').slice(0, 24)}`,
     title: e.title,
@@ -196,6 +203,10 @@ function catalogEvent(e) {
     dates,
     dateStart: e.dateStart || dates[0] || '',
     dateEnd: e.dateEnd || dates[dates.length - 1] || '',
+    ...(times.length ? { times } : {}),
+    ...(session === 'matinee' || session === 'evening' ? { session } : {}),
+    ...(startTime ? { startTime } : {}),
+    ...(endTime ? { endTime } : {}),
     source: 'catalog',
   };
 }
@@ -233,6 +244,20 @@ function castRolesOf(entry) {
     if (!key) continue;
     const list = uniq(asArray(actors).map((n) => String(n || '').trim()).filter(Boolean));
     if (list.length) out[key] = list;
+  }
+  return out;
+}
+
+/* 41차 — 배우 성별 `castGenders` (배우 → 'M'·'F'). 같은 배역에 남·여가 섞인
+   작품(젠더프리 캐스팅)에서 성별로 나눠 보여 주기 위한 값이다. 확인된 배우만 넣는다. */
+function genderMapOf(entry) {
+  const out = {};
+  const raw = entry && entry.castGenders;
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [name, value] of Object.entries(raw)) {
+    const key = String(name || '').trim();
+    const g = String(value || '').trim().toUpperCase();
+    if (key && (g === 'M' || g === 'F')) out[key] = g;
   }
   return out;
 }
@@ -364,6 +389,12 @@ export function mergeShow(existing, entry) {
   if (Object.keys(incomingBirth).length) {
     const mergedBirth = { ...incomingBirth, ...(show.actorBirthYear || {}) };
     if (JSON.stringify(mergedBirth) !== JSON.stringify(show.actorBirthYear || {})) { show.actorBirthYear = mergedBirth; changed = true; }
+  }
+  /* 41차 — 배우 성별: 카탈로그에 확인된 값은 사실 정보라 카탈로그를 따른다 */
+  const incomingGender = genderMapOf(entry);
+  if (Object.keys(incomingGender).length) {
+    const mergedGender = { ...(show.castGenders || {}), ...incomingGender };
+    if (JSON.stringify(mergedGender) !== JSON.stringify(show.castGenders || {})) { show.castGenders = mergedGender; changed = true; }
   }
   /* 31차 — 배우 프로필 사진: 기존 사진이 없을 때만 카탈로그 사진을 더한다 */
   const incomingPhotos = photoMapOf(entry);
@@ -772,6 +803,7 @@ export function buildShowShare(show) {
       cast: asArray(show.cast),
       castRoles: show.castRoles && typeof show.castRoles === 'object' ? show.castRoles : {},
       actorBirthYear: show.actorBirthYear && typeof show.actorBirthYear === 'object' ? show.actorBirthYear : {},
+      castGenders: show.castGenders && typeof show.castGenders === 'object' ? show.castGenders : {},
       actorPhotos: photoMapOf(show),
       castNote: show.castNote || '',
       schedule: show.schedule || null,
@@ -780,6 +812,8 @@ export function buildShowShare(show) {
         id: e.id, title: e.title, place: e.place || '', timeText: e.timeText || '',
         desc: e.desc || '', url: e.url || '', dates: asArray(e.dates),
         dateStart: e.dateStart || '', dateEnd: e.dateEnd || '', source: 'user',
+        ...(asArray(e.times).length ? { times: asArray(e.times) } : {}),
+        ...(e.session ? { session: e.session } : {}),
       })),
     },
   };
