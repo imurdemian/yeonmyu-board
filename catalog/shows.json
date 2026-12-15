@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-15T21:20:38.000Z",
+  "generatedAt": "2026-12-15T21:24:35.000Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -44373,7 +44373,8 @@
           "sourceLabel": "WBB 공식 X · 1차 티켓오픈 (2026-11-06)",
           "note": "링크더스페이스 2관 A~K열. 파란 칸은 관람우의석(무대 위 좌석)."
         }
-      ]
+      ],
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf306251",
@@ -61489,7 +61490,8 @@
       "kopisId": "PF296319",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:11:30+09:00",
-      "updatedAt": "2026-11-26T18:11:30+09:00"
+      "updatedAt": "2026-11-26T18:11:30+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf297157",
@@ -61596,7 +61598,8 @@
       "kopisId": "PF297684",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T17:33:30+09:00",
-      "updatedAt": "2026-11-26T17:33:30+09:00"
+      "updatedAt": "2026-11-26T17:33:30+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf295552",
@@ -83636,7 +83639,8 @@
       "kopisId": "PF291013",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-20T11:41:48+09:00",
-      "updatedAt": "2026-07-20T11:41:48+09:00"
+      "updatedAt": "2026-07-20T11:41:48+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf289313",
@@ -84043,7 +84047,8 @@
       "kopisId": "PF292810",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-27T14:27:43+09:00",
-      "updatedAt": "2026-07-27T14:27:43+09:00"
+      "updatedAt": "2026-07-27T14:27:43+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf290329",
@@ -111845,7 +111850,8 @@
       "kopisId": "PF285434",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-08T10:22:43+09:00",
-      "updatedAt": "2026-05-08T10:22:43+09:00"
+      "updatedAt": "2026-05-08T10:22:43+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf284644",
@@ -147242,7 +147248,8 @@
       "kopisId": "PF285201",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-13T15:00:04+09:00",
-      "updatedAt": "2026-02-13T15:00:04+09:00"
+      "updatedAt": "2026-02-13T15:00:04+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf283483",
@@ -147585,7 +147592,8 @@
       "kopisId": "PF285573",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-23T14:42:21+09:00",
-      "updatedAt": "2026-02-23T14:42:21+09:00"
+      "updatedAt": "2026-02-23T14:42:21+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf284850",
@@ -147711,7 +147719,8 @@
       "kopisId": "PF285047",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-12T15:00:04+09:00",
-      "updatedAt": "2026-02-12T15:00:04+09:00"
+      "updatedAt": "2026-02-12T15:00:04+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf284378",
@@ -149270,7 +149279,8 @@
       "kopisId": "PF285885",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-26T15:00:04+09:00",
-      "updatedAt": "2026-02-26T15:00:04+09:00"
+      "updatedAt": "2026-02-26T15:00:04+09:00",
+      "venueId": "linkthespace1"
     },
     {
       "id": "show_cat_k-pf285424",
