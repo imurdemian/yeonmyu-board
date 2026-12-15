@@ -3878,6 +3878,10 @@ function spHeroHTML(show) {
   const allLinks = officialLinksOf(show);
   /* 31차 — 정식 티켓팅 오픈 예매처만 보여 준다 */
   const links = allLinks.filter(isVisibleOfficialLink);
+  /* 35차 — 예매처·공식 홈페이지와 SNS 계정을 갈라 놓는다.
+     SNS(X·인스타)는 예매 버튼 줄에 섞이면 이름만 길어 줄을 잡아먹어서, 아래 작은 칩 줄로 뺐다. */
+  const snsLinks = links.filter((l) => String(l.kind || '').toLowerCase() === 'sns');
+  const bookingLinks = links.filter((l) => String(l.kind || '').toLowerCase() !== 'sns');
   const linksHint = allLinks.length
     ? '정식 오픈한 예매처가 아직 없어요. 공식 X·공홈에서 열림 소식을 확인해 주세요.'
     : '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.';
@@ -3905,7 +3909,8 @@ function spHeroHTML(show) {
       <p class="sp-kicker">🎭 공연정보</p>
       <h3 class="sp-name">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</h3>
       ${meta.join('')}
-      ${links.length ? `<div class="sp-links">${links.map((l) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}
+      ${bookingLinks.length ? `<div class="sp-links">${bookingLinks.map((l) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || '공식 링크')} ↗</a>`).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}
+      ${snsLinks.length ? `<div class="sp-sns-links"><span class="sp-sns-tag">SNS</span>${snsLinks.map((l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || 'SNS')} ↗</a>`).join('')}</div>` : ''}
       ${mine}
       <div class="sp-tools">
         <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span> 최신 정보 동기화</button>
