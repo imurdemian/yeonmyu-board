@@ -2765,6 +2765,41 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .an-dup-head .btn { flex: 0 0 auto; }
 .an-dup-list { display: flex; flex-direction: column; gap: 6px; }
 .an-dup-list[hidden] { display: none; }
+/* 38차 수정 — `✨ 공지 자동 찾기` 를 1번(공식 계정·홈페이지 스캔) / 2번(개별 공지 링크·사진·글)으로
+   나눈 구역. 모바일(390px)에서도 두 흐름이 한눈에 갈리도록 왼쪽 색 막대와 번호 배지로 구분한다. */
+.an-box {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 11px 12px 12px; border-radius: 13px;
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+}
+.an-box.is-direct {
+  border-left-color: var(--gold);
+  background: color-mix(in srgb, var(--gold-soft) 40%, var(--surface));
+}
+.an-box-head { display: flex; align-items: flex-start; gap: 8px; }
+.an-no {
+  flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; line-height: 1; color: #fff;
+  background: var(--accent);
+}
+.an-box.is-direct .an-no { background: var(--gold); }
+.an-box-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.an-box-title b { font-size: 12.5px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+.an-box-title small { font-size: 10.5px; line-height: 1.45; color: var(--text-muted); word-break: keep-all; }
+.an-box .form { gap: 10px; }
+.an-box .an-actions { margin-top: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.an-box .an-actions .btn { flex: 1 1 130px; justify-content: center; }
+.an-thumbs { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.an-thumbs[hidden] { display: none; }
+/* 38차 수정 — 2번 칸에 X 계정 주소를 넣었을 때의 안내(1번으로 옮기기) */
+.an-direct-warn {
+  display: block; margin: 0; padding: 8px 9px; border-radius: 9px;
+  background: var(--gold-soft); color: var(--gold); font-weight: 600;
+}
+.an-direct-warn[hidden] { display: none; }
+.an-direct-warn .btn { display: block; margin-top: 6px; width: 100%; }
 .ai-place-hint { color: var(--accent-ink); }
 
 .sb-facts { display: flex; flex-wrap: wrap; gap: 6px; }

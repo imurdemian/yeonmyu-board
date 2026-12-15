@@ -6324,32 +6324,54 @@ function openAutoNotice(show) {
     title: '✨ 공지 자동 찾기',
     wide: true,
     body: `
-      <p class="set-note"><b>${esc(show.title)}</b>의 공식 공지(X·공홈·캡처)를 중계 서버가 읽어 <b>회차·이벤트</b>를 찾아요. 다른 공연 공지나 기간 밖 항목은 등록 전에 자동으로 막습니다.</p>
-      <form class="form" id="anForm" novalidate>
-        ${links.length ? `<div class="field"><label for="anPick">작품 공식 링크</label><select id="anPick">${options}<option value="">직접 입력</option></select></div>` : ''}
-        <div class="field">
-          <label for="anUrl">공지 링크 <span class="field-hint" style="display:inline;font-weight:500">(@계정명도 돼요)</span></label>
-          <input type="text" id="anUrl" inputmode="text" value="${esc(firstLink)}" placeholder="@공식계정 또는 공지 트윗·공홈 주소" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <label class="an-linkx" data-an="linkx" hidden>
-            <input type="checkbox" data-an="linkxChk" checked>
-            <span><b data-an="linkxHandle"></b>를 이 작품의 공식 X 계정으로 연결·저장<small>스캔 결과가 0건이어도 연결은 그대로 남아요</small></span>
-          </label>
-          <p class="field-hint" data-an="linkxNote" hidden></p>
-          <p class="field-hint">${defaultProfile
-            ? `공식 X 계정 <b>@${esc(defaultProfile)}</b> — 그대로 <b>✨ 공지 읽고 찾기</b>를 누르면 그 계정의 <b>최근 글·캐스팅표</b>를 살펴 회차·이벤트를 찾아요. 개별 글 주소를 넣으면 그 글만 읽어요.`
-            : '<b>@계정명</b> 만 적어도 그 계정을 이 작품의 공식 X 계정으로 연결하고 최근 글·캐스팅표를 살펴요. X 게시물·공홈 주소를 넣어도 되고, 비워 두고 아래에 글을 붙여넣어도 돼요.'}</p>
+      <p class="set-note"><b>${esc(show.title)}</b>의 공지를 읽어 <b>회차·이벤트</b>를 찾아요. <b>1번</b>은 공식 계정·홈페이지를, <b>2번</b>은 넣은 공지 하나만 읽어요. 다른 공연 공지·기간 밖 항목은 등록 전에 자동으로 막습니다.</p>
+      <div class="an-box" data-an="sec1">
+        <div class="an-box-head">
+          <span class="an-no">1</span>
+          <span class="an-box-title"><b>공식 계정 · 홈페이지 스캔</b><small>작품 공식 X 계정의 최근 글·캐스팅표를 훑어요</small></span>
         </div>
-        <div class="field">
-          <label for="anText">공지 글 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
-          <textarea id="anText" rows="2" placeholder="공지 글을 붙여넣으면 링크 없이도 찾아요"></textarea>
+        <div class="form" id="anFormScan">
+          ${links.length ? `<div class="field"><label for="anPick">작품 공식 링크</label><select id="anPick">${options}<option value="">직접 입력</option></select></div>` : ''}
+          <div class="field">
+            <label for="anUrl">공식 링크 · @계정명</label>
+            <input type="text" id="anUrl" inputmode="text" value="${esc(firstLink)}" placeholder="@공식계정 또는 공식 홈페이지 주소" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <label class="an-linkx" data-an="linkx" hidden>
+              <input type="checkbox" data-an="linkxChk" checked>
+              <span><b data-an="linkxHandle"></b>를 이 작품의 공식 X 계정으로 연결·저장<small>스캔 결과가 0건이어도 연결은 그대로 남아요</small></span>
+            </label>
+            <p class="field-hint" data-an="linkxNote" hidden></p>
+            <p class="field-hint">${defaultProfile
+              ? `공식 X 계정 <b>@${esc(defaultProfile)}</b> — 그대로 <b>[🔍 공식 계정 스캔]</b>을 누르면 그 계정의 <b>최근 글·캐스팅표</b>를 살펴 회차·이벤트를 찾아요. 공지 하나만 읽으려면 <b>2번</b>을 쓰세요.`
+              : '<b>@계정명</b> 만 적어도 그 계정을 이 작품의 공식 X 계정으로 연결하고 최근 글·캐스팅표를 살펴요. 공식 홈페이지 주소를 넣어도 돼요.'}</p>
+          </div>
         </div>
-      </form>
-      <div class="set-actions an-actions">
-        <button type="button" class="btn ghost sm" data-an="image">📷 공지 캡처 넣기</button>
-        <button type="button" class="btn ghost sm" data-an="linkonly" hidden>🔗 연결만 저장</button>
-        <button type="button" class="btn soft sm" data-an="run">✨ 공지 읽고 찾기</button>
+        <div class="an-actions">
+          <button type="button" class="btn ghost sm" data-an="linkonly" hidden>🔗 연결만 저장</button>
+          <button type="button" class="btn soft sm" data-an="scan">🔍 공식 계정 스캔</button>
+        </div>
       </div>
-      <div class="ai-thumbs" data-an="thumb" hidden></div>
+      <div class="an-box is-direct" data-an="sec2">
+        <div class="an-box-head">
+          <span class="an-no">2</span>
+          <span class="an-box-title"><b>개별 공지 링크 · 사진 · 글만 읽기</b><small>여기 넣은 것만 읽어요 — 1번의 공식 계정은 보내지 않아요</small></span>
+        </div>
+        <div class="form" id="anFormDirect">
+          <div class="field">
+            <label for="anDirectUrl">개별 공지 링크 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
+            <input type="text" id="anDirectUrl" inputmode="text" value="" placeholder="개별 공지 트윗(x.com/.../status/...) 또는 공지 페이지 주소" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <p class="field-hint an-direct-warn" data-an="directWarn" hidden></p>
+          </div>
+          <div class="field">
+            <label for="anText">공지 글 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
+            <textarea id="anText" rows="3" placeholder="공지 글을 붙여넣으면 링크 없이도 찾아요"></textarea>
+          </div>
+        </div>
+        <div class="ai-thumbs an-thumbs" data-an="thumb" hidden></div>
+        <div class="an-actions">
+          <button type="button" class="btn ghost sm" data-an="image">📷 공지 캡처 넣기</button>
+          <button type="button" class="btn primary sm" data-an="direct">📄 이 공지만 읽기</button>
+        </div>
+      </div>
       <p class="ai-status" data-an="status" hidden></p>
       <div class="ai-extra" data-an="extra"></div>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
@@ -6362,8 +6384,10 @@ function openAutoNotice(show) {
       };
       const saveBtn = footEl.querySelector('[data-act="save"]');
       const urlEl = $('#anUrl', bodyEl);
+      const directEl = $('#anDirectUrl', bodyEl);
       const textEl = $('#anText', bodyEl);
       const pickEl = $('#anPick', bodyEl);
+      const directWarnEl = $('[data-an="directWarn"]', bodyEl);
       let pickedImage = '';   // data URL (공지 캡처)
       let rows = [];          // { idx, kind, item, check, dup, blocked, checked }
       let rawText = '';
@@ -6427,6 +6451,28 @@ function openAutoNotice(show) {
           syncLinkX();
         });
       }
+
+      /* 38차 — 2번 칸에 `@계정명`·`x.com/계정명`(개별 글이 아님)을 넣으면 1번으로 안내한다.
+         계정 주소가 2번 흐름에 섞이면 계정 스캔이 돌아 X 429 에 걸리기 때문이다. */
+      const directProfile = () => (directEl ? normalizeXInput(directEl.value) : null);
+      const syncDirectWarn = () => {
+        if (!directWarnEl || !directEl) return;
+        const x = directProfile();
+        directWarnEl.hidden = !x;
+        if (!x) { directWarnEl.innerHTML = ''; return; }
+        directWarnEl.innerHTML = `X <b>계정 주소</b>(@${esc(x.handle)})예요 — 계정 전체를 훑으려면 <b>1번</b>의 [🔍 공식 계정 스캔]을 누르고, 2번에는 개별 공지 주소(x.com/…/status/…)나 사진·글만 넣어 주세요. <button type="button" class="btn ghost sm" data-an="directMove">1번으로 옮기기</button>`;
+        const move = directWarnEl.querySelector('[data-an="directMove"]');
+        if (move) {
+          move.addEventListener('click', () => {
+            if (urlEl) urlEl.value = x.url;
+            directEl.value = '';
+            syncLinkX();
+            syncDirectWarn();
+            setAiStatus(parts.status, 'done', `1번 칸으로 옮겼어요. [🔍 공식 계정 스캔]을 누르면 @${x.handle} 의 최근 글을 훑어요.`);
+            if (urlEl) urlEl.focus();
+          });
+        }
+      };
 
       const setThumb = () => {
         if (!parts.thumb) return;
@@ -6595,12 +6641,21 @@ function openAutoNotice(show) {
         }
       };
 
-      const runAnalyze = async () => {
+      const failRun = (err) => {
+        console.warn('[auto-notice]', err);
+        const hint = err && err.data && err.data.hint ? ` ${err.data.hint}` : '';
+        setAiStatus(parts.status, 'fail', `${(err && err.message) || '공지를 읽지 못했어요.'}${hint}`);
+        parts.extra.innerHTML = '';
+      };
+
+      /* 38차 — 1번 구역. 작품 공식 계정·홈페이지를 훑는 유일한 버튼(`scan-profile`).
+         2번 구역의 개별 링크·사진·글은 절대 여기로 섞이지 않는다. */
+      const runScan = async () => {
         if (busy) return;
         let noticeUrl = (urlEl.value || '').trim();
-        const text = (textEl.value || '').trim();
-        if (!noticeUrl && !text && !pickedImage) {
-          setAiStatus(parts.status, 'fail', '공지 링크나 캡처·글 중 하나는 넣어 주세요.');
+        if (!noticeUrl) {
+          setAiStatus(parts.status, 'fail', '1번에는 작품 공식 링크나 @계정명을 넣어 주세요. 공지 하나만 읽으려면 아래 2번 [📄 이 공지만 읽기]를 눌러 주세요.');
+          if (urlEl) urlEl.focus();
           return;
         }
         /* 30차 — `@계정명` 한 줄이면 주소로 바꾸고, 체크돼 있을 때는 스캔 전에
@@ -6618,8 +6673,8 @@ function openAutoNotice(show) {
         rows = [];
         renderRows();
         setAiStatus(parts.status, 'loading', profileHandle
-          ? `⏳ 공식 X(@${profileHandle})의 최근 글에서 공지·캐스팅표를 찾는 중… (10~20초｜X가 잠시 막으면 개별 글 링크를 넣어 주세요)`
-          : `⏳ 중계 서버가 공지를 읽는 중…${pickedImage ? ' 이미지가 있어 10초쯤 걸릴 수 있어요.' : ''}`);
+          ? `⏳ 공식 X(@${profileHandle})의 최근 글에서 공지·캐스팅표를 찾는 중… (10~20초｜X가 잠시 막으면 2번에 개별 글 링크를 넣어 주세요)`
+          : '⏳ 중계 서버가 공식 홈페이지를 읽는 중… (10~20초)');
         try {
           const data = await workerFetch(workerUrlNow(), {
             method: 'POST',
@@ -6628,19 +6683,62 @@ function openAutoNotice(show) {
               showTitle: show.title || '',
               officialLinks: officialLinksOf(show),
               noticeUrl,
-              text,
-              imageBase64: pickedImage || '',
+              text: '',
+              imageBase64: '',
               periodStart: show.periodStart || '',
               periodEnd: show.periodEnd || '',
               castNames: showCastNames(show),
             },
           });
+          applyResult(data, { noticeUrl, text: '' });
+        } catch (err) {
+          failRun(err);
+        } finally {
+          busy = false;
+        }
+      };
+
+      /* 38차 — 2번 구역. 개별 공지 링크·캡처 사진·공지 글 **만** 보낸다.
+         `officialLinks` 를 비워 보내는 것이 핵심 — 중계 서버는 `noticeUrl` 이 비면
+         `officialLinks` 에서 링크를 골라 읽으므로, 그대로 두면 공식 X 계정 스캔으로 새어 나간다. */
+      const runDirect = async () => {
+        if (busy) return;
+        const cur = showNow();
+        const noticeUrl = directEl ? (directEl.value || '').trim() : '';
+        const text = (textEl.value || '').trim();
+        const asProfile = directProfile();
+        if (asProfile) {
+          syncDirectWarn();
+          setAiStatus(parts.status, 'fail', `2번 칸의 @${asProfile.handle} 는 X 계정 주소예요. 계정 전체를 훑으려면 1번 [🔍 공식 계정 스캔]을 누르고, 2번에는 개별 공지 주소(x.com/…/status/…)나 사진·글만 넣어 주세요.`);
+          if (directEl) directEl.focus();
+          return;
+        }
+        if (!noticeUrl && !text && !pickedImage) {
+          setAiStatus(parts.status, 'fail', '2번에는 개별 공지 링크·공지 캡처·공지 글 중 하나는 넣어 주세요.');
+          return;
+        }
+        busy = true;
+        rows = [];
+        renderRows();
+        setAiStatus(parts.status, 'loading', `⏳ 넣은 공지만 읽는 중…${pickedImage ? ' 이미지가 있어 10초쯤 걸릴 수 있어요.' : ''}`);
+        try {
+          const data = await workerFetch(workerUrlNow(), {
+            method: 'POST',
+            payload: {
+              mode: 'analyze',
+              showTitle: cur.title || '',
+              officialLinks: [],
+              noticeUrl,
+              text,
+              imageBase64: pickedImage || '',
+              periodStart: cur.periodStart || '',
+              periodEnd: cur.periodEnd || '',
+              castNames: showCastNames(cur),
+            },
+          });
           applyResult(data, { noticeUrl, text });
         } catch (err) {
-          console.warn('[auto-notice]', err);
-          const hint = err && err.data && err.data.hint ? ` ${err.data.hint}` : '';
-          setAiStatus(parts.status, 'fail', `${(err && err.message) || '공지를 읽지 못했어요.'}${hint}`);
-          parts.extra.innerHTML = '';
+          failRun(err);
         } finally {
           busy = false;
         }
@@ -6651,9 +6749,14 @@ function openAutoNotice(show) {
         if (!blob) return;
         pickedImage = await blobDataUrl(blob);
         setThumb();
-        if (pickedImage) setAiStatus(parts.status, 'done', '공지 캡처를 넣었어요. [✨ 공지 읽고 찾기]를 눌러 주세요.');
+        if (pickedImage) setAiStatus(parts.status, 'done', '공지 캡처를 넣었어요. 사진만 읽으려면 2번의 [📄 이 공지만 읽기]를 눌러 주세요.');
       });
-      bodyEl.querySelector('[data-an="run"]').addEventListener('click', runAnalyze);
+      bodyEl.querySelector('[data-an="scan"]').addEventListener('click', runScan);
+      bodyEl.querySelector('[data-an="direct"]').addEventListener('click', runDirect);
+      if (directEl) {
+        directEl.addEventListener('input', syncDirectWarn);
+        syncDirectWarn();
+      }
       if (linkOnlyBtn) {
         linkOnlyBtn.addEventListener('click', async () => {
           const x = normalizeXInput(urlEl.value);
