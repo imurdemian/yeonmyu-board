@@ -6005,6 +6005,11 @@ const EVENT_TITLE_STOP = new Set([
   '공지', '공지사항', '안내', '이벤트', '특별', '혜택', '진행', '대상', '참여',
   '관련', '모집', '확정', '공개', '일정', '기간', '당첨', '발표', '현장', '온라인',
   '스페셜', '위크',
+  /* 40차 수정 — `데이`·`증정`은 이벤트 이름을 가르지 못하는 껍데기 낱말이다.
+     이것만 겹치면 다른 이벤트가 같은 것으로 묶였다(사춘기: `트리플 적립 데이`·
+     `팔찌 증정 데이`가 `앵콜 데이`로, `쿠폰팩 증정`이 `미공개 프로필 엽서
+     증정`으로 합쳐져 달력에서 사라졌다). */
+  '데이', '증정',
 ]);
 const EVENT_JOSA = /(에서|에게|으로|부터|까지|이라고|라고|에는|에도|와|과|을|를|이|가|은|는|의|에|도|만|로|들)$/;
 
@@ -6129,6 +6134,11 @@ function eventTitleMatch(a, b) {
   const onlyA = ta.filter((t) => !tb.includes(t));
   const onlyB = tb.filter((t) => !ta.includes(t));
   if (!onlyA.length || !onlyB.length) return 'strong';
+  /* 40차 수정 — `weak`(기간이 겹칠 때만 같은 것)로 보려면 겹치는 낱말이
+     두 개 이상이거나, 세 글자 이상의 낱말 하나는 있어야 한다.
+     짧은 껍데기 낱말(`데이`·`증정` 등) 하나로 묶이면 다른 이벤트가 사라진다. */
+  const solid = common.some((t) => t.length >= 3) || common.length >= 2;
+  if (!solid) return 'none';
   return common.length / Math.min(ta.length, tb.length) >= 0.5 ? 'weak' : 'none';
 }
 
