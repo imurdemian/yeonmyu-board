@@ -4082,7 +4082,7 @@ function eventSessionBadge(ev) {
   const spec = eventSessionOf(ev);
   if (!spec) return '';
   if (spec.times.length) return spec.times.map((t) => `${Number(String(t).slice(0, 2))}시`).join('·');
-  if (spec.session) return spec.session === 'matinee' ? '☀️납' : '🌙밤';
+  if (spec.session) return spec.session === 'matinee' ? '☀️낮' : '🌙밤';
   const h = (t) => `${Number(String(t).slice(0, 2))}시`;
   if (spec.startTime && spec.endTime) return `${h(spec.startTime)}~${h(spec.endTime)}`;
   if (spec.startTime) return `${h(spec.startTime)}~`;
