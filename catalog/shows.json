@@ -3769,14 +3769,9 @@
           "url": "https://x.com/newpro_shining"
         },
         {
-          "label": "티켓링크 66658",
+          "label": "티켓링크 예매",
           "kind": "ticket",
-          "url": "https://www.ticketlink.co.kr/product/66658"
-        },
-        {
-          "label": "NHN티켓링크 예매",
-          "kind": "ticket",
-          "url": "http://www.ticketlink.co.kr/product/66907"
+          "url": "https://www.ticketlink.co.kr/product/66907"
         },
         {
           "label": "예스24 예매",
@@ -3800,8 +3795,8 @@
       "schedule": {
         "published": "2026.12.16 ~ 2027.01.24",
         "note": "2차 오픈(1/5~1/24) 공개분 · 1/25 이후는 추후 공지",
-        "sourceLabel": "티켓링크 66658 출연 일정 · 뉴프로덕션 공식",
-        "sourceUrl": "https://www.ticketlink.co.kr/product/66658"
+        "sourceLabel": "티켓링크 66907 출연 일정 · 뉴프로덕션 공식",
+        "sourceUrl": "https://www.ticketlink.co.kr/product/66907"
       },
       "performances": [
         {
