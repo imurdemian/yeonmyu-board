@@ -2004,6 +2004,32 @@ span.rv-star { cursor: default; }
   font-size: 10.5px; font-weight: 800; color: var(--text-sub);
   background: var(--surface-2); border-radius: 999px; padding: 2px 7px;
 }
+/* 47차 — 이벤트·회차 달력의 `‹ 2026년 12월 ›` 와 `✨ 공지 자동 찾기`·`＋ 회차 등록` 은
+   한 줄에 놓는다. (45차에 줄을 묶는 .sp-monthrow 를 열고 CSS 를 안 넣어서
+   버튼이 아래 줄로 떨어졌다. 버튼 낱말 중간에서 줄이 바뀌지 않도록
+   버튼 줄은 nowrap, 공간이 정말 모자랄 때만 버튼 줄 통째로 아랫줄로 내린다. */
+.sp-monthrow {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; flex-wrap: wrap; row-gap: 5px;
+  min-width: 0;
+}
+.sp-monthrow .sp-monthnav { flex: 0 0 auto; }
+.sp-monthrow .sp-nav-actions {
+  flex: 1 1 auto; min-width: 0; justify-content: flex-end;
+  flex-wrap: nowrap; gap: 5px;
+}
+.sp-monthrow .sp-nav-actions .btn.sm {
+  flex: 0 0 auto; padding: 6px 9px; font-size: 11.5px; gap: 3px;
+  border-radius: 10px; letter-spacing: -0.03em; white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .sp-monthrow { gap: 4px; }
+  .sp-monthrow .sp-monthnav { gap: 0; }
+  .sp-monthrow .sp-monthnav .icon-btn.sm { width: 26px; height: 28px; font-size: 14px; }
+  .sp-monthrow .sp-month-label { font-size: 11.5px; padding: 3px 4px; }
+  .sp-monthrow .sp-nav-actions { gap: 4px; }
+  .sp-monthrow .sp-nav-actions .btn.sm { padding: 6px 7px; font-size: 10.5px; }
+}
 .sp-monthnav { display: flex; align-items: center; gap: 2px; }
 .sp-month-label {
   appearance: none; border: 0; background: transparent; cursor: pointer;
@@ -2974,11 +3000,21 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   background: var(--surface-2); border: 1px solid var(--border);
   color: var(--text-muted); font-size: 7px; font-weight: 700; line-height: 1;
   box-sizing: border-box;
+  /* 47차 — 빈 좌석은 장식일 뿐이라 클릭·터치를 가로지 않는다 */
+  pointer-events: none;
 }
 .seat-arc > span { display: block; transform-origin: center; }
 .seat-arc.done { background: var(--booked); border-color: var(--booked); color: #fff; }
 .seat-arc.soon { background: var(--soon, #d9a13b); border-color: var(--soon, #d9a13b); color: #2b2410; }
-.seat-arc.done, .seat-arc.soon { cursor: pointer; }
+/* 47차 — 내 좌석 버튼은 늘 위로 올려 이웃 빈 좌석이 클릭을 가로지 않게 하고,
+   작은 칸도 손가락으로 찍히도록 투명한 터치 여백을 준다. */
+.seat-arc.done, .seat-arc.soon {
+  position: absolute; z-index: 3; cursor: pointer; pointer-events: auto;
+  touch-action: manipulation;
+}
+.seat-arc.done::after, .seat-arc.soon::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 6px;
+}
 .seat-arc.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
 .arc-zone-key { margin-left: 6px; font-size: 9px; font-weight: 700; color: var(--text-muted); }
 .arc-zone {

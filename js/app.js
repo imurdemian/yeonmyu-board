@@ -3944,7 +3944,13 @@ function spHeroHTML(show) {
     : '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.';
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)가 이 작품에 붙었는지 */
   const layout = layoutForVenue(show.venue, show.venueId);
-  const seatChip = layout
+  /* 47차 — 작품에 수집된 공식(예매처·등급별) 좌석배치도가 있으면 그쪽으로 보낸다.
+     칩을 누를 때 우리가 그린 공용 극장 도면 모달을 띄우지 않고, 아래
+     `🪑 공식 좌석배치도` 섹션(#spSeatMaps)으로 스크롤만 한다. */
+  const officialMaps = seatMapImagesOf(show);
+  const seatChip = officialMaps.length
+    ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)로 이동합니다">💺 ${esc((layout && layout.name) || show.venue || '공식')} 좌석배치도</button>`
+    : layout
     ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 극장의 공용 좌석배치도를 크게 봅니다">💺 ${esc(layout.name)} 좌석배치도</button>`
     : '';
   const meta = [];
@@ -4316,6 +4322,7 @@ function spEventsHTML(show) {
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
       ${/* 28차 수정 — 이미 쌓인 중복 이벤트를 한 번에 합친다(중복 0건이면 버튼 없음) */ ''}
       ${dupCount ? `<button type="button" class="btn danger-soft sm" data-act="dedupe" aria-label="중복 이벤트 ${dupCount}건 정리">🧹 중복 정리 (${dupCount})</button>` : ''}
+      </div>
     </div>
     ${missingBannerHTML(show)}
     <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
@@ -7504,9 +7511,16 @@ function bindShowPage() {
     const act = ev.target.closest('[data-act]');
     if (!act) {
       /* 45차 — 극장 좌석배치도 칩을 누르면 그 극장 배치도를 크게 */
+      /* 47차 — 작품에 공식 좌석배치도(예매처·등급별)가 수집돼 있으면 모달 대신
+         페이지 안의 `🪑 공식 좌석배치도` 섹션으로 부드럽게 내려간다. */
       const vmChip = ev.target.closest('[data-venue-map]');
       if (vmChip) {
         const live = showById(sp.showId) || show;
+        const sec = document.getElementById('spSeatMaps');
+        if (seatMapImagesOf(live).length && sec) {
+          sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
         openVenueMapModal(layoutForVenue(live.venue, live.venueId), live);
         return;
       }
@@ -8238,12 +8252,14 @@ function renderExpenseList(set) {
     + rows.map(({ rec }) => expenseRowHTML(rec)).join('');
 }
 
-/* ── ② 좌석표 정산 ───────────────────────────────────────────────── */
+/* ── ② 좌석표 정산 ────────────────────────────────────────────────
+   47차 — 관람 예정(planned) 으로 적은 좌석도 배치도에 찍는다(노란색 `soon`).
+   양도는 받은 쪽(in·share)만 내 자리로 본다. */
 function seatRecordsFor(showKey) {
   return state.records.filter((rec) => {
     if (showKeyOf(rec) !== showKey) return false;
     if (!seatTextOf(rec)) return false;
-    if (rec.status === 'booked') return true;
+    if (rec.status === 'booked' || rec.status === 'planned') return true;
     if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
     return false;
   });
@@ -8263,7 +8279,10 @@ function showsWithSeats() {
   const map = new Map();
   for (const rec of state.records) {
     if (!seatTextOf(rec)) continue;
-    if (!(rec.status === 'booked' || rec.status === 'transfer')) continue;
+    /* 47차 — 관람 예정 좌석도 작품 목록에 올린다(양도 `give` 는 내 자리가 아니다) */
+    const mine = rec.status === 'booked' || rec.status === 'planned'
+      || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share'));
+    if (!mine) continue;
     const key = showKeyOf(rec);
     if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', venue: rec.venue || '', count: 0 });
     map.get(key).count += seatCountOf(rec) || 1;
@@ -8333,9 +8352,12 @@ function renderSeatMap(recs) {
   if (!layout) {
     els.seatMeta.textContent = venue ? `${venue} · 좌석 ${seatTotal}석` : `좌석 ${seatTotal}석`;
     els.seatMap.className = 'seatmap-body generic';
+    /* 47차 — 공용 도면이 없어도 작품의 공식 좌석배치도가 수집돼 있으면 열 수 있게 */
     els.seatMap.innerHTML = `${seatSummaryListHTML(recs)}
       <p class="seatmap-hint">이 공연장의 공식 좌석배치도가 아직 없어 구역·열·좌석별 목록으로 보여 드려요. 좌석을 누르면 회차가 열려요.</p>`;
-    els.seatDetail.innerHTML = '';
+    els.seatDetail.innerHTML = seatMapImagesOf(show).length
+      ? '<div class="seat-legend"><button type="button" class="seat-src-chip" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 봅니다">💺 공식 좌석배치도</button></div>'
+      : '';
     els.seatMap.onclick = (ev) => {
       const chip = ev.target.closest('[data-seat-key]');
       if (!chip) return;
@@ -8378,13 +8400,15 @@ function seatMapHTML(layout, marks, { arcWidth = 520 } = {}) {
   /* 44차 — 원형·3면·부채꼴 극장은 각도·반지름 좌표로 그린다(화면·PNG 같은 엔진) */
   const curved = layout.curve ? curvedSeats(layout) : null;
   if (curved && curved.seats.length) {
-    const px = arcWidth;                  /* 좌석 칸이 읽히도록 최소 폭을 두고 가로 스크롤 */
-    const seatPx = curved.seats[0].size * px;
-    const showNum = seatPx >= 9.5;
+    /* 47차 — 좌석 번호가 늘 읽히도록, 가장 큰 좌석 칸이 15px 이상 되게 폭을 늘린다. */
+    const maxSize = curved.seats.reduce((s, seat) => Math.max(s, seat.size || 0), 0) || 0.02;
+    const px = Math.min(860, Math.max(arcWidth, Math.ceil(15 / maxSize)));
+    const seatPx = maxSize * px;
+    const numFont = Math.min(11, Math.max(8, seatPx * 0.6)).toFixed(1);
     const seatsHTML = curved.seats.map((seat) => {
       const mark = marks.get(seat.key);
       const label = seatLabel(layout, seat.key);
-      const inner = showNum ? `<span style="transform:rotate(${-seat.rot}deg)">${seat.num}</span>` : '';
+      const inner = `<span style="transform:rotate(${-seat.rot}deg);font-size:${numFont}px">${seat.num}</span>`;
       if (!mark) {
         return `<span class="seat-arc" style="left:${(seat.x * 100).toFixed(2)}%;top:${(seat.y * 100).toFixed(2)}%;width:${(seat.size * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${seat.rot.toFixed(1)}deg)" aria-hidden="true">${inner}</span>`;
       }
@@ -8428,35 +8452,78 @@ function seatMapHTML(layout, marks, { arcWidth = 520 } = {}) {
 }
 
 /* ── 45차 — 극장 좌석배치도 크게 보기 ─────────────────────────────
-   공연정보의 `💺 {극장} 좌석배치도` 칩과 좌석표 탭의 `💺 공용 극장 좌석배치도`
-   배지를 누르면 이 모달이 열린다. 그 극장의 공용 배치도(+작품의 공식 배치도
-   이미지가 있으면 함께)를 한 화면에 보여 준다. */
+   47차 — 예매처·등급별 **공식** 좌석배치도가 수집된 작품은 그것부터 보여 준다.
+   우리가 그린 공용 극장 도면은 공식 배치도가 하나도 없을 때만 쓴다. */
+function seatMapImagesOf(show) {
+  return (show && Array.isArray(show.seatMapImages) ? show.seatMapImages : []).filter((m) => m && m.src);
+}
+
 function openVenueMapModal(layout, show = null) {
+  const maps = seatMapImagesOf(show);
+  if (maps.length) { openOfficialSeatMapModal(show, maps); return; }
   if (!layout) return;
-  const maps = (show && Array.isArray(show.seatMapImages) ? show.seatMapImages : []).filter((m) => m && m.src);
-  const official = maps.length
-    ? `<div class="vm-official">
-        <p class="vm-label">🪑 ${esc(show.title)} 공식 좌석배치도</p>
-        <div class="vm-thumbs">${maps.map((m) => `<button type="button" class="vm-thumb" data-seatmap-open="${esc(m.src)}" data-seatmap-label="${esc(`${show.title} ${m.label}`)}" title="크게 보기">
-            <img src="${esc(m.src)}" alt="${esc(m.label)}" loading="lazy" decoding="async">
-            <span>${esc(m.label)}</span>
-          </button>`).join('')}</div>
-      </div>`
-    : '';
   openModal({
     title: `💺 ${layout.name} 좌석배치도`,
     body: `<div class="venue-map-modal">
         <p class="vm-label">공용 극장 좌석배치도 · ${Number(layout.seatCount || 0).toLocaleString('ko-KR')}석${layout.note ? ` · ${esc(layout.note)}` : ''}</p>
         <div class="vm-map" id="vmMap">${seatMapHTML(layout, new Map(), { arcWidth: 560 })}</div>
-        ${official}
+      </div>`,
+    foot: '<button type="button" class="btn ghost" data-vm-close>닫기</button>',
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-vm-close]').addEventListener('click', () => closeModal());
+    },
+  });
+}
+
+/* 47차 — 공식 좌석배치도만 모아 보는 모달(예매처·등급 탭 + 누르면 크게 보기) */
+function openOfficialSeatMapModal(show, maps) {
+  const title = (show && show.title) || '공식';
+  const subOf = (m) => [m.vendor, m.grades].filter(Boolean).map((v) => esc(v)).join(' · ');
+  const capOf = (m) => [m.sourceLabel ? esc(m.sourceLabel) : '', m.note ? esc(m.note) : ''].filter(Boolean).join(' · ')
+    + (m.sourceUrl ? ` · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : '');
+  const cur = maps[0];
+  const tabs = maps.map((m, i) => `<button type="button" class="sm-tab${i === 0 ? ' is-on' : ''}" data-vm-tab="${i}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}">
+        <b>${esc(m.label)}</b>${subOf(m) ? `<small>${subOf(m)}</small>` : ''}
+      </button>`).join('');
+  openModal({
+    title: `💺 ${title} 공식 좌석배치도`,
+    body: `<div class="venue-map-modal vm-official-only">
+        <p class="vm-label">예매처·등급별 공식 배치도예요. 그림을 누르면 크게 볼 수 있어요.</p>
+        ${maps.length > 1 ? `<div class="sm-tabs" role="tablist">${tabs}</div>` : ''}
+        <figure class="sm-fig">
+          <button type="button" class="sm-open" data-seatmap-open="${esc(cur.src)}" data-seatmap-label="${esc(`${title} ${cur.label}`)}" title="크게 보기">
+            <img data-vm-img src="${esc(cur.src)}" alt="${esc(`${title} ${cur.label}`)}" loading="lazy" decoding="async">
+            <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
+          </button>
+          <figcaption class="sm-cap" data-vm-cap>${maps.length === 1 ? `<b>${esc(cur.label)}</b> ` : ''}${capOf(cur)}</figcaption>
+        </figure>
       </div>`,
     foot: '<button type="button" class="btn ghost" data-vm-close>닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
       footEl.querySelector('[data-vm-close]').addEventListener('click', () => closeModal());
       bodyEl.addEventListener('click', (ev) => {
+        const tab = ev.target.closest('[data-vm-tab]');
+        if (tab) {
+          const m = maps[Number(tab.dataset.vmTab)];
+          if (!m) return;
+          const btn = bodyEl.querySelector('[data-seatmap-open]');
+          const img = bodyEl.querySelector('[data-vm-img]');
+          const cap = bodyEl.querySelector('[data-vm-cap]');
+          if (btn) {
+            btn.dataset.seatmapOpen = m.src;
+            btn.dataset.seatmapLabel = `${title} ${m.label}`;
+          }
+          if (img) { img.src = m.src; img.alt = `${title} ${m.label}`; }
+          if (cap) cap.innerHTML = `${maps.length === 1 ? `<b>${esc(m.label)}</b> ` : ''}${capOf(m)}`;
+          bodyEl.querySelectorAll('[data-vm-tab]').forEach((b) => {
+            const on = b === tab;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          return;
+        }
         const open = ev.target.closest('[data-seatmap-open]');
-        if (!open) return;
-        openLightbox(open.dataset.seatmapOpen, { label: open.dataset.seatmapLabel || '좌석배치도' });
+        if (open) openLightbox(open.dataset.seatmapOpen, { label: open.dataset.seatmapLabel || '좌석배치도' });
       });
     },
   });
@@ -8464,11 +8531,16 @@ function openVenueMapModal(layout, show = null) {
 
 /* 좌석 범례 + 안내 (직사각·곡선 배치도 공통) */
 function renderSeatLegend(layout, marks) {
+  /* 47차 — 작품에 공식 좌석배치도가 수집돼 있으면 배지 문구도 그쪽으로 바꾼다 */
+  const seatShow = state.seatShow ? (showById(state.seatShow) || showFor((seatRecordsFor(state.seatShow) || [])[0]) || null) : null;
+  const hasOfficial = !!seatMapImagesOf(seatShow).length;
   els.seatDetail.innerHTML = `<div class="seat-legend">
       <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
       <span class="lg"><i class="seat-dot soon"></i>관람 예정</span>
       <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>
-      ${layout.source === 'venue-catalog' ? '<button type="button" class="seat-src-chip" data-venue-map="1" title="공용 극장 좌석배치도를 크게 봅니다">💺 공용 극장 좌석배치도</button>' : ''}
+      ${hasOfficial
+        ? '<button type="button" class="seat-src-chip" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 봅니다">💺 공식 좌석배치도</button>'
+        : layout.source === 'venue-catalog' ? '<button type="button" class="seat-src-chip" data-venue-map="1" title="공용 극장 좌석배치도를 크게 봅니다">💺 공용 극장 좌석배치도</button>' : ''}
     </div>
     <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
 
@@ -8479,7 +8551,8 @@ function renderSeatLegend(layout, marks) {
     const key = box.dataset.seat;
     const mark = marks.get(key);
     if (!mark) return;
-    $$('.seat-box.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
+    /* 47차 — 직사각·원형 배치도 모두 선택 표시를 지운다 */
+    $$('.seat-box.is-selected, .seat-arc.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
     box.classList.add('is-selected');
     if (mark.recs.length === 1) {
       openDetail(mark.recs[0].id);
@@ -8489,7 +8562,7 @@ function renderSeatLegend(layout, marks) {
         <strong>${esc(seatLabel(layout, key))}</strong>
         <span class="muted-small">${mark.recs.length}회 · ${fmtMoney(mark.recs.reduce((s, r) => s + (Number(r.price) || 0), 0))}</span>
       </div>${seatRoundsHTML(mark.recs)}`;
-    els.seatDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    els.seatDetail.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 }
 
@@ -9096,9 +9169,12 @@ function bindEvents() {
   if (els.seatDetail) {
     els.seatDetail.addEventListener('click', (ev) => {
       /* 45차 — 공용 극장 좌석배치도 배지 */
+      /* 47차 — 기록에서만 잡히는 작품도 공용 DB 작품 정보(공식 배치도)로 이어 찾는다 */
       const vmChip = ev.target.closest('[data-venue-map]');
       if (vmChip) {
-        const show = state.seatShow ? (showById(state.seatShow) || null) : null;
+        const show = state.seatShow
+          ? (showById(state.seatShow) || showFor((seatRecordsFor(state.seatShow) || [])[0]) || null)
+          : null;
         const venue = (show && show.venue) || '';
         openVenueMapModal(layoutForVenue(venue, show && show.venueId), show);
         return;
