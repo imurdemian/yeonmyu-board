@@ -1795,6 +1795,26 @@ span.rv-star { cursor: default; }
 .ms-row .ms-label { flex: 1 1 auto; min-width: 0; }
 .ms-row .ms-state { flex: 0 0 auto; font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
 .ms-row input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+/* 55차 보완 — 혜택 수령 체크 · 수령 수량(＋/−) */
+.ms-row.got { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.ms-toggle {
+  flex: 0 0 auto; min-width: 62px; padding: 4px 8px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-sub);
+  font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer;
+}
+.ms-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ms-count { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; }
+.ms-step {
+  width: 24px; height: 24px; border-radius: 8px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font-family: inherit; font-size: 13px;
+  font-weight: 800; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.ms-step:disabled { opacity: .4; cursor: default; }
+.ms-got {
+  min-width: 34px; text-align: center; font-size: 11px; font-weight: 800;
+  color: var(--text-sub); font-variant-numeric: tabular-nums;
+}
+.ms-got.done { color: var(--accent-ink); }
 .sb-img {
   width: 100%; max-height: 240px;
   object-fit: contain; display: block;
@@ -1806,9 +1826,15 @@ span.rv-star { cursor: default; }
 
 /* 도장판 편집: 혜택 구간 행 */
 .ms-edit { display: flex; flex-direction: column; gap: 6px; }
-.ms-edit-row { display: grid; grid-template-columns: 64px 1fr 30px; gap: 6px; align-items: center; }
+.ms-edit-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px; align-items: center; }
 .ms-edit-row input { min-width: 0; }
-.ms-edit-row .icon-btn { width: 30px; height: 30px; font-size: 12px; }
+.ms-edit-row .icon-btn { width: 28px; height: 30px; font-size: 12px; }
+.ms-count-input { text-align: center; }
+.ms-edit-head {
+  display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px;
+  margin: 0 0 4px; padding: 0 2px; font-size: 10px; font-weight: 700; color: var(--text-muted);
+}
+.ms-edit-head span:nth-child(3) { text-align: center; }
 
 /* 포스터 선택 */
 .poster-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }

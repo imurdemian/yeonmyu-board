@@ -20,7 +20,7 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.5.0';
+const VERSION = '2.5.1';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -1235,12 +1235,13 @@ function stampBoardPrompt({ showTitle }) {
     '- showTitle: 이미지에 적힌 작품 이름(있으면).',
     '- boardTitle: 도장판·카드 이름. `○○ 재관람 도장판`·`○○ MEMBERSHIP CARD`·`○○ 재관람 카드`처럼 적혀 있으면 그대로. 없으면 "".',
     '- slots: 도장(스탬프) 칸의 총 개수. 카드에 그려진 칸을 세거나 마지막 혜택 회차(`7회`·`STAMP 7`)를 기준으로 1~30 사이 정수. 모르면 0.',
-    '- milestones: [{ "at": 회차 숫자, "label": 그 회차의 혜택 }]. `3회 40% 할인권 1매` → {"at":3,"label":"40% 할인권 1매"}. 회차 오름차순, label 은 40자 이내로 간결하게(매수·금액·대상은 유지).',
+    '- milestones: [{ "at": 회차 숫자, "label": 그 회차의 혜택, "count": 혜택 수량 }]. `3회 40% 할인권 2매` → {"at":3,"label":"40% 할인권 2매","count":2}. 회차 오름차순, label 은 40자 이내로 간결하게(금액·대상은 유지).',
+    '- count: `2매`·`2장`·`2개`·`2권`처럼 수량이 적혀 있으면 그 숫자, 없으면 1. 수량을 절대 지어내지 마라.',
     '- bonusNote: 더블·트리플 적립, 1인 1매, 중복 사용 불가, 유효기간 같은 조건을 **한 줄 120자 이내**로. 없으면 "".',
     '- 이미지가 재관람 카드·도장판 안내가 아니면 slots 를 0 으로 두고 warnings 에 그 사실을 적어라.',
     '',
     '아래 JSON 만 출력해라(설명·마크다운 없이):',
-    '{"showTitle":"","boardTitle":"","slots":0,"milestones":[{"at":3,"label":""}],"bonusNote":"","warnings":[""]}',
+    '{"showTitle":"","boardTitle":"","slots":0,"milestones":[{"at":3,"label":"","count":1}],"bonusNote":"","warnings":[""]}',
   ].filter(Boolean).join('\n');
 }
 
@@ -1252,7 +1253,9 @@ async function stampBoardExtract(env, { showTitle, text, images }) {
   }
   const body = {
     contents: [{ role: 'user', parts }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 1024 },
+    /* 55차 보완 — 도장판 판독은 짧은 JSON 하나라 `thinking` 없이 바로 답하게 한다(응답 시간 편차·시간 초과 줄임).
+       모델이 이 설정을 거절하면(gemini-flash-latest 등) 같은 요청을 빼고 한 번 더 시도한다. */
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 512, thinkingConfig: { thinkingBudget: 0 } },
     safetySettings: [],
   };
   const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
@@ -1260,7 +1263,14 @@ async function stampBoardExtract(env, { showTitle, text, images }) {
   for (const model of models) {
     try {
       /* 공지 사진은 해상도가 커서 45초로는 끊기는 일이 있다(2026-12-17 실측) — 60초 */
-      const got = await callGemini(env, model, body, STAMP_VISION_TIMEOUT);
+      let got;
+      try {
+        got = await callGemini(env, model, body, STAMP_VISION_TIMEOUT);
+      } catch (err) {
+        if (!err || err.status !== 400) throw err;
+        const plain = { ...body, generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 512 } };
+        got = await callGemini(env, model, plain, STAMP_VISION_TIMEOUT);
+      }
       if (got && typeof got === 'object') return { data: got, model };
       last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
     } catch (err) {
@@ -1272,7 +1282,8 @@ async function stampBoardExtract(env, { showTitle, text, images }) {
   throw last || new Error('Gemini 호출에 실패했어요.');
 }
 
-/* 혜택 구간 — 1~30 회차만, 회차 오름차순, 같은 회차는 긴 라벨 하나 */
+/* 혜택 구간 — 1~30 회차만, 회차 오름차순, 같은 회차는 긴 라벨 하나.
+   55차 보완 — 혜택 수량(`2매`·`2장`)도 함께 읽어 `count` 로 돌려준다(1~20). */
 function normalizeStampMilestones(raw) {
   const out = [];
   for (const item of Array.isArray(raw) ? raw : []) {
@@ -1281,9 +1292,16 @@ function normalizeStampMilestones(raw) {
     if (!(at >= 1 && at <= 30)) continue;
     const label = str(item.label).replace(/\s+/g, ' ').slice(0, 40);
     if (!label) continue;
+    /* 수량 — 모델이 준 count, 없으면 라벨의 `2매`·`2장`에서 */
+    let count = Number(str(item.count).replace(/[^0-9]/g, '')) || 0;
+    if (!(count >= 1)) {
+      const m = label.match(/(\d{1,2})\s*(?:매|장|개|권|포인트|명)/);
+      count = m ? Number(m[1]) : 1;
+    }
+    count = Math.min(20, Math.max(1, Math.round(count)));
     const prev = out.find((m) => m.at === at);
-    if (prev) { if (label.length > prev.label.length) prev.label = label; continue; }
-    out.push({ at, label });
+    if (prev) { if (label.length > prev.label.length) { prev.label = label; prev.count = count; } continue; }
+    out.push({ at, label, count });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -1370,7 +1388,17 @@ async function handleStampBoard(request, env, body, origin) {
   let model = '';
   let out;
   try {
-    const got = await stampBoardExtract(env, { showTitle, text, images });
+    /* Gemini 가 가끔 느려 60초 안에 답을 못 준다(2026-12-17 실측 — 같은 사진이 3초·28초·60초 초과로 달라짐).
+       시간 초과·과부하(503)면 한 번 더 시도한다. */
+    let got = null;
+    for (let attempt = 0; attempt < 2 && !got; attempt += 1) {
+      try {
+        got = await stampBoardExtract(env, { showTitle, text, images });
+      } catch (err) {
+        const retryable = /aborted|timeout|Gemini 503|Gemini 502|Gemini 500/i.test(str(err && err.message));
+        if (!retryable || attempt === 1) throw err;
+      }
+    }
     model = got.model;
     out = normalizeStampBoard(got.data);
     if (images.length) notes.push(`이미지 ${images.length}장을 Gemini(${model})로 읽었어요.`);

@@ -3442,6 +3442,34 @@ function boardStamps(boardId) {
   return boardSlotsFor(boardId).filter((s) => s.rec).length;
 }
 
+/* 55차 보완 — 이 도장판에서 그 회차 혜택을 몇 개 받았는지(0~count).
+   예전 자료(`used: [3,7]`)는 "받음"만 있어서 그 회차 수량을 다 받은 것으로 본다. */
+function msUsedCount(board, at, total) {
+  const count = Math.max(1, Number(total) || 1);
+  const map = board && board.usedCount;
+  let n = map && typeof map === 'object' ? Number(map[at]) : NaN;
+  if (!Number.isFinite(n)) {
+    const legacy = Array.isArray(board && board.used) && board.used.map(Number).includes(Number(at));
+    n = legacy ? count : 0;
+  }
+  return Math.min(count, Math.max(0, Math.round(n)));
+}
+
+async function saveMilestoneUsed(board, at, next, total) {
+  if (!board) return;
+  const count = Math.max(1, Number(total) || 1);
+  const n = Math.min(count, Math.max(0, Math.round(Number(next) || 0)));
+  const map = { ...(board && typeof board.usedCount === 'object' && board.usedCount ? board.usedCount : {}) };
+  if (n <= 0) delete map[at]; else map[at] = n;
+  const used = Object.keys(map).map(Number).filter((k) => Number(map[k]) > 0).sort((a, b) => a - b);
+  const nextBoard = { ...board, usedCount: map, used, updatedAt: new Date().toISOString() };
+  await db.put('stamps', nextBoard);
+  state.stamps = state.stamps.map((b) => (b.id === nextBoard.id ? nextBoard : b));
+  renderStampsPanel();
+  if (count > 1) toast(`${at}회 혜택 수령 ${n}/${count}`, n ? '🎁' : '↩️');
+  else toast(n ? '혜택 수령 완료로 표시했어요.' : '수령 표시를 풀었어요.', n ? '🎁' : '↩️');
+}
+
 function renderStampsPanel() {
   pruneBoardImageCache();
   const boards = state.stamps.slice().sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
@@ -3479,14 +3507,23 @@ function renderStampsPanel() {
     const msList = (board.milestones || []).slice()
       .sort((a, b) => Number(a.at) - Number(b.at))
       .map((ms) => {
-        const reached = filled >= Number(ms.at);
-        const used = (board.used || []).includes(Number(ms.at));
-        return `<div class="ms-row${reached ? ' reached' : ''}">
-          <span class="ms-at">${Number(ms.at)}회</span>
+        const at = Number(ms.at);
+        const reached = filled >= at;
+        const total = Math.max(1, Number(ms.count) || 1);
+        const got = msUsedCount(board, at, total);
+        const done = got >= total;
+        /* 55차 보완 — 혜택 수령 체크(1개) · 수량 체크(2개 이상) */
+        const control = total > 1
+          ? `<div class="ms-count" role="group" aria-label="${at}회 혜택 수령 수량">
+               <button type="button" class="ms-step" data-ms-dec="${at}" ${got <= 0 ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 줄이기">−</button>
+               <span class="ms-got${done ? ' done' : ''}">${got}/${total}</span>
+               <button type="button" class="ms-step" data-ms-inc="${at}" ${done ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 늘리기">＋</button>
+             </div>`
+          : `<button type="button" class="ms-toggle${done ? ' on' : ''}" data-ms-use="${at}" aria-pressed="${done ? 'true' : 'false'}">${done ? '수령 완료' : '미수령'}</button>`;
+        return `<div class="ms-row${reached ? ' reached' : ''}${done ? ' got' : ''}">
+          <span class="ms-at">${at}회</span>
           <span class="ms-label">${esc(ms.label || '혜택')}</span>
-          ${reached
-            ? `<input type="checkbox" data-ms="${Number(ms.at)}" ${used ? 'checked' : ''} aria-label="${Number(ms.at)}회 혜택 사용 완료">`
-            : '<span class="ms-state">아직</span>'}
+          ${control}
         </div>`;
       }).join('');
 
@@ -3556,8 +3593,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
   const selectedShowId = board ? board.showId : (presetShowId || (shows[0] && shows[0].id) || '');
   const showOptions = shows.map((s) => `<option value="${esc(s.id)}" ${s.id === selectedShowId ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
   const milestones = Array.isArray(board && board.milestones) && board.milestones.length
-    ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || '') }))
-    : [{ at: 3, label: '' }];
+    ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || ''), count: Math.max(1, Number(m.count) || 1) }))
+    : [{ at: 3, label: '', count: 1 }];
   const skip = Array.isArray(board && board.skip) ? board.skip.slice() : [];
   const pool = board ? bookedPastRecords(board.showId) : [];
   const imageUrl = board && board.image ? trackUrl(URL.createObjectURL(board.image)) : '';
@@ -3567,6 +3604,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
     <div class="ms-edit-row" data-ms-row="${i}">
       <input type="number" class="ms-at-input" min="1" max="99" inputmode="numeric" value="${Number(m.at) || ''}" aria-label="혜택 회차">
       <input type="text" class="ms-label-input" maxlength="40" placeholder="혜택 이름 (예: 40% 할인권)" value="${esc(m.label)}">
+      <input type="number" class="ms-count-input" min="1" max="20" inputmode="numeric" value="${Math.max(1, Number(m.count) || 1)}" aria-label="혜택 수량">
       <button type="button" class="icon-btn sm" data-ms-del="${i}" aria-label="이 혜택 구간 지우기">✕</button>
     </div>`).join('');
 
@@ -3611,9 +3649,10 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         </div>
         <div class="field">
           <label>혜택 구간</label>
+          <div class="ms-edit-head" aria-hidden="true"><span>회차</span><span>혜택</span><span>수량</span><span></span></div>
           <div class="ms-edit" id="msList">${msRowsHTML(milestones)}</div>
           <button type="button" class="btn ghost sm" data-act="msadd">＋ 혜택 구간 추가</button>
-          <p class="field-hint">예: 3회 → 40% 할인권, 5회 → 폴라로이드. 회차에 닿으면 카드에서 <b>사용 완료</b>를 체크할 수 있어요.</p>
+          <p class="field-hint">예: 3회 → 40% 할인권 · 수량 2. 회차에 닿으면 카드에서 <b>혜택 수령</b>과 <b>수량(예: 1/2)</b>을 체크할 수 있어요.</p>
         </div>
         ${isEdit && pool.length ? `
           <div class="field">
@@ -3640,7 +3679,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           btn.addEventListener('click', () => {
             readMs();
             draft.milestones.splice(Number(btn.dataset.msDel), 1);
-            if (!draft.milestones.length) draft.milestones.push({ at: 1, label: '' });
+            if (!draft.milestones.length) draft.milestones.push({ at: 1, label: '', count: 1 });
             redrawMs();
           });
         });
@@ -3649,12 +3688,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         draft.milestones = $$('.ms-edit-row', msList).map((row) => ({
           at: Number($('.ms-at-input', row).value) || 0,
           label: ($('.ms-label-input', row).value || '').trim(),
+          count: Math.max(1, Math.min(20, Number(($('.ms-count-input', row) || {}).value) || 1)),
         }));
       };
       wireMs();
       bodyEl.querySelector('[data-act="msadd"]').addEventListener('click', () => {
         readMs();
-        draft.milestones.push({ at: draft.milestones.length ? Math.max(...draft.milestones.map((m) => m.at || 0)) + 1 : 3, label: '' });
+        draft.milestones.push({ at: draft.milestones.length ? Math.max(...draft.milestones.map((m) => m.at || 0)) + 1 : 3, label: '', count: 1 });
         redrawMs();
       });
 
@@ -3734,7 +3774,11 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         }
         if (Array.isArray(data && data.milestones) && data.milestones.length) {
           const rows = data.milestones
-            .map((m) => ({ at: clamp(Number(m && m.at) || 0, 1, 30), label: String((m && m.label) || '').trim().slice(0, 40) }))
+            .map((m) => ({
+              at: clamp(Number(m && m.at) || 0, 1, 30),
+              label: String((m && m.label) || '').trim().slice(0, 40),
+              count: clamp(Number(m && m.count) || 1, 1, 20),
+            }))
             .filter((m) => m.at >= 1 && m.label)
             .sort((a, b) => a.at - b.at);
           if (rows.length) {
@@ -3849,7 +3893,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           const slots = clamp($('#bSlots', bodyEl).value, 1, 30);
           const milestones = state.boardDraft.milestones
             .filter((m) => m.at >= 1 && m.label)
-            .map((m) => ({ at: clamp(m.at, 1, 99), label: m.label }));
+            .map((m) => ({ at: clamp(m.at, 1, 99), label: m.label, count: clamp(m.count || 1, 1, 20) }));
           const title = ($('#bTitle', bodyEl).value || '').trim() || `${showTitle} 도장판`;
 
           const row = {
@@ -3861,6 +3905,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             slots,
             milestones,
             used: (board && Array.isArray(board.used) ? board.used : []).filter((at) => milestones.some((m) => m.at === Number(at))),
+            usedCount: Object.fromEntries(Object.entries((board && typeof board.usedCount === 'object' && board.usedCount) || {})
+              .map(([k, v]) => [Number(k), Number(v)])
+              .filter(([at, v]) => v >= 1 && milestones.some((m) => m.at === at))),
             skip: isEdit ? state.boardDraft.skip : [],
             image: state.boardDraft.image || null,
             createdAt: board ? board.createdAt : now,
@@ -9565,21 +9612,32 @@ function bindPanelActions() {
       }
     });
     els.stampsList.dataset.wired = '1';
-    els.stampsList.addEventListener('change', async (ev) => {
-      const cb = ev.target.closest('[data-ms]');
-      if (!cb) return;
-      const holder = cb.closest('[data-board]');
+    /* 55차 보완 — 혜택 수령 체크(1개) · 수령 수량 체크(2개 이상, ＋/−) */
+    const setUsedFromButton = async (btn) => {
+      const holder = btn.closest('[data-board]');
       const board = holder && state.stamps.find((b) => b.id === holder.dataset.board);
       if (!board) return;
-      const at = Number(cb.dataset.ms);
-      const used = new Set(Array.isArray(board.used) ? board.used.map(Number) : []);
-      if (cb.checked) used.add(at); else used.delete(at);
-      const next = { ...board, used: Array.from(used).sort((a, b) => a - b), updatedAt: new Date().toISOString() };
-      await db.put('stamps', next);
-      state.stamps = state.stamps.map((b) => (b.id === next.id ? next : b));
-      renderStampsPanel();
-      toast(cb.checked ? '혜택 사용 완료로 표시했어요.' : '혜택 사용 표시를 풀었어요.', '🎁');
-    });
+      const at = Number(btn.dataset.msUse || btn.dataset.msInc || btn.dataset.msDec);
+      const ms = (board.milestones || []).find((m) => Number(m.at) === at) || {};
+      const total = Math.max(1, Number(ms.count) || 1);
+      const got = msUsedCount(board, at, total);
+      let next = got;
+      if (btn.dataset.msUse) next = got >= total ? 0 : total;
+      else if (btn.dataset.msInc) next = got + 1;
+      else if (btn.dataset.msDec) next = got - 1;
+      if (next === got) return;
+      btn.disabled = true;
+      try { await saveMilestoneUsed(board, at, next, total); }
+      catch (err) { console.error(err); toast('수령 표시를 저장하지 못했어요.', '⚠️'); }
+    };
+    els.stampsList.addEventListener('click', (ev) => {
+      const armed = ev.target.closest('[data-ms-use], [data-ms-inc], [data-ms-dec]');
+      if (!armed) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      setUsedFromButton(armed);
+    }, true);
+
   }
 }
 
