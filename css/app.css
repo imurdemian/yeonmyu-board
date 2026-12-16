@@ -1963,12 +1963,13 @@ span.rv-star { cursor: default; }
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .sp-link:hover { background: var(--accent-soft-2); }
-/* 35차 — SNS 계정은 예매처와 따로, 회색의 작은 칩 한 줄로 */
+/* 35차 — SNS 계정은 예매처와 따로, 회색의 작은 칩 한 줄로
+   53차 — 칩 앞의 `SNS` 머리글은 뺐다(.sp-sns-tag 삭제) */
 .sp-sns-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
-.sp-sns-tag {
-  font-size: 9px; font-weight: 800; letter-spacing: 0.06em;
-  color: var(--text-muted); opacity: 0.85;
-}
+/* 53차 — 예매처 1개 + 공식 SNS 1개는 두 링크를 한 줄에 나란히 */
+.sp-links.one-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; }
+.sp-links.one-line .sp-link { flex: 0 0 auto; }
+.sp-links.one-line .sp-link-sns { flex: 0 1 auto; min-width: 0; }
 .sp-link-sns {
   display: block; min-width: 0;
   padding: 2px 6px; border-radius: 6px;
@@ -1988,14 +1989,27 @@ span.rv-star { cursor: default; }
 .sp-hint { font-size: 11px; color: var(--text-muted); line-height: 1.5; word-break: keep-all; }
 .sp-hint a { color: var(--accent-ink); font-weight: 700; }
 
-/* 1단계 — 🔄 최신 정보 동기화 · 공용 극장 좌석배치도 칩 */
-.sp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
-.sp-refresh {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11.5px; font-weight: 800;
-  padding: 6px 12px; border-radius: 999px;
+/* 1단계 — 🔄 최신 정보 동기화 · 공용 극장 좌석배치도 칩
+   53차 — 포스터·요약 아래 **전체 너비 한 줄**(`.sp-hero` 그리드 1~-1열)로 옮기고,
+          두 버튼이 한 줄에 여유 있게 나란히 서게 했다(좁은 화면에서도 줄바꿈 없음). */
+.sp-tools {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: center;
+  gap: 7px; margin-top: 2px;
 }
-.sp-refresh .sp-refresh-icon { display: inline-block; font-size: 12px; line-height: 1; }
+.sp-tools > * { flex: 1 1 0; min-width: 0; max-width: 178px; }
+.sp-refresh {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 11.5px; font-weight: 800;
+  padding: 7px 10px; border-radius: 999px;
+}
+.sp-refresh .sp-refresh-icon { display: inline-block; font-size: 12px; line-height: 1; flex: 0 0 auto; }
+.sp-refresh .sp-refresh-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 53차 — 좌석배치도 칩도 같은 크기·모양으로 맞춰 두 버튼이 한 줄에 단정하게 */
+.sp-tools .sp-venue-chip {
+  justify-content: center; text-align: center;
+  font-size: 11.5px; font-weight: 800; padding: 7px 10px; line-height: 1.3;
+}
 .sp-refresh.is-busy { opacity: .72; }
 .sp-refresh.is-busy .sp-refresh-icon { animation: sp-refresh-spin .9s linear infinite; }
 @keyframes sp-refresh-spin { to { transform: rotate(360deg); } }
@@ -2524,6 +2538,9 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   .sp-hero { grid-template-columns: 76px minmax(0, 1fr); }
   .sp-poster { width: 76px; }
   .sp-name { font-size: 14.5px; }
+  /* 53차 — 아주 좁은 화면에서는 두 버튼을 한 줄에 넣으면 글자가 잘려서 각각 한 줄로 */
+  .sp-tools { flex-wrap: wrap; }
+  .sp-tools > * { flex: 1 1 100%; max-width: none; }
   .perf { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 5px; padding: 7px; }
   .perf-act { font-size: 9.5px; padding: 3px 5px; }
   .ecell { min-height: 36px; }

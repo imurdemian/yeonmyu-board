@@ -1774,9 +1774,15 @@ function openDetail(id) {
   rows.push(['공연명', rec.showTitle || '제목 없음']);
   rows.push(['일시', `${fmtDateLong(rec.date)}${rec.time ? ` ${rec.time}` : ''}`]);
   if (rec.venue) rows.push(['공연장', rec.venue]);
-  /* 49차 — 러닝타임도 카드에서 바로 보이게 한다(공용 공연 DB 작품 정보) */
+  /* 49차 — 러닝타임도 카드에서 바로 보이게 한다(공용 공연 DB 작품 정보)
+     53차 — 표(`러닝타임 100분 (인터미션 없음)`)는 그대로 두고, 위 `[실예매] 20:00` 줄에도
+            `100분` 칩을 붙인다. */
   const runtimeFull = showRuntimeText(show);
   if (runtimeFull) rows.push(['러닝타임', runtimeFull]);
+  const detailRuntime = runtimeShortOf(show);
+  const detailRuntimeChip = detailRuntime
+    ? `<span class="rc-runtime" title="러닝타임${runtimeFull && runtimeFull !== detailRuntime ? ` · ${esc(runtimeFull)}` : ''}">${esc(detailRuntime)}</span>`
+    : '';
   if (rec.status === 'transfer' && (rec.transferKind || rec.transferShare)) rows.push(['구분', transferLabel(rec)]);
   const seatInfo = seatDisplayOf(rec);
   if (seatInfo.pairs) {
@@ -1831,7 +1837,7 @@ function openDetail(id) {
           ? `<img class="detail-poster${rec.status === 'planned' ? ' is-planned' : ''}" src="${posterUrl}" alt="${esc(rec.showTitle)} 포스터">`
           : `<span class="detail-poster" aria-hidden="true">${st.emoji}</span>`}
         <div class="detail-head">
-          <div class="rc-top"><span class="badge ${st.cls}">${st.label}</span>${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}</div>
+          <div class="rc-top"><span class="badge ${st.cls}">${st.label}</span>${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}${detailRuntimeChip}</div>
           <div class="detail-title"><span class="detail-title-name">${esc(rec.showTitle)}</span>${detailMeta}</div>
           <div class="detail-meta">${esc(fmtDateLong(rec.date))}${rec.venue ? ` · ${esc(rec.venue)}` : ''}</div>
         </div>
@@ -1867,7 +1873,6 @@ function openDetail(id) {
           ${castUrl ? '<label class="btn sm" for="castFile" style="font-size:12px">📷 캐보 수정</label>' : ''}
         </div>
         ${castBlock}
-        ${castNames.length ? `<div class="cast-chips">${castNames.map((n) => `<span class="cast-chip">${esc(n)}</span>`).join('')}</div>` : ''}
         ${!castNames.length && !castUrl && show.id ? '<p class="field-hint">출연진은 공연정보에서 쉼표로 나열해 넣을 수 있어요.</p>' : ''}
         ${castUrl ? '<button type="button" class="btn ghost sm" data-act="castdel">캐보 지우기</button>' : ''}
         <input type="file" id="castFile" accept="image/*">
@@ -4005,7 +4010,7 @@ function spHeroHTML(show) {
      51차 — 페이지 안 카드 대신 **팝업**으로 띄운다(칩을 누르면 바로 열린다). */
   const officialMaps = seatMapImagesOf(show);
   const seatChip = officialMaps.length
-    ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 팝업으로 봅니다">💺 공식 좌석배치도 보기</button>`
+    ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 팝업으로 봅니다">💺 공식 좌석배치도</button>`
     : layout
     ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 극장의 공용 좌석배치도를 크게 봅니다">💺 ${esc(layout.name)} 좌석배치도</button>`
     : '';
@@ -4027,6 +4032,15 @@ function spHeroHTML(show) {
   const mine = recs.length
     ? ''
     : '<p class="sp-hint">아직 내 관극 기록이 없어요. 아래 달력에서 날짜를 누르고 <b>관람 예정 등록</b>을 누르면 달력에 담겨요.</p>';
+  /* 53차 — 링크 줄 정리.
+     ① 예매처가 1개이고 공식 SNS 도 1개면 두 링크를 **한 줄에 나란히** 놓는다
+        (예: `티켓링크 ↗` `X @nangman_b20 ↗`). 그 밖의 경우는 예매처 줄 + SNS 줄 그대로.
+     ② SNS 칩 앞의 `SNS` 머리글은 뺐다 — `X @계정`·`IG @계정` 만 봐도 SNS 임이 드러난다. */
+  const bookingAnchor = ({ link: l, label }) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || label)}">${esc(label)} ↗</a>`;
+  const snsAnchor = (l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || 'SNS')}">${esc(shortSnsLinkLabel(l) || 'SNS')} ↗</a>`;
+  const linksHTML = bookingItems.length === 1 && snsLinks.length === 1
+    ? `<div class="sp-links one-line">${bookingAnchor(bookingItems[0])}${snsAnchor(snsLinks[0])}</div>`
+    : `${bookingItems.length ? `<div class="${linksClass}">${bookingItems.map(bookingAnchor).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}${snsLinks.length ? `<div class="sp-sns-links">${snsLinks.map(snsAnchor).join('')}</div>` : ''}`;
   return `
   <section class="sp-hero">
     <div class="sp-poster">
@@ -4038,13 +4052,12 @@ function spHeroHTML(show) {
       <p class="sp-kicker">🎭 공연정보</p>
       <h3 class="sp-name"><span class="sp-name-line">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}<span class="sp-year">${esc(yearTag)}</span>${seasonBox}</span>${mineChips ? `<span class="sp-name-mine">${mineChips}</span>` : ''}</h3>
       ${meta.join('')}
-      ${bookingItems.length ? `<div class="${linksClass}">${bookingItems.map(({ link: l, label }) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || label)}">${esc(label)} ↗</a>`).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}
-      ${snsLinks.length ? `<div class="sp-sns-links"><span class="sp-sns-tag">SNS</span>${snsLinks.map((l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || 'SNS')}">${esc(shortSnsLinkLabel(l) || 'SNS')} ↗</a>`).join('')}</div>` : ''}
+      ${linksHTML}
       ${mine}
-      <div class="sp-tools">
-        <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span> 최신 정보 동기화</button>
-        ${seatChip}
-      </div>
+    </div>
+    <div class="sp-tools">
+      <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">최신 정보 동기화</span></button>
+      ${seatChip}
     </div>
   </section>`;
 }
