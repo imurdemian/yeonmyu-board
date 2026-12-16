@@ -557,6 +557,36 @@ function revealDayPanel() {
   catch (_) { window.scrollTo(0, y); }
 }
 
+/* ── 49차 — 관극 카드 공연명 옆 표식 ───────────────────────────────
+   공연정보 페이지(46차)와 같은 규칙으로 `(26-27)` 공연 연도 괄호 · `초`/`재`/`삼`
+   시즌 네모칸 · 러닝타임을 붙인다. 값은 공용 공연 DB(카탈로그)의 작품 정보에서
+   읽고, 작품을 잇지 못한 기록은 관극한 해만이라도 적는다. */
+function showYearTagOf(show, rec) {
+  const yearOf = (iso) => { const m = String(iso || '').match(/^(\d{4})/); return m ? m[1].slice(2) : ''; };
+  const y1 = yearOf(show && show.periodStart);
+  const y2 = yearOf(show && show.periodEnd);
+  if (y1) return y2 && y2 !== y1 ? `(${y1}-${y2})` : `(${y1})`;
+  const own = yearOf(rec && rec.date);
+  return own ? `(${own})` : '';
+}
+
+function showSeasonOf(show) {
+  return String((show && show.season) || '').trim();
+}
+
+/* 카드처럼 좁은 자리에는 `170분` 처럼 짧게 — 전체 표기(`170분 (인터미션 20분)`)는 title 로 */
+function runtimeShortOf(show) {
+  if (!show) return '';
+  const min = Number(show.runtimeMin);
+  if (min > 0) return `${min}분`;
+  const text = String(show.runtimeText || '').trim();
+  if (!text) return '';
+  const h = text.match(/(\d+)\s*시간(?:\s*(\d+)\s*분)?/);
+  if (h) return h[2] ? `${h[1]}시간 ${h[2]}분` : `${h[1]}시간`;
+  const m = text.match(/(\d+)\s*분/);
+  return m ? `${m[1]}분` : text;
+}
+
 function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } = {}) {
   const st = STATUS[rec.status] || STATUS.planned;
   const badgeLabel = rec.status === 'transfer' ? transferLabel(rec) : st.label;
@@ -569,6 +599,13 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } =
   const sub = bits.length ? bits.join(' · ') : (st.desc || '');
   const show = showFor(rec);
   const url = posterUrl && show ? posterUrl(show) : '';
+  /* 49차 — 공연명 옆 `(26-27)` 연도 · 시즌 네모칸 · 러닝타임 */
+  const yearTag = showYearTagOf(show, rec);
+  const season = showSeasonOf(show);
+  const runtimeFull = showRuntimeText(show);
+  const runtime = runtimeShortOf(show);
+  const titleMeta = `${yearTag || season ? `<span class="rc-badges">${yearTag ? `<span class="rc-year">${esc(yearTag)}</span>` : ''}${season ? `<span class="rc-season" title="시즌 표기">${esc(season)}</span>` : ''}</span>` : ''}${
+    runtime ? `<span class="rc-runtime" title="러닝타임${runtimeFull && runtimeFull !== runtime ? ` · ${esc(runtimeFull)}` : ''}">${esc(runtime)}</span>` : ''}`;
   const thumb = url
     ? `<img class="rc-thumb${rec.status === 'planned' ? ' is-planned' : ''}" src="${url}" alt="">`
     : `<span class="rc-thumb empty" aria-hidden="true">${st.emoji}</span>`;
@@ -582,7 +619,7 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } =
         ${price ? `<span class="rc-price">${price}</span>` : ''}
         ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
       </span>
-      <span class="rc-title">${esc(rec.showTitle || '제목 없음')}</span>
+      <span class="rc-title"><span class="rc-title-name">${esc(rec.showTitle || '제목 없음')}</span>${titleMeta}</span>
       <span class="rc-sub">${esc(sub)}</span>
     </span>
   </button>`;
@@ -1737,6 +1774,9 @@ function openDetail(id) {
   rows.push(['공연명', rec.showTitle || '제목 없음']);
   rows.push(['일시', `${fmtDateLong(rec.date)}${rec.time ? ` ${rec.time}` : ''}`]);
   if (rec.venue) rows.push(['공연장', rec.venue]);
+  /* 49차 — 러닝타임도 카드에서 바로 보이게 한다(공용 공연 DB 작품 정보) */
+  const runtimeFull = showRuntimeText(show);
+  if (runtimeFull) rows.push(['러닝타임', runtimeFull]);
   if (rec.status === 'transfer' && (rec.transferKind || rec.transferShare)) rows.push(['구분', transferLabel(rec)]);
   const seatInfo = seatDisplayOf(rec);
   if (seatInfo.pairs) {
@@ -1766,6 +1806,12 @@ function openDetail(id) {
   const filled = boardProgress ? boardProgress.filter((s) => s.rec).length : 0;
   const pct = board ? Math.round((filled / Math.max(1, Number(board.slots) || 1)) * 100) : 0;
 
+  /* 49차 — 카드 제목 줄에도 공연 연도 `(26-27)` · 시즌 네모칸을 붙인다(관극 카드 목록과 같은 규칙) */
+  const detailYearTag = showYearTagOf(show, rec);
+  const detailSeason = showSeasonOf(show);
+  const detailMeta = `${detailYearTag ? `<span class="rc-year">${esc(detailYearTag)}</span>` : ''}${
+    detailSeason ? `<span class="rc-season" title="시즌 표기">${esc(detailSeason)}</span>` : ''}`;
+
   const castBlock = castUrl
     ? `<button type="button" class="cast-box" data-zoom="${castUrl}" aria-label="캐스팅 보드 크게 보기">
          <img src="${castUrl}" alt="${esc(rec.showTitle)} 캐스팅 보드">
@@ -1786,7 +1832,7 @@ function openDetail(id) {
           : `<span class="detail-poster" aria-hidden="true">${st.emoji}</span>`}
         <div class="detail-head">
           <div class="rc-top"><span class="badge ${st.cls}">${st.label}</span>${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}</div>
-          <div class="detail-title">${esc(rec.showTitle)}</div>
+          <div class="detail-title"><span class="detail-title-name">${esc(rec.showTitle)}</span>${detailMeta}</div>
           <div class="detail-meta">${esc(fmtDateLong(rec.date))}${rec.venue ? ` · ${esc(rec.venue)}` : ''}</div>
         </div>
       </div>
@@ -8485,7 +8531,71 @@ function seatSummaryListHTML(recs) {
   }).join('')}</div>`;
 }
 
+/* ── 49차 — 좌석배치도 가로 스크롤을 가운데로 ───────────────────────
+   처음 그릴 때는 중블(가로 정중앙 · B구역/정면 STAGE 기준)이 화면 가운데 오게 두고,
+   좌석을 고르면 그 좌석이 가운데 오게 옮긴다.
+   좌석표 DOM 은 그릴 때마다 통째로 새로 만들어져 `scrollLeft` 가 0 으로 돌아가므로,
+   그릴 때마다(그리고 숨겨 두었던 패널이 보일 때마다) 다시 맞춘다. */
+let seatPickedKey = '';
+let seatPickedShowKey = '';
+
+function seatScrollerOf(el) {
+  return el && el.closest ? el.closest('.seatmap-scroll') : null;
+}
+
+/* 중블 기준점 — 원형·부채꼴은 호 전체, 직사각은 가장 넓은 열(정면 B구역)의 가운데 */
+function seatMiddleAnchorOf(scroller) {
+  if (!scroller) return null;
+  const arc = scroller.querySelector('.seatmap-arc-wrap');
+  if (arc) return arc;
+  const inner = scroller.querySelector('.seatmap-inner');
+  if (!inner) return null;
+  let best = null;
+  $$('.seat-row', inner).forEach((row) => {
+    if (!best || row.offsetWidth > best.offsetWidth) best = row;
+  });
+  return best || inner;
+}
+
+function scrollSeatToCenter(scroller, el, { smooth = false } = {}) {
+  if (!scroller || !el) return;
+  if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
+  const sc = scroller.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+ /* 회전한 원형 좌석도 중심은 같으므로 지금 보이는 위치를 기준으로 계산한다 */
+  const target = scroller.scrollLeft + (r.left - sc.left) + r.width / 2 - sc.width / 2;
+  const max = scroller.scrollWidth - scroller.clientWidth;
+  const left = Math.max(0, Math.min(max, Math.round(target)));
+  try {
+    if (smooth && scroller.scrollTo) scroller.scrollTo({ left, behavior: 'smooth' });
+    else scroller.scrollLeft = left;
+  } catch (_) { scroller.scrollLeft = left; }
+}
+
+function centerSeatScrollViews(root, { smooth = false } = {}) {
+  if (!root) return;
+  const run = () => {
+    $$('.seatmap-scroll', root).forEach((scroller) => {
+      if (scroller.scrollWidth <= scroller.clientWidth + 1) return;
+      const picked = seatPickedKey
+        ? $$('[data-seat]', scroller).find((b) => b.dataset.seat === seatPickedKey && b.classList.contains('is-selected'))
+        : null;
+      if (picked) { scrollSeatToCenter(scroller, picked, { smooth }); return; }
+      const anchor = seatMiddleAnchorOf(scroller);
+      if (anchor) scrollSeatToCenter(scroller, anchor, { smooth });
+    });
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+  else run();
+}
+
 function renderSeatMap(recs) {
+  /* 49차 — 작품을 바꾸면 골라 둔 좌석도 초기화한다(그 화면은 중블 가운데부터) */
+  const showKeyNow = state.seatShow || '';
+  if (showKeyNow !== seatPickedShowKey) {
+    seatPickedShowKey = showKeyNow;
+    seatPickedKey = '';
+  }
   const show = state.seatShow ? seatShowOfKey(state.seatShow) : (recs[0] ? showFor(recs[0]) : null);
   const title = show ? show.title : (recs[0] && recs[0].showTitle) || '';
   const venue = (show && show.venue) || (recs[0] && recs[0].venue) || '';
@@ -8544,6 +8654,13 @@ function renderSeatMap(recs) {
       ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(seatTextOf(r))).join(', ')}</p>`
       : '');
   renderSeatLegend(layout, marks);
+  /* 49차 — 다시 그린 뒤에도 고른 좌석은 그 좌석 기준으로, 처음 화면은 중블 가운데로 */
+  if (seatPickedKey) {
+    const again = $$('[data-seat]', els.seatMap).find((b) => b.dataset.seat === seatPickedKey);
+    if (again) again.classList.add('is-selected');
+    else seatPickedKey = '';
+  }
+  centerSeatScrollViews(els.seatMap);
 }
 
 /* 45차 — 배치도 HTML 만들기 (좌석표 탭·극장 배치도 모달이 함께 쓴다) */
@@ -8620,7 +8737,9 @@ function openVenueMapModal(layout, show = null) {
         <div class="vm-map" id="vmMap">${seatMapHTML(layout, new Map(), { arcWidth: 560 })}</div>
       </div>`,
     foot: '<button type="button" class="btn ghost" data-vm-close>닫기</button>',
-    onMount: ({ footEl }) => {
+    onMount: ({ bodyEl, footEl }) => {
+      /* 49차 — 모달을 열면 처음엔 중블(가운데)부터 보이게 */
+      centerSeatScrollViews(bodyEl);
       footEl.querySelector('[data-vm-close]').addEventListener('click', () => closeModal());
     },
   });
@@ -8700,6 +8819,9 @@ function renderSeatLegend(layout, marks) {
     /* 47차 — 직사각·원형 배치도 모두 선택 표시를 지운다 */
     $$('.seat-box.is-selected, .seat-arc.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
     box.classList.add('is-selected');
+    /* 49차 — 고른 좌석이 가로 가운데 오게 옮긴다(리렌더 뒤에도 이 기준을 유지) */
+    seatPickedKey = key;
+    scrollSeatToCenter(seatScrollerOf(box), box, { smooth: true });
     if (mark.recs.length === 1) {
       openDetail(mark.recs[0].id);
       return;
@@ -9126,6 +9248,8 @@ function applySettleView() {
   $$('[data-settleview-panel]').forEach((panel) => {
     panel.hidden = panel.dataset.settleviewPanel !== view;
   });
+  /* 49차 — 숨겨 둔 좌석표가 보이는 순간 중블(또는 고른 좌석) 기준으로 다시 맞춘다 */
+  if (view === 'seat' && els.seatMap) centerSeatScrollViews(els.seatMap);
 }
 
 function switchTab(tab) {

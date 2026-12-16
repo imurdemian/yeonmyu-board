@@ -550,9 +550,38 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.rc-title-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 49차 — 관극 카드 공연명 옆 `(26-27)` 연도 · `초`/`재`/`삼` 시즌 네모칸 · 러닝타임 */
+.rc-year { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; color: var(--text-muted); letter-spacing: 0; }
+/* 연도 괄호와 시즌 네모칸은 붙은 채로 줄을 바꾸게 한 묶음으로 둔다 */
+.rc-badges { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; }
+.rc-season {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent-ink); font-size: 10px; font-weight: 850; line-height: 1;
+}
+.rc-runtime {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  font-size: 10.5px; font-weight: 750; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 .rc-sub {
   font-size: 11.5px;
@@ -1003,7 +1032,10 @@ span.detail-poster {
   line-height: 1;
 }
 .detail-head { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.detail-title { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; }
+.detail-title { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.detail-title-name { min-width: 0; }
+.detail-title .rc-year { font-size: 12px; }
+.detail-title .rc-season { min-width: 18px; height: 18px; font-size: 10.5px; }
 .detail-meta { font-size: 12.5px; color: var(--text-sub); }
 .detail-rows {
   display: flex;
