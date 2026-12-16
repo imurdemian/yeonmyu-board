@@ -1,5 +1,6 @@
 /* =========================================================================
-   연뮤 정산판 v2 — 좌석 정산표 PNG (52차 · 포스터 톤 + 스마트 2단/상하 배치 · 콤팩트 배우 카드)
+   연뮤 정산판 v2 — 좌석 정산표 PNG (53차 · 포스터 톤 + 스마트 2단/상하 배치 · 콤팩트 배우 카드
+   · 상·하 배치에서 배우가 적은 배역 2개를 배역 구분선과 함께 한 줄에 나란히)
    -------------------------------------------------------------------------
    · 배경: 작품 공식 포스터를 은은하게(블러·그라데이션) 깔고, 포스터에서 뽑은
      주조색으로 STAGE 바·구분선·강조 숫자·좌석 색조를 맞춘다.
@@ -20,6 +21,14 @@ const ROLE_HEAD_H = 24;
 const ROLE_HEAD_PAD = 2;
 const BLOCK_GAP = 16;
 const SUMMARY_H = 84;
+/* 53차 — 한 줄에 나란히 놓는 소규모 배역 짝 */
+const PAIR_GAP = 20;        // 두 배역 사이(가운데 세로 구분선) 여백
+const SMALL_ROLE_MAX = 2;   // 이 인원 이하인 배역끼리만 짝짓는다(3명 이상은 단독 줄)
+/* 53차 — 배우 사진 얼굴 중심 크롭 */
+const FACE_TARGET_H = 0.6;  // 카드 높이 대비 얼굴(얼굴 박스) 높이 목표
+const FACE_FY = 0.42;       // 얼굴 중심을 두는 카드 세로 위치
+const FACE_FX = 0.52;       // 얼굴 중심을 두는 카드 가로 위치(왼쪽 이름 띠 피함)
+const FACE_MAX_ZOOM = 1.55; // 얼굴이 작은 사진 확대 상한
 
 const BASE = {
   ink: '#1b1a16',
@@ -172,6 +181,93 @@ async function loadImage(src) {
   });
 }
 
+/* ── 얼굴 위치·크기(사진마다 한 번만 계산해 캐시) ──────────────────
+   53차: 카드가 세로로 길어 정사각 프로필을 그냥 가운데 크롭하면 얼굴이
+   좌우·위아래로 잘리고, 사진마다 얼굴 크기도 달라 보였다.
+   `assets/actors/faces.json` 에 적어 둔 얼굴 박스(검출기로 미리 잰 값)를
+   우선 쓰고, 그 목록에 없는 사진(새로 추가된 배우 등)은 픽셀에서 가볍게
+   추정한다. 둘 다 실패하면 안전한 기본값(가운데·위쪽)으로 돌아간다. */
+const FACE_MAP_URL = new URL('../assets/actors/faces.json', import.meta.url).href;
+let faceMapPromise = null;
+
+function loadFaceMap() {
+  if (!faceMapPromise) {
+    faceMapPromise = fetch(FACE_MAP_URL)
+      .then((res) => (res && res.ok ? res.json() : null))
+      .catch(() => null);
+  }
+  return faceMapPromise;
+}
+
+const photoKeyOf = (src) => String(src || '').split('?')[0].split('/').pop();
+
+/* 사진에서 피부톤 덩어리를 찾아 얼굴 박스를 추정 — bbox 목록이 없을 때만 쓴다.
+   같은 출처(same-origin)가 아니면 getImageData 가 SecurityError 를 내므로 감싼다. */
+function estimateFace(img) {
+  try {
+    const N = 40;
+    const c = document.createElement('canvas');
+    c.width = N; c.height = N;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, N, N);
+    const data = g.getImageData(0, 0, N, N).data;
+    const mask = new Uint8Array(N * N);
+    let skin = 0;
+    for (let i = 0, p = 0; i < data.length; i += 4, p += 1) {
+      const r = data[i], gg = data[i + 1], b = data[i + 2], a = data[i + 3];
+      if (a < 180) continue;
+      const y = 0.299 * r + 0.587 * gg + 0.114 * b;
+      const cb = 128 - 0.168736 * r - 0.331264 * gg + 0.5 * b;
+      const cr = 128 + 0.5 * r - 0.418688 * gg - 0.081312 * b;
+      if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173 && y >= 50) { mask[p] = 1; skin += 1; }
+    }
+    const frac = skin / (N * N);
+    /* 피부가 거의 없거나 화면을 덮으면(따뜻한 배경·의상) 믿지 않는다 */
+    if (frac < 0.04 || frac > 0.55) return null;
+    /* 가장 큰 덩어리(4방향 연결) */
+    const seen = new Uint8Array(N * N);
+    let best = null;
+    for (let p0 = 0; p0 < N * N; p0 += 1) {
+      if (!mask[p0] || seen[p0]) continue;
+      const stack = [p0];
+      seen[p0] = 1;
+      let n = 0, x0 = N, x1 = 0, y0 = N, y1 = 0;
+      while (stack.length) {
+        const p = stack.pop();
+        const px = p % N, py = (p - px) / N;
+        n += 1;
+        if (px < x0) x0 = px; if (px > x1) x1 = px;
+        if (py < y0) y0 = py; if (py > y1) y1 = py;
+        for (const q of [p - 1, p + 1, p - N, p + N]) {
+          if (q < 0 || q >= N * N || seen[q] || !mask[q]) continue;
+          if (q === p - 1 && px === 0) continue;
+          if (q === p + 1 && px === N - 1) continue;
+          seen[q] = 1; stack.push(q);
+        }
+      }
+      if (!best || n > best.n) best = { n, x0, x1, y0, y1 };
+    }
+    if (!best) return null;
+    const fw = (best.x1 - best.x0 + 1) / N;
+    const fh = (best.y1 - best.y0 + 1) / N;
+    const ar = fh / fw;
+    /* 얼굴 비슷한 비율·크기일 때만 */
+    if (fw < 0.12 || fh < 0.16 || fh > 0.8 || ar < 0.8 || ar > 2.0) return null;
+    return { cx: (best.x0 + best.x1 + 1) / 2 / N, cy: (best.y0 + best.y1 + 1) / 2 / N, fh };
+  } catch (_) {
+    return null;
+  }
+}
+
+/* 사진 하나의 초점·확대 배율 — 얼굴이 작게 찍힌 사진은 확대해 얼굴 크기를 맞춘다 */
+function focusFor(face) {
+  const fx = face ? clamp(face.cx, 0.08, 0.92) : 0.5;
+  const fy = face ? clamp(face.cy, 0.05, 0.95) : FACE_FY;
+  const fh = face ? face.fh : 0.45;
+  const zoom = clamp(FACE_TARGET_H / Math.max(0.12, fh), 1, FACE_MAX_ZOOM);
+  return { fx, fy, fh, zoom };
+}
+
 /* ── 좌석배치도 ──────────────────────────────────────────────────── */
 function seatMapGeometry(layout, width) {
   const unitsOf = (row) => row.cells.reduce((s, c) => s + (c.gap != null ? c.gap : 1), 0);
@@ -294,15 +390,22 @@ function drawLegend(ctx, x, y, pal, width) {
 }
 
 /* ── 배우 카드 ──────────────────────────────────────────────────── */
-function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal }) {
+function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal, face }) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 8);
   ctx.clip();
   if (img) {
-    const ir = img.width / img.height;
-    const cr = w / h;
-    let dw = w, dh = h, dx = x, dy = y;
-    if (ir > cr) { dh = h; dw = h * ir; dx = x - (dw - w) / 2; } else { dw = w; dh = w / ir; dy = y - (dh - h) / 2; }
+    /* 53차 — 얼굴 중심 크롭: 얼굴이 작게 잡힌 사진은 확대하고, 얼굴이 카드
+       가운데(살짝 위·오른쪽)에 오도록 잘라 낸다. 카드 밖으로 나가지 않게 클램프. */
+    const { fx, fy, zoom } = focusFor(face);
+    const base = Math.max(w / img.width, h / img.height);
+    const s = base * zoom;
+    const dw = img.width * s;
+    const dh = img.height * s;
+    let dx = x + w * FACE_FX - fx * dw;
+    let dy = y + h * FACE_FY - fy * dh;
+    dx = dw >= w ? clamp(dx, x + w - dw, x) : x + (w - dw) / 2;
+    dy = dh >= h ? clamp(dy, y + h - dh, y) : y + (h - dh) / 2;
     ctx.drawImage(img, dx, dy, dw, dh);
   } else {
     const g = ctx.createLinearGradient(x, y, x, y + h);
@@ -357,7 +460,7 @@ function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal }) {
 function drawRoleHeader(ctx, role, x, y, width, pal) {
   ctx.font = FONT(800, 12.5);
   ctx.textAlign = 'center';
-  const label = role || '출연진';
+  const label = fitText(ctx, role || '출연진', Math.max(40, width - 26));
   const tw = ctx.measureText(label).width;
   const cx = x + width / 2;
   ctx.strokeStyle = pal.line;
@@ -380,6 +483,29 @@ function roleBlocks(group) {
     const last = out[out.length - 1];
     if (!last || last.role !== row.role) out.push({ role: row.role, rows: [row] });
     else last.rows.push(row);
+  }
+  return out;
+}
+
+/* 53차 — 배우가 적은 배역 둘을 한 줄에 나란히 묶는다.
+   상·하 배치에서만. 카드가 반쪽 폭에 한 줄로 들어가는 배역끼리(기본 2명 이하)만
+   짝짓고, 3명 이상이거나 짝이 안 맞으면 단독 줄로 남긴다.
+   (예: 스위니토드 — 스위니토드·러빗부인·터핀판사는 단독, 안소니|토비아스·조안나|피렐리) */
+function pairCastBlocks(blocks, { cardW, cols }) {
+  const singleRowW = (n) => Math.min(n, cols) * (cardW + CARD_GAP) - CARD_GAP;
+  const small = (blk) => !!blk && blk.rows.length <= SMALL_ROLE_MAX && blk.rows.length <= cols;
+  const out = [];
+  for (let i = 0; i < blocks.length; i += 1) {
+    const a = blocks[i];
+    const b = blocks[i + 1];
+    if (small(a) && small(b)) {
+      out.push({
+        a, b,
+        wA: singleRowW(a.rows.length),
+        wB: singleRowW(b.rows.length),
+      });
+      i += 1;
+    } else out.push({ a, b: null, wA: singleRowW(a.rows.length), wB: 0 });
   }
   return out;
 }
@@ -444,6 +570,24 @@ export async function drawSettlePNG(model) {
   for (const g of groups) for (const r of g.rows) if (r.photo && !photoCache.has(r.photo)) { photoCache.set(r.photo, null); wantPhotos.push(r.photo); }
   await Promise.all(wantPhotos.map(async (src) => { photoCache.set(src, await loadImage(src)); }));
 
+  /* 얼굴 박스 — 미리 잰 목록 우선, 없으면 사진에서 추정, 둘 다 안 되면 기본 초점 */
+  const faceMap = await loadFaceMap();
+  const faceCache = new Map();
+  const faceOf = (row) => {
+    if (!row || !row.photo) return null;
+    const key = photoKeyOf(row.photo);
+    if (faceCache.has(key)) return faceCache.get(key);
+    let face = null;
+    const hit = faceMap && faceMap[key];
+    if (Array.isArray(hit) && hit.length >= 3) face = { cx: hit[0], cy: hit[1], fh: hit[2] };
+    else {
+      const img = photoCache.get(row.photo);
+      face = img ? estimateFace(img) : null;
+    }
+    faceCache.set(key, face);
+    return face;
+  };
+
   const plans = sections.map((sec, i) => {
     const group = groups[i];
     const poster = posters[i];
@@ -488,8 +632,17 @@ export async function drawSettlePNG(model) {
     const cardW = Math.min(maxCardW, Math.floor((rightW - (cols - 1) * CARD_GAP) / cols));
     const cardH = Math.round(cardW * 1.3);
     const blockH = (n) => ROLE_HEAD_H + ROLE_HEAD_PAD + n * (cardH + CARD_GAP) - CARD_GAP + BLOCK_GAP;
-    const castH = blocks.reduce((s, blk) => s + blockH(Math.ceil(blk.rows.length / cols)), 0);
+    /* 53차 — 상·하 배치에서는 소규모 배역 둘을 한 줄에 짝짓고, 그 높이로 잡는다 */
+    const rowWOf = (n) => Math.min(n, cols) * (cardW + CARD_GAP) - CARD_GAP;
+    const castRows = plan.stacked
+      ? pairCastBlocks(blocks, { cardW, cols })
+      : blocks.map((blk) => ({ a: blk, b: null, wA: rowWOf(blk.rows.length), wB: 0 }));
+    const castH = castRows.reduce((s, e) => s + blockH(Math.max(
+      Math.ceil(e.a.rows.length / cols),
+      e.b ? Math.ceil(e.b.rows.length / cols) : 1,
+    )), 0);
     plan.blocks = blocks;
+    plan.castRows = castRows;
     plan.cols = cols;
     plan.cardW = cardW;
     plan.cardH = cardH;
@@ -624,23 +777,58 @@ export async function drawSettlePNG(model) {
     const castX = stacked ? PAD : W * 0.5 + 6;
     const castW = stacked ? W - PAD * 2 : W * 0.5 - PAD - 6;
     if (group && blocks.length) {
-      for (const blk of blocks) {
-        cy2 += drawRoleHeader(ctx, blk.role, castX, cy2, castW, pal);
-        cy2 += ROLE_HEAD_PAD;
-        const rowW = Math.min(blk.rows.length, cols) * (cardW + CARD_GAP) - CARD_GAP;
-        const rowX = castX + Math.max(0, (castW - rowW) / 2);
-        blk.rows.forEach((row, idx) => {
-          const col = idx % cols;
-          const line = Math.floor(idx / cols);
-          drawPhotoCard(ctx, {
-            x: rowX + col * (cardW + CARD_GAP),
-            y: cy2 + line * (cardH + CARD_GAP),
-            w: cardW, h: cardH,
-            name: row.name, count: row.count, total: row.total,
-            img: row.photo ? photoCache.get(row.photo) : null, pal,
+      for (const entry of plan.castRows) {
+        /* 한 줄에 놓을 반쪽들: 단독이면 castW 전체, 짝이면 왼쪽·오른쪽 */
+        const halves = entry.b
+          ? (() => {
+            /* 두 반쪽 폭을 카드가 많은 쪽에 맞춰 같게 — 구분선이 줄 가운데에 온다 */
+            const halfW = Math.max(entry.wA, entry.wB);
+            const pairW = halfW * 2 + PAIR_GAP;
+            const startX = castX + Math.max(0, (castW - pairW) / 2);
+            return [
+              { blk: entry.a, x: startX, w: halfW },
+              { blk: entry.b, x: startX + halfW + PAIR_GAP, w: halfW },
+            ];
+          })()
+          : [{ blk: entry.a, x: castX, w: castW }];
+        const pairDivX = entry.b ? castX + castW / 2 : 0;
+        const headTop = cy2;
+        let lines = 1;
+        for (const half of halves) {
+          const blk = half.blk;
+          drawRoleHeader(ctx, blk.role, half.x, cy2, half.w, pal);
+          const cardTop = cy2 + ROLE_HEAD_H + ROLE_HEAD_PAD;
+          const inner = half.x + Math.max(0, (half.w - Math.min(blk.rows.length, cols) * (cardW + CARD_GAP) + CARD_GAP) / 2);
+          blk.rows.forEach((row, idx) => {
+            const col = idx % cols;
+            const line = Math.floor(idx / cols);
+            drawPhotoCard(ctx, {
+              x: inner + col * (cardW + CARD_GAP),
+              y: cardTop + line * (cardH + CARD_GAP),
+              w: cardW, h: cardH,
+              name: row.name, count: row.count, total: row.total,
+              img: row.photo ? photoCache.get(row.photo) : null, pal,
+              face: faceOf(row),
+            });
           });
-        });
-        const lines = Math.ceil(blk.rows.length / cols);
+          lines = Math.max(lines, Math.ceil(blk.rows.length / cols));
+        }
+        const blockTop = cy2;
+        cy2 += ROLE_HEAD_H + ROLE_HEAD_PAD;
+        const cardBottom = cy2 + lines * (cardH + CARD_GAP) - CARD_GAP;
+        /* 53차 — 짝지은 두 배역 사이 가운데에 은은한 세로 구분선 */
+        if (entry.b) {
+          ctx.save();
+          ctx.strokeStyle = pal.line;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          const divTop = blockTop + ROLE_HEAD_H + ROLE_HEAD_PAD + 6;
+          const divBottom = cardBottom - 10;
+          ctx.moveTo(pairDivX, divTop);
+          ctx.lineTo(pairDivX, Math.max(divTop + 4, divBottom));
+          ctx.stroke();
+          ctx.restore();
+        }
         cy2 += lines * (cardH + CARD_GAP) - CARD_GAP + BLOCK_GAP;
       }
     } else {
