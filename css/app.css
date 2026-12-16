@@ -2521,6 +2521,9 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 
 @media (min-width: 560px) {
   .sp-body { max-width: 780px; margin: 0 auto; width: 100%; }
+  /* 54차 — 넓은 화면에서는 두 버튼을 포스터 옆 요약 글자 줄에 맞춰 왼쪽 정렬 */
+  .sp-tools { justify-content: flex-start; margin-left: 108px; }
+  .sp-tools > * { max-width: 190px; }
   /* 36차 — 넓은 화면에서 2열 버튼이 지나치게 늘어나지 않게 */
   .sp-links.two-col { max-width: 360px; }
   .ecal { gap: 4px; }
