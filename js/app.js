@@ -2059,6 +2059,89 @@ function officialSeatNote(show) {
   return `<p class="field-hint smr-official">공용 DB 좌석배치도 ${maps.length}장 — ${esc(names.join(', '))}</p>`;
 }
 
+/* 57차 — 좌석배치도 공용 DB 반영 요청(중계 서버 → GitHub PR) ────────
+   올린 배치도를 내 기기(IndexedDB)에 저장한 뒤, 체크되어 있으면 중계 서버
+   `POST /contribute-seatmap` 으로 보내 GitHub PR 을 만든다.
+   서버가 없거나 요청이 실패해도 내 기기 저장은 그대로 남는다. */
+const SEATMAP_PR_MAX_BASE64 = 2000000;   // 서버 상한(2MB)에 맞춘다
+
+async function seatMapBlobBase64(blob) {
+  const dataUrl = await blobDataUrl(blob);
+  const hit = /^data:([^;,]+)?;base64,(.*)$/i.exec(String(dataUrl || ''));
+  if (!hit) return null;
+  return {
+    mimeType: String(hit[1] || (blob && blob.type) || 'image/jpeg').toLowerCase(),
+    base64: hit[2],
+  };
+}
+
+async function contributeSeatMaps(show, maps, sourceUrl) {
+  const base = workerUrlNow();
+  const results = [];
+  if (!base) {
+    return maps.map((m) => ({ ...m, ok: false, error: '중계 서버 주소가 설정되지 않았어요(⚙️ 설정 → ✨ 자동 등록 중계 서버).' }));
+  }
+  for (const map of maps) {
+    const label = String(map.label || '').trim() || seatMapKindLabel(map.kind);
+    try {
+      const bin = map.blob ? await seatMapBlobBase64(map.blob) : null;
+      if (!bin) throw new Error('이미지를 읽지 못했어요.');
+      if (bin.base64.length > SEATMAP_PR_MAX_BASE64) throw new Error('이미지가 너무 커요(1.5MB 이하로 다시 올려 주세요).');
+      const res = await fetch(`${base}/contribute-seatmap`, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          showId: show.id || '',
+          showSlug: show.catalogSlug || '',
+          showTitle: show.title || '',
+          kind: map.kind || 'grade',
+          label,
+          vendor: '',
+          grades: '',
+          sourceUrl: String(sourceUrl || '').trim(),
+          note: '',
+          imageBase64: bin.base64,
+          mimeType: bin.mimeType,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.ok) {
+        throw new Error((data && data.error) || `중계 서버가 응답하지 않았어요 (HTTP ${res.status})`);
+      }
+      results.push({ id: map.id, label, ok: true, prUrl: data.prUrl, prNumber: data.prNumber });
+    } catch (err) {
+      results.push({ id: map.id, label, ok: false, error: (err && err.message) || '공용 DB 반영 요청에 실패했어요.' });
+    }
+  }
+  return results;
+}
+
+/* 결과 안내 — 성공한 PR 은 누를 수 있는 링크로, 실패는 이유와 함께 보여 준다 */
+function showSeatMapPrResult(results, backTo = null) {
+  const okOnes = results.filter((r) => r.ok);
+  const bad = results.filter((r) => !r.ok);
+  const head = okOnes.length
+    ? '🌐 공용 DB 반영 요청(PR)을 올렸어요!'
+    : '⚠️ 내 기기엔 저장됐고, 공용 DB 요청만 실패했어요';
+  const body = `
+    <p class="set-note">좌석배치도는 <b>내 기기(이 브라우저)</b>에 이미 저장돼 있어요. ${okOnes.length ? '공용 DB는 관리자가 PR을 확인해 합치면 모든 사용자에게 보여요.' : ''}</p>
+    ${okOnes.length ? `<div class="smr-pr-results">${okOnes.map((r) => `<a class="smr-pr-open" href="${esc(r.prUrl)}" target="_blank" rel="noopener noreferrer"><b>PR #${esc(r.prNumber || '')}</b><span>${esc(r.label)} · PR 열기 ↗</span></a>`).join('')}</div>` : ''}
+    ${bad.length ? `<ul class="smr-pr-errors">${bad.map((r) => `<li><b>${esc(r.label)}</b> — ${esc(r.error || '실패')}</li>`).join('')}</ul>` : ''}
+    ${bad.length ? '<p class="field-hint">중계 서버 주소(⚙️ 설정)와 인터넷 연결을 확인한 뒤, ✏️ 작품 정보에서 다시 저장하면 새 배치도만 다시 올릴 수 있어요.</p>' : ''}`;
+  openModal({
+    title: head,
+    body,
+    foot: '<button type="button" class="btn primary" data-pr-close>확인</button>',
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-pr-close]').addEventListener('click', () => {
+        closeModal();
+        if (backTo) openDetail(backTo);
+      });
+    },
+  });
+}
+
 function openShowSheet(showId, { backTo = null } = {}) {
   const show = showById(showId) || {
     id: '', title: '', venue: '', periodStart: '', periodEnd: '', runtimeMin: null,
@@ -2141,7 +2224,7 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
         </div>
         <div class="field seatmap-register" id="smrBox">
           <label>💺 좌석배치도 이미지 등록</label>
-          <p class="field-hint">예매처·등급별 좌석도를 직접 올려 두면 <b>공연정보</b>의 <b>💺 좌석배치도</b> 칩과 <b>좌석표·지출</b> 탭의 <b>[예매처별] [등급별]</b> 버튼에서 바로 열려요. 올린 이미지는 내 폰(이 브라우저)에만 저장되고 공용 DB로 올라가지 않아요.</p>
+          <p class="field-hint">예매처·등급별 좌석도를 직접 올려 두면 <b>공연정보</b>의 <b>💺 좌석배치도</b> 칩과 <b>좌석표·지출</b> 탭의 <b>[예매처별] [등급별]</b> 버튼에서 바로 열려요. 올린 이미지는 먼저 <b>내 폰(이 브라우저)</b>에 저장되고, 아래 <b>공용 DB 반영 요청</b>을 켜 두면 같은 이미지를 <b>GitHub PR</b>로도 올려 검수 뒤 모든 사용자에게 보여요.</p>
           ${officialSeatNote(show)}
           <div class="smr-list" id="smrList"></div>
           <div class="smr-add">
@@ -2165,6 +2248,17 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
             </div>
             <input type="file" id="smrFile" accept="image/*">
             <p class="field-hint smr-status" id="smrStatus" hidden></p>
+            <div class="smr-contrib">
+              <label class="smr-check">
+                <input type="checkbox" id="smrContribute" checked>
+                <span>🌐 공용 DB에도 반영 요청하기 <small>(GitHub PR 자동 생성)</small></span>
+              </label>
+              <div class="field">
+                <label for="smrSourceUrl">출처 링크 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
+                <input type="url" id="smrSourceUrl" placeholder="예: https://x.com/… 공지 주소" inputmode="url" autocomplete="off" spellcheck="false">
+              </div>
+              <p class="field-hint">새로 올린 배치도만 요청해요. 관리자가 PR을 확인해 공용 DB에 합치면 모든 사용자에게 보여요.</p>
+            </div>
           </div>
         </div>
       </form>`,
@@ -2220,6 +2314,8 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
       const smrFile = $('#smrFile', bodyEl);
       const smrName = $('#smrFileName', bodyEl);
       const smrStatus = $('#smrStatus', bodyEl);
+      const contributeBox = $('#smrContribute', bodyEl);
+      const sourceInput = $('#smrSourceUrl', bodyEl);
       const smrSay = (text, bad = false) => {
         if (!smrStatus) return;
         smrStatus.hidden = !text;
@@ -2236,11 +2332,15 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
           const url = seatMapUrlFor(m);
           const label = String(m.label || '').trim() || seatMapKindLabel(m.kind);
           const when = m.createdAt ? fmtDateDot(m.createdAt) : '';
+          /* 57차 — 공용 DB 반영 요청(PR)을 올린 배치도는 그 자리에서 PR 로 열린다 */
+          const pr = m.prUrl
+            ? `<a class="smr-pr-link" href="${esc(m.prUrl)}" target="_blank" rel="noopener noreferrer" title="공용 DB 반영 요청 PR 열기">🌐 PR #${esc(m.prNumber || '')} ↗</a>`
+            : '';
           return `<div class="smr-item">
             <button type="button" class="smr-thumb" data-smr-open="${i}" title="크게 보기" aria-label="${esc(label)} 크게 보기">
               ${url ? `<img src="${esc(url)}" alt="${esc(label)} 미리보기" loading="lazy" decoding="async">` : '<span aria-hidden="true">💺</span>'}
             </button>
-            <div class="smr-meta"><b>${esc(label)}</b><small>${esc(seatMapKindLabel(m.kind))}${when ? ` · ${esc(when)}` : ''}</small></div>
+            <div class="smr-meta"><b>${esc(label)}</b><small>${esc(seatMapKindLabel(m.kind))}${when ? ` · ${esc(when)}` : ''}</small>${pr}</div>
             <button type="button" class="btn ghost sm" data-smr-del="${i}">삭제</button>
           </div>`;
         }).join('');
@@ -2316,7 +2416,9 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
             performances: perf,
             events,
             poster,
-            /* 56차 — 직접 등록한 좌석배치도: 저장할 때만 반영되고, 동기화로는 지우지 않는다 */
+            /* 56차 — 직접 등록한 좌석배치도: 저장할 때만 반영되고, 동기화로는 지우지 않는다
+               57차 — 이미 공용 DB 반영 요청(PR)을 올린 배치도는 그 기록을 잃지 않게 함께 넘긴다
+               (빠지면 저장할 때마다 같은 PR 을 다시 만들게 된다) */
             userSeatMaps: userMaps
               .filter((m) => m && (m.blob || m.src))
               .map((m) => ({
@@ -2327,11 +2429,31 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
                 src: m.src || '',
                 mime: m.mime || '',
                 createdAt: m.createdAt || now,
+                ...(m.prUrl ? { prUrl: m.prUrl, prNumber: m.prNumber || null, prAt: m.prAt || '' } : {}),
               })),
             createdAt: show.createdAt || now,
             updatedAt: now,
           };
           await db.put('shows', row);
+
+          /* 57차 — 공용 DB 반영 요청: 새로 올린(아직 PR 없는) 배치도만 중계 서버로 보낸다.
+             내 기기 저장(db.put)은 이미 끝났으므로, 여기서 실패해도 내 화면은 그대로다. */
+          let prResults = [];
+          const wantPublic = !!(contributeBox && contributeBox.checked);
+          const pendingMaps = row.userSeatMaps.filter((m) => m.blob && !m.prUrl);
+          if (wantPublic && pendingMaps.length) {
+            toast(`공용 DB 반영 요청을 올리는 중… (${pendingMaps.length}장)`, '🌐');
+            prResults = await contributeSeatMaps(row, pendingMaps, (sourceInput && sourceInput.value) || '');
+            const okOnes = prResults.filter((r) => r.ok);
+            if (okOnes.length) {
+              const byId = new Map(okOnes.map((r) => [r.id, r]));
+              const nextMaps = row.userSeatMaps.map((m) => {
+                const hit = byId.get(m.id);
+                return hit ? { ...m, prUrl: hit.prUrl, prNumber: hit.prNumber, prAt: new Date().toISOString() } : m;
+              });
+              await db.put('shows', { ...row, userSeatMaps: nextMaps, updatedAt: new Date().toISOString() });
+            }
+          }
 
           /* 이름을 바꾸면 이 작품의 일정·도장판 제목도 함께 맞춘다 */
           if (show.id && show.title !== title) {
@@ -2346,8 +2468,9 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
           await loadAll();
           renderAll();
           closeModal();
-          toast('공연 정보를 저장했어요.', '🎭');
-          if (backTo) openDetail(backTo);
+          if (prResults.length) showSeatMapPrResult(prResults, backTo);
+          else toast('공연 정보를 저장했어요.', '🎭');
+          if (backTo && !prResults.length) openDetail(backTo);
         } catch (err) {
           console.error(err);
           toast('저장하지 못했어요.', '⚠️');
@@ -4908,13 +5031,14 @@ function openShowDateSheet(show, iso) {
         <div class="ds-perf-top"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>
           ${p.badge ? `<span class="ds-badge">${esc(p.badge)}</span>` : ''}
           ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : '🎫 실예매'}</span>` : ''}</div>
-        ${tags ? `<p class="ds-evtags">${tags}</p>` : ''}
+        ${/* 57차 — 배우 칩을 시각 바로 아래로 올리고 크게 키운다(날짜를 누르는 이유가 「그날 누가 하나」라서) */ ''}
         <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
           ? (Array.isArray(p.cast) ? p.cast : []).map((n) => {
               const face = actorPhotoOf(show, n);
-              return `<span class="ds-actor">${face ? `<img class="sp-face sm" src="${esc(face)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : ''}${esc(n)}</span>`;
+              return `<span class="ds-actor">${face ? `<img class="sp-face sm" src="${esc(face)}" alt="" width="26" height="26" loading="lazy" decoding="async">` : '<span class="ds-actor-fallback" aria-hidden="true">🎭</span>'}${esc(n)}</span>`;
             }).join('')
-          : '출연진 미공개'}</p>
+          : '<span class="ds-cast-none">출연진 미공개</span>'}</p>
+        ${tags ? `<p class="ds-evtags">${tags}</p>` : ''}
         <div class="ds-ops"><button type="button" class="btn ${rec ? 'soft' : 'primary'} sm" data-ds-perf="${esc(p.date)}|${esc(p.time)}">${rec ? '내 관극 카드 열기' : '＋ 관람 예정 등록'}</button></div>
       </div>`;
   }).join('');

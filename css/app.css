@@ -2319,12 +2319,13 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 .ds-when { font-size: 10px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
 .ds-meta { font-size: 10.5px; color: var(--text-sub); }
 .ds-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; word-break: keep-all; }
-.ds-perf { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 9px 10px; display: flex; flex-direction: column; gap: 4px; }
+.ds-perf { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; }
 .ds-perf.is-mine { border-color: color-mix(in srgb, var(--booked) 40%, transparent); background: var(--booked-soft); }
-.ds-perf-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ds-perf-top b { font-size: 12.5px; font-weight: 850; font-variant-numeric: tabular-nums; }
-.ds-badge { font-size: 9.5px; font-weight: 800; color: var(--text-sub); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; }
-.ds-state { font-size: 9.5px; font-weight: 800; color: var(--booked); }
+.ds-perf-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+/* 57차 — 시각 줄을 키워 시인성을 높인다(15px 시각 + 11px 배지) */
+.ds-perf-top b { font-size: 15px; font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.ds-badge { font-size: 11px; font-weight: 800; color: var(--text-sub); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+.ds-state { font-size: 11px; font-weight: 800; color: var(--booked); }
 .ds-cast { font-size: 11px; color: var(--text-sub); word-break: keep-all; }
 .ds-ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ebar:hover { filter: brightness(0.96); }
@@ -2440,9 +2441,31 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   .sp-cast.has-face { padding-left: 3px; gap: 4px; }
   .sp-cast .sp-face { width: 18px; height: 18px; }
 }
-/* 회차 상세 시트의 출연진 — 16px 사진 + 이름 */
-.ds-cast { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
-.ds-actor { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+/* 회차 상세 시트의 출연진 — 57차: 시각 바로 아래로 올리고 눈에 띄게 키웠다(26px 사진 + 13.5px 이름) */
+.ds-cast { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; }
+.ds-actor {
+  display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+  font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
+  border-radius: 999px;
+  padding: 3px 11px 3px 3px;
+}
+.ds-actor-fallback {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; background: var(--surface-2);
+}
+.ds-cast .sp-face.sm {
+  width: 26px; height: 26px; border-radius: 50%;
+  object-fit: cover; object-position: center 38%;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent);
+  display: block;
+}
+.ds-cast-none { font-size: 11.5px; color: var(--text-sub); }
 .sp-face.sm { width: 16px; height: 16px; }
 
 /* 31차 — 정식 예매처 링크는 색을 조금 더 준다 */
@@ -3568,3 +3591,39 @@ html[data-theme="dark"] .cell-friends b { color: #f2f0e8; }
   .fr-ops .btn { padding: 4px 6px; font-size: 11px; }
   .fr-name { font-size: 12.5px; }
 }
+
+/* ── 57차 — 공용 DB 반영 요청(PR) ──────────────────────────────────
+   ✏️ 작품 정보의 좌석배치도 등록 폼 아래 체크박스·출처 칸, 등록 목록의 PR 배지,
+   저장 뒤 뜨는 결과 안내(누를 수 있는 PR 링크)까지 한 묶음으로 둔다. */
+.smr-contrib {
+  display: flex; flex-direction: column; gap: 7px;
+  margin-top: 2px; padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.smr-check {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 800; color: var(--text);
+  cursor: pointer;
+}
+.smr-check input { width: 15px; height: 15px; flex: none; accent-color: var(--accent); }
+.smr-check small { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+.smr-pr-link {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 10px; font-weight: 800;
+  color: var(--accent-ink); text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 999px; padding: 1px 7px;
+}
+.smr-pr-link:hover { background: var(--surface-2); }
+.smr-pr-results { display: flex; flex-direction: column; gap: 7px; }
+.smr-pr-open {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 11px; border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--surface-2);
+  text-decoration: none; color: var(--text);
+}
+.smr-pr-open b { font-size: 13px; font-weight: 850; color: var(--accent-ink); }
+.smr-pr-open span { font-size: 11px; font-weight: 700; color: var(--text-sub); }
+.smr-pr-errors { margin: 6px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--danger); line-height: 1.55; }

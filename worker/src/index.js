@@ -4,7 +4,7 @@
    웹앱이 부르는 작은 서버입니다.
 
      1) GET    /health        — 살아 있는지, 이미지 글자 읽기(비전)·친구 일정
-                                저장소(D1)가 연결됐는지 알린다.
+                                저장소(D1)·GitHub 연결이 됐는지 알린다.
      2) POST   /analyze       — 공지 링크(X·공홈)를 대신 받아 본문 글과 이미지
                                 주소를 꺼내고, Gemini Flash 비전으로 회차·이벤트를 뽑는다.
      3) 친구 일정 공유 (56차 · D1 `friend_shares`)
@@ -12,6 +12,7 @@
         GET    /friends/share/:code — 친구 일정 읽기(쓰기 키는 절대 내보내지 않는다)
         DELETE /friends/share      — 공유 끄기(행 즉시 삭제)
         POST   /friends/rotate     — 공유 코드 재발급
+     4) POST   /contribute-seatmap — 앱에서 올린 좌석배치도를 저장소 PR 로 올린다(57차)
      4) 그 밖의 경로는 404.
 
    브라우저에서 직접 못 읽는 이유(2026-12-14 실측)
@@ -25,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -1774,11 +1775,272 @@ async function handleHealth(request, env) {
   return json({
     ok: true,
     hasVision: !!str(env && env.GEMINI_API_KEY),
+    hasGithub: !!str(env && env.GITHUB_TOKEN),
     model: str(env && env.GEMINI_MODEL) || DEFAULT_MODELS[0],
     /* 56차 — 친구 일정 공유(D1 `DB`)가 연결됐는지 */
     hasFriendsDb: !!(env && env.DB),
     version: VERSION,
   }, 200, origin, env);
+}
+
+/* ── 57차 — 좌석배치도 제보 → GitHub PR ──────────────────────────────
+   앱의 `✏️ 작품 정보` → `💺 좌석배치도 이미지 등록` 에서 올린 공식 좌석도를
+   공용 DB 반영 요청(PR)으로 바꿔 준다.
+
+   왜 워커가 `catalog/shows.json` 을 직접 고치지 않나
+     · shows.json 은 2,400작품·4.3MB 이고 Workers 무료 플랜 CPU 는 **요청당 10ms** 다.
+       JSON.parse + 5MB base64 인코딩에만 50~100ms 가 들어 1102(CPU 초과)로 죽는다.
+     · 그래서 워커는 **작은 일만** 한다 — 브랜치 + 이미지 + 제보 JSON + PR 생성.
+     · shows.json 의 `seatMapImages` 에 항목을 더하는 일은 저장소의 GitHub Actions
+       (`.github/workflows/apply-seatmap-request.yml` → `scripts/apply-seatmap-requests.mjs`)
+       가 PR 브랜치에서 처리한다. 그래서 PR 에는 이미지와 shows.json 변경이 함께 담긴다.
+   ========================================================================= */
+const GH_OWNER = 'imurdemian';
+const GH_REPO = 'yeonmyu-board';
+const GH_API = 'https://api.github.com';
+const GH_TIMEOUT = 15000;
+const SEATMAP_MAX_BASE64 = 2100000;      // base64 글자 수 상한(약 1.5MB 원본)
+const SEATMAP_MAX_BYTES = 1500000;       // 디코딩한 이미지 바이트 상한
+const SEATMAP_MIMES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const SEATMAP_KINDS = { vendor: '예매처별', grade: '등급별', 'vendor-grade': '예매처·등급별' };
+
+function ghToken(env) { return str(env && env.GITHUB_TOKEN); }
+
+function ghHeaders(env) {
+  return {
+    authorization: `Bearer ${ghToken(env)}`,
+    accept: 'application/vnd.github+json',
+    'content-type': 'application/json',
+    'x-github-api-version': '2022-11-28',
+    'user-agent': `yeonmyu-notice/${VERSION} (+https://github.com/${GH_OWNER}/${GH_REPO})`,
+  };
+}
+
+async function ghCall(env, path, { method = 'GET', body = null } = {}) {
+  const res = await fetchWithTimeout(`${GH_API}${path}`, {
+    method,
+    headers: ghHeaders(env),
+    body: body == null ? undefined : JSON.stringify(body),
+  }, GH_TIMEOUT);
+  const raw = await res.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = null; }
+  if (!res.ok) {
+    const err = new Error((data && data.message) || `GitHub 오류 (HTTP ${res.status})`);
+    err.githubStatus = res.status;
+    err.githubBody = data;
+    throw err;
+  }
+  return data;
+}
+
+/* UTF-8 안전 base64 ↔ 문자열 */
+function decodeBase64Utf8(b64) {
+  const bin = atob(String(b64 || '').replace(/[\r\n\s]/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function encodeBase64Utf8(text) {
+  const bytes = new TextEncoder().encode(String(text));
+  return toBase64(bytes.buffer);
+}
+
+function utcStamp(d = new Date()) {
+  return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}-`
+    + `${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}`;
+}
+
+function safeName(raw, fallback = 'show') {
+  const out = str(raw).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return out || fallback;
+}
+
+/* 표·제목에 넣는 값은 한 줄로 눌러 쓴다(제보 내용이 PR 본문 구조를 깨지 않게) */
+function oneLine(raw, max = 120) {
+  return str(raw).replace(/[\r\n]+/g, ' ').replace(/[|`<>{}\[\]]/g, '').slice(0, max).trim();
+}
+
+async function handleContributeSeatmap(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ ok: false, error: '요청 본문이 JSON 이 아니에요.' }, 400, origin, env);
+  }
+  if (!body || typeof body !== 'object') {
+    return json({ ok: false, error: '요청 본문이 비어 있어요.' }, 400, origin, env);
+  }
+
+  const showTitle = oneLine(body.showTitle, 120);
+  const showSlug = safeName(body.showSlug, '');
+  const showId = safeName(body.showId, '');
+  const kind = str(body.kind).toLowerCase();
+  const label = oneLine(body.label, 60);
+  const vendor = oneLine(body.vendor, 80);
+  const grades = oneLine(body.grades, 80);
+  const note = oneLine(body.note, 300);
+  const sourceUrl = str(body.sourceUrl).slice(0, 500);
+  const mimeType = str(body.mimeType || 'image/jpeg').toLowerCase().split(';')[0].trim();
+  const imageBase64 = str(body.imageBase64).replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+
+  if (!showTitle) return json({ ok: false, error: '작품명이 없어요.' }, 400, origin, env);
+  if (!SEATMAP_KINDS[kind]) {
+    return json({ ok: false, error: '구분은 vendor · grade · vendor-grade 중 하나여야 해요.' }, 400, origin, env);
+  }
+  if (!SEATMAP_MIMES[mimeType]) {
+    return json({ ok: false, error: '이미지는 JPEG · PNG · WebP 만 올릴 수 있어요.' }, 415, origin, env);
+  }
+  if (!imageBase64) return json({ ok: false, error: '이미지가 없어요.' }, 400, origin, env);
+  if (imageBase64.length > SEATMAP_MAX_BASE64) {
+    return json({ ok: false, error: `이미지가 너무 커요. 조금 줄여서 다시 올려 주세요(약 ${Math.round(SEATMAP_MAX_BYTES / 1000)}KB 까지).` }, 413, origin, env);
+  }
+  if (sourceUrl && !isSafeUrl(sourceUrl)) {
+    return json({ ok: false, error: '출처 링크가 올바른 http(s) 주소가 아니에요.' }, 400, origin, env);
+  }
+
+  /* 실제 이미지 바이트 크기까지 확인한다(base64 는 4/3 로 늘어난다) */
+  let byteLength = 0;
+  try {
+    byteLength = Math.floor((imageBase64.replace(/=+$/, '').length * 3) / 4);
+  } catch (_) { byteLength = 0; }
+  if (byteLength > SEATMAP_MAX_BYTES) {
+    return json({ ok: false, error: '이미지가 너무 커요(1.5MB 이하). 조금 줄여서 다시 올려 주세요.' }, 413, origin, env);
+  }
+
+  if (!ghToken(env)) {
+    return json({
+      ok: false,
+      reason: 'github-not-configured',
+      error: '중계 서버에 GitHub 연결이 아직 없어요. 관리자에게 알려 주세요.',
+    }, 503, origin, env);
+  }
+
+  const base = showSlug || showId || safeName(showTitle, 'show');
+  const stamp = utcStamp();
+  const branch = `seatmap/${base}-${stamp}`;
+  const ext = SEATMAP_MIMES[mimeType];
+  const fileName = `catalog/seatmaps/${base}-${kind}-${stamp}.${ext}`;
+  const requestPath = `catalog/seatmap-requests/${base}-${stamp}.json`;
+  let branchCreated = false;
+
+  try {
+    /* 1) main 최신 SHA */
+    const ref = await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/git/ref/heads/main`);
+    const headSha = str(ref && ref.object && ref.object.sha);
+    if (!headSha) throw new Error('저장소 main 의 최신 커밋을 찾지 못했어요.');
+
+    /* 2) 새 브랜치 */
+    await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/git/refs`, {
+      method: 'POST',
+      body: { ref: `refs/heads/${branch}`, sha: headSha },
+    });
+    branchCreated = true;
+
+    /* 3) 이미지 업로드 */
+    await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/contents/${fileName}`, {
+      method: 'PUT',
+      body: { message: `💺 ${showTitle} 좌석배치도 제보 이미지`, content: imageBase64, branch },
+    });
+
+    /* 4) 검수용 제보 JSON — Actions 가 이 파일을 보고 shows.json 을 고친 뒤 지운다 */
+    const submission = {
+      app: 'yeonmyu-board-v2',
+      kind: 'seatmap-request',
+      schemaVersion: 1,
+      createdAt: new Date().toISOString(),
+      show: { id: str(body.showId).slice(0, 80), slug: str(body.showSlug).slice(0, 80), title: showTitle },
+      seatMap: {
+        kind,
+        label: label || SEATMAP_KINDS[kind],
+        vendor,
+        grades,
+        src: `./${fileName}`,
+        sourceUrl,
+        note,
+        submittedFrom: 'app',
+      },
+    };
+    await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/contents/${requestPath}`, {
+      method: 'PUT',
+      body: {
+        message: `💺 ${showTitle} 좌석배치도 제보 접수`,
+        content: encodeBase64Utf8(`${JSON.stringify(submission, null, 2)}\n`),
+        branch,
+      },
+    });
+
+    /* 5) PR */
+    const imageUrl = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${branch}/${fileName}`;
+    const prBody = [
+      '## 💺 좌석배치도 제보',
+      '',
+      '| 항목 | 값 |',
+      '| --- | --- |',
+      `| 작품 | **${showTitle}** |`,
+      `| 구분 | ${SEATMAP_KINDS[kind]} |`,
+      `| 라벨 | ${label || SEATMAP_KINDS[kind]} (${kind}) |`,
+      vendor ? `| 예매처 | ${vendor} |` : null,
+      grades ? `| 등급 | ${grades} |` : null,
+      sourceUrl ? `| 출처 | ${sourceUrl} |` : '| 출처 | (없음) |',
+      note ? `| 메모 | ${note} |` : null,
+      '',
+      `![좌석배치도](${imageUrl})`,
+      '',
+      '### 검수 안내',
+      '- 공식 계정·예매처가 올린 좌석배치도인지 확인해 주세요.',
+      '- 아래 `Actions / 좌석배치도 제보 반영` 이 이 제보를 `catalog/shows.json` 의 `seatMapImages` 에 더합니다.',
+      '- 확인되면 **Merge pull request** 만 누르면 공용 DB 에 반영됩니다.',
+      '',
+      `<sub>연뮤 정산판 앱의 ✏️ 작품 정보 → 💺 좌석배치도 이미지 등록에서 자동으로 만들었어요. · ${new Date().toISOString()}</sub>`,
+    ].filter((line) => line !== null).join('\n');
+
+    const pr = await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/pulls`, {
+      method: 'POST',
+      body: {
+        title: `[좌석배치도 제보] ${showTitle} (${label || SEATMAP_KINDS[kind]})`,
+        head: branch,
+        base: 'main',
+        body: prBody,
+      },
+    });
+
+    return json({
+      ok: true,
+      prUrl: str(pr && pr.html_url),
+      prNumber: Number(pr && pr.number) || null,
+      branch,
+      fileName,
+      imageUrl,
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    /* 중간에 실패하면 만든 브랜치를 지워 저장소를 깨끗하게 둔다 */
+    if (branchCreated) {
+      try {
+        await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/git/refs/heads/${branch}`, { method: 'DELETE' });
+      } catch (_) { /* 지우지 못해도 원래 오류를 알린다 */ }
+    }
+    const status = err && err.githubStatus;
+    const reason = status === 401 || status === 403 ? 'github-auth'
+      : status === 404 ? 'github-repo'
+        : status === 422 ? 'github-conflict' : 'github-error';
+    const messages = {
+      'github-auth': 'GitHub 연결 권한이 없어요(토큰 확인 필요).',
+      'github-repo': '저장소를 찾지 못했어요.',
+      'github-conflict': 'PR 을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+      'github-error': 'GitHub 에 PR 을 올리지 못했어요.',
+    };
+    console.error('[contribute-seatmap]', status || '', str(err && err.message));
+    return json({
+      ok: false,
+      reason,
+      error: `${messages[reason]} (HTTP ${status || 500})`,
+      detail: str(err && err.message).slice(0, 200),
+    }, status === 401 || status === 403 ? 502 : 500, origin, env);
+  }
 }
 
 async function handleAnalyze(request, env) {
@@ -2088,13 +2350,24 @@ export default {
           'GET /friends/share/:code': '친구 일정 읽기',
           'DELETE /friends/share': '공유 끄기',
           'POST /friends/rotate': '공유 코드 재발급',
+          'POST /contribute-seatmap': '좌석배치도 제보 → GitHub PR',
         },
         hasVision: !!str(env && env.GEMINI_API_KEY),
         hasFriendsDb: !!(env && env.DB),
+        hasGithub: !!str(env && env.GITHUB_TOKEN),
       }, 200, origin, env);
     }
     if (request.method === 'GET' && path === '/health') return handleHealth(request, env);
-
+    if (request.method === 'POST' && path === '/contribute-seatmap') {
+      if (origin && !corsHeaders(origin, env)['Access-Control-Allow-Origin']) {
+        return json({ ok: false, error: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
+      }
+      try {
+        return await handleContributeSeatmap(request, env);
+      } catch (err) {
+        return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
+      }
+    }
     /* 56차 — 친구 관극 일정 공유 (D1). CORS 허용 주소만 받는다. */
     if (path.startsWith('/friends/')) {
       if (!originAllowed(origin, env)) {

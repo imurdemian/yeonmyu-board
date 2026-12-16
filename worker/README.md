@@ -26,7 +26,7 @@ npx wrangler@latest deploy
 
 ## 엔드포인트
 
-- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, version }`
+- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, hasGithub, version }`
 - `POST /analyze` — 입력 `{ showTitle, officialLinks[], noticeUrl?, imageBase64?, imageUrl?, text?, periodStart?, periodEnd?, castNames[]? }`
   → 출력 `{ ok, sourceUrl, rawText, visionText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - `POST /analyze` · `mode: "stamp-board"` (55차) — 입력 `{ showTitle?, noticeUrl? | noticeText? | imageBase64? }`
@@ -39,7 +39,23 @@ npx wrangler@latest deploy
   - `DELETE /friends/share` — `{ shareCode, writeKey }` 검증 후 행 즉시 삭제
   - `POST /friends/rotate` — `{ shareCode, writeKey }` 검증 후 새 `shareCode` 로 교체
   - `events` 는 `{ date, time, showId, showTitle, status }` 만 남깁니다(앱과 같은 규칙으로 **이중 정제**, `status` 는 `planned`·`booked` 만). 예매번호·예매자·금액·좌석·이미지·후기·메모는 받지도 저장하지도 않습니다.
+- `POST /contribute-seatmap` (57차) — 입력 `{ showId, showSlug, showTitle, kind, label, vendor, grades, sourceUrl, note, imageBase64, mimeType }`
+  → 출력 `{ ok, prUrl, prNumber, branch, fileName, imageUrl }`
+  · 앱의 `✏️ 작품 정보` → `💺 좌석배치도 이미지 등록` 이 부릅니다. `imurdemian/yeonmyu-board` 에
+    브랜치 + 이미지(`catalog/seatmaps/`) + 검수용 제보 JSON(`catalog/seatmap-requests/`) + PR 을 만듭니다.
+  · `shows.json` 은 워커가 고치지 않습니다 — 저장소 Actions 가 PR 브랜치에서 반영합니다.
+  · 오리진 확인 · `kind`(vendor/grade/vendor-grade) · `mimeType`(JPEG/PNG/WebP) · 이미지 2MB(base64)/1.5MB(원본) 상한 · 출처 링크는 http(s)만 · 작품명 필수.
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, DELETE, OPTIONS`).
+
+## 2.7.0 (57차) — 좌석배치도 제보 → GitHub PR
+
+- **`POST /contribute-seatmap` 추가**: 앱에서 올린 좌석배치도 이미지를 `imurdemian/yeonmyu-board` 의 **PR** 로 만듭니다.
+  시크릿 `GITHUB_TOKEN`(저장소 1개 한정 fine-grained 토큰 · Contents/Pull requests 쓰기 · 90일)을 씁니다.
+- **워커는 shows.json 을 건드리지 않습니다**: 4.3MB 파일의 base64 인코딩만으로 Workers 무료 CPU(요청당 10ms)를 넘겨 1102 가 납니다.
+  그래서 워커는 ①브랜치 ②이미지 ③제보 JSON ④PR 까지만 하고, 저장소의
+  `.github/workflows/apply-seatmap-request.yml` → `scripts/apply-seatmap-requests.mjs` 가 PR 브랜치에서
+  `catalog/shows.json` 의 `seatMapImages` 에 항목을 더한 뒤 제보 파일을 지웁니다(PR = 이미지 + shows.json 변경).
+- 2.6.0(친구 일정 공유)을 그대로 포함합니다. D1 바인딩(`DB`)이 없으면 `/friends/*` 만 503 이고 나머지는 그대로 돕니다.
 
 ## 2.6.0 (56차) — 친구 관극 일정 공유 (D1)
 
