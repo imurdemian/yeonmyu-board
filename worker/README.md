@@ -1,31 +1,53 @@
 # ✨ 연뮤 정산판 중계 서버 (Cloudflare Worker)
 
-웹앱의 `✨ 공지 자동 찾기` 가 부르는 작은 서버예요. X·공홈 공지를 서버에서 대신 받아 본문 글과 이미지를 꺼내고, 이미지가 있으면 Gemini Flash 로 **회차(날짜·시간·출연진)·이벤트(이름·기간)** 를 구조화 JSON 으로 뽑아 줍니다. 서버는 아무것도 저장하지 않아요.
+웹앱이 부르는 작은 서버예요. ① `✨ 공지 자동 찾기` 가 X·공홈 공지를 대신 받아 본문 글과 이미지를 꺼내고, 이미지가 있으면 Gemini Flash 로 **회차(날짜·시간·출연진)·이벤트(이름·기간)** 를 구조화 JSON 으로 뽑아 줍니다. ② **56차부터 친구 관극 일정 공유**(Cloudflare D1)도 이 서버가 맡습니다.
+
+라이브: `https://yeonmyu-relay.imurdemian-d67.workers.dev` (앱의 친구 일정 기본 주소)
 
 ## 만드는 법 (5줄)
 
 1. Cloudflare 무료 계정으로 로그인 → `cd worker && npx wrangler@latest login && npx wrangler@latest deploy` (또는 대시보드 Workers → Create → 이 `src/index.js` 붙여넣기 → Deploy)
-2. 나온 주소(`https://yeonmyu-notice.<내이름>.workers.dev`)를 복사
+2. 나온 주소(`https://yeonmyu-relay.<내이름>.workers.dev`)를 복사
 3. 이미지 속 글자까지 읽으려면 Google AI Studio 에서 Gemini 키를 받아 `npx wrangler@latest secret put GEMINI_API_KEY` 로 넣기(대시보드 Settings → Variables and Secrets 에 넣어도 같아요 · 없으면 링크 본문 글자만 읽습니다)
 4. 웹앱 ⚙️ 설정 → **✨ 자동 등록 중계 서버 (Cloudflare Worker)** 에 주소를 붙여넣고 **연결 확인** → `연결됐어요` 확인
 5. 무료 플랜으로 충분해요(하루 10만 요청 · 카드 등록 없음). 키는 이 서버에만 있고 웹앱·저장소에는 들어가지 않아요.
 
+## 친구 일정 공유 — D1 준비 (56차)
+
+```bash
+npx wrangler@latest d1 create yeonmyu-friends        # 출력의 database_id 를 wrangler.toml 에
+npx wrangler@latest d1 execute yeonmyu-friends --remote --file schema.sql
+npx wrangler@latest deploy
+```
+
+대시보드로만 하려면 **Workers → yeonmyu-relay → Settings → Bindings → Add → D1 database**, Variable name `DB`, Database `yeonmyu-friends` 를 고르고, **D1 → yeonmyu-friends → Console** 에 `schema.sql` 의 CREATE 문을 붙여넣으면 됩니다.
+
+`GET /health` 가 `hasFriendsDb: true` 면 준비 끝입니다. D1 이 없어도 서버는 뜨고, 친구 일정 경로만 `503` + 안내를 돌려줍니다(공지 자동 찾기는 그대로).
+
 ## 엔드포인트
 
-- `GET /health` → `{ ok: true, hasVision: true|false, model, version }`
+- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, version }`
 - `POST /analyze` — 입력 `{ showTitle, officialLinks[], noticeUrl?, imageBase64?, imageUrl?, text?, periodStart?, periodEnd?, castNames[]? }`
   → 출력 `{ ok, sourceUrl, rawText, visionText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - `POST /analyze` · `mode: "stamp-board"` (55차) — 입력 `{ showTitle?, noticeUrl? | noticeText? | imageBase64? }`
-  → 출력 `{ ok, showTitle, boardTitle, slots(1~30), milestones[{ at, label }], bonusNote, notes[], warnings[], visionModel }`
-  · 도장판 모달의 `✨ 재관람 공지 이미지로 자동 채우기` 가 부릅니다(재관람 카드·도장판 안내 판독).
-- 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요.
+  → 출력 `{ ok, showTitle, boardTitle, slots(1~30), milestones[{ at, label, count }], bonusNote, notes[], warnings[], visionModel }`
+- **친구 일정 (56차 · D1 `friend_shares`)**
+  - `POST /friends/share` — `{ shareCode?, writeKey?, nickname, events, contentHash? }`
+    · 새 공유면 `shareCode`(14자 영숫자)·`writeKey`(32자)를 발급해 저장
+    · 기존이면 `SHA-256(writeKey) === write_key_hash` 검증, `contentHash` 가 같으면 **UPDATE 를 건너뛰고** `{ ok: true, skipped: true, shareCode, updatedAt }`
+  - `GET /friends/share/:code` → `{ ok, shareCode, nickname, updatedAt, events }` — `write_key_hash` 는 응답에 넣지 않습니다
+  - `DELETE /friends/share` — `{ shareCode, writeKey }` 검증 후 행 즉시 삭제
+  - `POST /friends/rotate` — `{ shareCode, writeKey }` 검증 후 새 `shareCode` 로 교체
+  - `events` 는 `{ date, time, showId, showTitle, status }` 만 남깁니다(앱과 같은 규칙으로 **이중 정제**, `status` 는 `planned`·`booked` 만). 예매번호·예매자·금액·좌석·이미지·후기·메모는 받지도 저장하지도 않습니다.
+- 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, DELETE, OPTIONS`).
 
-## 2.5.0 (55차) — 재관람 도장판 판독 · 공지 이미지의 날짜별 회차
+## 2.6.0 (56차) — 친구 관극 일정 공유 (D1)
 
-- **`mode: "stamp-board"` 추가**: 재관람 카드·도장판 안내 이미지에서 **작품명·도장판 이름·도장 칸 수(1~30)·혜택 구간·특이사항**을 뽑아 돌려줍니다. 웹앱의 `도장판 만들기·수정` 모달이 이미지를 고르면 바로 부릅니다(이미지는 도장판 이미지로 앱에도 저장).
-- **`visionText` 추가**: `/analyze` 가 이미지에서 옮긴 **공지 핵심 줄**을 함께 돌려줍니다. 웹앱은 이 글로 날짜·회차를 글자 파서로 한 번 더 맞춥니다.
-- **비전 프롬프트의 `timeText` 지시**: `12.24 20:00, 12.25 15:00, 19:00, 12.26 15:00` 처럼 **날짜별 회차 시각을 그대로** 적고 `20:00~15:00` 처럼 뭉개지 않도록 했습니다.
-- 재관람 카드 공지 사진은 해상도가 커서 판독 상한을 60초(`STAMP_VISION_TIMEOUT`)로 두었습니다(45초에서 끊기던 것).
+- D1 바인딩 `DB` / `yeonmyu-friends`, 표는 `schema.sql` 의 `friend_shares`(share_code · write_key_hash · nickname · payload_json · content_hash · updated_at · created_at).
+- 읽기는 공유 코드만으로, 쓰기는 쓰기 키(원본은 저장하지 않고 **SHA-256 해시만**)로 됩니다.
+- `contentHash` 가 지난번과 같으면 D1 `UPDATE` 를 생략해 **무료 쓰기 한도(하루 10만 줄)** 를 아낍니다.
+- `/health` 에 `hasFriendsDb` 추가. CORS 허용 메서드에 `DELETE` 추가.
+- 단위 시험: `test/friends-worker.html`(Mock D1 · 48건) — 개인정보 미포함·화이트리스트·skipped·쓰기 키 검증·재발급·삭제·CORS.
 
 ## 2.5.5 (55차 보완) — 혜택 수량(count) · 판독 재시도
 
@@ -33,6 +55,13 @@
 - Gemini 응답 시간 편차가 커서(같은 사진이 3초·28초·60초 초과) **시간 초과·503 이면 한 번 더** 판독합니다(회당 45초). 판독은 `thinkingBudget: 0`·`maxOutputTokens: 512` 로 짧게 받습니다(모델이 이 설정을 거절하면 400 → 설정 없이 한 번 더).
 - **일반 공지 판독도 재시도**: `/analyze` 의 이미지 판독이 55초 안에 끝나지 않으면 한 번 더 시도합니다(전체 60초 안에서). 그래도 실패하면 예전처럼 경고만 남기고 글자·링크만으로 이어 갑니다.
 - **모델 폴백**: 무료 한도(429)·5xx 면 다음 모델(`gemini-3.5-flash` → `gemini-3.6-flash` → `gemini-flash-latest`)로 넘어갑니다. 모델 전환은 80초까지만 기다리고, 그래도 안 되면 `1~2분 뒤 다시 시도` 안내(`reason: "busy"`)를 돌려줍니다.
+
+## 2.5.0 (55차) — 재관람 도장판 판독 · 공지 이미지의 날짜별 회차
+
+- **`mode: "stamp-board"` 추가**: 재관람 카드·도장판 안내 이미지에서 **작품명·도장판 이름·도장 칸 수(1~30)·혜택 구간·특이사항**을 뽑아 돌려줍니다. 웹앱의 `도장판 만들기·수정` 모달이 이미지를 고르면 바로 부릅니다(이미지는 도장판 이미지로 앱에도 저장).
+- **`visionText` 추가**: `/analyze` 가 이미지에서 옮긴 **공지 핵심 줄**을 함께 돌려줍니다. 웹앱은 이 글로 날짜·회차를 글자 파서로 한 번 더 맞춥니다.
+- **비전 프롬프트의 `timeText` 지시**: `12.24 20:00, 12.25 15:00, 19:00, 12.26 15:00` 처럼 **날짜별 회차 시각을 그대로** 적고 `20:00~15:00` 처럼 뭉개지 않도록 했습니다.
+- 재관람 카드 공지 사진은 해상도가 커서 판독 상한을 60초(`STAMP_VISION_TIMEOUT`)로 두었습니다(45초에서 끊기던 것).
 
 ## 2.4.2 (32차 보완) — 공지 작품명 비교 — 비전 모델을 지금 열려 있는 것으로
 

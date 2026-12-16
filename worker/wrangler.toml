@@ -1,6 +1,8 @@
-# 연뮤 정산판 2단계 중계 서버 (Cloudflare Worker)
+# 연뮤 정산판 2단계 — 중계 서버 + 친구 일정 공유 (Cloudflare Worker)
 # 배포: cd worker && npx wrangler@latest deploy   (worker/README.md 참고)
-name = "yeonmyu-notice"
+# 라이브: https://yeonmyu-relay.imurdemian-d67.workers.dev
+#   (앱의 56차 친구 일정 공유 기본 주소. 26차 공지 자동 찾기도 같은 서버를 쓴다)
+name = "yeonmyu-relay"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
@@ -13,3 +15,15 @@ workers_dev = true
 # [vars]
 # GEMINI_MODEL = "gemini-2.5-flash"
 # ALLOWED_ORIGINS = "https://imurdemian.github.io"
+
+# ── 56차 · 친구 관극 일정 공유 (Cloudflare D1) ────────────────────────────
+# 2026-12-17 — 대시보드에서 D1 `yeonmyu-friends` 를 만들고 `yeonmyu-relay` 에 `DB` 로
+# 연결했습니다. 아래 database_id 는 그 D1 의 값이며 `friend_shares` 표도 만들어 두었습니다.
+# `npx wrangler deploy` 를 쓸 때도 같은 D1 에 붙도록 여기에 함께 적어 둡니다.
+# D1 이 없어도 서버는 그대로 뜨고, `/health` 가 `hasFriendsDb: false` 로 답하며
+# 친구 일정 경로만 503 + 안내를 돌려준다(공지 자동 찾기는 그대로 동작).
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yeonmyu-friends"
+database_id = "a650e77b-d79f-4675-8411-1a6fbcc0f05b"

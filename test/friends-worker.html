@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>56차 · 중계 서버 친구 일정 단위 시험 (Mock D1)</title>
+<style>
+  body { font: 13px/1.6 system-ui, sans-serif; padding: 18px; background: #14140f; color: #f2f0e8; }
+  h1 { font-size: 16px; }
+  li { margin: 2px 0; }
+  .ok { color: #7ee0a8; }
+  .ng { color: #ff8f8f; font-weight: 700; }
+  pre { background: #23231c; padding: 8px 10px; border-radius: 8px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>👥 친구 일정 · 중계 서버 단위 시험 (worker/src/index.js + Mock D1)</h1>
+<p id="summary">실행 중…</p>
+<ul id="out"></ul>
+<pre id="err" hidden></pre>
+<script type="module">
+import worker from '../worker/src/index.js';
+import { friendContentHash, sanitizeFriendEvents } from '../js/friends.js';
+
+/* ── 아주 작은 D1 대역 — worker 가 쓰는 SQL 문만 알아본다 ────────────── */
+class MockD1 {
+  constructor() {
+    this.rows = new Map();
+    this.writes = 0;   // INSERT/UPDATE/DELETE 실행 수
+    this.reads = 0;
+  }
+  prepare(sql) { return new MockStmt(this, sql.replace(/\s+/g, ' ').trim()); }
+}
+
+class MockStmt {
+  constructor(db, sql) { this.db = db; this.sql = sql; this.args = []; }
+  bind(...args) { this.args = args; return this; }
+  _rowOut(row) { return row ? { ...row } : null; }
+  async first() {
+    this.db.reads += 1;
+    const a = this.args;
+    if (/^SELECT share_code, write_key_hash, nickname, payload_json, content_hash, updated_at, created_at FROM friend_shares WHERE share_code = \?1$/i.test(this.sql)) {
+      const row = this.db.rows.get(a[0]);
+      return row ? this._rowOut(row) : null;
+    }
+    if (/^SELECT share_code FROM friend_shares WHERE share_code = \?1$/i.test(this.sql)) {
+      const row = this.db.rows.get(a[0]);
+      return row ? { share_code: row.share_code } : null;
+    }
+    throw new Error(`MockD1: 모르는 SELECT — ${this.sql}`);
+  }
+  async run() {
+    this.db.writes += 1;
+    const a = this.args;
+    if (/^INSERT INTO friend_shares/i.test(this.sql)) {
+      const [share_code, write_key_hash, nickname, payload_json, content_hash, updated_at, created_at] = a;
+      if (this.db.rows.has(share_code)) throw new Error('PRIMARY KEY 충돌');
+      this.db.rows.set(share_code, { share_code, write_key_hash, nickname, payload_json, content_hash, updated_at, created_at });
+      return { success: true, meta: { changes: 1 } };
+    }
+    if (/^UPDATE friend_shares SET nickname = \?1, payload_json = \?2, content_hash = \?3, updated_at = \?4 WHERE share_code = \?5$/i.test(this.sql)) {
+      const [nickname, payload_json, content_hash, updated_at, share_code] = a;
+      const row = this.db.rows.get(share_code);
+      if (!row) return { success: true, meta: { changes: 0 } };
+      Object.assign(row, { nickname, payload_json, content_hash, updated_at });
+      return { success: true, meta: { changes: 1 } };
+    }
+    if (/^UPDATE friend_shares SET share_code = \?1, updated_at = \?2 WHERE share_code = \?3$/i.test(this.sql)) {
+      const [next, updated_at, old] = a;
+      const row = this.db.rows.get(old);
+      if (!row) return { success: true, meta: { changes: 0 } };
+      if (this.db.rows.has(next)) throw new Error('PRIMARY KEY 충돌');
+      this.db.rows.delete(old);
+      row.share_code = next;
+      row.updated_at = updated_at;
+      this.db.rows.set(next, row);
+      return { success: true, meta: { changes: 1 } };
+    }
+    if (/^DELETE FROM friend_shares WHERE share_code = \?1$/i.test(this.sql)) {
+      const existed = this.db.rows.delete(a[0]);
+      return { success: true, meta: { changes: existed ? 1 : 0 } };
+    }
+    throw new Error(`MockD1: 모르는 SQL — ${this.sql}`);
+  }
+  async all() { throw new Error('MockD1: all() 은 쓰지 않는다'); }
+}
+
+/* ── 시험 도우미 ────────────────────────────────────────────────────── */
+const out = document.getElementById('out');
+const results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+  const li = document.createElement('li');
+  li.className = ok ? 'ok' : 'ng';
+  li.textContent = `${ok ? '✓' : '✕'} ${name}${detail ? ` — ${detail}` : ''}`;
+  out.appendChild(li);
+}
+function eq(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  check(name, ok, ok ? '' : `기대 ${JSON.stringify(expected)} · 실제 ${JSON.stringify(actual)}`);
+}
+async function call(env, method, path, body = null, origin = 'https://imurdemian.github.io', { fake = false } = {}) {
+  const headers = {};
+  if (origin) headers.Origin = origin;
+  if (body != null) headers['content-type'] = 'application/json';
+  const url = `https://yeonmyu-relay.example.workers.dev${path}`;
+  /* 브라우저의 Request 는 `Origin` 을 금지 헤더로 지워 버려, CORS 시험만 간단한 요청 객체로 보낸다.
+     worker 는 request.method·url·headers.get·text() 만 쓰므로 같은 경로를 탄다. */
+  const req = fake
+    ? {
+        method,
+        url,
+        headers: { get: (k) => headers[String(k).toLowerCase()] ?? headers[k] ?? null },
+        async text() { return body == null ? '' : JSON.stringify(body); },
+        async json() { return body == null ? {} : body; },
+      }
+    : new Request(url, { method, headers, body: body == null ? undefined : JSON.stringify(body) });
+  const res = await worker.fetch(req, env);
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data, headers: res.headers };
+}
+
+const PRIVATE = { bookingNo: 'B-9911', booker: '해나', price: 99000, seat: '1층 A열 5', memo: '후기', receiptImage: 'blob', bookerPhone4: '0735' };
+const EV = (over = {}) => ({ date: '2026-12-24', time: '19:30', showId: 'show_1', showTitle: '브로큰 넘버스', status: 'booked', ...over });
+
+(async () => {
+  try {
+    const db = new MockD1();
+    const env = { DB: db };
+
+    /* 1. /health */
+    let r = await call(env, 'GET', '/health');
+    eq('health: hasFriendsDb true', r.data.hasFriendsDb, true);
+    eq('health: version 2.6.0', r.data.version, '2.6.0');
+    r = await call({}, 'GET', '/health');
+    eq('health: D1 없으면 hasFriendsDb false', r.data.hasFriendsDb, false);
+
+    /* 2. 새 공유 */
+    const dirty = [
+      EV({ ...PRIVATE }),
+      EV({ date: '2026-12-25', time: '15:00', status: 'planned' }),
+      EV({ date: '2026-12-26', showTitle: '양도한 공연', status: 'transfer' }),   // 빠져야 함
+      EV({ date: '2026-02-30' }),                                              // 잘못된 날짜 — 빠져야 함
+      EV({ date: '2026-12-24', time: '19:30' }),                               // 중복 — 하나만
+    ];
+    let res = await call(env, 'POST', '/friends/share', { nickname: '  해나  ', events: dirty });
+    eq('새 공유: ok', res.data.ok, true);
+    eq('새 공유: skipped false', res.data.skipped, false);
+    check('새 공유: shareCode 12~16자 영숫자', /^[A-Z0-9]{12,16}$/.test(res.data.shareCode || ''), res.data.shareCode);
+    check('새 공유: writeKey 32자', typeof res.data.writeKey === 'string' && res.data.writeKey.length === 32);
+    eq('새 공유: 별명 공백 정리', res.data.nickname, '해나');
+    const code = res.data.shareCode;
+    const writeKey = res.data.writeKey;
+    /* 앱(js/friends.js)과 서버가 **같은 해시**를 만드는지 — 한쪽만 바뀌면 D1 쓰기가 매번 일어난다 */
+    eq('앱·서버 contentHash 일치', await friendContentHash('  해나  ', dirty), res.data.contentHash);
+    eq('앱·서버 정제 결과 일치', sanitizeFriendEvents(dirty), [
+      { date: '2026-12-24', time: '19:30', showId: 'show_1', showTitle: '브로큰 넘버스', status: 'booked' },
+      { date: '2026-12-25', time: '15:00', showId: 'show_1', showTitle: '브로큰 넘버스', status: 'planned' },
+    ]);
+
+    /* 3. 읽기 — 화이트리스트·개인정보 */
+    r = await call(env, 'GET', `/friends/share/${code}`);
+    eq('읽기: ok', r.data.ok, true);
+    eq('읽기: 일정 2건(중복·양도·잘못된 날짜 제외)', r.data.events.length, 2);
+    const keys = new Set(r.data.events.flatMap((e) => Object.keys(e)));
+    eq('읽기: 필드 화이트리스트만', [...keys].sort(), ['date', 'showId', 'showTitle', 'status', 'time']);
+    const raw = JSON.stringify(r.data);
+    check('읽기: 개인정보(예매번호·금액·좌석·메모) 없음', !/B-9911|99000|1층 A열|후기|0735/.test(raw));
+    check('읽기: write_key_hash 없음', !/write_key_hash|writeKey/.test(raw));
+    eq('읽기: 정렬(날짜 오름차순)', r.data.events.map((e) => e.date), ['2026-12-24', '2026-12-25']);
+
+    /* 4. 같은 내용 다시 올리기 → skipped */
+    const writesBefore = db.writes;
+    res = await call(env, 'POST', '/friends/share', { shareCode: code, writeKey, nickname: '해나', events: [EV(), EV({ date: '2026-12-25', time: '15:00', status: 'planned' })] });
+    eq('같은 내용: skipped true', res.data.skipped, true);
+    eq('같은 내용: D1 쓰기 0회', db.writes, writesBefore);
+    eq('같은 내용: 같은 code', res.data.shareCode, code);
+
+    /* 5. 내용이 바뀌면 업데이트 */
+    res = await call(env, 'POST', '/friends/share', { shareCode: code, writeKey, nickname: '해나', events: [EV(), EV({ date: '2026-12-25', time: '15:00', status: 'planned' }), EV({ date: '2026-12-31', time: '20:00' })] });
+    eq('바뀐 내용: skipped false', res.data.skipped, false);
+    eq('바뀐 내용: D1 쓰기 1회', db.writes, writesBefore + 1);
+    r = await call(env, 'GET', `/friends/share/${code}`);
+    eq('바뀐 내용: 일정 3건', r.data.events.length, 3);
+
+    /* 6. 쓰기 키 검증 */
+    res = await call(env, 'POST', '/friends/share', { shareCode: code, writeKey: 'X'.repeat(32), nickname: '해나', events: [] });
+    eq('틀린 쓰기 키: 403', res.status, 403);
+    eq('틀린 쓰기 키: reason', res.data.reason, 'bad-key');
+    res = await call(env, 'POST', '/friends/share', { shareCode: 'ZZZZZZZZZZZZZZ', writeKey, nickname: '해나', events: [] });
+    eq('없는 코드에 쓰기: 404', res.status, 404);
+    eq('없는 코드에 쓰기: reason', res.data.reason, 'not-found');
+
+    /* 7. 코드 재발급 */
+    const oldCode = code;
+    res = await call(env, 'POST', '/friends/rotate', { shareCode: oldCode, writeKey });
+    eq('재발급: ok', res.data.ok, true);
+    const newCode = res.data.shareCode;
+    check('재발급: 새 코드', newCode && newCode !== oldCode, `${oldCode} → ${newCode}`);
+    r = await call(env, 'GET', `/friends/share/${oldCode}`);
+    eq('재발급: 예전 코드 404', r.status, 404);
+    r = await call(env, 'GET', `/friends/share/${newCode}`);
+    eq('재발급: 새 코드로 읽힘', r.status, 200);
+    res = await call(env, 'POST', '/friends/rotate', { shareCode: newCode, writeKey: 'Y'.repeat(32) });
+    eq('재발급: 틀린 키 403', res.status, 403);
+
+    /* 8. CORS */
+    res = await call(env, 'OPTIONS', '/friends/share');
+    eq('CORS: OPTIONS 204', res.status, 204);
+    check('CORS: DELETE 허용', /DELETE/.test(res.headers.get('access-control-allow-methods') || ''));
+    res = await call(env, 'POST', '/friends/share', { nickname: 'x', events: [] }, 'https://evil.example.com', { fake: true });
+    eq('CORS: 허용 밖 주소 403', res.status, 403);
+
+    /* 9. 공유 끄기 */
+    res = await call(env, 'DELETE', '/friends/share', { shareCode: newCode, writeKey: 'Z'.repeat(32) });
+    eq('끄기: 틀린 키 403', res.status, 403);
+    res = await call(env, 'DELETE', '/friends/share', { shareCode: newCode, writeKey });
+    eq('끄기: ok', res.data.deleted, true);
+    eq('끄기: D1 행 삭제', db.rows.size, 0);
+    check('끄기: 남은 행 없음', db.rows.size === 0, [...db.rows.keys()].join(','));
+    r = await call(env, 'GET', `/friends/share/${newCode}`);
+    eq('끄기: 읽기 404', r.status, 404);
+    res = await call(env, 'DELETE', '/friends/share', { shareCode: newCode, writeKey });
+    eq('끄기: 두 번째는 404', res.status, 404);
+
+    /* 10. D1 없는 서버 */
+    res = await call({}, 'POST', '/friends/share', { nickname: 'x', events: [] });
+    eq('D1 없음: 503', res.status, 503);
+    eq('D1 없음: reason no-db', res.data.reason, 'no-db');
+
+    /* 11. 모양 검사 */
+    res = await call(env, 'GET', '/friends/share/abc');
+    eq('짧은 코드: 400', res.status, 400);
+    res = await call(env, 'POST', '/friends/share', { nickname: 'x' });
+    eq('events 없음: 400', res.status, 400);
+    res = await call(env, 'POST', '/friends/share', { nickname: 'x', events: [], shareCode: 'BAD CODE!!', writeKey: 'k' });
+    eq('이상한 코드: 400', res.status, 400);
+
+    /* 12. 빈 일정도 공유 가능(모두 지운 경우) */
+    res = await call(env, 'POST', '/friends/share', { nickname: '빈', events: [] });
+    eq('빈 일정: 공유 생성', res.data.ok, true);
+    r = await call(env, 'GET', `/friends/share/${res.data.shareCode}`);
+    eq('빈 일정: 0건', r.data.events.length, 0);
+
+    /* 13. /friends/* 아닌 경로는 그대로 404 */
+    res = await call(env, 'GET', '/nope');
+    eq('없는 경로: 404', res.status, 404);
+  } catch (err) {
+    check('시험 실행', false, (err && err.message) || String(err));
+    const pre = document.getElementById('err');
+    pre.hidden = false;
+    pre.textContent = (err && err.stack) || String(err);
+  }
+
+  const failed = results.filter((x) => !x.ok);
+  document.getElementById('summary').textContent = failed.length
+    ? `${results.length}건 중 ${failed.length}건 실패`
+    : `${results.length}건 모두 통과 ✓`;
+  window.__RESULTS__ = { total: results.length, failed: failed.length, results };
+})();
+</script>
+</body>
+</html>

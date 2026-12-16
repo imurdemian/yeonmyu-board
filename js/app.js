@@ -14,6 +14,7 @@ import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeat
 import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
+import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -148,6 +149,12 @@ const state = {
   showPage: null,           // { showId, backTo, month:{y,m}, cast:[], pickDate:'', showPast:false }
   showSearch: '',
   catalog: { status: 'idle', syncedAt: null, added: 0, updated: 0, total: 0, error: null },
+  /* 56차 — 친구 관극 일정 공유 (내 공유 1 · 친구 목록 n) */
+  friends: {
+    share: { on: false, code: '', writeKey: '', nickname: '', contentHash: '', updatedAt: '', error: '' },
+    list: [],
+    syncing: false,
+  },
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json) */
   venues: [],
 };
@@ -391,6 +398,8 @@ async function loadAll() {
   state.shows = shows.sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'));
   state.stamps = stamps;
   state.settings = settings;
+  /* 56차 — 내 일정이 바뀌었을 수 있으니 공유 중이면 5초 뒤 한 번 올린다 */
+  scheduleFriendsUpload();
 }
 
 function recordsByDate() {
@@ -481,6 +490,7 @@ function renderCalendar() {
   prunePosterCache();
   const { y, m } = state.view;
   const byDate = recordsByDate();
+  const friendByDate = friendsByDate();
   const posterUrl = makePosterResolver();
   els.monthLabel.textContent = `${y}년 ${m + 1}월`;
 
@@ -493,6 +503,7 @@ function renderCalendar() {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const iso = isoOf(d);
     const recs = byDate.get(iso) || [];
+    const fEntries = friendByDate.get(iso) || [];
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'cell';
@@ -507,37 +518,42 @@ function renderCalendar() {
     const statusNote = recs.length
       ? `, 일정 ${recs.length}건${plannedCount ? ` (예정 ${plannedCount}건)` : ''}`
       : '';
-    cell.setAttribute('aria-label', `${d.getMonth() + 1}월 ${d.getDate()}일${statusNote}`);
+    const friendNote = fEntries.length ? `, 친구 일정 ${fEntries.length}건` : '';
+    cell.setAttribute('aria-label', `${d.getMonth() + 1}월 ${d.getDate()}일${statusNote}${friendNote}`);
     cell.setAttribute('aria-pressed', iso === state.selectedDate ? 'true' : 'false');
 
+    if (fEntries.length) cell.classList.add('has-friends');
     if (recs.length) {
       cell.classList.add('has-art');
       const cnt = recs.length >= 2 ? `<span class="cell-cnt">${recs.length}</span>` : '';
-      cell.innerHTML = `${cellArtsHTML(recs, posterUrl)}<span class="num">${d.getDate()}</span>${cnt}${cellTimesHTML(recs)}`;
+      cell.innerHTML = `${cellArtsHTML(recs, posterUrl)}<span class="num">${d.getDate()}</span>${cnt}${cellTimesHTML(recs)}${cellFriendDotsHTML(fEntries)}`;
     } else {
-      cell.innerHTML = `<span class="num">${d.getDate()}</span><span class="marks"></span>`;
+      cell.innerHTML = `<span class="num">${d.getDate()}</span><span class="marks"></span>${cellFriendDotsHTML(fEntries)}`;
     }
     els.calGrid.appendChild(cell);
   }
 
-  renderDayPanel(byDate, posterUrl);
+  renderDayPanel(byDate, posterUrl, friendByDate);
   renderMonthStrip();
 }
 
-function renderDayPanel(byDate, posterUrl) {
+function renderDayPanel(byDate, posterUrl, friendByDate = null) {
   const iso = state.selectedDate;
   const recs = byDate.get(iso) || [];
+  const fEntries = friendByDate ? (friendByDate.get(iso) || []) : [];
   const today = todayISO();
   const d = parseISO(iso);
   const label = d ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})` : '날짜';
   els.dayTitle.textContent = iso === today ? `오늘 · ${label}` : label;
-  els.dayCount.textContent = recs.length ? `${recs.length}건` : '일정 없음';
+  els.dayCount.textContent = recs.length || fEntries.length
+    ? `${recs.length ? `${recs.length}건` : '내 일정 없음'}${fEntries.length ? ` · 친구 ${fEntries.length}` : ''}`
+    : '일정 없음';
 
-  if (!recs.length) {
+  if (!recs.length && !fEntries.length) {
     els.dayList.innerHTML = `<div class="empty-inline">이 날은 등록된 일정이 없어요.<br><b>＋ 일정 추가</b>로 첫 관극을 채워 보세요.</div>`;
     return;
   }
-  els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl })).join('');
+  els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl })).join('') + friendDaySectionHTML(fEntries);
 }
 
 /* 날짜를 고르면 달력 아래 '그날 일정' 카드로 부드럽게 이동한다.
@@ -4860,6 +4876,8 @@ function openShowDateSheet(show, iso) {
     .filter((p) => p && p.date === iso && (!sel.length || sel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n))))
     .sort((a, b) => normTime(a.time).localeCompare(normTime(b.time)));
   const colorOf = eventColorOf(show.events || []);
+  /* 56차 — 이 날 친구 일정도 날짜 상세에서 함께 본다 */
+  const friendEntries = friendsByDate().get(iso) || [];
 
   const evHtml = events.map((ev) => {
     const from = ev.dateStart || (ev.dates || [])[0] || '';
@@ -4907,7 +4925,8 @@ function openShowDateSheet(show, iso) {
     ${sel.length ? `<p class="ds-filter">🎭 ${esc(sel.join(' · '))} 나오는 회차만 보는 중</p>` : ''}
     ${perfs.length ? `<p class="ds-label">🗓 회차</p>${perfHtml}` : ''}
     ${events.length ? `<p class="ds-label">🎉 공식 이벤트</p>${evHtml}` : ''}
-    ${!events.length && !perfs.length ? '<p class="sp-empty">이 날은 이벤트도 회차도 없어요.</p>' : ''}`;
+    ${friendEntries.length ? friendDaySectionHTML(friendEntries) : ''}
+    ${!events.length && !perfs.length && !friendEntries.length ? '<p class="sp-empty">이 날은 이벤트도 회차도 없어요.</p>' : ''}`;
 
   openModal({
     title: `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`,
@@ -6570,6 +6589,592 @@ async function workerFetch(base, { method = 'GET', payload = null, timeout = WOR
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/* ══ 56차 — 친구 관극 일정 공유·비교 (Cloudflare D1) ══════════════════
+   친구와 **관극 일정만** 나눠 서로의 달력을 겹쳐 봅니다.
+     · 내 일정 올리기: records 가 바뀌면 5초 디바운스 + contentHash 비교로
+       바뀌었을 때만 `POST /friends/share` (같으면 D1 쓰기도 건너뛴다).
+     · 친구 일정: 공유 코드로 `GET /friends/share/:code` — 앱을 열 때·5분 지났을 때만.
+   보내는 값은 날짜·시간·작품명·상태뿐이고(js/friends.js 의 화이트리스트),
+   서버도 같은 규칙으로 한 번 더 정제합니다.
+   공유 코드·쓰기 키는 **이 기기의 localStorage** 에만 둡니다 — 백업·공유 링크에 실리지 않아요. */
+const FRIENDS_SHARE_KEY = 'ymv2.friends.share';
+const FRIENDS_LIST_KEY = 'ymv2.friends.list';
+const FRIENDS_DEFAULT_SERVER = 'https://yeonmyu-relay.imurdemian-d67.workers.dev';
+const FRIENDS_FETCH_TTL = 5 * 60 * 1000;   // 친구 일정 5분 캐시
+const FRIENDS_UPLOAD_DELAY = 5000;         // 내 일정 바뀜 → 5초 뒤 올림
+const FRIENDS_TIMEOUT = 15000;
+
+function friendsServerUrl() {
+  return workerUrlNow() || FRIENDS_DEFAULT_SERVER;
+}
+
+function friendsReadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch (_) { return fallback; }
+}
+function friendsWriteJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* 저장이 막힌 브라우저 */ }
+}
+
+function friendsShareShape(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    on: !!src.on,
+    code: String(src.code || '').toUpperCase(),
+    writeKey: String(src.writeKey || ''),
+    nickname: String(src.nickname || ''),
+    contentHash: String(src.contentHash || ''),
+    updatedAt: String(src.updatedAt || ''),
+    error: String(src.error || ''),
+  };
+}
+
+function friendsListShape(raw) {
+  const list = Array.isArray(raw) ? raw : [];
+  return list
+    .filter((f) => f && typeof f === 'object' && f.code)
+    .map((f) => ({
+      code: String(f.code || '').toUpperCase(),
+      nickname: String(f.nickname || ''),
+      color: friendColorHex(f.color),
+      visible: f.visible !== false,
+      events: sanitizeFriendEvents(f.events),
+      updatedAt: String(f.updatedAt || ''),
+      fetchedAt: Number(f.fetchedAt) || 0,
+      error: String(f.error || ''),
+    }));
+}
+
+function friendsLoad() {
+  state.friends.share = friendsShareShape(friendsReadJSON(FRIENDS_SHARE_KEY, {}));
+  state.friends.list = friendsListShape(friendsReadJSON(FRIENDS_LIST_KEY, []));
+}
+function friendsSaveShare() { friendsWriteJSON(FRIENDS_SHARE_KEY, state.friends.share); }
+function friendsSaveList() { friendsWriteJSON(FRIENDS_LIST_KEY, state.friends.list); }
+
+/* 중계 서버 부르기 — 공지용 `workerFetch` 와 달리 경로를 그대로 받는다 */
+async function friendsFetchApi(path, { method = 'GET', payload = null, timeout = FRIENDS_TIMEOUT } = {}) {
+  const base = friendsServerUrl();
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeout) : null;
+  try {
+    const res = await fetch(`${base}${path}`, {
+      method,
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined,
+      headers: payload ? { 'content-type': 'application/json' } : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error((data && (data.error || data.hint)) || `친구 일정 서버가 응답하지 않았어요 (HTTP ${res.status})`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    if (!data) throw new Error('친구 일정 서버 응답을 읽지 못했어요.');
+    return data;
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('친구 일정 서버 응답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.');
+    if (err instanceof TypeError) throw new Error('친구 일정 서버에 닿지 못했어요. 인터넷 연결을 확인해 주세요.');
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/* ── 내 일정 올리기 ────────────────────────────────────────────────── */
+let friendsUploadTimer = null;
+
+function friendsNicknameNow() {
+  return String(state.friends.share.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+}
+
+function friendEventsNow() {
+  return friendEventsFromRecords(state.records, (rec) => recordShowId(rec));
+}
+
+/* 내 일정이 바뀌었을 때 부른다 — 5초 뒤 한 번만 올린다 */
+function scheduleFriendsUpload() {
+  const share = state.friends && state.friends.share;
+  if (!share || !share.on) return;
+  if (friendsUploadTimer) clearTimeout(friendsUploadTimer);
+  friendsUploadTimer = setTimeout(() => { friendsUpload().catch(() => {}); }, FRIENDS_UPLOAD_DELAY);
+}
+
+async function friendsUpload({ force = false } = {}) {
+  const share = state.friends.share;
+  if (!share.on) return { ok: false, skipped: true, reason: 'off' };
+  const nickname = friendsNicknameNow();
+  const events = friendEventsNow();
+  const hash = await friendContentHash(nickname, events);
+  /* 바뀐 게 없으면 서버를 부르지 않는다 */
+  if (!force && share.code && hash === share.contentHash) return { ok: true, skipped: true, local: true };
+  const payload = { nickname, events, contentHash: hash };
+  if (share.code && share.writeKey) { payload.shareCode = share.code; payload.writeKey = share.writeKey; }
+  state.friends.syncing = true;
+  try {
+    const data = await friendsFetchApi('/friends/share', { method: 'POST', payload });
+    if (data && data.shareCode) share.code = String(data.shareCode).toUpperCase();
+    if (data && data.writeKey) share.writeKey = String(data.writeKey);
+    share.contentHash = hash;
+    share.updatedAt = String((data && data.updatedAt) || new Date().toISOString());
+    share.error = '';
+    friendsSaveShare();
+    return data;
+  } catch (err) {
+    share.error = (err && err.message) || '내 일정을 올리지 못했어요.';
+    friendsSaveShare();
+    throw err;
+  } finally {
+    state.friends.syncing = false;
+  }
+}
+
+/* ── 친구 일정 받기 ────────────────────────────────────────────────── */
+async function friendsFetchOne(friend) {
+  const data = await friendsFetchApi(`/friends/share/${encodeURIComponent(friend.code)}`);
+  friend.events = sanitizeFriendEvents(data && data.events);
+  friend.updatedAt = String((data && data.updatedAt) || '');
+  friend.fetchedAt = Date.now();
+  friend.error = '';
+  return friend;
+}
+
+async function friendsFetchAll({ force = false } = {}) {
+  const targets = state.friends.list.filter((f) => f.visible && f.code);
+  if (!targets.length) return { ok: 0, total: 0 };
+  const stale = targets.some((f) => !f.fetchedAt || (Date.now() - f.fetchedAt) > FRIENDS_FETCH_TTL);
+  if (!force && !stale) return { ok: 0, total: 0, cached: true };
+  let ok = 0;
+  await Promise.all(targets.map(async (f) => {
+    try { await friendsFetchOne(f); ok += 1; }
+    catch (err) { f.error = (err && err.message) || '친구 일정을 받지 못했어요.'; }
+  }));
+  friendsSaveList();
+  renderCalendar();
+  if (friendsSheetEl) refreshFriendsSheet();
+  return { ok, total: targets.length };
+}
+
+/* ── 달력에 겹쳐 보여 주기 ─────────────────────────────────────────── */
+function friendsByDate() {
+  const map = new Map();
+  for (const friend of state.friends.list) {
+    if (!friend.visible) continue;
+    for (const ev of friend.events || []) {
+      if (!ev || !ev.date) continue;
+      if (!map.has(ev.date)) map.set(ev.date, []);
+      map.get(ev.date).push({ friend, ev });
+    }
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => String(a.ev.time || '99:99').localeCompare(String(b.ev.time || '99:99'))
+      || String(a.friend.nickname).localeCompare(String(b.friend.nickname), 'ko'));
+  }
+  return map;
+}
+
+/* 달력 칸 — 친구별 색 점 최대 3개(사람 기준·중복 없이) + `+n` */
+function cellFriendDotsHTML(entries) {
+  if (!entries || !entries.length) return '';
+  const people = [];
+  for (const { friend } of entries) {
+    if (!people.some((p) => p.code === friend.code)) people.push(friend);
+  }
+  const shown = people.slice(0, 3);
+  const more = people.length - shown.length;
+  const dots = shown.map((f) => `<i style="background:${friendColorHex(f.color)}"></i>`).join('');
+  return `<span class="cell-friends" aria-hidden="true">${dots}${more > 0 ? `<b>+${more}</b>` : ''}</span>`;
+}
+
+/* 그날 일정 카드 아래 — 친구 일정 줄 (내 카드와 색·모양을 달리한다) */
+function friendDaySectionHTML(entries) {
+  if (!entries || !entries.length) return '';
+  const rows = entries.map(({ friend, ev }) => {
+    const planned = ev.status === 'planned';
+    return `<li class="fd-item" style="--fc:${friendColorHex(friend.color)}">
+        <span class="fd-who">${esc(friend.nickname || '친구')}</span>
+        <span class="fd-title">${esc(ev.showTitle || '제목 없음')}</span>
+        ${ev.time ? `<span class="fd-time">${esc(ev.time)}</span>` : ''}
+        <span class="fd-state ${planned ? 'planned' : 'booked'}">${planned ? '예정' : '관람'}</span>
+      </li>`;
+  }).join('');
+  return `<div class="friend-day">
+      <div class="fd-head"><span aria-hidden="true">👥</span> 친구 일정 <b>${entries.length}</b></div>
+      <ul class="fd-list">${rows}</ul>
+    </div>`;
+}
+
+/* ── 👥 친구 일정 모달 ─────────────────────────────────────────────── */
+let friendsSheetEl = null;
+let friendsDraftColor = 'mint';
+
+function friendsLastSyncText() {
+  const stamps = state.friends.list.filter((f) => f.visible && f.fetchedAt).map((f) => f.fetchedAt);
+  if (!stamps.length) return '아직 받아 온 일정이 없어요';
+  return `마지막 확인 ${friendShortStamp(Math.max(...stamps))}`;
+}
+
+/* 목록 안에서는 짧게 `12.17 05:33` — 390px 에서 줄이 넘어가지 않게 */
+function friendShortStamp(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function friendRowHTML(friend) {
+  const when = friendShortStamp(friend.fetchedAt);
+  const meta = friend.error
+    ? `<span class="fr-err">${esc(friend.error)}</span>`
+    : when
+      ? `일정 ${friend.events.length}건 · ${esc(when)} 확인`
+      : '아직 확인 전';
+  return `<div class="fr-row">
+      <div class="fr-main">
+        <div class="fr-name"><span class="fr-dot" style="background:${friendColorHex(friend.color)}" aria-hidden="true"></span>${esc(friend.nickname || '친구')}
+          <span class="fr-vis ${friend.visible ? 'on' : 'off'}">${friend.visible ? '달력에 표시' : '숨김'}</span>
+        </div>
+        <div class="fr-meta"><code>${esc(friend.code)}</code></div>
+        <div class="fr-meta">${meta}</div>
+      </div>
+      <div class="fr-ops">
+        <button type="button" class="btn ghost sm" data-fr="toggle-friend" data-code="${esc(friend.code)}">${friend.visible ? '숨기기' : '보이기'}</button>
+        <button type="button" class="btn ghost sm fr-del" data-fr="del-friend" data-code="${esc(friend.code)}" aria-label="${esc(friend.nickname || '친구')} 삭제">🗑</button>
+      </div>
+    </div>`;
+}
+
+function friendsSheetHTML() {
+  const share = state.friends.share;
+  const list = state.friends.list;
+  const base = friendsServerUrl();
+  const usingDefault = !workerUrlNow();
+  const statusText = !share.on
+    ? '꺼짐 — 내 일정을 아무도 볼 수 없어요'
+    : (share.error ? `올리지 못했어요 · ${share.error}`
+      : (share.updatedAt ? `공유 중 · 마지막 올림 ${fmtStamp(share.updatedAt)}` : '공유 중'));
+  const colorButtons = FRIEND_COLORS.map((c) => `<button type="button" class="fr-color${friendsDraftColor === c.key ? ' is-on' : ''}" role="radio" aria-checked="${friendsDraftColor === c.key}" data-fr-color="${c.key}" title="${esc(c.label)}" style="--fc:${c.hex}"><span></span></button>`).join('');
+
+  return `
+    <div class="settings friends">
+      <section class="set-section">
+        <h3>내 일정 공유</h3>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-main">
+              <div class="sr-label">친구와 내 관극 일정 나누기
+                <span class="key-state ${share.on ? 'on' : 'off'}">${share.on ? '켜짐' : '꺼짐'}</span>
+              </div>
+              <div class="sr-desc">${esc(statusText)}</div>
+            </div>
+            <button type="button" class="fr-switch" data-fr="toggle-share" aria-pressed="${share.on}" aria-label="내 일정 공유 ${share.on ? '끄기' : '켜기'}"><span></span></button>
+          </div>
+          ${share.on ? `
+            <div class="field">
+              <label for="frNick">내 별명 (친구 달력에 보여요)</label>
+              <div class="input-with-btn">
+                <input type="text" id="frNick" maxlength="24" value="${esc(share.nickname)}" placeholder="예: 해나" autocomplete="off">
+                <button type="button" class="btn soft sm" data-fr="save-nick">저장</button>
+              </div>
+            </div>
+            ${share.code ? `
+              <div class="fr-code">
+                <span class="fr-code-label">내 공유 코드</span>
+                <code id="frMyCode">${esc(share.code)}</code>
+                <button type="button" class="btn ghost sm" data-fr="copy-code">복사</button>
+              </div>
+              <div class="set-actions">
+                <button type="button" class="btn ghost sm" data-fr="rotate">🔁 코드 재발급</button>
+                <button type="button" class="btn danger-soft sm" data-fr="revoke">공유 끄기</button>
+              </div>
+              <p class="set-note">코드를 아는 사람은 누구나 내 관극 일정을 볼 수 있어요. 코드를 재발급하면 예전 코드로는 볼 수 없어요.</p>
+            ` : `
+              <p class="set-note">${esc(share.error || '공유 코드를 만드는 중이에요…')}</p>
+              ${share.error ? '<div class="set-actions"><button type="button" class="btn soft sm" data-fr="retry-upload">다시 시도</button></div>' : ''}
+            `}
+          ` : `
+            <p class="set-note">켜면 <b>관람 예정·관람 완료</b> 일정의 <b>날짜·시간·작품명·상태</b>만 올라가요. 예매번호·예매자·금액·좌석·내역서·후기·메모는 <b>보내지 않아요</b>. 양도·양수 일정도 빠집니다.</p>
+          `}
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>친구 추가</h3>
+        <div class="set-card">
+          <div class="field-row">
+            <div class="field">
+              <label for="frAddCode">친구 공유 코드</label>
+              <input type="text" id="frAddCode" placeholder="친구에게 받은 코드" autocomplete="off" spellcheck="false" autocapitalize="characters">
+            </div>
+            <div class="field">
+              <label for="frAddNick">표시할 별명</label>
+              <input type="text" id="frAddNick" maxlength="24" placeholder="예: 혜영" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label>달력에 표시할 색</label>
+            <div class="fr-colors" role="radiogroup" aria-label="친구 표시 색">${colorButtons}</div>
+          </div>
+          <button type="button" class="btn primary block" data-fr="add-friend">＋ 친구 추가</button>
+          <p class="set-note">친구가 <b>내 일정 공유</b>를 켜고 알려 준 코드를 넣으면, 그 친구의 관극 일정이 내 달력에 같이 보여요.</p>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>친구${list.length ? ` (${list.length})` : ''}</h3>
+        ${list.length
+          ? `<div class="set-card fr-list">${list.map(friendRowHTML).join('')}</div>`
+          : '<div class="set-card"><p class="set-note">아직 등록한 친구가 없어요. 친구의 공유 코드를 넣으면 그 친구의 관극 일정이 달력에 함께 보여요.</p></div>'}
+      </section>
+
+      <section class="set-section">
+        <div class="set-card">
+          <div class="fr-sync-row">
+            <button type="button" class="btn primary sm" data-fr="refresh">🔄 친구 일정 새로고침</button>
+            <span class="fr-sync-note">${esc(friendsLastSyncText())}</span>
+          </div>
+          <p class="set-note">서버: <b>${esc(base)}</b>${usingDefault ? ' (기본 주소)' : ''}<br>⚙️ 설정에서 중계 서버 주소를 넣으면 그 서버를 써요. 공유 코드·쓰기 키는 이 기기에만 저장됩니다.</p>
+        </div>
+      </section>
+    </div>`;
+}
+
+function refreshFriendsSheet() {
+  if (!friendsSheetEl) return;
+  friendsSheetEl.innerHTML = friendsSheetHTML();
+}
+
+function openFriendsSheet() {
+  friendsDraftColor = (FRIEND_COLORS.find((c) => !state.friends.list.some((f) => f.color === c.hex)) || FRIEND_COLORS[0]).key;
+  openModal({
+    title: '👥 친구 일정',
+    body: friendsSheetHTML(),
+    foot: '<button type="button" class="btn ghost" data-fr-foot="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      friendsSheetEl = bodyEl;
+      footEl.querySelector('[data-fr-foot="close"]').addEventListener('click', closeModal);
+      /* 클릭은 bindEvents 에서 `els.modalBody` 에 한 번만 붙인다(모달을 여러 번 열어도 안 쌓임) */
+      modalCleanup = () => { friendsSheetEl = null; };
+    },
+  });
+}
+
+async function onFriendsSheetClick(ev) {
+  const colorBtn = ev.target.closest('[data-fr-color]');
+  if (colorBtn) {
+    friendsDraftColor = colorBtn.dataset.frColor;
+    refreshFriendsSheet();
+    return;
+  }
+  const btn = ev.target.closest('[data-fr]');
+  if (!btn || btn.disabled) return;
+  const act = btn.dataset.fr;
+  const share = state.friends.share;
+
+  if (act === 'toggle-share') {
+    if (share.on) { askFriendsRevoke(); return; }
+    btn.disabled = true;
+    share.on = true;
+    share.error = '';
+    friendsSaveShare();
+    refreshFriendsSheet();
+    try {
+      await friendsUpload({ force: true });
+      toast('내 일정 공유를 켰어요. 친구에게 공유 코드를 알려 주세요.', '👥');
+    } catch (err) {
+      toast((err && err.message) || '내 일정을 올리지 못했어요.', '⚠️');
+    }
+    refreshFriendsSheet();
+    return;
+  }
+
+  if (act === 'save-nick') {
+    const input = $('#frNick', friendsSheetEl || document);
+    const nick = String((input && input.value) || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    share.nickname = nick;
+    friendsSaveShare();
+    btn.disabled = true;
+    try {
+      await friendsUpload({ force: true });
+      toast(nick ? `별명을 ‘${nick}’(으)로 저장했어요.` : '별명을 지웠어요. 친구 달력에는 ‘친구’로 보여요.', '✏️');
+    } catch (err) {
+      toast((err && err.message) || '별명을 올리지 못했어요.', '⚠️');
+    }
+    refreshFriendsSheet();
+    return;
+  }
+
+  if (act === 'retry-upload') {
+    btn.disabled = true;
+    try {
+      await friendsUpload({ force: true });
+      toast('내 일정을 올렸어요. 친구에게 공유 코드를 알려 주세요.', '👥');
+    } catch (err) {
+      toast((err && err.message) || '아직 올리지 못했어요.', '⚠️');
+    }
+    refreshFriendsSheet();
+    return;
+  }
+
+  if (act === 'copy-code') {
+    if (!share.code) { toast('아직 공유 코드가 없어요.', '👥'); return; }
+    const ok = await copyText(share.code);
+    toast(ok ? '공유 코드를 복사했어요. 친구에게 보내 주세요.' : `공유 코드: ${share.code}`, ok ? '📋' : '👥');
+    return;
+  }
+
+  if (act === 'rotate') {
+    if (!share.code || !share.writeKey) { toast('먼저 내 일정 공유를 켜 주세요.', '👥'); return; }
+    confirmDialog({
+      title: '🔁 공유 코드 재발급',
+      message: '새 코드를 만들면 <b>예전 코드를 가진 친구는 내 일정을 볼 수 없어요.</b><br>친구에게 새 코드를 다시 알려 주셔야 해요.',
+      confirmLabel: '재발급',
+      onConfirm: async () => {
+        try {
+          const data = await friendsFetchApi('/friends/rotate', { method: 'POST', payload: { shareCode: share.code, writeKey: share.writeKey } });
+          share.code = String((data && data.shareCode) || share.code).toUpperCase();
+          share.updatedAt = String((data && data.updatedAt) || share.updatedAt);
+          share.error = '';
+          friendsSaveShare();
+          toast('새 공유 코드를 만들었어요. 친구에게 알려 주세요.', '🔁');
+        } catch (err) {
+          share.error = (err && err.message) || '코드를 재발급하지 못했어요.';
+          friendsSaveShare();
+          toast(share.error, '⚠️');
+        }
+        openFriendsSheet();
+      },
+    });
+    return;
+  }
+
+  if (act === 'revoke') { askFriendsRevoke(); return; }
+
+  if (act === 'add-friend') {
+    const codeInput = $('#frAddCode', friendsSheetEl || document);
+    const nickInput = $('#frAddNick', friendsSheetEl || document);
+    const code = normFriendCode(codeInput && codeInput.value);
+    const nick = String((nickInput && nickInput.value) || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (!friendShareCodeValid(code)) {
+      toast('공유 코드를 확인해 주세요(영문·숫자 8~24자).', '👥');
+      if (codeInput) codeInput.focus();
+      return;
+    }
+    if (share.code && code === share.code) { toast('내 공유 코드예요. 친구 코드를 넣어 주세요.', '👥'); return; }
+    if (state.friends.list.some((f) => f.code === code)) { toast('이미 등록한 친구예요.', '👥'); return; }
+    btn.disabled = true;
+    const friend = {
+      code,
+      nickname: nick || `친구 ${state.friends.list.length + 1}`,
+      color: (FRIEND_COLORS.find((c) => c.key === friendsDraftColor) || FRIEND_COLORS[0]).hex,
+      visible: true,
+      events: [],
+      updatedAt: '',
+      fetchedAt: 0,
+      error: '',
+    };
+    try {
+      await friendsFetchOne(friend);
+      state.friends.list.push(friend);
+      friendsSaveList();
+      renderCalendar();
+      toast(`${friend.nickname} 님의 일정 ${friend.events.length}건을 받았어요.`, '👥');
+    } catch (err) {
+      friend.error = (err && err.message) || '친구 일정을 받지 못했어요.';
+      state.friends.list.push(friend);
+      friendsSaveList();
+      renderCalendar();
+      toast(`${friend.nickname} 님을 등록했어요. 일정은 나중에 다시 확인할게요.`, '👥');
+    }
+    refreshFriendsSheet();
+    return;
+  }
+
+  if (act === 'toggle-friend') {
+    const code = String(btn.dataset.code || '').toUpperCase();
+    const friend = state.friends.list.find((f) => f.code === code);
+    if (!friend) return;
+    friend.visible = !friend.visible;
+    friendsSaveList();
+    renderCalendar();
+    refreshFriendsSheet();
+    if (friend.visible && (!friend.fetchedAt || (Date.now() - friend.fetchedAt) > FRIENDS_FETCH_TTL)) {
+      friendsFetchAll().catch(() => {});
+    }
+    return;
+  }
+
+  if (act === 'del-friend') {
+    const code = String(btn.dataset.code || '').toUpperCase();
+    const friend = state.friends.list.find((f) => f.code === code);
+    if (!friend) return;
+    confirmDialog({
+      title: '친구 삭제',
+      message: `<b>${esc(friend.nickname || '친구')}</b> 님의 일정을 내 달력에서 지웁니다.<br>내 일정 공유는 그대로예요.`,
+      confirmLabel: '삭제',
+      danger: true,
+      onConfirm: async () => {
+        state.friends.list = state.friends.list.filter((f) => f.code !== code);
+        friendsSaveList();
+        renderCalendar();
+        openFriendsSheet();
+        toast('친구를 지웠어요.', '🗑️');
+      },
+    });
+    return;
+  }
+
+  if (act === 'refresh') {
+    btn.disabled = true;
+    const before = btn.textContent;
+    btn.textContent = '⏳ 받는 중…';
+    try {
+      const res = await friendsFetchAll({ force: true });
+      toast(res.total ? `친구 일정 ${res.ok}/${res.total}명을 새로 받았어요.` : '등록된 친구가 없어요.', '🔄');
+    } catch (err) {
+      toast((err && err.message) || '친구 일정을 받지 못했어요.', '⚠️');
+    }
+    btn.disabled = false;
+    btn.textContent = before;
+    refreshFriendsSheet();
+  }
+}
+
+function askFriendsRevoke() {
+  const share = state.friends.share;
+  confirmDialog({
+    title: '공유 끄기',
+    message: '서버에 올린 내 관극 일정을 <b>바로 지웁니다.</b><br>예전 공유 코드로는 아무도 볼 수 없게 돼요. 내 기기의 기록은 그대로 남아요.',
+    confirmLabel: '공유 끄기',
+    danger: true,
+    onConfirm: async () => {
+      let deleted = false;
+      if (share.code && share.writeKey) {
+        try {
+          await friendsFetchApi('/friends/share', { method: 'DELETE', payload: { shareCode: share.code, writeKey: share.writeKey } });
+          deleted = true;
+        } catch (err) {
+          /* 서버에 이미 없으면(404) 그것도 끈 것으로 본다 */
+          if (err && err.status === 404) deleted = true;
+          else toast((err && err.message) || '서버에서 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+        }
+      }
+      if (!deleted && share.code && share.writeKey) { openFriendsSheet(); return; }
+      state.friends.share = friendsShareShape({ on: false });
+      friendsSaveShare();
+      if (friendsUploadTimer) clearTimeout(friendsUploadTimer);
+      openFriendsSheet();
+      toast('내 일정 공유를 껐어요. 서버에서도 지웠어요.', '👥');
+    },
+  });
 }
 
 function blobDataUrl(blob) {
@@ -9875,6 +10480,10 @@ function bindEvents() {
   $('#btnThisMonth').addEventListener('click', gotoThisMonth);
   $('#btnSettings').addEventListener('click', () => openSettings());
   $('#btnBackup').addEventListener('click', () => openSettings('setBackup'));
+  $('#btnFriends').addEventListener('click', openFriendsSheet);
+  /* 56차 — 친구 일정 모달의 버튼·색 선택은 `els.modalBody` 에 한 번만 붙인다.
+     (모달을 열 때마다 붙이면 같은 클릭이 두 번 처리된다) */
+  els.modalBody.addEventListener('click', onFriendsSheetClick);
   $('#btnModalClose').addEventListener('click', closeModal);
   $('#btnOcrClose').addEventListener('click', closeOcrTutorial);
   $('#btnOcrSkip').addEventListener('click', skipOcrTutorial);
@@ -10070,6 +10679,8 @@ window.addEventListener('beforeinstallprompt', (ev) => {
 });
 
 async function init() {
+  /* 56차 — 친구 일정 공유 상태(내 코드·친구 목록)는 localStorage 에서 먼저 읽는다 */
+  friendsLoad();
   try {
     await db.openDb();
     await loadAll();
@@ -10083,6 +10694,8 @@ async function init() {
   renderAll();
   updateBrandSub();
   registerServiceWorker();
+  /* 56차 — 친구 일정은 앱을 열 때 한 번(5분 캐시가 지났으면) 조용히 받아 온다 */
+  friendsFetchAll().catch(() => {});
   /* 공유 링크(#share-show=…)로 열렸다면 확인 시트를 띄운다 */
   handleShareHash().catch(() => {});
   window.addEventListener('hashchange', () => { handleShareHash().catch(() => {}); });
@@ -10133,6 +10746,7 @@ window.YMB = {
   openBoardSheet,
   openShowPage,
   openShowList,
+  openShowDateSheet,
   syncCatalog,
   matchShowByTitle: cat.matchShowByTitle,
   normalizeTitle: cat.normalizeTitle,
@@ -10174,6 +10788,12 @@ window.YMB = {
   isTicketPurchaseLink,
   OFFICIAL_TICKET_DOMAINS,
   /* 1단계 — 공용 극장 좌석배치도 · 🔄 최신 정보 동기화 */
+  /* 56차 — 친구 관극 일정 공유 */
+  openFriendsSheet,
+  friendsFetchAll,
+  friendsUpload,
+  friendsByDate,
+  friendEventsNow,
   loadVenues,
   refreshLatest,
   venuesPath: VENUES_PATH,

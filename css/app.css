@@ -3367,3 +3367,204 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   .smr-item { grid-template-columns: 46px minmax(0, 1fr) auto; }
   .smr-thumb { width: 46px; height: 46px; }
 }
+
+/* =========================================================================
+   56차 — 친구 관극 일정 공유·비교 (👥 친구 일정)
+   내 일정(포스터 카드·시간 칩)과 섞이지 않게, 친구 일정은 **색 점·점선 카드**로
+   구분한다. 달력 칸에는 친구별 색 점(최대 3명 + n), 그날 일정에는 이름표 줄.
+   ========================================================================= */
+
+/* ── 달력 칸: 친구 색 점 ───────────────────────────────────────────── */
+.cell-friends {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(20, 19, 16, 0.08);
+  line-height: 1;
+}
+.cell-friends i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+}
+.cell-friends b {
+  font-size: 7px;
+  font-weight: 800;
+  color: #46505c;
+  letter-spacing: -0.02em;
+}
+html[data-theme="dark"] .cell-friends { background: rgba(18, 17, 16, 0.82); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
+html[data-theme="dark"] .cell-friends b { color: #f2f0e8; }
+/* 친구 점 줄이 아래에 있으니 시간 칩을 한 줄 위로 — 서로 가리지 않게 */
+.cell.has-friends .cell-times { bottom: 15px; }
+
+/* ── 그날 일정: 친구 일정 줄 ──────────────────────────────────────── */
+.friend-day { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.fd-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-sub);
+}
+.fd-head b { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.fd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.fd-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 9px 7px 12px;
+  border-radius: 11px;
+  border: 1px dashed color-mix(in srgb, var(--fc) 48%, var(--border));
+  background: color-mix(in srgb, var(--fc) 7%, var(--surface));
+  font-size: 12px;
+  overflow: hidden;
+}
+.fd-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--fc);
+}
+.fd-who {
+  flex: 0 0 auto;
+  max-width: 30%;
+  font-weight: 800;
+  color: var(--fc);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-time { flex: 0 0 auto; font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+.fd-state {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.fd-state.planned { background: var(--planned-soft); color: var(--planned); }
+.fd-state.booked { background: var(--booked-soft); color: var(--booked); }
+
+/* ── 👥 친구 일정 모달 ────────────────────────────────────────────── */
+.fr-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 27px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.fr-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s ease;
+}
+.fr-switch[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.fr-switch[aria-pressed="true"] span { transform: translateX(19px); }
+
+.fr-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.fr-code-label { font-size: 11px; font-weight: 700; color: var(--text-sub); }
+.fr-code code {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.fr-code .btn { flex: 0 0 auto; }
+
+.fr-colors { display: flex; gap: 7px; flex-wrap: wrap; }
+.fr-color {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fr-color span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--fc);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.fr-color.is-on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--fc); }
+
+.fr-list { gap: 0; padding: 4px 12px; }
+.fr-row { display: flex; align-items: flex-start; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.fr-row:last-child { border-bottom: 0; }
+.fr-dot { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; margin-right: 5px; border-radius: 999px; vertical-align: 0; }
+.fr-main { flex: 1 1 auto; min-width: 0; }
+.fr-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 800; }
+.fr-vis { padding: 2px 5px; border-radius: 5px; font-size: 9.5px; font-weight: 800; }
+.fr-vis.on { background: var(--accent-soft); color: var(--accent-ink); }
+.fr-vis.off { background: var(--surface-2); color: var(--text-muted); }
+.fr-meta { margin-top: 2px; font-size: 11px; color: var(--text-sub); overflow-wrap: anywhere; }
+.fr-meta code { font-size: 10.5px; letter-spacing: 0.04em; }
+.fr-err { color: var(--danger); }
+.fr-ops { display: flex; flex: 0 0 auto; gap: 5px; padding-top: 1px; }
+.fr-ops .btn { padding: 5px 8px; font-size: 11.5px; }
+.fr-del { color: var(--danger); }
+.fr-sync-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.fr-sync-note { font-size: 11px; color: var(--text-muted); }
+
+@media (max-width: 430px) {
+  .fd-item { gap: 6px; padding: 6px 8px 6px 11px; font-size: 11.5px; }
+  .fd-who { max-width: 27%; }
+  .fr-ops .btn { padding: 4px 6px; font-size: 11px; }
+  .fr-name { font-size: 12.5px; }
+}

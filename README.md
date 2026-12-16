@@ -54,6 +54,8 @@
 
 > **54차 수정 (2026-12-17) — 공연정보 상단 버튼·링크 배치 정리 + 관극 카드 상세 러닝타임 · 출연진 칩 정리** — **① `🔄 최신 정보 동기화`·`💺 … 좌석배치도` 버튼을 포스터·요약 아래 전체 너비 한 줄로**: 오른쪽 메타 칸 아래에서 세로로 쌓여 있던 `.sp-tools` 를 `.sp-hero` 그리드의 `grid-column: 1 / -1` 줄로 옮겨, 두 버튼이 390px 화면에서 **한 줄에 나란히**(각 약 169px) 서게 했습니다. 좌석배치도 칩도 같은 글자 크기(11.5px)·높이로 맞추고, 극장명이 긴 공용 배치도(`💺 충무아트센터 중극장 블랙 좌석배치도`)는 칩 안에서 두 줄로 감싸되 줄바꿈으로 두 버튼이 다른 줄로 내려가지 않게 했습니다(`nowrap`). 360px 미만에서는 글자가 잘리지 않도록 두 버튼을 각각 한 줄로. **② 버튼 이름**: `💺 공식 좌석배치도 보기` → **`💺 공식 좌석배치도`**(공용 극장 배치도만 있으면 그대로 `💺 {극장명} 좌석배치도`). **③ `SNS` 머리글 제거**: SNS 칩 앞의 `SNS` 글자를 뺐습니다(`X @계정`·`IG @계정` 만으로 드러남). **④ 예매처 1개 + 공식 SNS 1개는 한 줄**: 두 링크를 위아래 두 줄로 쌓지 않고 `.sp-links one-line` 로 나란히 놓습니다(브로큰 넘버스 `티켓링크 ↗` `X @nangman_b20 ↗`). 예매처 2개 이상·SNS 2개 이상·한쪽이 0개면 기존 배치 그대로. **⑤ 관극 카드 상세 모달 상단 러닝타임**: `[실예매] 20:00` 첫 줄에 `100분` 칩을 붙였습니다(`runtimeShortOf`). 상세 표의 `러닝타임 1시간 40분` 줄과 달력 아래 관극 카드 목록(공연명 옆 `(26-27) · 초 · 100분`)은 49차 그대로입니다. **⑥ 캐스팅 보드 아래 출연진 칩 제거**: 관극 카드 상세의 `🎬 캐스팅 보드` 아래에 나열되던 작품 전체 배우 이름 칩(`.cast-chips`)을 없앴습니다. 캐보 사진·`📷 캐보 수정`·`캐보 지우기` 는 그대로. 넓은 화면(≥560px)에서는 두 버튼을 포스터 옆 요약 글자 줄에 맞춰 왼쪽 정렬합니다. `ymv2-p4-v53b`(보완 배포 — 넓은 화면 정렬만, 푸터 `54차 수정`).
 
+> **56차 수정 (2026-12-17) — 친구 관극 일정 공유·비교 (Cloudflare D1)** — **① 내 일정 공유**: 상단 `👥` 버튼 → `👥 친구 일정` 시트에서 공유를 켜면 **내 공유 코드**(14자 영숫자)가 발급되고, 친구에게 그 코드를 알려 주면 내 달력이 친구에게 보입니다. 별명을 정해 `저장`, 코드 `복사`, `🔁 코드 재발급`(예전 코드 무효), `공유 끄기`(서버 D1 행 **즉시 삭제**)가 됩니다. **② 나가는 값은 다섯 개뿐**: `date · time · showId · showTitle · status` — **관람 예정·실예매만** 담고(양도·양수·나눔은 빠짐) 예매번호·예매자·결제금액·좌석·내역서/좌석표 이미지·후기·메모는 **앱에서도 서버에서도** 지웁니다(이중 정제, `js/friends.js` + `worker/src/index.js`). **③ 무료 한도 아끼기**: 켜 둔 상태에서 내 일정이 바뀌면 **5초 디바운스** 뒤 한 번만 올리고, 보낼 내용의 `contentHash` 가 지난번과 같으면 **앱은 서버를 부르지 않고, 서버도 D1 UPDATE 를 건너뜁니다**(`{ ok, skipped: true }`). **④ 친구 추가·비교**: 친구 코드+별명+표시 색(6색)을 넣으면 **5분 캐시**로 친구 일정을 받아 오고(앱을 열 때 자동, `🔄 친구 일정 새로고침` 으로 즉시), 친구별 **보이기/숨기기·삭제**가 됩니다. 달력 날짜 칸에는 **친구별 색 점(최대 3명 +n)**, 그날 일정에는 **점선 카드 한 줄**(별명·공연명·시간·예정/관람), 공연정보의 **날짜 상세 시트**에도 `👥 친구 일정` 줄이 붙습니다. **⑤ 서버 `2.6.0`**: `POST /friends/share`(새 공유면 `shareCode`+`writeKey` 발급, 기존이면 `SHA-256(writeKey)` 검증) · `GET /friends/share/:code`(쓰기 키 해시는 **어떤 응답에도 없음**) · `DELETE /friends/share` · `POST /friends/rotate`, `/health` 에 `hasFriendsDb` 추가. D1 바인딩은 `DB` / `yeonmyu-friends`, 표는 `worker/schema.sql`. D1 이 없으면 `/friends/*` 만 `503`(안내)이고 공지 자동 찾기는 그대로예요. **⑥ 기본 주소**: ⚙️ 설정의 중계 서버 주소가 비어 있으면 `https://yeonmyu-relay.imurdemian-d67.workers.dev` 를 그대로 써서, 아무 설정 없이 친구 공유를 쓸 수 있습니다. 공유 코드·쓰기 키는 **이 기기의 localStorage(`ymv2.friends.*`)** 에만 두어 JSON 백업·공유 링크에 실리지 않습니다. `ymv2-p4-v55b`(같은 날 먼저 나간 좌석배치도 등록 56차가 `v55` 를 써서 한 번 더 올림 — 기기에 새 `app.js` 가 확실히 내려가게, 푸터 `56차 수정`) · 중계 서버 `2.6.0`.
+
 > **1~4단계 로드맵이 모두 끝났습니다.** 그 뒤 자동 등록을 24차(1단계 · 공용 좌석도·공식 링크)와 26차(2단계 · 공지 자동 찾기)로 나누어 더했습니다.
 
 ---
@@ -67,6 +69,7 @@ yeonmyu-board-v2/
 ├─ sw.js                      Service Worker — 앱 셸 오프라인 캐시 (카탈로그는 네트워크 우선)
 ├─ css/app.css                디자인 토큰 · 모바일 우선 반응형 · 라이트/다크
 ├─ js/db.js                   IndexedDB 저장소 · 백업/복원 직렬화
+├─ js/friends.js              친구 관극 일정 공유 — 화이트리스트 정제·contentHash·색·코드 정리 (순수 함수 · 56차)
 ├─ js/catalog.js              공용 카탈로그 검증·병합(사용자 수정 보존)·공유 링크(압축 URL)·공연 JSON·공용 DB 제보 JSON (순수 함수)
 ├─ js/notice-parse.js         공지 글·캐스팅표 텍스트 파서 — 이벤트 날짜/시간/장소, 회차별 캐스팅 (순수 함수)
 ├─ js/seatmap.js              공식 좌석배치도 8곳(TOM 1·2관, 디큐브, 예스24 1관, 충무 블랙, 서경스콘, 예그린, SH아트홀) · 좌석 표기 파서 · 공용 극장 DB 읽기
@@ -86,15 +89,45 @@ yeonmyu-board-v2/
 ├─ scripts/merge-submission.mjs  사용자 제보 JSON 검사·병합 CLI (개인정보 있으면 거절)
 ├─ scripts/resize-posters.py  내려받은 포스터를 가로 400px JPEG 로 줄임 (Pillow)
 ├─ scripts/update-catalog.workflow.yml  워크플로 정의 사본 (GitHub 앱 workflows 권한이 없을 때 대비)
-├─ worker/                    (선택) 2단계 중계 서버 — Cloudflare Worker. 앱은 이 주소를 설정에 넣을 때만 쓴다
-│  ├─ src/index.js            `GET /health` · `POST /analyze` (의존성 없음 · Gemini 키는 서버 시크릿에만)
-│  ├─ wrangler.toml           배포 설정 (`name` · `main` · `compatibility_date`)
-│  └─ README.md               만드는 법 5줄
+├─ worker/                    중계 서버 — Cloudflare Worker (공지 자동 찾기 + 56차 친구 일정 공유)
+│  ├─ src/index.js            `GET /health` · `POST /analyze` · `POST/GET/DELETE /friends/*` (의존성 없음 · Gemini 키는 서버 시크릿에만)
+│  ├─ schema.sql              D1 `yeonmyu-friends` 의 `friend_shares` 표 (56차)
+│  ├─ wrangler.toml           배포 설정 (`name` · `main` · `compatibility_date` · `[[d1_databases]] DB`)
+│  └─ README.md               만드는 법 · D1 설정 · 엔드포인트
+├─ test/                      브라우저에서 바로 도는 단위 시험 (로컬 HTTP 서버로 열기) — 56차
+│  ├─ friends-unit.html       `js/friends.js` 정제·해시·색·코드 시험 28건
+│  └─ friends-worker.html     `worker/src/index.js` + Mock D1 시험 48건 (개인정보·화이트리스트·skipped·재발급·삭제·CORS)
 ├─ .github/workflows/update-catalog.yml  매일 06:00 KST KOPIS 수집 → 부분 수집 → 좌석배치도 확인 → 점검 → 갱신·배포
 └─ icons/                     앱 아이콘 (192/512/maskable/apple-touch/32)
 ```
 
 빌드 도구도 없고 서버도 필요 없습니다. 이 폴더를 그대로 정적 호스팅에 올리면 됩니다. `worker/` 는 2단계 `✨ 공지 자동 찾기` 를 쓸 때만 따로 배포하는 선택 서버예요(안 만들어도 앱은 그대로 동작합니다).
+
+## 친구 관극 일정 공유 (56차 · Cloudflare D1)
+
+상단 `👥` 버튼 하나로 친구와 **관극 일정만** 나눠 서로의 달력을 겹쳐 봅니다.
+
+1. **내 일정 공유 켜기** → 내 공유 코드(14자)가 발급됩니다. 별명을 정하고 코드를 복사해 친구에게 보냅니다.
+2. **친구 코드 넣기** → 친구가 보낸 코드 + 표시할 별명 + 색을 고르고 `＋ 친구 추가`.
+3. 끝. 달력 날짜 칸에 **친구 색 점**, 그날 일정에 **점선 카드 한 줄**, 공연정보 날짜 상세에도 `👥 친구 일정` 이 보입니다.
+
+**나가는 값** — `date · time · showId · showTitle · status` 다섯 개뿐입니다. `status` 가 **관람 예정(planned)·실예매(booked)** 인 일정만 담고, 양도·양수·나눔은 빠집니다. 예매번호·예매자·결제금액·좌석·내역서/좌석표 이미지·후기·메모는 앱에서 버리고(`js/friends.js`), 서버에서 한 번 더 버립니다(`worker/src/index.js`) — 둘 다 화이트리스트 방식입니다.
+
+**서버** — 중계 서버(`worker/`)의 D1 표 `friend_shares` 한 줄이 한 사람의 공유입니다.
+
+| 엔드포인트 | 하는 일 |
+|---|---|
+| `POST /friends/share` | 내 일정 올리기. 새 공유면 `shareCode`(14자)·`writeKey`(32자) 발급, 기존이면 `SHA-256(writeKey)` 검증 후 `contentHash` 가 같으면 **D1 UPDATE 생략**(`skipped: true`) |
+| `GET /friends/share/:code` | 친구 일정 읽기 — `write_key_hash` 는 어떤 응답에도 넣지 않습니다 |
+| `DELETE /friends/share` | 공유 끄기 — 행 즉시 삭제 |
+| `POST /friends/rotate` | 공유 코드 재발급(예전 코드 무효) |
+| `GET /health` | `hasFriendsDb: true/false` 로 D1 연결 여부 확인 |
+
+D1 은 `npx wrangler@latest d1 create yeonmyu-friends` 로 만들고 `worker/schema.sql` 을 실행한 뒤, Worker 에 `DB` 로 바인딩합니다(`worker/wrangler.toml` 의 `[[d1_databases]]` 또는 대시보드 Settings → Bindings). D1 이 없어도 서버는 뜨고 `/friends/*` 만 `503` + 안내를 돌려줍니다.
+
+앱은 ⚙️ 설정의 중계 서버 주소가 비어 있으면 `https://yeonmyu-relay.imurdemian-d67.workers.dev` 를 기본으로 씁니다. 공유 코드·쓰기 키는 **이 기기의 localStorage**(`ymv2.friends.share`·`ymv2.friends.list`)에만 두므로 JSON 백업·공유 링크에 실리지 않습니다.
+
+단위 시험은 `test/friends-unit.html`(앱 정제·해시 28건)과 `test/friends-worker.html`(서버 + Mock D1 48건)을 로컬 HTTP 서버로 열어 브라우저에서 바로 돌립니다. 결과는 각 페이지의 `window.__RESULTS__` 에도 남습니다.
 
 ## 배포 (GitHub Pages)
 
@@ -667,11 +700,11 @@ X·공홈 공지는 브라우저에서 직접 못 읽고(공식 페이지는 COR
 
 ### 중계 서버 `worker/` (의존성 없음 · Cloudflare Workers 무료 플랜)
 
-- `GET /health` → `{ ok, hasVision, model, version }` · `POST /analyze` → `{ ok, sourceUrl, rawText, images[], events[], performances[], visionAvailable, visionUsed, notes[], warnings[] }`
+- `GET /health` → `{ ok, hasVision, model, hasFriendsDb, version }` · `POST /analyze` → `{ ok, sourceUrl, rawText, images[], events[], performances[], visionAvailable, visionUsed, notes[], warnings[] }`
 - 링크 읽기: X 게시물은 **fxtwitter → vxtwitter → oembed** 순서로 본문 글·첨부 이미지 주소를 얻고, 공홈은 og 메타(제목·설명·og:image)와 본문 글자를 꺼냅니다. 실패하면 **이유·힌트**를 그대로 돌려줍니다(502).
 - 이미지 읽기: 올린 캡처(data URL)나 공지 이미지를 서버가 내려받아 **Gemini Flash**(`gemini-2.5-flash`, 모델이 없으면 `gemini-2.0-flash`)로 회차·이벤트를 구조화 JSON 으로 뽑습니다. 키가 없으면 `visionAvailable: false` 로 알리고 글자만 읽습니다.
 - 결과 다듬기: 날짜·시간 형식 보정(`12/19` → 연도 붙임, `7:30` → `07:30`), 공연 기간 밖 회차 제외, 이벤트·회차 개수 상한(300), 비전이 비었으면 글자 파서로 보충.
-- 안전: 허용 Origin 은 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` (+`ALLOWED_ORIGINS`), 내부·사설 주소(127.0.0.1 · 169.254 · 10/172/192 대역) 요청 거부, 응답 크기·시간 상한, **Gemini 키는 `x-goog-api-key` 헤더로만** 보내고 URL·응답·로그에 남기지 않습니다. 서버는 아무것도 저장하지 않습니다.
+- 안전: 허용 Origin 은 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` (+`ALLOWED_ORIGINS`), 내부·사설 주소(127.0.0.1 · 169.254 · 10/172/192 대역) 요청 거부, 응답 크기·시간 상한, **Gemini 키는 `x-goog-api-key` 헤더로만** 보내고 URL·응답·로그에 남기지 않습니다. **공지 판독은 아무것도 저장하지 않고**, 56차의 친구 일정만 D1(`friend_shares`)에 저장합니다.
 - 만드는 법은 `worker/README.md` 5줄(`npx wrangler@latest deploy` → `secret put GEMINI_API_KEY` → 앱 설정에 주소 넣고 `연결 확인`).
 
 ### 웹앱

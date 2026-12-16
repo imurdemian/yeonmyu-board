@@ -1,14 +1,18 @@
 /* =========================================================================
    연뮤 정산판 v2 · 2단계 중계 서버 (Cloudflare Worker)
    -------------------------------------------------------------------------
-   웹앱의 `✨ 공지 자동 찾기` 가 부르는 작은 서버입니다. 하는 일은 셋뿐입니다.
+   웹앱이 부르는 작은 서버입니다.
 
-     1) GET  /health   — 살아 있는지, 이미지 글자 읽기(비전)가 켜져 있는지 알린다.
-     2) POST /analyze  — 공지 링크(X·공홈)를 서버에서 대신 받아 본문 글과
-                         이미지 주소를 꺼내고, 이미지가 있으면 Gemini Flash
-                         비전으로 **회차(날짜·시간·출연진)·이벤트(이름·기간·장소)**
-                         를 구조화 JSON 으로 뽑는다.
-     3) 그 밖의 경로는 404.
+     1) GET    /health        — 살아 있는지, 이미지 글자 읽기(비전)·친구 일정
+                                저장소(D1)가 연결됐는지 알린다.
+     2) POST   /analyze       — 공지 링크(X·공홈)를 대신 받아 본문 글과 이미지
+                                주소를 꺼내고, Gemini Flash 비전으로 회차·이벤트를 뽑는다.
+     3) 친구 일정 공유 (56차 · D1 `friend_shares`)
+        POST   /friends/share      — 내 일정 올리기(새 공유면 shareCode·writeKey 발급)
+        GET    /friends/share/:code — 친구 일정 읽기(쓰기 키는 절대 내보내지 않는다)
+        DELETE /friends/share      — 공유 끄기(행 즉시 삭제)
+        POST   /friends/rotate     — 공유 코드 재발급
+     4) 그 밖의 경로는 404.
 
    브라우저에서 직접 못 읽는 이유(2026-12-14 실측)
      · X·공홈 페이지는 CORS 를 열어 두지 않아 `fetch` 가 막힌다.
@@ -16,11 +20,12 @@
      · Gemini 키를 웹앱(공개 저장소)에 넣으면 누구나 볼 수 있다.
    그래서 키는 이 서버의 시크릿(`GEMINI_API_KEY`)에만 두고, 웹앱은 서버 주소만 안다.
 
-   의존성 없음 — Workers 표준 런타임(`fetch` · `Response` · `URL` · `btoa`)만 쓴다.
-   저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
+   저장하는 것은 **친구와 나누기로 한 관극 일정뿐**이다(날짜·시간·작품명·상태).
+   예매번호·예매자·금액·좌석·이미지·후기·메모는 받지도 저장하지도 않는다.
+   쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.5.5';
+const VERSION = '2.6.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -33,6 +38,19 @@ const MAX_PROFILE_POSTS = 5;     // 프로필 스캔에서 쓰는 최근 글 상
 const PROFILE_LOOKBACK_DAYS = 240;
 const MAX_IMAGE_BYTES = 5000000; // 이미지 한 장 상한(약 5MB)
 const MAX_ROWS = 300;            // 회차·이벤트 행 상한
+
+/* ── 56차 · 친구 일정 공유 (D1) ────────────────────────────────────── */
+const FRIEND_MAX_BODY = 96 * 1024;   // 요청 본문 상한(약 96KB)
+const FRIEND_MAX_EVENTS = 400;       // 한 사람이 공유하는 일정 수 상한
+const FRIEND_NICK_MAX = 24;
+const FRIEND_SHOW_ID_MAX = 80;
+const FRIEND_SHOW_TITLE_MAX = 120;
+const FRIEND_STATUSES = ['planned', 'booked'];
+/* 공유 코드·쓰기 키에 쓰는 글자 — 0/O·1/I 처럼 눈으로 헷갈리는 글자는 뺀다 */
+const FRIEND_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const FRIEND_CODE_LEN = 14;          // 12~16자 영숫자
+const FRIEND_WRITE_KEY_LEN = 32;     // 32자 랜덤
+const FRIEND_CODE_RE = /^[A-Z0-9]{8,24}$/; // 읽을 때는 너그럽게
 /* 2026-12-15 실측 — `gemini-2.5-flash`·`gemini-2.0-flash` 는 "no longer available to
    new users" 404 로 거절된다(모델 목록에는 남아 있어도 호출은 안 된다). 지금 열려 있는
    모델로 바꾸고, 하나가 막히면 다음 모델로 넘어가게 둔다. */
@@ -51,7 +69,7 @@ function corsHeaders(origin, env) {
   const list = allowedOrigins(env);
   const ok = !!origin && (list.includes(origin) || LOCAL_ORIGIN.test(origin));
   const h = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'content-type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -1229,7 +1247,7 @@ function pickOfficialLink(links) {
    앱의 `도장판 만들기·수정` 모달이 부른다. 공식 계정이 올린 **재관람 카드·
    도장판 안내 이미지**(또는 공지 링크·글)에서 도장판 이름·칸 수·혜택 구간·
    특이사항을 뽑아 돌려준다. 이미지는 앱이 도장판 이미지로 함께 저장하므로
-   서버는 아무 값도 저장하지 않는다. */
+   공지 판독은 아무 값도 저장하지 않는다(56차의 친구 일정만 D1 에 저장). */
 function stampBoardPrompt({ showTitle }) {
   return [
     '너는 한국 공연(뮤지컬·연극)의 **재관람 카드·도장판 안내** 이미지를 읽어 주는 도우미다.',
@@ -1454,6 +1472,302 @@ async function handleStampBoard(request, env, body, origin) {
   }, 200, origin, env);
 }
 
+/* ══ 56차 · 친구 관극 일정 공유 ══════════════════════════════════════
+   D1 표 `friend_shares` 한 줄이 한 사람의 공유입니다.
+     share_code     친구에게 주는 코드(읽기용, 12~16자 영숫자)
+     write_key_hash 쓰기 키의 SHA-256 (원본 키는 서버에 저장하지 않는다)
+     nickname       친구 달력에 보일 별명
+     payload_json   화이트리스트 필드만 담은 일정 배열
+     content_hash   내용 지문 — 같으면 UPDATE 를 건너뛴다(무료 쓰기 한도 절약)
+     updated_at / created_at
+
+   앱과 **같은 규칙**으로 한 번 더 정제한다(이중 정제). 앱이 무엇을 보내든
+   날짜·시간·작품명·상태 밖의 값(예매번호·금액·좌석·메모)은 여기서 사라진다. */
+
+function originAllowed(origin, env) {
+  if (!origin) return true;                     // 브라우저 밖(curl·서버 간) 요청
+  return !!(corsHeaders(origin, env)['Access-Control-Allow-Origin']);
+}
+
+async function readJsonBody(request, max = FRIEND_MAX_BODY) {
+  const text = await request.text();
+  if (text.length > max) {
+    const err = new Error('보낼 내용이 너무 커요(일정을 줄여 주세요).');
+    err.status = 413;
+    throw err;
+  }
+  try {
+    const body = JSON.parse(text || '{}');
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('object');
+    return body;
+  } catch (_) {
+    const err = new Error('요청 본문이 JSON 이 아니에요.');
+    err.status = 400;
+    throw err;
+  }
+}
+
+function friendCode() {
+  const bytes = new Uint8Array(FRIEND_CODE_LEN);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (const b of bytes) out += FRIEND_CODE_ALPHABET[b % FRIEND_CODE_ALPHABET.length];
+  return out;
+}
+
+function friendWriteKey() {
+  const bytes = new Uint8Array(FRIEND_WRITE_KEY_LEN);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (const b of bytes) out += FRIEND_CODE_ALPHABET[b % FRIEND_CODE_ALPHABET.length];
+  return out;
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  let out = '';
+  for (const b of new Uint8Array(buf)) out += b.toString(16).padStart(2, '0');
+  return out;
+}
+
+function normFriendNickname(value) {
+  return str(value).replace(/\s+/g, ' ').slice(0, FRIEND_NICK_MAX);
+}
+
+function friendEventKey(ev) {
+  return `${ev.date} ${ev.time} ${ev.showTitle} ${ev.showId} ${ev.status}`;
+}
+
+function sanitizeFriendEvents(events) {
+  const out = [];
+  const seen = new Set();
+  if (!Array.isArray(events)) return out;
+  for (const raw of events.slice(0, FRIEND_MAX_EVENTS)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const date = str(raw.date);
+    if (!dayOf(date)) continue;
+    const status = str(raw.status);
+    if (!FRIEND_STATUSES.includes(status)) continue;
+    const ev = {
+      date,
+      time: normTime(raw.time),
+      showId: str(raw.showId).slice(0, FRIEND_SHOW_ID_MAX),
+      showTitle: str(raw.showTitle).slice(0, FRIEND_SHOW_TITLE_MAX),
+      status,
+    };
+    const key = friendEventKey(ev);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(ev);
+  }
+  out.sort((a, b) => {
+    const ka = friendEventKey(a);
+    const kb = friendEventKey(b);
+    if (ka === kb) return 0;
+    return ka < kb ? -1 : 1;
+  });
+  return out;
+}
+
+/* 앱(`js/friends.js`)과 같은 규칙 — 별명 + 정제된 일정의 SHA-256 */
+async function friendContentHash(nickname, events) {
+  return sha256Hex(JSON.stringify({ nickname: normFriendNickname(nickname), events: sanitizeFriendEvents(events) }));
+}
+
+function friendDbMissing(origin, env) {
+  return json({
+    ok: false,
+    error: '친구 일정 저장소(D1)가 아직 연결되지 않았어요.',
+    reason: 'no-db',
+    hint: '서버의 D1 바인딩(DB · yeonmyu-friends)을 확인해 주세요.',
+    hasFriendsDb: !!(env && env.DB),
+    version: VERSION,
+  }, 503, origin, env);
+}
+
+async function friendRowGet(env, code) {
+  return env.DB.prepare(
+    'SELECT share_code, write_key_hash, nickname, payload_json, content_hash, updated_at, created_at FROM friend_shares WHERE share_code = ?1',
+  ).bind(code).first();
+}
+
+async function friendRowExists(env, code) {
+  const row = await env.DB.prepare('SELECT share_code FROM friend_shares WHERE share_code = ?1').bind(code).first();
+  return !!row;
+}
+
+function friendShareView(row) {
+  let events = [];
+  try { events = sanitizeFriendEvents(JSON.parse(row.payload_json)); } catch (_) { events = []; }
+  return {
+    ok: true,
+    shareCode: row.share_code,
+    nickname: row.nickname,
+    updatedAt: row.updated_at,
+    events,
+    version: VERSION,
+  };
+}
+
+async function handleFriendSharePost(request, env, origin) {
+  if (!env || !env.DB) return friendDbMissing(origin, env);
+  let body;
+  try { body = await readJsonBody(request); }
+  catch (err) { return json({ ok: false, error: str(err.message), reason: 'bad-request' }, err.status || 400, origin, env); }
+
+  if (!Array.isArray(body.events)) {
+    return json({ ok: false, error: '일정 목록(events)이 없어요.', reason: 'bad-request' }, 400, origin, env);
+  }
+  const nickname = normFriendNickname(body.nickname);
+  const events = sanitizeFriendEvents(body.events);
+  const payload = JSON.stringify(events);
+  if (payload.length > FRIEND_MAX_BODY) {
+    return json({ ok: false, error: '일정이 너무 많아요. 공유할 일정을 줄여 주세요.', reason: 'too-many' }, 413, origin, env);
+  }
+  const hash = await friendContentHash(nickname, events);
+  const now = new Date().toISOString();
+  const code = str(body.shareCode).toUpperCase();
+
+  /* ① 새 공유 — 코드·쓰기 키를 발급한다 */
+  if (!code) {
+    const writeKey = friendWriteKey();
+    const keyHash = await sha256Hex(writeKey);
+    for (let i = 0; i < 5; i += 1) {
+      const next = friendCode();
+      if (await friendRowExists(env, next)) continue;
+      await env.DB.prepare(
+        'INSERT INTO friend_shares (share_code, write_key_hash, nickname, payload_json, content_hash, updated_at, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)',
+      ).bind(next, keyHash, nickname, payload, hash, now, now).run();
+      return json({
+        ok: true,
+        skipped: false,
+        shareCode: next,
+        writeKey,
+        nickname,
+        contentHash: hash,
+        updatedAt: now,
+        version: VERSION,
+      }, 200, origin, env);
+    }
+    return json({ ok: false, error: '공유 코드를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.', reason: 'code-failed' }, 500, origin, env);
+  }
+
+  /* ② 이미 있는 공유 — 쓰기 키 검증 */
+  if (!FRIEND_CODE_RE.test(code)) {
+    return json({ ok: false, error: '공유 코드 모양이 맞지 않아요.', reason: 'bad-code' }, 400, origin, env);
+  }
+  const row = await friendRowGet(env, code);
+  if (!row) {
+    return json({
+      ok: false,
+      error: '공유 코드를 찾지 못했어요. 내 일정 공유를 다시 켜면 새 코드가 발급돼요.',
+      reason: 'not-found',
+    }, 404, origin, env);
+  }
+  const writeKey = str(body.writeKey);
+  if (!writeKey) {
+    return json({ ok: false, error: '쓰기 키가 없어요.', reason: 'no-key' }, 403, origin, env);
+  }
+  if (await sha256Hex(writeKey) !== row.write_key_hash) {
+    return json({ ok: false, error: '쓰기 키가 맞지 않아요.', reason: 'bad-key' }, 403, origin, env);
+  }
+
+  /* ③ 내용이 그대로면 D1 쓰기를 건너뛴다(무료 쓰기 한도 절약) */
+  const provided = str(body.contentHash);
+  if ((provided && provided === row.content_hash) || hash === row.content_hash) {
+    return json({
+      ok: true,
+      skipped: true,
+      shareCode: row.share_code,
+      nickname: row.nickname,
+      contentHash: row.content_hash,
+      updatedAt: row.updated_at,
+      version: VERSION,
+    }, 200, origin, env);
+  }
+
+  await env.DB.prepare(
+    'UPDATE friend_shares SET nickname = ?1, payload_json = ?2, content_hash = ?3, updated_at = ?4 WHERE share_code = ?5',
+  ).bind(nickname, payload, hash, now, code).run();
+  return json({
+    ok: true,
+    skipped: false,
+    shareCode: code,
+    nickname,
+    contentHash: hash,
+    updatedAt: now,
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+async function handleFriendShareDelete(request, env, origin) {
+  if (!env || !env.DB) return friendDbMissing(origin, env);
+  let body;
+  try { body = await readJsonBody(request, 4096); }
+  catch (err) { return json({ ok: false, error: str(err.message), reason: 'bad-request' }, err.status || 400, origin, env); }
+  const code = str(body.shareCode).toUpperCase();
+  const writeKey = str(body.writeKey);
+  if (!FRIEND_CODE_RE.test(code) || !writeKey) {
+    return json({ ok: false, error: '공유 코드와 쓰기 키를 함께 보내 주세요.', reason: 'bad-request' }, 400, origin, env);
+  }
+  const row = await friendRowGet(env, code);
+  if (!row) {
+    return json({ ok: false, error: '이미 공유가 꺼져 있어요.', reason: 'not-found' }, 404, origin, env);
+  }
+  if (await sha256Hex(writeKey) !== row.write_key_hash) {
+    return json({ ok: false, error: '쓰기 키가 맞지 않아요.', reason: 'bad-key' }, 403, origin, env);
+  }
+  await env.DB.prepare('DELETE FROM friend_shares WHERE share_code = ?1').bind(code).run();
+  return json({ ok: true, deleted: true, shareCode: code, version: VERSION }, 200, origin, env);
+}
+
+async function handleFriendRotate(request, env, origin) {
+  if (!env || !env.DB) return friendDbMissing(origin, env);
+  let body;
+  try { body = await readJsonBody(request, 4096); }
+  catch (err) { return json({ ok: false, error: str(err.message), reason: 'bad-request' }, err.status || 400, origin, env); }
+  const code = str(body.shareCode).toUpperCase();
+  const writeKey = str(body.writeKey);
+  if (!FRIEND_CODE_RE.test(code) || !writeKey) {
+    return json({ ok: false, error: '공유 코드와 쓰기 키를 함께 보내 주세요.', reason: 'bad-request' }, 400, origin, env);
+  }
+  const row = await friendRowGet(env, code);
+  if (!row) {
+    return json({ ok: false, error: '공유 코드를 찾지 못했어요. 내 일정 공유를 다시 켜면 새 코드가 발급돼요.', reason: 'not-found' }, 404, origin, env);
+  }
+  if (await sha256Hex(writeKey) !== row.write_key_hash) {
+    return json({ ok: false, error: '쓰기 키가 맞지 않아요.', reason: 'bad-key' }, 403, origin, env);
+  }
+  const now = new Date().toISOString();
+  for (let i = 0; i < 5; i += 1) {
+    const next = friendCode();
+    if (await friendRowExists(env, next)) continue;
+    await env.DB.prepare(
+      'UPDATE friend_shares SET share_code = ?1, updated_at = ?2 WHERE share_code = ?3',
+    ).bind(next, now, code).run();
+    return json({ ok: true, shareCode: next, updatedAt: now, version: VERSION }, 200, origin, env);
+  }
+  return json({ ok: false, error: '새 코드를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.', reason: 'code-failed' }, 500, origin, env);
+}
+
+async function handleFriendShareGet(request, env, origin, rawCode) {
+  if (!env || !env.DB) return friendDbMissing(origin, env);
+  const code = str(rawCode).toUpperCase();
+  if (!FRIEND_CODE_RE.test(code)) {
+    return json({ ok: false, error: '공유 코드 모양이 맞지 않아요.', reason: 'bad-code' }, 400, origin, env);
+  }
+  const row = await friendRowGet(env, code);
+  if (!row) {
+    return json({
+      ok: false,
+      error: '공유 코드를 찾지 못했어요. 코드가 바뀌었거나 공유가 꺼졌어요.',
+      reason: 'not-found',
+    }, 404, origin, env);
+  }
+  /* write_key_hash 는 어떤 응답에도 넣지 않는다 */
+  return json(friendShareView(row), 200, origin, env);
+}
+
 /* ── 요청 처리 ─────────────────────────────────────────────────────── */
 async function handleHealth(request, env) {
   const origin = request.headers.get('Origin') || '';
@@ -1461,6 +1775,8 @@ async function handleHealth(request, env) {
     ok: true,
     hasVision: !!str(env && env.GEMINI_API_KEY),
     model: str(env && env.GEMINI_MODEL) || DEFAULT_MODELS[0],
+    /* 56차 — 친구 일정 공유(D1 `DB`)가 연결됐는지 */
+    hasFriendsDb: !!(env && env.DB),
     version: VERSION,
   }, 200, origin, env);
 }
@@ -1765,11 +2081,36 @@ export default {
         ok: true,
         name: '연뮤 정산판 중계 서버',
         version: VERSION,
-        endpoints: { 'GET /health': '연결 확인', 'POST /analyze': '공지 읽기' },
+        endpoints: {
+          'GET /health': '연결 확인',
+          'POST /analyze': '공지 읽기',
+          'POST /friends/share': '내 관극 일정 올리기',
+          'GET /friends/share/:code': '친구 일정 읽기',
+          'DELETE /friends/share': '공유 끄기',
+          'POST /friends/rotate': '공유 코드 재발급',
+        },
         hasVision: !!str(env && env.GEMINI_API_KEY),
+        hasFriendsDb: !!(env && env.DB),
       }, 200, origin, env);
     }
     if (request.method === 'GET' && path === '/health') return handleHealth(request, env);
+
+    /* 56차 — 친구 관극 일정 공유 (D1). CORS 허용 주소만 받는다. */
+    if (path.startsWith('/friends/')) {
+      if (!originAllowed(origin, env)) {
+        return json({ ok: false, error: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
+      }
+      try {
+        if (request.method === 'POST' && path === '/friends/share') return await handleFriendSharePost(request, env, origin);
+        if (request.method === 'DELETE' && path === '/friends/share') return await handleFriendShareDelete(request, env, origin);
+        if (request.method === 'POST' && path === '/friends/rotate') return await handleFriendRotate(request, env, origin);
+        const hit = /^\/friends\/share\/([^/]+)$/.exec(path);
+        if (request.method === 'GET' && hit) return await handleFriendShareGet(request, env, origin, decodeURIComponent(hit[1]));
+        return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
+      } catch (err) {
+        return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
+      }
+    }
     if (request.method === 'POST' && path === '/analyze') {
       if (origin && !corsHeaders(origin, env)['Access-Control-Allow-Origin']) {
         return json({ ok: false, error: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
