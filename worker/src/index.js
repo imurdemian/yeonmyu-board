@@ -20,11 +20,12 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.4.2';
+const VERSION = '2.5.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
 const VISION_TIMEOUT = 45000;
+const STAMP_VISION_TIMEOUT = 60000;   // 재관람 카드 공지 사진은 해상도가 커서 더 기다린다
 const MAX_TEXT = 20000;          // 공지 본문 글자 상한
 const MAX_HTML = 900000;         // 받아 오는 HTML 상한
 const MAX_IMAGES = 4;            // 비전에 넘기는 이미지 장수 상한
@@ -910,12 +911,14 @@ function visionPrompt({ showTitle, periodStart, periodEnd, castNames }) {
     '- roles: 표에 **배역(역할) 칸**이 보이면 배역 이름을 표에 나온 순서대로 배열로 적어라. 배역 칸이 없으면 [].',
     '- castRoles: { "배역명": ["배우1", "배우2"] } — 배역별 배우. 표에 없는 배우는 넣지 마라. 배역 칸이 없으면 {}.',
     '- events: 이벤트·혜택·공지. title, dateStart/dateEnd(YYYY-MM-DD), timeText, place, desc(조건·대상 요약 100자 이내).',
+    '- timeText 는 **날짜별 회차 시각을 그대로** 적어라 — `12.24 20:00, 12.25 15:00, 19:00, 12.26 15:00` 처럼. 여러 시각을 `20:00~15:00` 으로 뭉개지 마라.',
     '- noticeShowTitle: 공지 이미지 안에 적힌 작품 이름(있으면).',
+    '- noticeText: 이미지에서 읽은 **핵심 줄을 그대로 옮긴 글**(최대 600자). 진행 공연·기간·시간 줄은 날짜와 시각을 바꾸지 말고 그대로 옮겨라(앱이 이 글로 날짜·회차를 다시 맞춘다).',
     '- 이미지가 다른 작품 공지면 noticeShowTitle 에 그 작품 이름을 적어라.',
     '- 캐스팅표는 표의 열(날짜·시간·배우)을 정확히 따라 읽어라. 배우 이름은 위 목록의 철자를 우선하되, 목록에 없으면 보이는 그대로 적어라.',
     '',
     '아래 JSON 만 출력해라(설명·마크다운 없이):',
-    '{"noticeShowTitle":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"roles":[""],"castRoles":{"배역명":["배우"]},"warnings":[""]}',
+    '{"noticeShowTitle":"","noticeText":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"roles":[""],"castRoles":{"배역명":["배우"]},"warnings":[""]}',
   ].filter(Boolean).join('\n');
 }
 
@@ -931,7 +934,7 @@ function pickJson(text) {
   return null;
 }
 
-async function callGemini(env, model, body) {
+async function callGemini(env, model, body, ms = VISION_TIMEOUT) {
   const key = str(env && env.GEMINI_API_KEY);
   if (!key) throw new Error('no-key');
   const res = await fetchWithTimeout(
@@ -941,7 +944,7 @@ async function callGemini(env, model, body) {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify(body),
     },
-    VISION_TIMEOUT,
+    ms,
   );
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
@@ -1218,6 +1221,199 @@ function pickOfficialLink(links) {
   return site ? str(site.url) : '';
 }
 
+/* ── 재관람 카드·도장판 안내 판독 (55차 · mode: "stamp-board") ──────────
+   앱의 `도장판 만들기·수정` 모달이 부른다. 공식 계정이 올린 **재관람 카드·
+   도장판 안내 이미지**(또는 공지 링크·글)에서 도장판 이름·칸 수·혜택 구간·
+   특이사항을 뽑아 돌려준다. 이미지는 앱이 도장판 이미지로 함께 저장하므로
+   서버는 아무 값도 저장하지 않는다. */
+function stampBoardPrompt({ showTitle }) {
+  return [
+    '너는 한국 공연(뮤지컬·연극)의 **재관람 카드·도장판 안내** 이미지를 읽어 주는 도우미다.',
+    showTitle ? `작품 이름 참고: ${showTitle}` : '',
+    '',
+    '이미지에 실제로 보이는 것만 뽑아라. 보이지 않는 값은 빈 문자열·빈 배열로 두고 절대 지어내지 마라.',
+    '- showTitle: 이미지에 적힌 작품 이름(있으면).',
+    '- boardTitle: 도장판·카드 이름. `○○ 재관람 도장판`·`○○ MEMBERSHIP CARD`·`○○ 재관람 카드`처럼 적혀 있으면 그대로. 없으면 "".',
+    '- slots: 도장(스탬프) 칸의 총 개수. 카드에 그려진 칸을 세거나 마지막 혜택 회차(`7회`·`STAMP 7`)를 기준으로 1~30 사이 정수. 모르면 0.',
+    '- milestones: [{ "at": 회차 숫자, "label": 그 회차의 혜택 }]. `3회 40% 할인권 1매` → {"at":3,"label":"40% 할인권 1매"}. 회차 오름차순, label 은 40자 이내로 간결하게(매수·금액·대상은 유지).',
+    '- bonusNote: 더블·트리플 적립, 1인 1매, 중복 사용 불가, 유효기간 같은 조건을 **한 줄 120자 이내**로. 없으면 "".',
+    '- 이미지가 재관람 카드·도장판 안내가 아니면 slots 를 0 으로 두고 warnings 에 그 사실을 적어라.',
+    '',
+    '아래 JSON 만 출력해라(설명·마크다운 없이):',
+    '{"showTitle":"","boardTitle":"","slots":0,"milestones":[{"at":3,"label":""}],"bonusNote":"","warnings":[""]}',
+  ].filter(Boolean).join('\n');
+}
+
+async function stampBoardExtract(env, { showTitle, text, images }) {
+  const parts = [{ text: stampBoardPrompt({ showTitle }) }];
+  if (text) parts.push({ text: `공지 글(참고):\n${String(text).slice(0, 6000)}` });
+  for (const img of (images || []).slice(0, MAX_IMAGES)) {
+    parts.push({ inline_data: { mime_type: img.mime, data: img.b64 } });
+  }
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 1024 },
+    safetySettings: [],
+  };
+  const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
+  let last = null;
+  for (const model of models) {
+    try {
+      /* 공지 사진은 해상도가 커서 45초로는 끊기는 일이 있다(2026-12-17 실측) — 60초 */
+      const got = await callGemini(env, model, body, STAMP_VISION_TIMEOUT);
+      if (got && typeof got === 'object') return { data: got, model };
+      last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
+    } catch (err) {
+      last = err;
+      if (err && (err.status === 404 || /not found/i.test(str(err.message)))) continue;
+      break;
+    }
+  }
+  throw last || new Error('Gemini 호출에 실패했어요.');
+}
+
+/* 혜택 구간 — 1~30 회차만, 회차 오름차순, 같은 회차는 긴 라벨 하나 */
+function normalizeStampMilestones(raw) {
+  const out = [];
+  for (const item of Array.isArray(raw) ? raw : []) {
+    if (!item || typeof item !== 'object') continue;
+    const at = Number(str(item.at).replace(/[^0-9]/g, ''));
+    if (!(at >= 1 && at <= 30)) continue;
+    const label = str(item.label).replace(/\s+/g, ' ').slice(0, 40);
+    if (!label) continue;
+    const prev = out.find((m) => m.at === at);
+    if (prev) { if (label.length > prev.label.length) prev.label = label; continue; }
+    out.push({ at, label });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/* 판독 결과 다듬기 — 칸 수는 `1~30`, 마지막 혜택 회차보다 작으면 올린다 */
+function normalizeStampBoard(data) {
+  const src = data && typeof data === 'object' ? data : {};
+  const milestones = normalizeStampMilestones(src.milestones);
+  const lastAt = milestones.length ? milestones[milestones.length - 1].at : 0;
+  let slots = Number(str(src.slots).replace(/[^0-9]/g, '')) || 0;
+  if (!(slots >= 1)) slots = lastAt;
+  slots = Math.min(30, Math.max(slots, lastAt));
+  return {
+    showTitle: str(src.showTitle).replace(/\s+/g, ' ').slice(0, 80),
+    boardTitle: str(src.boardTitle).replace(/\s+/g, ' ').slice(0, 60),
+    slots,
+    milestones,
+    bonusNote: str(src.bonusNote).replace(/\s+/g, ' ').slice(0, 120),
+    warnings: (Array.isArray(src.warnings) ? src.warnings : []).map((w) => str(w).slice(0, 200)).filter(Boolean).slice(0, 4),
+  };
+}
+
+async function handleStampBoard(request, env, body, origin) {
+  const showTitle = str(body.showTitle).slice(0, 120);
+  const noticeUrl = str(body.noticeUrl || body.url);
+  const notes = [];
+  let text = str(body.noticeText || body.text).slice(0, 6000);
+  let sourceUrl = '';
+  const images = [];                       // [{ mime, b64 }]
+  const imageUrls = [];                    // 화면에 보여 줄 원본 주소 (링크로 받았을 때)
+  const inline = dataUrlToImage(body.imageBase64);
+  if (inline) images.push(inline);
+
+  /* 이미지 없이 링크만 왔으면 서버가 대신 받아 글·이미지를 꺼낸다 */
+  if (!images.length && noticeUrl) {
+    if (!isSafeUrl(noticeUrl)) {
+      return json({ ok: false, error: '공지 주소를 확인해 주세요(http·https 주소만 읽어요).', reason: 'link' }, 400, origin, env);
+    }
+    sourceUrl = noticeUrl;
+    const xInfo = xStatusOf(noticeUrl);
+    try {
+      if (xInfo) {
+        const got = await readXPost(xInfo);
+        if (got.text) text = [text, got.text].filter(Boolean).join('\n\n').slice(0, 6000);
+        for (const im of (got.images || []).slice(0, 2)) imageUrls.push(str(im.url));
+        notes.push(`X 게시물에서 글${imageUrls.length ? ` · 이미지 ${imageUrls.length}장` : ''}을 찾았어요.`);
+      } else {
+        const got = await readPage(noticeUrl);
+        if (got.text) text = [text, got.text].filter(Boolean).join('\n\n').slice(0, 6000);
+        for (const im of (got.images || []).slice(0, 2)) imageUrls.push(str(im.url));
+        notes.push(`공지 페이지에서 글${imageUrls.length ? ` · 이미지 ${imageUrls.length}장` : ''}을 찾았어요.`);
+      }
+    } catch (err) {
+      return json({
+        ok: false,
+        error: str(err && err.message) || '공지 링크를 읽지 못했어요.',
+        reason: 'link',
+        hint: '공지 캡처 이미지를 올리거나 공지 글을 붙여넣어 주세요.',
+      }, 502, origin, env);
+    }
+    for (const url of imageUrls) {
+      if (images.length >= 2) break;
+      const bytes = await fetchImageBytes(url);
+      if (bytes) images.push(bytes);
+    }
+  }
+
+  if (!images.length && !text) {
+    return json({
+      ok: false,
+      error: '읽을 재관람 카드 공지가 없어요. 공지 이미지나 링크·글 중 하나를 넣어 주세요.',
+      reason: 'empty',
+    }, 400, origin, env);
+  }
+  if (!str(env && env.GEMINI_API_KEY)) {
+    return json({
+      ok: false,
+      error: '이 서버에는 이미지 판독 키가 없어요(GEMINI_API_KEY).',
+      reason: 'no-vision',
+      hint: '공지 글을 붙여넣어 주시면 글자만으로 채워 드려요.',
+    }, 200, origin, env);
+  }
+
+  let model = '';
+  let out;
+  try {
+    const got = await stampBoardExtract(env, { showTitle, text, images });
+    model = got.model;
+    out = normalizeStampBoard(got.data);
+    if (images.length) notes.push(`이미지 ${images.length}장을 Gemini(${model})로 읽었어요.`);
+  } catch (err) {
+    return json({
+      ok: false,
+      error: `이미지 판독에 실패했어요(${str(err && err.message) || '알 수 없는 오류'}).`,
+      reason: 'vision',
+      hint: '잠시 뒤 다시 시도하거나 공지 글을 붙여넣어 주세요.',
+    }, 502, origin, env);
+  }
+
+  if (!out.slots && !out.milestones.length) {
+    return json({
+      ok: false,
+      error: '이 이미지에서 재관람 도장판 정보를 찾지 못했어요.',
+      reason: 'nothing',
+      showTitle: out.showTitle,
+      boardTitle: out.boardTitle,
+      notes,
+      warnings: out.warnings,
+      hint: '도장 칸과 혜택이 보이는 재관람 카드 안내 이미지인지 확인해 주세요. 직접 입력해도 돼요.',
+      visionModel: model,
+      version: VERSION,
+    }, 200, origin, env);
+  }
+
+  return json({
+    ok: true,
+    showTitle: out.showTitle,
+    boardTitle: out.boardTitle,
+    slots: out.slots,
+    milestones: out.milestones,
+    bonusNote: out.bonusNote,
+    sourceUrl,
+    images: imageUrls.map((url) => ({ url })),
+    notes,
+    warnings: out.warnings,
+    visionModel: model,
+    version: VERSION,
+  }, 200, origin, env);
+}
+
 /* ── 요청 처리 ─────────────────────────────────────────────────────── */
 async function handleHealth(request, env) {
   const origin = request.headers.get('Origin') || '';
@@ -1240,6 +1436,8 @@ async function handleAnalyze(request, env) {
   if (!body || typeof body !== 'object') {
     return json({ ok: false, error: '요청 본문이 비어 있어요.' }, 400, origin, env);
   }
+
+  if (str(body.mode) === 'stamp-board') return handleStampBoard(request, env, body, origin);
 
   const showTitle = str(body.showTitle).slice(0, 120);
   const officialLinks = Array.isArray(body.officialLinks) ? body.officialLinks.slice(0, 12) : [];
@@ -1390,6 +1588,7 @@ async function handleAnalyze(request, env) {
   const dedupeStats = { merged: 0 };   // 27차 — 한 응답 안에서 1건으로 합친 수
   let visionUsed = false;
   let visionModel = '';
+  let visionText = '';          // 55차 — 이미지에서 읽은 공지 줄(앱이 날짜·회차를 다시 맞춘다)
   if (visionAvailable && visionImages.length) {
     try {
       const got = await visionExtract(env, {
@@ -1403,6 +1602,8 @@ async function handleAnalyze(request, env) {
       visionUsed = true;
       visionModel = got.model;
       const data = got.data || {};
+      /* 55차 — 이미지에서 읽은 공지 줄 — 앱이 날짜·회차를 글자 파서로 한 번 더 맞춘다 */
+      if (str(data.noticeText)) visionText = str(data.noticeText).slice(0, 4000);
       if (str(data.noticeShowTitle) && !titleLooksSameNotice(data.noticeShowTitle, showTitle)) {
         warnings.push(`공지에 다른 작품 이름이 보여요: ${str(data.noticeShowTitle).slice(0, 60)}`);
       }
@@ -1465,6 +1666,7 @@ async function handleAnalyze(request, env) {
       images,
       visionAvailable,
       visionUsed,
+      visionText,
       notes,
       warnings: uniqueWarnings,
       ...(profileInfo ? { profile: profileInfo } : {}),
@@ -1489,6 +1691,7 @@ async function handleAnalyze(request, env) {
     visionAvailable,
     visionUsed,
     visionModel,
+    visionText,
     notes,
     warnings: uniqueWarnings,
     ...(profileInfo ? { profile: profileInfo } : {}),

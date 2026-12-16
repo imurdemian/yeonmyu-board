@@ -2763,6 +2763,23 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .section-head h2 { white-space: nowrap; }
 .section-head .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* ── 55차 — 도장판 모달의 재관람 공지 자동 채우기 ─────────────────── */
+.sb-ai {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; margin: 0 0 4px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.sb-ai .sb-ai-image {
+  padding: 12px 14px; font-size: 13.5px; border-radius: 12px; letter-spacing: -0.01em;
+}
+.sb-ai .ai-lead { margin: 0; }
+.sb-ai .ai-box { background: var(--surface); }
+.sb-ai .ai-status, .sb-ai .ai-hint { margin: 0; }
+.sb-ai .ai-hint { display: block; font-size: 11px; line-height: 1.5; color: var(--text-sub); }
+.sb-ai .ai-hint b { color: var(--text); font-weight: 800; }
+.sb-ai .ai-hint a { color: var(--accent-ink); font-weight: 700; }
+
 /* ── 공지·캐스팅표 가져오기 · 공용 DB 제보 (10차 수정) ─────────────── */
 .ai-box {
   border: 1px solid var(--border); border-radius: var(--radius-sm);

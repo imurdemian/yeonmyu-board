@@ -3521,6 +3521,31 @@ function focusBoard(boardId) {
   });
 }
 
+/* 55차 — 도장판 모달의 `✨ 재관람 공지 이미지로 자동 채우기` 패널.
+   공식 계정이 올린 재관람 카드·도장판 안내 이미지를 고르면 ① 같은 이미지를 도장판
+   이미지로도 등록하고 ② 중계 서버(`mode: "stamp-board"`)가 칸 수·혜택 구간·이름을
+   읽어 폼을 채운다. 사용자는 확인만 하고 `[만들기]` 를 누르면 된다. */
+function stampAiPanelHTML() {
+  return `
+    <div class="sb-ai" id="sbAI">
+      <button type="button" class="btn primary block sb-ai-image" data-sb="image">✨ 재관람 공지 이미지로 자동 채우기</button>
+      <p class="ai-lead">공식 계정이 올린 <b>재관람 카드·도장판 안내</b> 이미지를 올리면 도장 칸 수·혜택 구간·도장판 이름을 읽어 채우고, 같은 이미지를 <b>도장판 이미지</b>로도 함께 저장해요.</p>
+      <details class="ai-box sb-ai-more">
+        <summary>🔗 공지 링크·글 붙여넣기로 채우기</summary>
+        <div class="ai-body">
+          <div class="ai-link">
+            <input type="url" class="ai-link-input" id="sbLink" inputmode="url" autocomplete="off" spellcheck="false" placeholder="공지 링크 (https://x.com/…)" aria-label="재관람 공지 링크">
+            <button type="button" class="btn soft sm" data-sb="link">🔗 링크로 읽기</button>
+          </div>
+          <textarea class="ai-text" id="sbText" rows="3" spellcheck="false" placeholder="공지 글을 붙여넣어도 돼요 (예: 재관람 3회 40% 할인권 1매 · 5회 지정 폴라로이드 · 7회 실황 OST)"></textarea>
+          <div class="ai-actions"><button type="button" class="btn soft sm" data-sb="parse">📋 붙여넣은 글 읽기</button></div>
+        </div>
+      </details>
+      <p class="ai-status" data-sb="status" hidden></p>
+      <p class="ai-hint" data-sb="hint" hidden></p>
+    </div>`;
+}
+
 function openBoardSheet({ board = null, presetShowId = null } = {}) {
   const isEdit = !!board;
   const shows = state.shows.slice();
@@ -3549,6 +3574,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
     title: isEdit ? '도장판 수정' : '도장판 만들기',
     body: `
       <form class="form" id="boardForm" novalidate>
+        ${stampAiPanelHTML()}
         ${isEdit
           ? `<p class="set-note"><b>${esc(board.showTitle || '')}</b> · ${esc(board.title || '도장판')}</p>`
           : `<div class="field">
@@ -3640,13 +3666,152 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       }
 
       const boardInput = $('#boardFile', bodyEl);
-      boardInput.addEventListener('change', async () => {
-        const blob = await readFileAsBlob(boardInput, { maxW: 1200, quality: 0.85, maxBytes: 1100000 });
+      const setBoardImage = (blob) => {
         if (!blob) return;
         draft.image = blob;
         const tile = $('.poster-pick', bodyEl);
-        tile.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="도장판 미리보기">`;
+        if (tile) tile.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="도장판 미리보기">`;
+      };
+      boardInput.addEventListener('change', async () => {
+        const blob = await readFileAsBlob(boardInput, { maxW: 1200, quality: 0.85, maxBytes: 1100000 });
+        if (!blob) return;
+        setBoardImage(blob);
       });
+
+      /* ── 55차 — 재관람 공지 이미지·링크·글로 자동 채우기 ─────────────── */
+      const sbStatus = $('[data-sb="status"]', bodyEl);
+      const sbHint = $('[data-sb="hint"]', bodyEl);
+      let sbBusy = false;
+
+      /* 공용 DB에 재관람 안내가 있는 작품이면 참고 링크를 작게 띄운다 */
+      const showRevisitHint = () => {
+        if (!sbHint) return;
+        const picked = showSelect ? showSelect.value : (board && board.showId);
+        const show = picked && picked !== '__new' ? showById(picked) : null;
+        const hit = show && (Array.isArray(show.events) ? show.events : [])
+          .find((ev) => /재관람|도장|스탬프|멤버십|membership|mania|리워드/i.test(`${ev.title || ''} ${ev.desc || ''}`));
+        if (!hit) { sbHint.hidden = true; sbHint.innerHTML = ''; return; }
+        sbHint.hidden = false;
+        sbHint.innerHTML = `🎟️ 이 작품 공용 DB에 재관람 안내가 있어요 — <b>${esc(hit.title || '')}</b>`
+          + (hit.url ? ` · <a href="${esc(hit.url)}" target="_blank" rel="noopener noreferrer">원문 보기</a>` : '');
+      };
+
+      /* 판독 결과를 폼에 반영 — 채운 항목 이름을 돌려준다 */
+      const applyStampReading = (data) => {
+        const filled = [];
+        const pickedTitle = String((data && data.showTitle) || '').trim();
+        if (pickedTitle && showSelect && showSelect.value !== '__new') {
+          const norm = (v) => String(v || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, '');
+          const want = norm(pickedTitle);
+          const hit = state.shows.find((s) => norm(s.title) === want)
+            || state.shows.find((s) => want && (norm(s.title).includes(want) || want.includes(norm(s.title))));
+          if (hit) {
+            showSelect.value = hit.id;
+            showSelect.dispatchEvent(new Event('change'));
+            filled.push(`작품 ${hit.title}`);
+          }
+        } else if (pickedTitle && !isEdit) {
+          /* 목록에 없는 작품 — `＋ 새 작품 직접 입력` 으로 채워 두고 확인을 받는다 */
+          const newWrap = $('#bNewWrap', bodyEl);
+          const newInput = $('#bNewTitle', bodyEl);
+          if (showSelect && newWrap && newInput) {
+            showSelect.value = '__new';
+            showSelect.dispatchEvent(new Event('change'));
+            newInput.value = pickedTitle;
+            filled.push('새 작품명');
+          }
+        }
+        const boardTitle = String((data && data.boardTitle) || '').trim();
+        const titleEl = $('#bTitle', bodyEl);
+        if (boardTitle && titleEl && !titleEl.value.trim()) {
+          titleEl.value = boardTitle.slice(0, 60);
+          filled.push('도장판 이름');
+        }
+        const slotsEl = $('#bSlots', bodyEl);
+        if (slotsEl && Number(data && data.slots) >= 1) {
+          slotsEl.value = clamp(data.slots, 1, 30);
+          filled.push('도장 칸 수');
+        }
+        if (Array.isArray(data && data.milestones) && data.milestones.length) {
+          const rows = data.milestones
+            .map((m) => ({ at: clamp(Number(m && m.at) || 0, 1, 30), label: String((m && m.label) || '').trim().slice(0, 40) }))
+            .filter((m) => m.at >= 1 && m.label)
+            .sort((a, b) => a.at - b.at);
+          if (rows.length) {
+            draft.milestones = rows;
+            redrawMs();
+            filled.push(`혜택 ${rows.length}구간`);
+          }
+        }
+        return filled;
+      };
+
+      const runStamp = async ({ imageBase64 = '', link = '', text = '' } = {}) => {
+        if (sbBusy) return;
+        const base = workerUrlNow();
+        if (!base) {
+          setAiStatus(sbStatus, 'fail', '중계 서버가 연결돼 있지 않아요. ⚙️ 설정 → ✨ 자동 등록 중계 서버에 주소를 넣어 주세요.');
+          return;
+        }
+        sbBusy = true;
+        setAiStatus(sbStatus, 'loading', imageBase64
+          ? '⏳ 재관람 카드 공지를 읽는 중… (10~20초)'
+          : '⏳ 공지 링크·글을 읽는 중…');
+        try {
+          const pickedShow = showSelect && showSelect.value !== '__new' ? showById(showSelect.value) : (board ? showById(board.showId) : null);
+          const data = await workerFetch(base, {
+            method: 'POST',
+            payload: {
+              mode: 'stamp-board',
+              showTitle: (pickedShow && pickedShow.title) || '',
+              noticeUrl: link,
+              noticeText: text,
+              imageBase64,
+            },
+          });
+          if (!data || !data.ok) {
+            const msg = [data && data.error, data && data.hint].filter(Boolean).join(' ');
+            setAiStatus(sbStatus, 'fail', msg || '공지에서 도장판 정보를 찾지 못했어요.');
+            return;
+          }
+          const filled = applyStampReading(data);
+          const bits = [filled.length ? `${filled.join(' · ')} 채웠어요` : '채울 값을 찾지 못했어요'];
+          if (data.bonusNote) bits.push(`📌 ${data.bonusNote}`);
+          if (!filled.length && data.boardTitle) bits.push(`읽은 이름: ${data.boardTitle}`);
+          setAiStatus(sbStatus, filled.length ? 'done' : 'warn', `${bits.join(' · ')} — 화면에서 확인하고 [${isEdit ? '수정 저장' : '만들기'}]를 눌러 주세요.`);
+          showRevisitHint();
+        } catch (err) {
+          console.warn('[stamp-board]', err);
+          setAiStatus(sbStatus, 'fail', (err && err.message) || '중계 서버에 닿지 못했어요.');
+        } finally {
+          sbBusy = false;
+        }
+      };
+
+      const sbPanel = $('#sbAI', bodyEl);
+      sbPanel.addEventListener('click', async (ev) => {
+        const btn = ev.target.closest('[data-sb]');
+        if (!btn || btn.tagName === 'SUMMARY') return;
+        const act = btn.dataset.sb;
+        if (act === 'image') {
+          const blob = await pickImageFile(STAMP_IMAGE_OPTS);
+          if (!blob) return;
+          setBoardImage(blob);                       // 같은 이미지를 도장판 이미지로도 저장
+          const imageBase64 = await blobDataUrl(blob);
+          if (!imageBase64) { setAiStatus(sbStatus, 'fail', '이미지를 읽지 못했어요. 다른 사진으로 해보세요.'); return; }
+          await runStamp({ imageBase64 });
+        } else if (act === 'link') {
+          const link = String(($('#sbLink', bodyEl) || {}).value || '').trim();
+          if (!link) { setAiStatus(sbStatus, 'fail', '공지 링크를 먼저 넣어 주세요.'); return; }
+          await runStamp({ link });
+        } else if (act === 'parse') {
+          const text = String(($('#sbText', bodyEl) || {}).value || '').trim();
+          if (!text) { setAiStatus(sbStatus, 'fail', '공지 글을 먼저 붙여넣어 주세요.'); return; }
+          await runStamp({ text });
+        }
+      });
+      showRevisitHint();
+      if (showSelect) showSelect.addEventListener('change', showRevisitHint);
 
       bodyEl.querySelectorAll('[data-skip]').forEach((cb) => {
         cb.addEventListener('change', () => {
@@ -5102,6 +5267,8 @@ async function syncCatalog({ manual = false, bust = false } = {}) {
    공식 공지 캡처(무료 OCR)나 복사해 붙여넣은 글에서 이벤트·회차를 뽑아
    등록 폼을 채운다. 채운 값은 언제나 화면에서 확인·수정한 뒤 저장한다. */
 const NOTICE_IMAGE_OPTS = { maxW: 1800, quality: 0.88, maxBytes: 1400000, minWidth: 1000, minQuality: 0.55 };
+/* 55차 — 도장판 공지 이미지는 Gemini 판독·도장판 이미지 저장 둘 다에 쓰이므로 조금 더 줄여 올린다(느린 판독·큰 저장 방지) */
+const STAMP_IMAGE_OPTS = { maxW: 1600, quality: 0.86, maxBytes: 900000, minWidth: 1000, minQuality: 0.6 };
 
 function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabel, parseLabel, open = false, link = true, linkLabel = '🔗 링크 불러오기' }) {
   return `
@@ -5180,14 +5347,50 @@ async function ocrKeyForImport() {
   return ocrKeyNow();
 }
 
-async function readNoticeImage({ statusEl, textEl }) {
-  const key = await ocrKeyForImport();
-  if (!key) {
-    setAiStatus(statusEl, 'fail', 'OCR 무료 키가 없어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (키는 ⚙️ 설정에서 넣을 수 있어요.)');
-    return '';
-  }
+/* 공지 이미지 → 글.
+   55차 — 중계 서버(Gemini 비전)가 연결돼 있으면 **서버 판독을 먼저** 쓰고, 서버가 없거나
+   실패했을 때만 OCR.space(무료 개인 키)로 넘어간다. 재관람 카드처럼 글자가 큼직한
+   안내 이미지는 비전이 더 정확하고, 사용자가 따로 OCR 키를 넣지 않아도 된다. */
+async function readNoticeImage({ statusEl, textEl, show = null }) {
   const blob = await pickImageFile(NOTICE_IMAGE_OPTS);
   if (!blob) return '';
+
+  const worker = workerUrlNow();
+  if (worker) {
+    setAiStatus(statusEl, 'loading', '⏳ 중계 서버(Gemini)가 공지 이미지를 읽는 중… (10~20초)');
+    try {
+      const imageBase64 = await blobDataUrl(blob);
+      const data = await workerFetch(worker, {
+        method: 'POST',
+        payload: {
+          mode: 'analyze',
+          showTitle: (show && show.title) || '',
+          officialLinks: [],
+          noticeUrl: '',
+          text: '',
+          imageBase64,
+          periodStart: (show && show.periodStart) || '',
+          periodEnd: (show && show.periodEnd) || '',
+          castNames: show ? showCastNames(show) : [],
+        },
+      });
+      const got = noticeTextFromWorker(data);
+      if (got) {
+        if (textEl) textEl.value = got;
+        return got;
+      }
+      setAiStatus(statusEl, 'fail', (data && data.error) || '중계 서버가 이미지에서 글자를 찾지 못했어요.');
+    } catch (err) {
+      console.warn('[notice image · worker]', err);
+      setAiStatus(statusEl, 'fail', `중계 서버 판독에 실패했어요(${(err && err.message) || '오류'}). OCR 키로 다시 시도해요.`);
+    }
+  }
+
+  const key = await ocrKeyForImport();
+  if (!key) {
+    setAiStatus(statusEl, 'fail', '중계 서버도 OCR 키도 없어 이미지를 읽지 못했어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (OCR 키는 ⚙️ 설정에서 넣을 수 있어요.)');
+    return '';
+  }
   setAiStatus(statusEl, 'loading', '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.');
   try {
     const raw = await ocrSpaceParse(blob, key);
@@ -5203,6 +5406,25 @@ async function readNoticeImage({ statusEl, textEl }) {
     setAiStatus(statusEl, 'fail', ocrErrorMessage(err));
     return '';
   }
+}
+
+/* 중계 서버 응답 → 공지 글. 비전이 옮긴 줄(55차 `visionText`)을 먼저 쓰고, 없으면
+   읽은 이벤트·회차를 사람이 읽는 형태로 이어 붙인다(글자 파서가 날짜·회차를 다시 맞춘다). */
+function noticeTextFromWorker(data) {
+  const vt = String((data && data.visionText) || '').trim();
+  if (vt) return vt;
+  const lines = [];
+  const raw = String((data && data.rawText) || '').trim();
+  if (raw) lines.push(raw.slice(0, 3000));
+  const dot = (iso) => (fmtDateDot(String(iso || '').slice(0, 10)) || String(iso || ''));
+  for (const ev of (data && Array.isArray(data.events) ? data.events : [])) {
+    const when = ev.dateStart
+      ? (ev.dateEnd && ev.dateEnd !== ev.dateStart ? `${dot(ev.dateStart)}~${dot(ev.dateEnd)}` : dot(ev.dateStart))
+      : '';
+    const line = [ev.title, when, ev.timeText, ev.place, ev.desc].filter(Boolean).join(' · ');
+    if (line) lines.push(line);
+  }
+  return lines.join('\n').trim().slice(0, 4000);
 }
 
 /* ── 공지 링크 읽기 (11차 · 13차 확장) ──────────────────────────────
@@ -5665,7 +5887,7 @@ function bindNoticeImport({ bodyEl, show }) {
         return;
       }
       if (btn.dataset.ai === 'image') {
-        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
+        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text, show });
         if (got) applyEvent(got);
         return;
       }
@@ -5865,7 +6087,7 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
         return;
       }
       if (btn.dataset.ai === 'image') {
-        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text });
+        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text, show });
         if (got) applyParsed(got);
         return;
       }

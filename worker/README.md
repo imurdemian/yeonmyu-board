@@ -14,8 +14,18 @@
 
 - `GET /health` → `{ ok: true, hasVision: true|false, model, version }`
 - `POST /analyze` — 입력 `{ showTitle, officialLinks[], noticeUrl?, imageBase64?, imageUrl?, text?, periodStart?, periodEnd?, castNames[]? }`
-  → 출력 `{ ok, sourceUrl, rawText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
+  → 출력 `{ ok, sourceUrl, rawText, visionText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
+- `POST /analyze` · `mode: "stamp-board"` (55차) — 입력 `{ showTitle?, noticeUrl? | noticeText? | imageBase64? }`
+  → 출력 `{ ok, showTitle, boardTitle, slots(1~30), milestones[{ at, label }], bonusNote, notes[], warnings[], visionModel }`
+  · 도장판 모달의 `✨ 재관람 공지 이미지로 자동 채우기` 가 부릅니다(재관람 카드·도장판 안내 판독).
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요.
+
+## 2.5.0 (55차) — 재관람 도장판 판독 · 공지 이미지의 날짜별 회차
+
+- **`mode: "stamp-board"` 추가**: 재관람 카드·도장판 안내 이미지에서 **작품명·도장판 이름·도장 칸 수(1~30)·혜택 구간·특이사항**을 뽑아 돌려줍니다. 웹앱의 `도장판 만들기·수정` 모달이 이미지를 고르면 바로 부릅니다(이미지는 도장판 이미지로 앱에도 저장).
+- **`visionText` 추가**: `/analyze` 가 이미지에서 옮긴 **공지 핵심 줄**을 함께 돌려줍니다. 웹앱은 이 글로 날짜·회차를 글자 파서로 한 번 더 맞춥니다.
+- **비전 프롬프트의 `timeText` 지시**: `12.24 20:00, 12.25 15:00, 19:00, 12.26 15:00` 처럼 **날짜별 회차 시각을 그대로** 적고 `20:00~15:00` 처럼 뭉개지 않도록 했습니다.
+- 재관람 카드 공지 사진은 해상도가 커서 판독 상한을 60초(`STAMP_VISION_TIMEOUT`)로 두었습니다(45초에서 끊기던 것).
 
 ## 2.4.2 (32차 보완) — 공지 작품명 비교 — 비전 모델을 지금 열려 있는 것으로
 

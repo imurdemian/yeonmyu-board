@@ -197,6 +197,9 @@ export function scanTimeTokens(text) {
   RE_TIME.lastIndex = 0;
   let m;
   while ((m = RE_TIME.exec(String(text || ''))) !== null) {
+    /* 55차 — `공연 시작 1시간 전`·`2시간` 같은 **걸리는 시간**은 회차 시각이 아니다.
+       `1시간`을 01:00 으로 읽어 공지 맨 아래 주의사항 숫자가 공연 시각으로 섞였다. */
+    if (/^\s*(?:오전|오후|AM|PM)?\s*\d{1,2}\s*시\s*간/i.test(m[0])) continue;
     const hour = Number(m[2]);
     let minutes = m[3] != null ? Number(m[3]) : (m[4] != null ? Number(m[4]) : 0);
     if (m[3] == null && m[4] == null && !/시/.test(m[0])) continue;
@@ -489,6 +492,8 @@ function placeFromLines(lines) {
     const bare = String(line || '').replace(/^[-–—•·*]\s*/, '').trim();
     const labeled = bare.match(/^(?:장소|위치|장소\s*및\s*예매처|사용\s*장소|수령\s*장소)\s*[:：|]?\s*(.+)$/);
     const body = String(labeled ? labeled[1] : bare).replace(LEADING_EMOJI, '').trim();
+    /* 55차 — `(매표소 운영 시간 : 공연 시작 1시간 전~…)` 같은 주의사항 문장을 장소로 읽던 것 */
+    if (!labeled && (/^[(（\[]/.test(body) || /운영\s*시간|매표소\s*운영|공연\s*시작\s*\d/.test(body))) continue;
     if (!place && PLACE_WORDS.test(body) && body.length <= 60 && !EVENT_WORDS.test(body.replace(PLACE_WORDS_G, ' '))) {
       place = body.replace(/^(?:장소|위치)\s*[:：|]?\s*/, '').trim();
     }
@@ -500,6 +505,35 @@ function placeFromLines(lines) {
   }
   if (place && vendor && !place.includes(vendor)) return `${place} · ${vendor}`;
   return place || vendor;
+}
+
+/* ── 날짜 + 회차 시각 나열 읽기 (55차) ───────────────────────────────
+   `진행 공연 12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00`
+   한 줄에서 **날짜마다 그 뒤에 붙은 회차 시각**을 묶어 돌려준다.
+   날짜 토큰과 다음 날짜 토큰 사이만 보므로, 같은 줄이 아닌 주의사항
+   (`공연 시작 1시간 전~`) 의 숫자가 섞이지 않는다. */
+export function scanDateSlotGroups(raw) {
+  const groups = [];
+  for (const line of cleanText(raw).split('\n')) {
+    const tokens = scanDateTokens(line);
+    if (!tokens.length) continue;
+    for (let i = 0; i < tokens.length; i += 1) {
+      const token = tokens[i];
+      const next = tokens[i + 1];
+      const seg = line.slice(token.end, next ? next.start : line.length);
+      /* 문장이 이어지면(`…습니다. 15:00`) 회차 목록이 아니다 — 마침표 뒤는 뺀다 */
+      const stop = seg.search(/[.。]\s/);
+      const body = stop > 0 ? seg.slice(0, stop) : seg;
+      const times = [];
+      for (const t of scanTimeTokens(body)) {
+        const text = fmtTime(t.h, t.min);
+        if (!times.some((x) => x.text === text)) times.push({ h: t.h, min: t.min, text });
+      }
+      if (!times.length) continue;
+      groups.push({ token, times, line });
+    }
+  }
+  return groups;
 }
 
 /**
@@ -514,29 +548,67 @@ export function parseEventNoticeText(raw, opts = {}) {
   const notes = [];
   const url = firstUrl(text);
 
+  /* ── 55차 — 날짜마다 회차 시각이 나열된 공지 ──────────────────────
+     `진행 공연 12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00`
+     처럼 **날짜 + 그날의 회차 시각**이 이어지는 줄을 날짜별로 묶는다.
+     17차까지는 시각이 2개 이상이면 무조건 `첫시각~끝시각`으로 뭉개
+     (`20:00~15:00`) 날짜별 회차를 잃고, 종료일도 첫 날짜로 남았다. */
+  const slotRows = [];
+  for (const group of scanDateSlotGroups(text)) {
+    const iso = resolveDate(group.token, opts);
+    if (!iso) continue;
+    const hit = slotRows.find((r) => r.iso === iso);
+    if (hit) {
+      for (const t of group.times) if (!hit.times.includes(t.text)) hit.times.push(t.text);
+      continue;
+    }
+    slotRows.push({ iso, m: group.token.m, d: group.token.d, times: group.times.map((t) => t.text) });
+  }
+  slotRows.sort((a, b) => a.iso.localeCompare(b.iso));
+  const slotTimeCount = slotRows.reduce((n, r) => n + r.times.length, 0);
+  /* 두 날짜 이상에 시각이 붙었거나, 하루에 시각이 둘 이상이면 날짜별 회차로 본다 */
+  const useSlots = slotRows.length >= 2 || (slotRows.length === 1 && slotTimeCount >= 2);
+  const slotTimeText = slotRows.map((r) => `${r.m}/${r.d} ${r.times.join(', ')}`).join(' · ');
+
   /* 기간 — 날짜가 가장 많이 나온 구간의 첫 범위를 쓴다 */
   const range = findDateRange(text);
   let dateStart = '';
   let dateEnd = '';
+  /* 두 날짜를 `~`로 이은 **명시적 기간**이 있는지 (없으면 시작=끝으로 남는다) */
+  const explicitRange = !!(range.start && range.end && range.end.start !== range.start.start);
   if (range.start) {
     dateStart = resolveDate(range.start, opts);
     dateEnd = resolveDate(range.end, opts);
     if (dateStart && dateEnd && dateEnd < dateStart) dateEnd = dateStart;
     notes.push(dateStart === dateEnd ? `날짜 ${dateStart}` : `기간 ${dateStart} ~ ${dateEnd}`);
-    if (range.list.length > 2) {
+    if (useSlots && !explicitRange) notes.pop();   // 아래에서 날짜별 회차로 다시 적는다
+    if (range.list.length > 2 && !(useSlots && !explicitRange)) {
       const extra = range.list.slice(0, 8).map((t) => resolveDate(t, opts)).filter(Boolean);
       if (new Set(extra).size > 2) notes.push(`날짜가 여러 개예요(${extra.join(', ')}) — 기간으로 넣었으니 확인해 주세요.`);
     }
   } else {
     warnings.push('날짜를 찾지 못했어요.');
   }
+  /* 명시적 기간 줄이 없고 날짜별 회차가 있으면 그 날짜들을 기간으로 쓴다 (55차) */
+  if (useSlots && !explicitRange) {
+    dateStart = slotRows[0].iso;
+    dateEnd = slotRows[slotRows.length - 1].iso;
+    notes.push(dateStart === dateEnd ? `날짜 ${dateStart}` : `날짜별 회차 ${dateStart} ~ ${dateEnd}`);
+  }
 
-  /* 시간 — 날짜 부분을 지운 글에서 찾는다 (12/15의 15를 시각으로 읽지 않게) */
+  /* 시간 — 날짜 부분을 지운 글에서 찾는다 (12/15의 15를 시각으로 읽지 않게).
+     55차 — 날짜별 회차로 읽혔으면 그 값을 그대로 쓴다. */
   const textNoDates = stripDateParts(text);
-  const times = scanTimeTokens(textNoDates);
+  const times = useSlots ? [] : scanTimeTokens(textNoDates);
   let timeText = '';
-  if (times.length >= 2) {
-    timeText = `${fmtTime(times[0].h, times[0].min)}~${fmtTime(times[times.length - 1].h, times[times.length - 1].min)}`;
+  if (useSlots) {
+    timeText = slotTimeText;
+  } else if (times.length >= 2) {
+    /* `15:00, 19:00` 처럼 쉼표로 이어졌으면 목록, `11:00~14:00` 이면 범위 */
+    const gap = textNoDates.slice(times[0].end, times[1].start);
+    timeText = /^\s*[,，]\s*$/.test(gap)
+      ? times.map((t) => fmtTime(t.h, t.min)).join(', ')
+      : `${fmtTime(times[0].h, times[0].min)}~${fmtTime(times[times.length - 1].h, times[times.length - 1].min)}`;
   } else if (times.length === 1) {
     const before = textNoDates.slice(Math.max(0, times[0].start - 3), times[0].start);
     const after = textNoDates.slice(times[0].end, times[0].end + 4);
