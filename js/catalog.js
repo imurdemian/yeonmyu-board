@@ -407,6 +407,15 @@ export function mergeShow(existing, entry) {
   /* 46차 — 시즌 배지(초·재·삼·사 …) */
   fill('season', String(entry.season || ''));
 
+  /* 50차 — 공식 좌석배치도(예매처별·등급별)도 사실 정보라 최신 카탈로그를 따른다.
+     예전에는 병합 로직이 아예 없어서, 이미 저장된 작품에는 `🔄 최신 정보 동기화`를
+     눌러도 좌석배치도가 붙지 않았다(브로큰 넘버스·인트라 무로스·스위니토드 등 전부). */
+  const incomingMaps = seatMapImagesOf(entry);
+  if (JSON.stringify(asArray(show.seatMapImages)) !== JSON.stringify(incomingMaps)) {
+    show.seatMapImages = incomingMaps;
+    changed = true;
+  }
+
   if (!show.schedule && entry.schedule) { show.schedule = { ...entry.schedule }; changed = true; }
   else if (show.schedule && entry.schedule) {
     /* 공개 범위·출처는 사실 정보라 최신 카탈로그를 따른다 (사용자가 적은 메모는 유지) */
@@ -463,16 +472,29 @@ export function mergeShow(existing, entry) {
     }
   }
 
-  /* 이벤트: 사용자가 직접 넣었거나 고친 이벤트는 그대로, 나머지는 최신 카탈로그로 */
-  const evMap = new Map(asArray(show.events).map((e) => [e.id, e]));
+  /* 이벤트: 사용자가 직접 넣었거나 고친 이벤트는 그대로, 나머지는 최신 카탈로그로.
+     50차 — 예전에는 `evMap` 에 기존 이벤트를 전부 넣고 `entry.events` 의 같은 id 만
+     덮어써서, 공용 DB 에서 지운 이벤트나 id 를 바꾼 이벤트가 기기 IndexedDB 에 영원히
+     남았다(중복 이벤트·목록에 없는 옛 이벤트). 이제 카탈로그 출신 이벤트는 매번
+     `entry.events` 기준으로 교체하고, 사용자 이벤트(`source: 'user'`)와 사용자가 고친
+     이벤트(`edited`)만 그대로 남긴다. */
+  const cmpEvent = (a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || ''))
+    || String(a.title || '').localeCompare(String(b.title || ''), 'ko');
+  const userEvents = asArray(show.events).filter((e) => e && (e.source === 'user' || e.edited));
+  const userIds = new Set(userEvents.filter((e) => e.id).map((e) => String(e.id)));
+  /* 카탈로그 이벤트(공식 공지) — 같은 id 가 두 번 들어 있으면 마지막 것만 남긴다 */
+  const catalogEvents = new Map();
   for (const e of asArray(entry.events)) {
-    const prev = evMap.get(e.id);
-    if (prev && (prev.source === 'user' || prev.edited)) continue;
+    if (!e || !e.title) continue;
     const next = catalogEvent(e);
-    if (!prev || JSON.stringify(prev) !== JSON.stringify(next)) { evMap.set(e.id, next); changed = true; }
+    if (userIds.has(String(next.id))) continue;
+    catalogEvents.set(String(next.id), next);
   }
-  if (changed) {
-    show.events = Array.from(evMap.values()).sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || a.title.localeCompare(b.title, 'ko'));
+  const nextEvents = [...catalogEvents.values(), ...userEvents].sort(cmpEvent);
+  const currentEvents = asArray(show.events).slice().sort(cmpEvent);
+  if (JSON.stringify(currentEvents) !== JSON.stringify(nextEvents)) {
+    show.events = nextEvents;
+    changed = true;
   }
 
   if (show.catalogSlug !== entry.slug) { show.catalogSlug = entry.slug; changed = true; }

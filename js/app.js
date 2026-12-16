@@ -8429,8 +8429,15 @@ function seatShowOfKey(key) {
    label·grades 에 `예매처`·`등급` 이 적혀 있는지로 구분하고(둘 다 적혔으면 양쪽에),
    어느 쪽도 아니면 공식 배치도(generic)로 둔다. */
 function seatMapKindOf(m) {
+  /* 50차 — 카탈로그에는 `kind`(`vendor`·`grade`·`vendor-grade`)가 이미 들어 있다.
+     label 문자열만 보면 `공식 좌석배치도`·`좌석배치도(예매처)` 처럼 이름이 다른 작품
+     (오픈 더 도어·인간실격·두 번째 아이·WBB 등)이 예매처별·등급별에서 빠졌다. */
   const txt = `${m.label || ''} ${m.grades || ''}`;
-  return { vendor: txt.includes('예매처'), grade: txt.includes('등급') };
+  const kind = String(m.kind || '').trim().toLowerCase();
+  return {
+    vendor: kind === 'vendor' || kind === 'vendor-grade' || txt.includes('예매처'),
+    grade: kind === 'grade' || kind === 'vendor-grade' || txt.includes('등급'),
+  };
 }
 function seatMapsByKind(show) {
   const maps = seatMapImagesOf(show);
