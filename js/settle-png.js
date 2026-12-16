@@ -1,5 +1,5 @@
 /* =========================================================================
-   연뮤 정산판 v2 — 좌석 정산표 PNG (45차 · 포스터 톤 + 스마트 2단/상하 배치)
+   연뮤 정산판 v2 — 좌석 정산표 PNG (51차 · 포스터 톤 + 스마트 2단/상하 배치)
    -------------------------------------------------------------------------
    · 배경: 작품 공식 포스터를 은은하게(블러·그라데이션) 깔고, 포스터에서 뽑은
      주조색으로 STAGE 바·구분선·강조 숫자·좌석 색조를 맞춘다.
@@ -15,6 +15,11 @@ import { rowText, curvedSeats } from './seatmap.js';
 const W = 820;
 const SCALE = 2;
 const PAD = 36;
+const CARD_GAP = 8;
+const ROLE_HEAD_H = 24;
+const ROLE_HEAD_PAD = 2;
+const BLOCK_GAP = 16;
+const SUMMARY_H = 84;
 
 const BASE = {
   ink: '#1b1a16',
@@ -52,22 +57,40 @@ function fitText(ctx, text, maxW) {
   return `${t}…`;
 }
 
+/* 제목 줄바꿈 — 낱말 사이 공백을 살리고(51차), 공백 없이 긴 낱말은 글자 단위로 끊는다 */
 function wrapLines(ctx, text, maxW, maxLines = 2) {
-  const words = String(text || '').split(/(\s+)/).filter((w) => w.trim());
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const words = [];
+  for (const w of raw.split(/\s+/)) {
+    if (ctx.measureText(w).width <= maxW) { words.push(w); continue; }
+    let buf = '';
+    for (const ch of w) {
+      if (buf && ctx.measureText(buf + ch).width > maxW) { words.push(buf); buf = ch; }
+      else buf += ch;
+    }
+    if (buf) words.push(buf);
+  }
   const lines = [];
   let line = '';
-  for (const w of words) {
-    const next = line ? `${line}${w}` : w;
+  let more = false;
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    const next = line ? `${line} ${w}` : w;
     if (ctx.measureText(next).width > maxW && line) {
-      lines.push(line.trim());
-      line = w.trim();
-      if (lines.length === maxLines) break;
+      lines.push(line);
+      line = w;
+      if (lines.length === maxLines - 1 && i < words.length - 1) {
+        /* 마지막 줄까지 다 썼는데 남은 낱말이 있으면 말줄임 */
+        more = true;
+        break;
+      }
     } else line = next;
   }
-  if (line && lines.length < maxLines) lines.push(line.trim());
-  if (lines.length === maxLines && ctx.measureText(lines[maxLines - 1]).width > maxW) {
-    lines[maxLines - 1] = fitText(ctx, lines[maxLines - 1], maxW);
-  }
+  if (line && lines.length < maxLines) lines.push(line);
+  const last = lines[lines.length - 1];
+  if (last && ctx.measureText(last).width > maxW) lines[lines.length - 1] = fitText(ctx, last, maxW);
+  if (more && last) lines[lines.length - 1] = fitText(ctx, `${lines[lines.length - 1]}…`, maxW);
   return lines;
 }
 
@@ -253,25 +276,27 @@ function drawCurvedMap(ctx, layout, marks, { x, y, width, pal }) {
   return built.height;
 }
 
-function drawLegend(ctx, x, y, pal) {
+function drawLegend(ctx, x, y, pal, width) {
   const items = [['1회', pal.visit1], ['2회', pal.visit2], ['3회', pal.visit3], ['4회 이상', pal.visit4]];
-  let cx = x;
   ctx.font = FONT(600, 9);
-  for (const [label, color] of items) {
+  const itemW = items.map(([label]) => 16 + ctx.measureText(label).width + 14);
+  const total = itemW.reduce((a, b) => a + b, 0) - 14;
+  let cx = width != null ? x + Math.max(0, (width - total) / 2) : x;
+  items.forEach(([label, color], i) => {
     ctx.fillStyle = color;
     roundRect(ctx, cx, y, 10, 10, 3);
     ctx.fill();
     ctx.fillStyle = BASE.sub;
     ctx.textAlign = 'left';
     ctx.fillText(label, cx + 14, y + 9);
-    cx += 16 + ctx.measureText(label).width + 14;
-  }
+    cx += itemW[i];
+  });
 }
 
 /* ── 배우 카드 ──────────────────────────────────────────────────── */
 function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal }) {
   ctx.save();
-  roundRect(ctx, x, y, w, h, 10);
+  roundRect(ctx, x, y, w, h, 8);
   ctx.clip();
   if (img) {
     const ir = img.width / img.height;
@@ -285,41 +310,52 @@ function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal }) {
     g.addColorStop(1, pal.line);
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = 'rgba(60,64,58,0.55)';
-    ctx.font = FONT(800, 24);
+    ctx.fillStyle = 'rgba(60,64,58,0.42)';
+    ctx.font = FONT(800, Math.max(14, Math.round(w * 0.26)));
     ctx.textAlign = 'center';
-    ctx.fillText(String(name || '?').slice(0, 1), x + w / 2, y + h / 2 - 8);
+    ctx.fillText(String(name || '?').slice(0, 1), x + w * 0.62, y + h * 0.5 + Math.round(w * 0.09));
   }
-  const grad = ctx.createLinearGradient(x, y + h * 0.42, x, y + h);
+  /* 왼쪽 세로 이름이 사진 위에서도 읽히도록 왼쪽에 얇은 스크림을 깐다 */
+  const side = ctx.createLinearGradient(x, y, x + Math.max(26, w * 0.34), y);
+  side.addColorStop(0, 'rgba(8,10,8,0.6)');
+  side.addColorStop(0.55, 'rgba(8,10,8,0.26)');
+  side.addColorStop(1, 'rgba(8,10,8,0)');
+  ctx.fillStyle = side;
+  ctx.fillRect(x, y, Math.max(26, w * 0.34), h);
+  const grad = ctx.createLinearGradient(x, y + h * 0.44, x, y + h);
   grad.addColorStop(0, 'rgba(8,10,8,0)');
   grad.addColorStop(1, 'rgba(8,10,8,0.78)');
   ctx.fillStyle = grad;
-  ctx.fillRect(x, y + h * 0.42, w, h * 0.58);
+  ctx.fillRect(x, y + h * 0.44, w, h * 0.56);
   ctx.save();
-  ctx.translate(x + 13, y + h - 32);
+  ctx.translate(x + 11, y + h - 26);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = '#ffffff';
-  ctx.font = FONT(700, 12);
+  ctx.font = FONT(700, 11);
   ctx.textAlign = 'left';
-  ctx.fillText(fitText(ctx, name, h - 66), 0, 0);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 3;
+  ctx.fillText(fitText(ctx, name, h - 58), 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
   ctx.restore();
   ctx.textAlign = 'right';
   const tail = ` / ${total || '-'}`;
-  ctx.font = FONT(700, 12);
+  ctx.font = FONT(700, 10.5);
   const tailW = ctx.measureText(tail).width;
-  const rightEdge = x + w - 9;
-  ctx.font = FONT(800, 20);
+  const rightEdge = x + w - 8;
+  ctx.font = FONT(800, 16);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(String(count), rightEdge - tailW, y + h - 9);
-  ctx.font = FONT(700, 12);
-  ctx.fillStyle = 'rgba(255,255,255,0.86)';
-  ctx.fillText(tail, rightEdge, y + h - 9);
+  ctx.fillText(String(count), rightEdge - tailW, y + h - 8);
+  ctx.font = FONT(700, 10.5);
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fillText(tail, rightEdge, y + h - 8);
   ctx.restore();
   ctx.textAlign = 'left';
 }
 
 function drawRoleHeader(ctx, role, x, y, width, pal) {
-  ctx.font = FONT(800, 13);
+  ctx.font = FONT(800, 12.5);
   ctx.textAlign = 'center';
   const label = role || '출연진';
   const tw = ctx.measureText(label).width;
@@ -327,15 +363,15 @@ function drawRoleHeader(ctx, role, x, y, width, pal) {
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x, y + 9.5);
-  ctx.lineTo(cx - tw / 2 - 10, y + 9.5);
-  ctx.moveTo(cx + tw / 2 + 10, y + 9.5);
-  ctx.lineTo(x + width, y + 9.5);
+  ctx.moveTo(x, y + 8.5);
+  ctx.lineTo(cx - tw / 2 - 10, y + 8.5);
+  ctx.moveTo(cx + tw / 2 + 10, y + 8.5);
+  ctx.lineTo(x + width, y + 8.5);
   ctx.stroke();
   ctx.fillStyle = BASE.ink;
-  ctx.fillText(label, cx, y + 14);
+  ctx.fillText(label, cx, y + 12.5);
   ctx.textAlign = 'left';
-  return 30;
+  return ROLE_HEAD_H;
 }
 
 function roleBlocks(group) {
@@ -378,6 +414,23 @@ function drawBackdrop(ctx, w, h, poster, pal) {
   ctx.stroke();
 }
 
+/* ── 정산표 정보 칼럼 도우미 ─────────────────────────────────────── */
+const infoWidthFor = (stacked) => (stacked ? W * 0.46 : W * 0.5) - PAD - 16;
+function infoHeightFor(titleLines, sec) {
+  let y = 16 + 24 + titleLines.length * 32;
+  if (dotDate(sec.periodStart) || dotDate(sec.periodEnd)) y += 19;
+  if (sec.venue) y += 18;
+  return y + 10 + SUMMARY_H;
+}
+function mapBlockHeight(sec, width) {
+  if (sec.layout && sec.layout.curve) {
+    const g = curvedMapGeometry(sec.layout, width);
+    return (g ? g.height : 0) + 34;
+  }
+  if (sec.layout) return 24 + seatMapGeometry(sec.layout, width).height + 34;
+  return 20 + Math.min(7, (sec.seatTexts || []).length) * 16;
+}
+
 /* ── 본체 ───────────────────────────────────────────────────────── */
 export async function drawSettlePNG(model) {
   const groups = Array.isArray(model.castGroups) ? model.castGroups : [];
@@ -399,41 +452,51 @@ export async function drawSettlePNG(model) {
       line: BASE.line, wash: '#f3f5f2', visit1: BASE.visit1, visit2: BASE.visit2,
       visit3: BASE.visit3, visit4: BASE.visit4,
     };
+    /* 좌석배치도가 가로로 넓거나 배우가 많으면 상·하 배치 */
+    const probeCurved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, W * 0.5) : null;
+    const probeFlat = sec.layout && !sec.layout.curve ? seatMapGeometry(sec.layout, W * 0.5) : null;
+    const probeH = probeCurved ? probeCurved.height : (probeFlat ? probeFlat.height : 0);
+    const rows = group ? group.rows.length : 0;
+    const wide = !sec.layout || (sec.layout.curve
+      ? (!!probeCurved && probeCurved.geo.aspect < 0.85)
+      : (probeH < W * 0.24));
+    const stacked = wide || rows > 12;
+    const mapW = stacked ? W * 0.5 : W * 0.5 - PAD - 10;
+    const curved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, mapW) : null;
+    const flat = sec.layout && !sec.layout.curve ? seatMapGeometry(sec.layout, mapW) : null;
+    const mapH = curved ? curved.height : (flat ? flat.height : 0);
+    const mapBlockH = mapBlockHeight(sec, mapW);
+    const infoW = infoWidthFor(stacked);
     const measure = document.createElement('canvas').getContext('2d');
     measure.font = FONT(800, 27);
-    const titleLines = wrapLines(measure, sec.title, W * 0.52, 2);
-    const curved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, W * 0.5) : null;
-    const flat = sec.layout && !sec.layout.curve ? seatMapGeometry(sec.layout, W * 0.5) : null;
-    const mapH = curved ? curved.height : (flat ? flat.height : 0);
-    /* 좌석배치도가 가로로 넓거나 배우가 많으면 상·하 배치 */
-    const wide = !sec.layout || (curved ? (curved.geo.aspect < 0.85) : (mapH < W * 0.24));
-    const rows = group ? group.rows.length : 0;
-    const stacked = wide || rows > 12;
-    return { sec, group, poster, pal, titleLines, stacked, mapH, curvedGeo: curved, flatGeo: flat };
+    const titleLines = wrapLines(measure, sec.title, infoW, 2);
+    const infoH = infoHeightFor(titleLines, sec);
+    return { sec, group, poster, pal, titleLines, stacked, mapH, mapBlockH, infoW, infoH, curvedGeo: curved, flatGeo: flat };
   });
 
   /* 카드 크기·높이 계산 */
-  const COLS_SIDE = 3;
-  const COLS_STACK = 5;
+  const COLS_SIDE = 4;
+  const COLS_STACK = 6;
   for (const plan of plans) {
     const { group } = plan;
     const blocks = roleBlocks(group);
     /* 한 배역에 배우가 몇 명인지에 맞춰 열 수를 정한다(빈 칸이 크게 남지 않게) */
     const maxPerRole = blocks.reduce((m, blk) => Math.max(m, blk.rows.length), 1);
     const cols = Math.max(2, Math.min(plan.stacked ? COLS_STACK : COLS_SIDE, maxPerRole));
-    const rightW = plan.stacked ? (W - PAD * 2) : (W - PAD * 2) * 0.5;
-    const maxCardW = plan.stacked ? 138 : 112;
-    const cardW = Math.min(maxCardW, Math.floor((rightW - (cols - 1) * 10) / cols));
+    const rightW = plan.stacked ? (W - PAD * 2) : W * 0.5 - PAD - 6;
+    const maxCardW = plan.stacked ? 94 : 82;
+    const cardW = Math.min(maxCardW, Math.floor((rightW - (cols - 1) * CARD_GAP) / cols));
     const cardH = Math.round(cardW * 1.3);
-    const castH = blocks.reduce((s, blk) => s + 30 + 4 + Math.ceil(blk.rows.length / cols) * (cardH + 10) + 10, 0);
+    const blockH = (n) => ROLE_HEAD_H + ROLE_HEAD_PAD + n * (cardH + CARD_GAP) - CARD_GAP + BLOCK_GAP;
+    const castH = blocks.reduce((s, blk) => s + blockH(Math.ceil(blk.rows.length / cols)), 0);
     plan.blocks = blocks;
     plan.cols = cols;
     plan.cardW = cardW;
     plan.cardH = cardH;
     plan.castH = castH;
-    plan.mapW = plan.stacked ? W * 0.52 : (W - PAD * 2) * 0.5;
-    const mapTotal = plan.mapH ? plan.mapH + 30 : 60;
-    plan.topH = plan.stacked ? Math.max(210, mapTotal) + 18 : Math.max(210, mapTotal, castH);
+    plan.topH = plan.stacked
+      ? Math.max(plan.infoH, plan.mapBlockH) + 20
+      : Math.max(plan.infoH + 18 + plan.mapBlockH, castH, 210);
     plan.totalH = plan.stacked ? plan.topH + castH + 40 : plan.topH + 40;
   }
 
@@ -456,58 +519,77 @@ export async function drawSettlePNG(model) {
   ctx.fillStyle = pal0.accent;
   ctx.font = FONT(800, 13);
   ctx.textAlign = 'left';
-  ctx.fillText('연뮤 정산판', PAD, 40);
+  ctx.fillText('연뮤 정산판', PAD, 42);
+  roundRect(ctx, PAD, 49.5, 26, 2.5, 1.25);
+  ctx.fill();
   ctx.fillStyle = BASE.muted;
   ctx.font = FONT(500, 11);
   ctx.textAlign = 'right';
-  ctx.fillText(model.stamp || '', W - PAD, 40);
+  ctx.fillText(model.stamp || '', W - PAD, 42);
   ctx.textAlign = 'left';
 
   let y = headerH;
   for (const plan of plans) {
-    const { sec, group, pal, titleLines, stacked, blocks, cardW, cardH, cols } = plan;
+    const { sec, group, pal, titleLines, stacked, blocks, cardW, cardH, cols, infoW } = plan;
     const top = y;
-    const leftW = stacked ? W * 0.44 : W * 0.5;
 
     /* ── 작품 정보 (좌상단) ── */
-    let ly = top + 10;
+    const infoX = PAD;
+    const infoCx = infoX + infoW / 2;
     ctx.fillStyle = BASE.ink;
     ctx.font = FONT(800, 27);
     ctx.textAlign = 'left';
-    titleLines.forEach((line, i) => ctx.fillText(line, PAD, ly + 24 + i * 32));
-    ly += 24 + titleLines.length * 32;
+    titleLines.forEach((line, i) => ctx.fillText(line, PAD, top + 16 + 24 + i * 32));
+    let ly = top + 16 + 24 + titleLines.length * 32;
 
     ctx.fillStyle = BASE.sub;
     ctx.font = FONT(600, 12);
     const period = [dotDate(sec.periodStart), dotDate(sec.periodEnd)].filter(Boolean).join(' ~ ');
-    if (period) { ctx.fillText(fitText(ctx, period, leftW - 10), PAD, ly + 6); ly += 17; }
+    if (period) { ctx.fillText(fitText(ctx, period, infoW), PAD, ly + 6); ly += 19; }
     if (sec.venue) {
       ctx.fillStyle = BASE.muted;
       ctx.font = FONT(500, 11.5);
-      ctx.fillText(fitText(ctx, sec.venue, leftW - 10), PAD, ly + 6);
-      ly += 16;
+      ctx.fillText(fitText(ctx, sec.venue, infoW), PAD, ly + 6);
+      ly += 18;
     }
+    ly += 10;
 
-    ly += 12;
+    /* 총 관람 횟수 — 정보 칼럼 안 가운데 정렬된 요약 카드 */
+    const boxW = Math.min(infoW, 264);
+    const boxX = infoX + (infoW - boxW) / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    roundRect(ctx, boxX, ly, boxW, SUMMARY_H, 14);
+    ctx.fill();
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = 1;
+    ctx.stroke();
     const myCount = String(sec.myCount || 0);
     const rounds = String(sec.totalRounds || 0);
+    const tailTxt = ` / ${rounds}`;
+    ctx.font = FONT(800, 42);
+    const countW = ctx.measureText(myCount).width;
+    ctx.font = FONT(700, 19);
+    const tailW = ctx.measureText(tailTxt).width;
+    const numX = infoCx - (countW + 2 + tailW) / 2;
+    ctx.textAlign = 'left';
     ctx.fillStyle = BASE.ink;
-    ctx.font = FONT(800, 50);
-    ctx.fillText(myCount, PAD, ly + 40);
-    const nw = ctx.measureText(myCount).width;
+    ctx.font = FONT(800, 42);
+    ctx.fillText(myCount, numX, ly + 45);
     ctx.fillStyle = pal.accent;
-    ctx.font = FONT(700, 23);
-    ctx.fillText(` / ${rounds}`, PAD + nw + 2, ly + 40);
+    ctx.font = FONT(700, 19);
+    ctx.fillText(tailTxt, numX + countW + 2, ly + 45);
     ctx.fillStyle = BASE.muted;
-    ctx.font = FONT(600, 10);
-    ctx.fillText('내 관람 횟수 / 전체 공연 회차수', PAD, ly + 58);
-    ly += 72;
+    ctx.font = FONT(600, 10.5);
+    ctx.textAlign = 'center';
+    ctx.fillText('내 관람 횟수 / 전체 공연 회차수', infoCx, ly + 68);
+    ctx.textAlign = 'left';
+    const infoBottom = ly + SUMMARY_H;
 
     /* ── 좌석배치도 ──
        상·하 배치면 오른쪽 위에, 좌·우 배치면 왼쪽 정보 아래에 놓는다(겹치지 않게) */
     const mapX = stacked ? W * 0.46 : PAD;
     const mapW = stacked ? W * 0.5 : W * 0.5 - PAD - 10;
-    let my = stacked ? top + 4 : ly + 16;
+    let my = stacked ? top + Math.max(2, (plan.infoH - plan.mapBlockH) / 2) : infoBottom + 18;
     if (sec.layout && sec.layout.curve) {
       my += drawCurvedMap(ctx, sec.layout, sec.marks, { x: mapX, y: my, width: mapW, pal });
     } else if (sec.layout) {
@@ -534,30 +616,32 @@ export async function drawSettlePNG(model) {
         my += 16;
       }
     }
-    if (sec.layout) { drawLegend(ctx, mapX, my + 10, pal); my += 34; }
+    if (sec.layout) { drawLegend(ctx, mapX, my + 10, pal, mapW); my += 34; }
 
     /* ── 배우 카드 ── */
-    let cy2 = stacked ? top + plan.topH : top + 4;
+    /* 좌·우 배치에서는 배우 카드 묶음을 섹션 세로 가운데로 놓아 위아래 여백을 고르게 한다 */
+    let cy2 = stacked ? top + plan.topH : top + Math.max(4, (plan.topH - plan.castH) / 2);
     const castX = stacked ? PAD : W * 0.5 + 6;
     const castW = stacked ? W - PAD * 2 : W * 0.5 - PAD - 6;
     if (group && blocks.length) {
       for (const blk of blocks) {
         cy2 += drawRoleHeader(ctx, blk.role, castX, cy2, castW, pal);
-        cy2 += 4;
-        const rowW = Math.min(blk.rows.length, cols) * (cardW + 10) - 10;
+        cy2 += ROLE_HEAD_PAD;
+        const rowW = Math.min(blk.rows.length, cols) * (cardW + CARD_GAP) - CARD_GAP;
         const rowX = castX + Math.max(0, (castW - rowW) / 2);
         blk.rows.forEach((row, idx) => {
           const col = idx % cols;
           const line = Math.floor(idx / cols);
           drawPhotoCard(ctx, {
-            x: rowX + col * (cardW + 10),
-            y: cy2 + line * (cardH + 10),
+            x: rowX + col * (cardW + CARD_GAP),
+            y: cy2 + line * (cardH + CARD_GAP),
             w: cardW, h: cardH,
             name: row.name, count: row.count, total: row.total,
             img: row.photo ? photoCache.get(row.photo) : null, pal,
           });
         });
-        cy2 += Math.ceil(blk.rows.length / cols) * (cardH + 10) + 10;
+        const lines = Math.ceil(blk.rows.length / cols);
+        cy2 += lines * (cardH + CARD_GAP) - CARD_GAP + BLOCK_GAP;
       }
     } else {
       ctx.fillStyle = BASE.muted;
