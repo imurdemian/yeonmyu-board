@@ -2011,6 +2011,11 @@ span.rv-star { cursor: default; }
   color: var(--accent-ink); background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
 }
+/* 51차 — 공식 좌석배치도가 있는 작품은 칩을 강조한다(누르면 팝업으로 바로 열린다) */
+.sp-venue-chip.is-official {
+  color: var(--accent-ink); background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
 #seatMeta.is-venue-db { background: var(--accent-soft); color: var(--accent-ink); }
 @media (prefers-reduced-motion: reduce) {
   .sp-refresh.is-busy .sp-refresh-icon { animation: none; }

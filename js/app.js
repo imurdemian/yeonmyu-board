@@ -3970,7 +3970,12 @@ function renderShowPage({ keepScroll = true } = {}) {
   if (!show) { closeShowPage(); return; }
   const scrollTop = keepScroll ? els.showPage.scrollTop : 0;
   els.spTitle.textContent = show.title || '공연정보';
-  els.showPageBody.innerHTML = spHeroHTML(show) + spEventsHTML(show) + spSeatMapHTML(show) + spCastHTML(show) + spFootHTML(show);
+  /* 51차 — 섹션 순서: 요약 → 출연진·페어 필터 → 이벤트·회차 달력.
+     페어를 고르면 바로 아래 달력에서 그 배우 회차만 남으므로 한 흐름으로 보인다.
+     페이지 가운데 큰 `🪑 공식 좌석배치도` 카드는 뺐고(#spSeatMaps → 팝업),
+     좌석배치도는 위 요약 줄의 `💺 … 좌석배치도` 칩을 눌러 팝업으로 연다.
+     spSeatMapHTML() 은 되돌릴 수 있게 함수만 남겨 둔다. */
+  els.showPageBody.innerHTML = spHeroHTML(show) + spCastHTML(show) + spEventsHTML(show) + spFootHTML(show);
   if (keepScroll) els.showPage.scrollTop = scrollTop;
   else els.showPage.scrollTop = 0;
 }
@@ -3996,12 +4001,11 @@ function spHeroHTML(show) {
     : '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.';
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)가 이 작품에 붙었는지 */
   const layout = layoutForVenue(show.venue, show.venueId);
-  /* 47차 — 작품에 수집된 공식(예매처·등급별) 좌석배치도가 있으면 그쪽으로 보낸다.
-     칩을 누를 때 우리가 그린 공용 극장 도면 모달을 띄우지 않고, 아래
-     `🪑 공식 좌석배치도` 섹션(#spSeatMaps)으로 스크롤만 한다. */
+  /* 47차 — 작품에 수집된 공식(예매처·등급별) 좌석배치도가 있으면 그쪽을 먼저 보여 준다.
+     51차 — 페이지 안 카드 대신 **팝업**으로 띄운다(칩을 누르면 바로 열린다). */
   const officialMaps = seatMapImagesOf(show);
   const seatChip = officialMaps.length
-    ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)로 이동합니다">💺 ${esc((layout && layout.name) || show.venue || '공식')} 좌석배치도</button>`
+    ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 팝업으로 봅니다">💺 공식 좌석배치도 보기</button>`
     : layout
     ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 극장의 공용 좌석배치도를 크게 봅니다">💺 ${esc(layout.name)} 좌석배치도</button>`
     : '';
@@ -4538,10 +4542,12 @@ function openShowDateSheet(show, iso) {
       </div>`;
   }).join('');
 
+  /* 51차 — 날짜 상세는 **회차(시각·출연진·관람 예정 등록)를 맨 위**에, 공식 이벤트는 아래에.
+     날짜를 누르는 이유는 대개 「그날 누가 하나」라서 회차를 먼저 보인다. */
   const body = `
     ${sel.length ? `<p class="ds-filter">🎭 ${esc(sel.join(' · '))} 나오는 회차만 보는 중</p>` : ''}
-    ${events.length ? `<p class="ds-label">🎉 공식 이벤트</p>${evHtml}` : ''}
     ${perfs.length ? `<p class="ds-label">🗓 회차</p>${perfHtml}` : ''}
+    ${events.length ? `<p class="ds-label">🎉 공식 이벤트</p>${evHtml}` : ''}
     ${!events.length && !perfs.length ? '<p class="sp-empty">이 날은 이벤트도 회차도 없어요.</p>' : ''}`;
 
   openModal({
@@ -7563,14 +7569,14 @@ function bindShowPage() {
     const act = ev.target.closest('[data-act]');
     if (!act) {
       /* 45차 — 극장 좌석배치도 칩을 누르면 그 극장 배치도를 크게 */
-      /* 47차 — 작품에 공식 좌석배치도(예매처·등급별)가 수집돼 있으면 모달 대신
-         페이지 안의 `🪑 공식 좌석배치도` 섹션으로 부드럽게 내려간다. */
+      /* 51차 — 작품에 공식 좌석배치도(예매처·등급별)가 있으면 그 배치도를 **팝업**으로
+         바로 띄운다(페이지 안 카드는 없앴다). 없으면 공용 극장 배치도 모달. */
       const vmChip = ev.target.closest('[data-venue-map]');
       if (vmChip) {
         const live = showById(sp.showId) || show;
-        const sec = document.getElementById('spSeatMaps');
-        if (seatMapImagesOf(live).length && sec) {
-          sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const maps = seatMapImagesOf(live);
+        if (maps.length) {
+          openOfficialSeatMapModal(live, maps);
           return;
         }
         openVenueMapModal(layoutForVenue(live.venue, live.venueId), live);
