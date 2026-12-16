@@ -3051,3 +3051,171 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 }
 .sp-name-mine { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .sp-name-mine .sp-mine-chip { font-size: 10px; padding: 3px 7px; }
+
+/* =========================================================================
+   48차 — 좌석표·지출 정산을 구 버전 레이아웃으로 이식
+   작품 가로 탭(#seatWorkTabs) · 제목 줄(예매처별/등급별) · STAGE 바 ·
+   정산표 저장 바 · 배우별 관람 카드(#actorCard) · 지출 요약 그리드/장부
+   ========================================================================= */
+.seatmap-card { padding: 12px 12px 12px; }
+
+/* 작품별 가로 탭 (구 버전 #seatWorkTabs) */
+.seat-work-tabs {
+  display: flex; gap: 4px; padding: 3px; margin-bottom: 10px;
+  border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.seat-work-tabs::-webkit-scrollbar { display: none; }
+.seat-work-tabs[hidden] { display: none; }
+.seat-work-tab {
+  flex: 0 0 auto; appearance: none; border: 0; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; max-width: 72vw;
+  padding: 8px 12px; border-radius: 9px; white-space: nowrap;
+  font-family: inherit; font-size: 12.5px; font-weight: 800; color: var(--text-sub);
+  letter-spacing: -0.01em;
+}
+.seat-work-tab .swt-title { overflow: hidden; text-overflow: ellipsis; }
+.seat-work-tab small { font-size: 10px; font-weight: 700; color: var(--text-muted); flex: 0 0 auto; }
+.seat-work-tab.is-on {
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm);
+}
+.seat-work-tab.is-on small { color: var(--accent-ink); }
+
+/* 제목 줄: 💺 {극장명} 좌석표 + [예매처별] [등급별] + 매수 */
+.seat-title-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px 8px; flex-wrap: wrap; margin: 2px 0 10px;
+}
+.seat-title {
+  margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.3; color: var(--text); min-width: 0; flex: 1 1 auto;
+  word-break: keep-all;
+}
+.seat-title-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.seat-kind-btn {
+  appearance: none; cursor: pointer; font-family: inherit;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: 11.5px; font-weight: 800;
+  white-space: nowrap; line-height: 1.1;
+}
+.seat-kind-btn:hover { background: var(--surface-3); }
+.seat-kind-btn.is-dim { color: var(--text-muted); border-style: dashed; background: transparent; }
+.seat-count-label { font-size: 10.5px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+
+/* STAGE (무대) 바 — 직사각 배치도 위에만 (원형·3면·부채꼴은 자체 STAGE 바 있음) */
+.stage-bar {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 0.14em;
+  color: var(--text-sub); padding: 6px; margin-bottom: 10px;
+}
+.stage-bar[hidden] { display: none; }
+
+/* 정산표 이미지 저장 바 (좌석표 하단 · 배우별 관람 위) */
+.seat-png-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+}
+.seat-png-bar .btn { flex: 0 1 auto; }
+.seat-png-bar[hidden] { display: none; }
+.seat-png-meta { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
+/* 배우별 관람 (구 버전 #actorCard) */
+.actor-card {
+  margin-top: 12px; padding: 11px 12px 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
+}
+.actor-card[hidden] { display: none; }
+.actor-card-head { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; min-width: 0; }
+.actor-card-head::before {
+  content: ""; width: 3px; height: 13px; border-radius: 2px;
+  background: var(--accent); flex: 0 0 auto;
+}
+.actor-card-title {
+  margin: 0; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; color: var(--text);
+  min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.actor-card-head .pill { flex: 0 0 auto; font-size: 10px; }
+.actor-card .cast-count-chip { background: var(--surface); }
+.actor-card .sp-hint { margin: 8px 2px 0; }
+
+/* 지출 정산 — 구 버전 #expenseCard 요약 그리드 + 작품별 장부 */
+.expense-card { padding: 14px 13px 13px; display: flex; flex-direction: column; gap: 0; }
+.expense-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.expense-head .section-title {
+  margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em;
+  color: var(--text); display: flex; align-items: center; gap: 6px;
+}
+.expense-head .exp-filters { margin: 0; }
+/* 48차 — 기간·작품 선택을 컴팩트한 알약으로 (전역 select 44px 높이 덮어쓰기) */
+.exp-filters .mini-select {
+  height: 34px; padding: 0 11px; border-radius: 999px; gap: 6px;
+  background: var(--surface-2); font-size: 11px;
+}
+.exp-filters .mini-select select {
+  height: 30px; line-height: 30px; padding: 0; font-size: 12px; font-weight: 800;
+  max-width: min(52vw, 200px);
+}
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat-box {
+  background: var(--surface-2); border-radius: 12px; padding: 10px 10px;
+  min-width: 0; display: flex; flex-direction: column; gap: 2px;
+}
+.stat-label { font-size: 10.5px; color: var(--text-sub); font-weight: 700; white-space: nowrap; }
+.stat-val {
+  font-size: 15.5px; font-weight: 800; letter-spacing: -0.03em; margin-top: 1px;
+  color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.stat-val small { font-size: 10px; font-weight: 700; color: var(--text-sub); margin-left: 1px; }
+.stat-sub { font-size: 10px; color: var(--text-muted); font-weight: 600; margin-top: 1px; line-height: 1.35; }
+.exp-breakdown {
+  display: flex; flex-direction: column; gap: 2px;
+  margin-top: 2px; padding-top: 10px; border-top: 1px dashed var(--border);
+}
+.exp-breakdown:empty { display: none; }
+
+.ledger-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.ledger-work-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0 0; }
+.ledger-work-head:first-child { margin-top: 0; }
+.lwh-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lwh-title {
+  font-size: 12.5px; font-weight: 800; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lwh-sub { font-size: 11px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+.lwh-sub .mono { color: var(--text); font-weight: 800; }
+.lwh-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  font-family: inherit; font-size: 11px; font-weight: 700; color: var(--text-sub);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+  padding: 5px 10px; cursor: pointer;
+}
+.lwh-toggle.open { color: var(--text); background: var(--surface); }
+.lwh-caret { font-size: 9px; line-height: 1; }
+.ledger-group { display: flex; flex-direction: column; gap: 6px; }
+.ledger-group[hidden] { display: none; }
+.ledger-row {
+  appearance: none; cursor: pointer; width: 100%; text-align: left; font-family: inherit;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: 10px; background: var(--surface-2); border: 0;
+  color: var(--text); font-size: 12.5px;
+}
+.ledger-row:hover { background: var(--surface-3); }
+.ledger-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ledger-name { font-weight: 800; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ledger-sub { font-size: 10.5px; color: var(--text-sub); line-height: 1.4; overflow-wrap: anywhere; }
+.ledger-amt { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ledger-row.muted .ledger-amt { color: var(--text-muted); font-weight: 700; }
+.ledger-total {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 4px; padding: 10px 12px; border-radius: 10px;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  font-size: 12.5px; font-weight: 800; color: var(--accent-ink);
+}
+
+@media (max-width: 359px) {
+  .stat-val { font-size: 13.5px; }
+  .stat-label { font-size: 9.5px; }
+  .stat-box { padding: 8px 8px; }
+  .seat-title { font-size: 14px; }
+}

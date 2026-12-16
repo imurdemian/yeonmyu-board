@@ -180,14 +180,20 @@ const els = {
   expNote: $('#expNote'),
   expByShow: $('#expByShow'),
   expByTicket: $('#expByTicket'),
-  seatShowSel: $('#seatShowSel'),
+  seatWorkTabs: $('#seatWorkTabs'),
+  btnSeatmapVendor: $('#btnSeatmapVendor'),
+  btnSeatmapGrade: $('#btnSeatmapGrade'),
+  seatMapTitle: $('#seatMapTitle'),
+  seatStageBar: $('#seatStageBar'),
+  seatPngBar: $('#seatPngBar'),
+  actorCard: $('#actorCard'),
+  actorCardTitle: $('#actorCardTitle'),
   seatMeta: $('#seatMeta'),
   seatMap: $('#seatMap'),
   seatDetail: $('#seatDetail'),
   seatCast: $('#seatCast'),
   castMeta: $('#castMeta'),
   castHint: $('#castHint'),
-  pngPreview: $('#pngPreview'),
   pngMeta: $('#pngMeta'),
   transferSummary: $('#transferSummary'),
   stampSummary: $('#stampSummary'),
@@ -8151,14 +8157,29 @@ function renderExpenseFilters() {
 }
 
 function renderExpenseSummary(set) {
-  const cards = [
-    ['총 지출', `${Number(set.total).toLocaleString('ko-KR')}<small>원</small>`],
-    ['정산 대상', `${set.count}<small>회</small>`],
-    ['회차 평균', `${Number(set.average).toLocaleString('ko-KR')}<small>원</small>`],
-  ];
-  els.expSummary.innerHTML = cards
-    .map(([k, v]) => `<div class="stat-card"><span class="k">${k}</span><span class="v">${v}</span></div>`)
-    .join('');
+  /* 48차 — 구 버전 #expenseCard 의 3칸 요약 그리드(총 지출 합계 · 총 관극 · 지출 제외)를
+     신 버전 규칙(양도 제외 · 나눔 양도 포함 · 관람 예정 제외)에 맞춰 채운다. */
+  const today = todayISO();
+  const mine = set.rows.filter((x) => x.info.kind !== 'give' && x.info.kind !== 'share');
+  const doneCount = mine.filter((x) => x.info.kind !== 'planned' && x.rec.date && x.rec.date < today).length;
+  const giveRows = set.rows.filter((x) => x.info.kind === 'give' || x.info.kind === 'share');
+  const excludedAmount = set.plannedAmount + giveRows.reduce((s, x) => s + (Number(x.rec.price) || 0), 0);
+  els.expSummary.innerHTML = `
+    <div class="stat-box">
+      <div class="stat-label">총 지출 합계</div>
+      <div class="stat-val">${moneyText(set.total)}</div>
+      <div class="stat-sub">티켓 평균 ${moneyText(set.average)}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">총 관극</div>
+      <div class="stat-val">${mine.length}<small>회</small></div>
+      <div class="stat-sub">완료 ${doneCount} · 예정 ${set.plannedCount}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">지출 제외</div>
+      <div class="stat-val">${moneyText(excludedAmount)}</div>
+      <div class="stat-sub">예정 ${set.plannedCount} · 양도 ${giveRows.length}</div>
+    </div>`;
   const bits = [];
   if (set.plannedCount) bits.push(`관람 예정 <b>${set.plannedCount}건</b> · ${moneyText(set.plannedAmount)}은 확정 지출에서 빠져요`);
   else bits.push('관람 예정 일정은 확정 지출에서 빠져요');
@@ -8219,37 +8240,77 @@ function renderExpenseByTicket(set) {
     <div class="ticket-chips">${list.map((x) => `<span class="ticket-chip">${esc(x.label)} <b>${x.count}회</b> · ${moneyText(x.total)}</span>`).join('')}</div>`;
 }
 
-function expenseRowHTML(rec) {
+/* 48차 — 구 버전 장부(작품별 접기/펼치기 + 행 클릭 → 관극 카드) 이식 */
+const LEDGER_OPEN_PREFIX = 'ymv2.ledgerOpen.';
+function ledgerIsOpen(key) {
+  try { return sessionStorage.getItem(LEDGER_OPEN_PREFIX + key) === '1'; } catch (e) { return false; }
+}
+function ledgerSetOpen(key, open) {
+  try {
+    if (open) sessionStorage.setItem(LEDGER_OPEN_PREFIX + key, '1');
+    else sessionStorage.removeItem(LEDGER_OPEN_PREFIX + key);
+  } catch (e) { /* 저장이 막혀 있어도 화면은 그대로 동작합니다 */ }
+}
+
+function ledgerRowHTML(rec) {
   const info = expenseInfoOf(rec);
-  const bits = [fmtDateLong(rec.date)];
   const seatText = seatTextOf(rec);
-  if (seatText) bits.push(seatText);
-  const priceText = info.included
-    ? `${moneyText(info.amount)}`
-    : (info.kind === 'planned' ? '예정' : '지출 제외');
-  const note = info.label ? `<span class="exp-tag ${info.kind}">${esc(info.label)}</span>` : '';
-  return `<button type="button" class="record-card exp-row${info.included ? '' : ' muted'}" data-id="${esc(rec.id)}">
-      <span class="rc-thumb empty" aria-hidden="true">${info.kind === 'planned' ? '🗓️' : rec.status === 'transfer' ? '🔄' : '💺'}</span>
-      <span class="rc-main">
-        <span class="rc-top">
-          <span class="rc-price">${priceText}</span>
-          ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
-          ${note}
-        </span>
-        <span class="rc-title">${esc(rec.showTitle || '제목 없음')}</span>
-        <span class="rc-sub">${esc(bits.join(' · '))}</span>
+  const status = info.kind === 'planned'
+    ? '관람 예정'
+    : rec.status === 'transfer'
+      ? transferLabel(rec)
+      : (rec.date && rec.date < todayISO() ? '관람완료' : '예매');
+  const bits = [fmtDateDot(rec.date), rec.time, seatText, status, ticketTypeOf(rec)].filter(Boolean);
+  const priceText = info.included ? moneyText(info.amount) : (info.kind === 'planned' ? '예정' : '제외');
+  const name = seatText || (rec.status === 'transfer' ? transferLabel(rec) : '좌석 미정');
+  const tag = info.label ? `<span class="exp-tag ${info.kind}">${esc(info.label)}</span>` : '';
+  return `<button type="button" class="ledger-row${info.included ? '' : ' muted'}" data-id="${esc(rec.id)}">
+      <span class="ledger-left">
+        <span class="ledger-name">${esc(name)}${tag ? ` ${tag}` : ''}</span>
+        <span class="ledger-sub">${esc(bits.join(' · '))}</span>
       </span>
+      <span class="ledger-amt">${priceText}</span>
     </button>`;
 }
 
 function renderExpenseList(set) {
-  const rows = set.rows.slice().sort((a, b) => String(b.rec.date || '').localeCompare(String(a.rec.date || '')));
+  const rows = set.rows.slice();
   if (!rows.length) {
     els.expenseList.innerHTML = '<div class="empty-inline">이 조건에 맞는 기록이 없어요.<br>기간이나 작품을 <b>전체</b>로 바꿔 보세요.</div>';
     return;
   }
-  els.expenseList.innerHTML = `<div class="exp-bars-head"><h3>지출 내역</h3><span class="pill">${rows.length}건</span></div>`
-    + rows.map(({ rec }) => expenseRowHTML(rec)).join('');
+  const map = new Map();
+  for (const x of rows) {
+    const key = showKeyOf(x.rec);
+    if (!map.has(key)) {
+      map.set(key, { key, title: x.rec.showTitle || showTitleOf(key) || '제목 없음', items: [], total: 0 });
+    }
+    const g = map.get(key);
+    g.items.push(x);
+    if (x.info.included) g.total += x.info.amount;
+  }
+  const groups = Array.from(map.values())
+    .sort((a, b) => b.total - a.total || a.title.localeCompare(b.title, 'ko'));
+  for (const g of groups) {
+    g.items.sort((a, b) => `${a.rec.date || ''}${a.rec.time || ''}`.localeCompare(`${b.rec.date || ''}${b.rec.time || ''}`));
+  }
+  let html = '';
+  groups.forEach((g, i) => {
+    const open = ledgerIsOpen(g.key);
+    const paidCount = g.items.filter((x) => x.info.included).length;
+    html += `<div class="ledger-work-head">
+        <span class="lwh-main">
+          <span class="lwh-title">${esc(g.title)}</span>
+          <span class="lwh-sub">${paidCount}회 · 소계 <span class="mono">${moneyText(g.total)}</span></span>
+        </span>
+        <button type="button" class="lwh-toggle${open ? ' open' : ''}" data-ledger-toggle="${esc(g.key)}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="ledgerGroup-${i}">
+          <span class="lwh-toggle-text">${open ? '접기' : '상세보기'}</span><span class="lwh-caret" aria-hidden="true">${open ? '▴' : '▾'}</span>
+        </button>
+      </div>
+      <div class="ledger-group" id="ledgerGroup-${i}"${open ? '' : ' hidden'}>${g.items.map((x) => ledgerRowHTML(x.rec)).join('')}</div>`;
+  });
+  html += `<div class="ledger-total"><span>전체 합계 · ${set.paid.length}회</span><span class="mono">${moneyText(set.total)}</span></div>`;
+  els.expenseList.innerHTML = html;
 }
 
 /* ── ② 좌석표 정산 ────────────────────────────────────────────────
@@ -8290,20 +8351,104 @@ function showsWithSeats() {
   return Array.from(map.values()).sort((a, b) => b.count - a.count);
 }
 
-function renderSeatShowPicker(shows) {
-  if (!els.seatShowSel) return;
+/* 48차 — 작품 선택을 드롭다운 대신 구 버전처럼 가로 탭/칩(#seatWorkTabs)으로 */
+function renderSeatWorkTabs(shows) {
+  if (!els.seatWorkTabs) return;
   if (!shows.length) {
-    els.seatShowSel.innerHTML = '<option>좌석 기록 없음</option>';
-    els.seatShowSel.disabled = true;
+    els.seatWorkTabs.innerHTML = '';
+    els.seatWorkTabs.hidden = true;
     state.seatShow = null;
     return;
   }
-  els.seatShowSel.disabled = false;
+  els.seatWorkTabs.hidden = false;
   if (!shows.some((s) => s.key === state.seatShow)) state.seatShow = shows[0].key;
-  els.seatShowSel.innerHTML = shows
-    .map((s) => `<option value="${esc(s.key)}">${esc(s.title)} (${s.count}석)</option>`)
+  els.seatWorkTabs.innerHTML = shows
+    .map((s) => {
+      const on = s.key === state.seatShow;
+      return `<button type="button" class="seat-work-tab${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-seatwork="${esc(s.key)}" title="${esc(s.title)}"><span class="swt-title">${esc(s.title)}</span><small>${s.count}석</small></button>`;
+    })
     .join('');
-  els.seatShowSel.value = state.seatShow;
+}
+
+/* 작품 키(showId 또는 제목 키)로 공연 객체를 찾는다 — 기록에만 있는 작품도 공용 DB로 이어 찾음 */
+function seatShowOfKey(key) {
+  if (!key) return null;
+  const byId = showById(key);
+  if (byId) return byId;
+  const rec = state.records.find((r) => showKeyOf(r) === key) || null;
+  return showFor(rec);
+}
+
+/* 48차 — 공식 좌석배치도(seatMapImages)를 예매처별 / 등급별로 나눈다.
+   label·grades 에 `예매처`·`등급` 이 적혀 있는지로 구분하고(둘 다 적혔으면 양쪽에),
+   어느 쪽도 아니면 공식 배치도(generic)로 둔다. */
+function seatMapKindOf(m) {
+  const txt = `${m.label || ''} ${m.grades || ''}`;
+  return { vendor: txt.includes('예매처'), grade: txt.includes('등급') };
+}
+function seatMapsByKind(show) {
+  const maps = seatMapImagesOf(show);
+  const vendor = [];
+  const grade = [];
+  const generic = [];
+  for (const m of maps) {
+    const k = seatMapKindOf(m);
+    if (k.vendor) vendor.push(m);
+    if (k.grade) grade.push(m);
+    if (!k.vendor && !k.grade) generic.push(m);
+  }
+  return { maps, vendor, grade, generic };
+}
+
+/* 제목 줄의 [예매처별]·[등급별] 버튼 상태 — 해당 작품에 그 구분의 공식 배치도가 없으면 흐리게 */
+function syncSeatMapKindButtons(show) {
+  const k = seatMapsByKind(show);
+  const set = (btn, list, label) => {
+    if (!btn) return;
+    const has = list.length > 0;
+    btn.classList.toggle('is-dim', !has);
+    /* 흐린 버튼도 눌러서 안내를 받을 수 있게 disabled·aria-disabled 로 막지 않는다 */
+    btn.dataset.kindMissing = has ? 'false' : 'true';
+    btn.title = has
+      ? `${label} 공식 좌석배치도 보기`
+      : (k.maps.length ? `${label} 구분 공식 배치도가 없어요` : '공용 극장 좌석배치도 보기');
+  };
+  set(els.btnSeatmapVendor, k.vendor, '예매처별');
+  set(els.btnSeatmapGrade, k.grade, '등급별');
+  if (els.btnSeatmapVendor) els.btnSeatmapVendor.hidden = !show;
+  if (els.btnSeatmapGrade) els.btnSeatmapGrade.hidden = !show;
+}
+
+/* 48차 — [예매처별]·[등급별] 버튼: 해당 구분 공식 배치도 → 바로 열기(1장이면 크게 보기,
+   여러 장이면 모달) / 없으면 안내 후 공식 배치도 → 공용 극장 좌석배치도 모달 */
+function openSeatKindMap(kind) {
+  if (!state.seatShow) return;
+  const show = seatShowOfKey(state.seatShow);
+  const label = kind === 'vendor' ? '예매처별' : '등급별';
+  const k = seatMapsByKind(show);
+  const list = k[kind];
+  if (list.length === 1) {
+    openLightbox(list[0].src, { label: `${(show && show.title) || ''} ${list[0].label || label}`.trim() });
+    return;
+  }
+  if (list.length > 1) {
+    openOfficialSeatMapModal(show, list);
+    return;
+  }
+  if (k.maps.length) {
+    toast(`이 작품은 ${label} 구분 공식 배치도가 없어요. 공식 좌석배치도를 열어 드릴게요.`, '💺');
+    openOfficialSeatMapModal(show, k.maps);
+    return;
+  }
+  /* 공식 배치도가 하나도 없으면 공용 극장 좌석배치도 모달 */
+  const rec = state.records.find((r) => showKeyOf(r) === state.seatShow) || null;
+  const venue = (show && show.venue) || (rec && rec.venue) || '';
+  const layout = layoutForVenue(venue, show && show.venueId);
+  if (layout) {
+    openVenueMapModal(layout, null);
+  } else {
+    toast('이 작품은 아직 좌석배치도가 없어요.', '💺');
+  }
 }
 
 function seatRoundsHTML(recs) {
@@ -8341,23 +8486,27 @@ function seatSummaryListHTML(recs) {
 }
 
 function renderSeatMap(recs) {
-  const show = state.seatShow ? (showById(state.seatShow) || null) : null;
+  const show = state.seatShow ? seatShowOfKey(state.seatShow) : (recs[0] ? showFor(recs[0]) : null);
   const title = show ? show.title : (recs[0] && recs[0].showTitle) || '';
   const venue = (show && show.venue) || (recs[0] && recs[0].venue) || '';
   const layout = layoutForVenue(venue, show && show.venueId);
   const marks = new Map();
   const unplaced = [];
 
+  /* 48차 — 구 버전처럼 제목 줄(💺 {극장명} 좌석표) + 예매처별·등급별 버튼 */
+  if (els.seatMapTitle) els.seatMapTitle.textContent = `💺 ${venue || title || '좌석표'} 좌석표`;
+  syncSeatMapKindButtons(show);
+
   const seatTotal = recs.reduce((s, r) => s + (seatCountOf(r) || 1), 0);
   if (!layout) {
-    els.seatMeta.textContent = venue ? `${venue} · 좌석 ${seatTotal}석` : `좌석 ${seatTotal}석`;
+    const keys = new Set(recs.map((r) => seatTextOf(r)).filter(Boolean));
+    els.seatMeta.textContent = `총 ${recs.length}매 (${keys.size}개 좌석)`;
+    els.seatMeta.title = venue ? `${venue} · 좌석배치도 없음` : '좌석배치도 없음';
+    els.seatStageBar.hidden = true;
     els.seatMap.className = 'seatmap-body generic';
-    /* 47차 — 공용 도면이 없어도 작품의 공식 좌석배치도가 수집돼 있으면 열 수 있게 */
     els.seatMap.innerHTML = `${seatSummaryListHTML(recs)}
       <p class="seatmap-hint">이 공연장의 공식 좌석배치도가 아직 없어 구역·열·좌석별 목록으로 보여 드려요. 좌석을 누르면 회차가 열려요.</p>`;
-    els.seatDetail.innerHTML = seatMapImagesOf(show).length
-      ? '<div class="seat-legend"><button type="button" class="seat-src-chip" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 봅니다">💺 공식 좌석배치도</button></div>'
-      : '';
+    els.seatDetail.innerHTML = '<p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>';
     els.seatMap.onclick = (ev) => {
       const chip = ev.target.closest('[data-seat-key]');
       if (!chip) return;
@@ -8383,10 +8532,12 @@ function renderSeatMap(recs) {
     }
   }
 
-  els.seatMeta.textContent = `${layout.name} · 좌석 ${marks.size || seatTotal}석`;
-  els.seatMeta.classList.toggle('is-venue-db', layout.source === 'venue-catalog');
-  if (layout.source === 'venue-catalog') els.seatMeta.title = '공용 극장 좌석배치도(catalog/venues.json)에서 자동으로 붙인 배치도예요.';
-  else els.seatMeta.removeAttribute('title');
+  els.seatMeta.textContent = `총 ${recs.length}매 (${marks.size || seatTotal}개 좌석)`;
+  els.seatMeta.title = layout.source === 'venue-catalog'
+    ? `${layout.name} · 공용 극장 좌석배치도(catalog/venues.json)`
+    : (layout.name || '');
+  /* 48차 — 직사각형 배치도 위에만 구 버전 STAGE 바를 둔다(원형·3면·부채꼴은 자체 STAGE 바 있음) */
+  els.seatStageBar.hidden = !!layout.curve;
   els.seatMap.className = 'seatmap-body';
   els.seatMap.innerHTML = seatMapHTML(layout, marks)
     + (unplaced.length
@@ -8531,16 +8682,11 @@ function openOfficialSeatMapModal(show, maps) {
 
 /* 좌석 범례 + 안내 (직사각·곡선 배치도 공통) */
 function renderSeatLegend(layout, marks) {
-  /* 47차 — 작품에 공식 좌석배치도가 수집돼 있으면 배지 문구도 그쪽으로 바꾼다 */
-  const seatShow = state.seatShow ? (showById(state.seatShow) || showFor((seatRecordsFor(state.seatShow) || [])[0]) || null) : null;
-  const hasOfficial = !!seatMapImagesOf(seatShow).length;
+  /* 48차 — 구 버전처럼 범례 아래에 안내 문구만 둔다(공식 배치도는 제목 줄 예매처별·등급별 버튼) */
   els.seatDetail.innerHTML = `<div class="seat-legend">
       <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
       <span class="lg"><i class="seat-dot soon"></i>관람 예정</span>
       <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>
-      ${hasOfficial
-        ? '<button type="button" class="seat-src-chip" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 봅니다">💺 공식 좌석배치도</button>'
-        : layout.source === 'venue-catalog' ? '<button type="button" class="seat-src-chip" data-venue-map="1" title="공용 극장 좌석배치도를 크게 봅니다">💺 공용 극장 좌석배치도</button>' : ''}
     </div>
     <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
 
@@ -8568,8 +8714,14 @@ function renderSeatLegend(layout, marks) {
 
 function renderSeatSection() {
   const shows = showsWithSeats();
-  renderSeatShowPicker(shows);
+  renderSeatWorkTabs(shows);
   if (!state.seatShow) {
+    if (els.seatMapTitle) els.seatMapTitle.textContent = '💺 좌석표';
+    if (els.seatStageBar) els.seatStageBar.hidden = true;
+    if (els.seatPngBar) els.seatPngBar.hidden = true;
+    if (els.actorCard) els.actorCard.hidden = true;
+    if (els.actorCardTitle) els.actorCardTitle.textContent = '🎭 배우별 관람';
+    syncSeatMapKindButtons(null);
     els.seatMap.className = 'seatmap-body generic';
     els.seatMap.innerHTML = '<div class="empty-inline">좌석이 적힌 실예매·양수 기록이 아직 없어요.<br>관극 카드에 좌석을 적으면 여기에 자리가 찍혀요.</div>';
     els.seatDetail.innerHTML = '';
@@ -8577,9 +8729,12 @@ function renderSeatSection() {
     renderSeatCast([]);
     return;
   }
+  if (els.seatPngBar) els.seatPngBar.hidden = false;
+  if (els.actorCard) els.actorCard.hidden = false;
+  const show = seatShowOfKey(state.seatShow);
   const recs = seatRecordsFor(state.seatShow);
   renderSeatMap(recs);
-  renderSeatCast(paidRecordsFor(state.seatShow), showById(state.seatShow) || null);
+  renderSeatCast(paidRecordsFor(state.seatShow), show);
 }
 
 /* ── 배우별 관람 횟수 ───────────────────────────────────────────────
@@ -8646,6 +8801,7 @@ function castTableFor(recs, show = null) {
 
 function renderSeatCast(recs, show = null) {
   if (!els.seatCast) return;
+  if (els.actorCardTitle) els.actorCardTitle.textContent = `🎭 ${(show && show.title) || '작품'} 배우별 관람`;
   const table = castTableFor(recs, show);
   if (!table.rows.length) {
     els.seatCast.innerHTML = '<div class="empty-inline">아직 배우 명단이 없어요.<br><b>공연정보</b>에서 회차 출연진을 채우면 전 캐스트와 내 관람 횟수를 함께 세어 드려요.</div>';
@@ -8832,19 +8988,27 @@ function pngFileName() {
 }
 
 async function renderSettlePNG() {
-  if (!els.pngPreview) return;
   let built;
   try {
     built = await drawSettlePNG(seatSettleModel());
   } catch (err) {
     console.error(err);
-    els.pngPreview.innerHTML = '<p class="empty-inline">좌석 정산표를 만들지 못했어요.</p>';
     state.png = null;
+    if (els.pngMeta) els.pngMeta.textContent = '정산표를 만들지 못했어요';
     return;
   }
   state.png = built;
-  els.pngPreview.innerHTML = `<img src="${built.dataUrl}" alt="좌석 정산표 미리보기">`;
-  els.pngMeta.textContent = `${built.width} × ${built.height}px · PNG`;
+  if (els.pngMeta) els.pngMeta.textContent = `${built.width} × ${built.height}px · PNG`;
+}
+
+/* 48차 — 정산표 이미지 미리보기(라이트박스) */
+function openPngPreview() {
+  if (!state.png) {
+    toast('좌석 정산표를 아직 만들지 못했어요.', '⚠️');
+    return;
+  }
+  const title = state.seatShow ? showTitleOf(state.seatShow) : '전체 작품';
+  openLightbox(state.png.dataUrl, { label: `좌석 정산표 · ${title}` });
 }
 
 async function savePng() {
@@ -9134,7 +9298,30 @@ function bindEvents() {
   };
   els.dayList.addEventListener('click', onRecordClick);
   els.transferList.addEventListener('click', onRecordClick);
-  els.expenseList.addEventListener('click', onRecordClick);
+  /* 48차 — 지출 정산: 작품별 상세보기 접기/펼치기 + 행 클릭 → 관극 카드 */
+  if (els.expenseList) {
+    els.expenseList.addEventListener('click', (ev) => {
+      const toggle = ev.target.closest('[data-ledger-toggle]');
+      if (toggle) {
+        const key = toggle.dataset.ledgerToggle;
+        const head = toggle.closest('.ledger-work-head');
+        const group = head && head.nextElementSibling;
+        if (!group || !group.classList.contains('ledger-group')) return;
+        const open = group.hidden;
+        group.hidden = !open;
+        toggle.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const label = toggle.querySelector('.lwh-toggle-text');
+        if (label) label.textContent = open ? '접기' : '상세보기';
+        const caret = toggle.querySelector('.lwh-caret');
+        if (caret) caret.textContent = open ? '▴' : '▾';
+        ledgerSetOpen(key, open);
+        return;
+      }
+      const row = ev.target.closest('.ledger-row[data-id]');
+      if (row) openDetail(row.dataset.id);
+    });
+  }
 
   if (els.transferFilters) {
     els.transferFilters.addEventListener('click', (ev) => {
@@ -9158,14 +9345,22 @@ function bindEvents() {
       renderSeatPanel();
     });
   }
-  if (els.seatShowSel) {
-    els.seatShowSel.addEventListener('change', () => {
-      state.seatShow = els.seatShowSel.value;
+  /* 48차 — 작품 가로 탭(#seatWorkTabs) 한 번의 탭으로 작품 전환 */
+  if (els.seatWorkTabs) {
+    els.seatWorkTabs.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-seatwork]');
+      if (!btn || btn.dataset.seatwork === state.seatShow) return;
+      state.seatShow = btn.dataset.seatwork;
       renderSeatSection();
+      const on = els.seatWorkTabs.querySelector('.seat-work-tab.is-on');
+      if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
       /* 43차 — 고른 작품 하나로 배우별 관람·좌석 정산표도 함께 다시 그린다 */
       if (state.tab === 'seats') renderSettlePNG();
     });
   }
+  /* 48차 — 제목 줄 [예매처별] [등급별] → 해당 공식 좌석배치도 / 공용 극장 좌석배치도 */
+  if (els.btnSeatmapVendor) els.btnSeatmapVendor.addEventListener('click', () => openSeatKindMap('vendor'));
+  if (els.btnSeatmapGrade) els.btnSeatmapGrade.addEventListener('click', () => openSeatKindMap('grade'));
   if (els.seatDetail) {
     els.seatDetail.addEventListener('click', (ev) => {
       /* 45차 — 공용 극장 좌석배치도 배지 */
@@ -9183,8 +9378,8 @@ function bindEvents() {
       if (row) openDetail(row.dataset.id);
     });
   }
-  const pngRegen = $('#btnPngRegen');
-  if (pngRegen) pngRegen.addEventListener('click', () => { renderSettlePNG(); toast('정산 이미지를 다시 만들었어요.', '🖼️'); });
+  const pngPreview = $('#btnPngPreview');
+  if (pngPreview) pngPreview.addEventListener('click', openPngPreview);
   const pngSave = $('#btnPngSave');
   if (pngSave) pngSave.addEventListener('click', savePng);
   const pngShare = $('#btnPngShare');
