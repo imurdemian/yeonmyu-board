@@ -20,11 +20,11 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.5.2';
+const VERSION = '2.5.5';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
-const VISION_TIMEOUT = 45000;
+const VISION_TIMEOUT = 55000;
 const STAMP_VISION_TIMEOUT = 45000;   // 재관람 카드 판독 한 번에 기다리는 시간(두 번까지 시도)
 const MAX_TEXT = 20000;          // 공지 본문 글자 상한
 const MAX_HTML = 900000;         // 받아 오는 HTML 상한
@@ -982,8 +982,11 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
     safetySettings: [],
   };
   const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
+  const started = Date.now();
   let last = null;
   for (const model of models) {
+    /* 모델을 갈아타다 Cloudflare 요청 한도를 넘기지 않게 — 70초를 넘기면 다음 후보는 건너뛴다 */
+    if (Date.now() - started > 70000) break;
     try {
       const got = await callGemini(env, model, body);
       if (got && typeof got === 'object') return { data: got, model };
@@ -1628,14 +1631,25 @@ async function handleAnalyze(request, env) {
   let visionText = '';          // 55차 — 이미지에서 읽은 공지 줄(앱이 날짜·회차를 다시 맞춘다)
   if (visionAvailable && visionImages.length) {
     try {
-      const got = await visionExtract(env, {
-        showTitle,
-        periodStart,
-        periodEnd,
-        castNames,
-        text: rawText,
-        images: visionImages,
-      });
+      /* 55차 보완 — Gemini 가 잠깐 느리거나 붐벼 첫 시도가 끊기면 한 번 더(전체 45초를 넘기지 않게).
+         두 번 다 실패하면 예전처럼 경고만 남기고 글자·링크만으로 이어 간다. */
+      const visionStarted = Date.now();
+      let got = null;
+      for (let attempt = 0; attempt < 2 && !got; attempt += 1) {
+        try {
+          got = await visionExtract(env, {
+            showTitle,
+            periodStart,
+            periodEnd,
+            castNames,
+            text: rawText,
+            images: visionImages,
+          });
+        } catch (err) {
+          const retryable = /aborted|timeout|429|50\d/i.test(str(err && err.message));
+          if (!retryable || attempt === 1 || Date.now() - visionStarted > 60000) throw err;
+        }
+      }
       visionUsed = true;
       visionModel = got.model;
       const data = got.data || {};
