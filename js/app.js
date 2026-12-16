@@ -3799,12 +3799,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         }
         sbBusy = true;
         setAiStatus(sbStatus, 'loading', imageBase64
-          ? '⏳ 재관람 카드 공지를 읽는 중… (10~20초)'
+          ? '⏳ 재관람 카드 공지를 읽는 중… (보통 10~30초, 느리면 1분쯤)'
           : '⏳ 공지 링크·글을 읽는 중…');
         try {
           const pickedShow = showSelect && showSelect.value !== '__new' ? showById(showSelect.value) : (board ? showById(board.showId) : null);
           const data = await workerFetch(base, {
             method: 'POST',
+            timeout: 150000,
             payload: {
               mode: 'stamp-board',
               showTitle: (pickedShow && pickedShow.title) || '',

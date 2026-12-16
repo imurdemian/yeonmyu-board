@@ -20,12 +20,12 @@
    저장소·DB·로그인 없음. 어떤 값도 저장하지 않고 요청 하나를 처리하고 잊는다.
    ========================================================================= */
 
-const VERSION = '2.5.1';
+const VERSION = '2.5.2';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
 const VISION_TIMEOUT = 45000;
-const STAMP_VISION_TIMEOUT = 60000;   // 재관람 카드 공지 사진은 해상도가 커서 더 기다린다
+const STAMP_VISION_TIMEOUT = 45000;   // 재관람 카드 판독 한 번에 기다리는 시간(두 번까지 시도)
 const MAX_TEXT = 20000;          // 공지 본문 글자 상한
 const MAX_HTML = 900000;         // 받아 오는 HTML 상한
 const MAX_IMAGES = 4;            // 비전에 넘기는 이미지 장수 상한
@@ -990,7 +990,8 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
       last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
     } catch (err) {
       last = err;
-      if (err && (err.status === 404 || /not found/i.test(str(err.message)))) continue; // 모델 이름이 바뀐 경우
+      /* 모델 이름이 바뀐 경우(404) + 그 모델이 붐비거나(429) 5xx 면 다음 모델로 */
+      if (err && (err.status === 404 || err.status === 429 || err.status >= 500 || /not found/i.test(str(err.message)))) continue;
       break;
     }
   }
@@ -1259,10 +1260,12 @@ async function stampBoardExtract(env, { showTitle, text, images }) {
     safetySettings: [],
   };
   const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
+  const started = Date.now();
   let last = null;
   for (const model of models) {
+    /* 모델을 갈아타다 오래 걸리지 않게 — 80초를 넘기면 다음 후보는 건너뛴다(앱은 2분까지 기다린다) */
+    if (Date.now() - started > 80000) break;
     try {
-      /* 공지 사진은 해상도가 커서 45초로는 끊기는 일이 있다(2026-12-17 실측) — 60초 */
       let got;
       try {
         got = await callGemini(env, model, body, STAMP_VISION_TIMEOUT);
@@ -1275,7 +1278,9 @@ async function stampBoardExtract(env, { showTitle, text, images }) {
       last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
     } catch (err) {
       last = err;
-      if (err && (err.status === 404 || /not found/i.test(str(err.message)))) continue;
+      /* 55차 보완 — 모델 이름이 바뀐 경우(404)뿐 아니라, 그 모델이 붐비거나(429) 잠시 죽었으면(5xx)
+         다음 모델로 넘어간다(무료 한도는 모델마다 따로 잡힌다). */
+      if (err && (err.status === 404 || err.status === 429 || err.status >= 500 || /not found/i.test(str(err.message)))) continue;
       break;
     }
   }
@@ -1403,11 +1408,15 @@ async function handleStampBoard(request, env, body, origin) {
     out = normalizeStampBoard(got.data);
     if (images.length) notes.push(`이미지 ${images.length}장을 Gemini(${model})로 읽었어요.`);
   } catch (err) {
+    /* 무료 한도(429)는 잠깐 기다리면 풀린다 — 원인을 그대로 알려 준다 */
+    const busy = !!err && (err.status === 429 || /429/.test(str(err.message)));
     return json({
       ok: false,
-      error: `이미지 판독에 실패했어요(${str(err && err.message) || '알 수 없는 오류'}).`,
-      reason: 'vision',
-      hint: '잠시 뒤 다시 시도하거나 공지 글을 붙여넣어 주세요.',
+      error: busy
+        ? '지금 판독 요청이 몰려 잠시 막혔어요(무료 한도 429). 1~2분 뒤 다시 시도해 주세요.'
+        : `이미지 판독에 실패했어요(${str(err && err.message) || '알 수 없는 오류'}).`,
+      reason: busy ? 'busy' : 'vision',
+      hint: busy ? '기다리는 동안 공지 글을 붙여넣어도 같은 판독을 할 수 있어요.' : '잠시 뒤 다시 시도하거나 공지 글을 붙여넣어 주세요.',
     }, 502, origin, env);
   }
 
