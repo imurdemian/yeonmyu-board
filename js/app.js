@@ -2033,6 +2033,16 @@ function openDetail(id) {
 }
 
 /* ── 공연 정보 시트 ───────────────────────────────────────────────── */
+/* 56차 — ✏️ 작품 정보의 좌석배치도 등록 폼에서 공용 DB 배치도 현황을 알린다 */
+function officialSeatNote(show) {
+  const maps = officialSeatMapsOf(show);
+  if (!maps.length) {
+    return '<p class="field-hint smr-official">공용 DB에는 이 작품 좌석배치도가 아직 없어요. 공식 배치도를 찾게 되면 함께 보여 드려요.</p>';
+  }
+  const names = maps.map((m) => m.label || seatMapKindLabel(m.kind)).filter(Boolean);
+  return `<p class="field-hint smr-official">공용 DB 좌석배치도 ${maps.length}장 — ${esc(names.join(', '))}</p>`;
+}
+
 function openShowSheet(showId, { backTo = null } = {}) {
   const show = showById(showId) || {
     id: '', title: '', venue: '', periodStart: '', periodEnd: '', runtimeMin: null,
@@ -2113,6 +2123,34 @@ function openShowSheet(showId, { backTo = null } = {}) {
 X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
           <p class="field-hint">공연정보 페이지 위쪽에 바로가기 칩으로 붙고, 누르면 공식 계정·예매처가 열려요. <b>@계정명</b> 만 적으면 <b>공식 X (@계정명)</b> 으로 저장되니 주소를 똑같이 적지 않아도 돼요.</p>
         </div>
+        <div class="field seatmap-register" id="smrBox">
+          <label>💺 좌석배치도 이미지 등록</label>
+          <p class="field-hint">예매처·등급별 좌석도를 직접 올려 두면 <b>공연정보</b>의 <b>💺 좌석배치도</b> 칩과 <b>좌석표·지출</b> 탭의 <b>[예매처별] [등급별]</b> 버튼에서 바로 열려요. 올린 이미지는 내 폰(이 브라우저)에만 저장되고 공용 DB로 올라가지 않아요.</p>
+          ${officialSeatNote(show)}
+          <div class="smr-list" id="smrList"></div>
+          <div class="smr-add">
+            <div class="field-row">
+              <div class="field">
+                <label for="smrKind">구분</label>
+                <select id="smrKind">
+                  <option value="vendor">예매처별</option>
+                  <option value="grade">등급별</option>
+                  <option value="vendor-grade">예매처·등급별</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="smrLabel">라벨·메모 <span class="field-hint" style="display:inline;font-weight:500">(선택)</span></label>
+                <input type="text" id="smrLabel" placeholder="예: 티켓링크 · 등급별">
+              </div>
+            </div>
+            <div class="smr-pick-row">
+              <label class="btn soft sm smr-pick" for="smrFile">🖼️ 이미지 선택</label>
+              <span class="smr-file-name" id="smrFileName">선택한 파일 없음</span>
+            </div>
+            <input type="file" id="smrFile" accept="image/*">
+            <p class="field-hint smr-status" id="smrStatus" hidden></p>
+          </div>
+        </div>
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
       + '<button type="button" class="btn primary" data-act="save">저장</button>',
@@ -2156,6 +2194,85 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
       }
       wirePosterDel();
 
+      /* ── 56차 — 💺 좌석배치도 이미지 등록 ─────────────────────────
+         올린 이미지는 여기에 모아 두었다가 아래 **저장**을 누를 때 작품 정보와
+         함께 `userSeatMaps` 로 저장한다(새 작품 등록이면 id 가 생길 때 함께). */
+      let userMaps = rawUserSeatMapsOf(show).map((m) => ({ ...m }));
+      const smrList = $('#smrList', bodyEl);
+      const smrKind = $('#smrKind', bodyEl);
+      const smrLabel = $('#smrLabel', bodyEl);
+      const smrFile = $('#smrFile', bodyEl);
+      const smrName = $('#smrFileName', bodyEl);
+      const smrStatus = $('#smrStatus', bodyEl);
+      const smrSay = (text, bad = false) => {
+        if (!smrStatus) return;
+        smrStatus.hidden = !text;
+        smrStatus.textContent = text || '';
+        smrStatus.classList.toggle('err', !!bad);
+      };
+      const redrawUserMaps = () => {
+        if (!smrList) return;
+        if (!userMaps.length) {
+          smrList.innerHTML = '<p class="smr-empty">아직 직접 등록한 좌석배치도가 없어요.</p>';
+          return;
+        }
+        smrList.innerHTML = userMaps.map((m, i) => {
+          const url = seatMapUrlFor(m);
+          const label = String(m.label || '').trim() || seatMapKindLabel(m.kind);
+          const when = m.createdAt ? fmtDateDot(m.createdAt) : '';
+          return `<div class="smr-item">
+            <button type="button" class="smr-thumb" data-smr-open="${i}" title="크게 보기" aria-label="${esc(label)} 크게 보기">
+              ${url ? `<img src="${esc(url)}" alt="${esc(label)} 미리보기" loading="lazy" decoding="async">` : '<span aria-hidden="true">💺</span>'}
+            </button>
+            <div class="smr-meta"><b>${esc(label)}</b><small>${esc(seatMapKindLabel(m.kind))}${when ? ` · ${esc(when)}` : ''}</small></div>
+            <button type="button" class="btn ghost sm" data-smr-del="${i}">삭제</button>
+          </div>`;
+        }).join('');
+      };
+      redrawUserMaps();
+      if (smrList) {
+        smrList.addEventListener('click', (ev) => {
+          const open = ev.target.closest('[data-smr-open]');
+          if (open) {
+            const m = userMaps[Number(open.dataset.smrOpen)];
+            const url = m ? seatMapUrlFor(m) : '';
+            if (url) openLightbox(url, { label: String(m.label || '').trim() || seatMapKindLabel(m.kind) });
+            return;
+          }
+          const del = ev.target.closest('[data-smr-del]');
+          if (del) {
+            const [gone] = userMaps.splice(Number(del.dataset.smrDel), 1);
+            if (gone) dropSeatMapUrl(gone);
+            redrawUserMaps();
+            smrSay('저장을 누르면 이 배치도가 지워져요.');
+          }
+        });
+      }
+      if (smrFile) {
+        smrFile.addEventListener('change', async () => {
+          const file = smrFile.files && smrFile.files[0];
+          if (smrName) smrName.textContent = file ? file.name : '선택한 파일 없음';
+          if (!file) return;
+          smrSay('이미지를 줄이는 중…');
+          const blob = await readFileAsBlob(smrFile, { maxW: 1600, quality: 0.86, maxBytes: 1400000, minWidth: 700 });
+          if (smrName) smrName.textContent = '선택한 파일 없음';
+          if (!blob) { smrSay(''); return; }
+          const kind = (smrKind && smrKind.value) || 'grade';
+          const typed = ((smrLabel && smrLabel.value) || '').trim();
+          userMaps.push({
+            id: newId('usm'),
+            kind,
+            label: typed || seatMapKindLabel(kind),
+            blob,
+            mime: blob.type || 'image/jpeg',
+            createdAt: new Date().toISOString(),
+          });
+          if (smrLabel) smrLabel.value = '';
+          redrawUserMaps();
+          smrSay('배치도를 더했어요. 아래 저장을 누르면 이 작품에 붙어요.');
+        });
+      }
+
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', back);
       footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
         const title = ($('#sTitle', bodyEl).value || '').trim();
@@ -2183,6 +2300,18 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
             performances: perf,
             events,
             poster,
+            /* 56차 — 직접 등록한 좌석배치도: 저장할 때만 반영되고, 동기화로는 지우지 않는다 */
+            userSeatMaps: userMaps
+              .filter((m) => m && (m.blob || m.src))
+              .map((m) => ({
+                id: m.id || newId('usm'),
+                kind: String(m.kind || 'grade'),
+                label: String(m.label || '').trim() || seatMapKindLabel(m.kind),
+                blob: m.blob || null,
+                src: m.src || '',
+                mime: m.mime || '',
+                createdAt: m.createdAt || now,
+              })),
             createdAt: show.createdAt || now,
             updatedAt: now,
           };
@@ -4220,10 +4349,14 @@ function spHeroHTML(show) {
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)가 이 작품에 붙었는지 */
   const layout = layoutForVenue(show.venue, show.venueId);
   /* 47차 — 작품에 수집된 공식(예매처·등급별) 좌석배치도가 있으면 그쪽을 먼저 보여 준다.
-     51차 — 페이지 안 카드 대신 **팝업**으로 띄운다(칩을 누르면 바로 열린다). */
-  const officialMaps = seatMapImagesOf(show);
-  const seatChip = officialMaps.length
-    ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="이 작품의 공식 좌석배치도(예매처·등급별)를 팝업으로 봅니다">💺 공식 좌석배치도</button>`
+     51차 — 페이지 안 카드 대신 **팝업**으로 띄운다(칩을 누르면 바로 열린다).
+     56차 — 내가 직접 등록한 배치도도 같은 칩으로 열린다(공식이 없으면 칩 이름도 바뀐다). */
+  const officialMaps = officialSeatMapsOf(show);
+  const userMaps = rawUserSeatMapsOf(show);
+  const seatChip = (officialMaps.length || userMaps.length)
+    ? (officialMaps.length
+      ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="이 작품의 공식·내 등록 좌석배치도를 팝업으로 봅니다">💺 공식 좌석배치도</button>`
+      : `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="내가 등록한 좌석배치도를 팝업으로 봅니다">💺 내 좌석배치도</button>`)
     : layout
     ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 극장의 공용 좌석배치도를 크게 봅니다">💺 ${esc(layout.name)} 좌석배치도</button>`
     : '';
@@ -9017,9 +9150,84 @@ function seatMapHTML(layout, marks, { arcWidth = 520 } = {}) {
 
 /* ── 45차 — 극장 좌석배치도 크게 보기 ─────────────────────────────
    47차 — 예매처·등급별 **공식** 좌석배치도가 수집된 작품은 그것부터 보여 준다.
-   우리가 그린 공용 극장 도면은 공식 배치도가 하나도 없을 때만 쓴다. */
+   우리가 그린 공용 극장 도면은 공식 배치도가 하나도 없을 때만 쓴다.
+   56차 — ✏️ 작품 정보에서 **사용자가 직접 등록한 좌석배치도**(show.userSeatMaps)도
+   공용 DB 배치도와 똑같이 합쳐서 돌려준다. 그래서 공연정보의 💺 칩과
+   좌석표·지출 탭의 [예매처별]·[등급별] 버튼이 두 종류를 함께 연다. */
+const SEATMAP_KIND_LABEL = { vendor: '예매처별', grade: '등급별', 'vendor-grade': '예매처·등급별' };
+function seatMapKindLabel(kind) {
+  return SEATMAP_KIND_LABEL[String(kind || '').toLowerCase()] || '좌석배치도';
+}
+
+/* 사용자가 올린 배치도는 Blob 그대로 IndexedDB 에 저장한다. 화면에 그릴 때만
+   object URL 로 바꾸고, 같은 Blob 이면 URL 을 재사용한다(매번 만들고 해제하면
+   그리는 순간 이미지 요청이 끊겨 콘솔에 오류가 남는다 — 포스터와 같은 방식). */
+const userSeatMapUrls = new Map(); // map.id -> { blob, url }
+function seatMapUrlFor(map) {
+  if (!map) return '';
+  if (map.src) return map.src;
+  const blob = map.blob || null;
+  if (!blob || typeof URL === 'undefined') return '';
+  const key = String(map.id || '');
+  const hit = key ? userSeatMapUrls.get(key) : null;
+  if (hit && hit.blob === blob) return hit.url;
+  if (hit) { try { URL.revokeObjectURL(hit.url); } catch (_) { /* noop */ } }
+  const url = URL.createObjectURL(blob);
+  if (key) userSeatMapUrls.set(key, { blob, url });
+  return url;
+}
+function dropSeatMapUrl(map) {
+  const key = String((map && map.id) || '');
+  const hit = key ? userSeatMapUrls.get(key) : null;
+  if (hit) {
+    try { URL.revokeObjectURL(hit.url); } catch (_) { /* noop */ }
+    userSeatMapUrls.delete(key);
+  }
+}
+
+/** 공용 DB(카탈로그)에서 온 공식 좌석배치도 */
+function officialSeatMapsOf(show) {
+  const off = (show && Array.isArray(show.seatMapImages) ? show.seatMapImages : [])
+    .filter((m) => m && m.src);
+  return off.map((m) => ({ ...m, source: m.source || 'catalog' }));
+}
+
+/** ✏️ 작품 정보에서 사용자가 직접 등록한 좌석배치도 */
+function rawUserSeatMapsOf(show) {
+  if (!show) return [];
+  const direct = Array.isArray(show.userSeatMaps) ? show.userSeatMaps : [];
+  /* 예전 형식(`seatMapImages` 안에 source: 'user')도 함께 읽는다 */
+  const legacy = Array.isArray(show.seatMapImages)
+    ? show.seatMapImages.filter((m) => m && (m.source === 'user' || (m.blob && !m.src)))
+    : [];
+  const out = [];
+  for (const m of [...direct, ...legacy]) {
+    if (!m || (!m.blob && !m.src)) continue;
+    if (m.id && out.some((x) => x.id === m.id)) continue;
+    out.push(m);
+  }
+  return out;
+}
+
+/** 사용자가 등록한 좌석배치도 — 화면에 그릴 수 있게 src(object URL)를 붙여 준다 */
+function userSeatMapsOf(show) {
+  return rawUserSeatMapsOf(show).map((m, i) => {
+    const kind = String(m.kind || '').toLowerCase();
+    return {
+      ...m,
+      id: m.id || `usm-${i + 1}`,
+      kind: kind || 'grade',
+      label: String(m.label || '').trim() || seatMapKindLabel(kind),
+      source: 'user',
+      sourceLabel: m.sourceLabel || '내가 등록',
+      src: seatMapUrlFor(m),
+    };
+  }).filter((m) => m.src);
+}
+
+/* 공식 + 사용자 등록 배치도를 한 목록으로 — 공식이 먼저, 내가 올린 것이 뒤 */
 function seatMapImagesOf(show) {
-  return (show && Array.isArray(show.seatMapImages) ? show.seatMapImages : []).filter((m) => m && m.src);
+  return officialSeatMapsOf(show).concat(userSeatMapsOf(show));
 }
 
 function openVenueMapModal(layout, show = null) {
@@ -9044,7 +9252,12 @@ function openVenueMapModal(layout, show = null) {
 /* 47차 — 공식 좌석배치도만 모아 보는 모달(예매처·등급 탭 + 누르면 크게 보기) */
 function openOfficialSeatMapModal(show, maps) {
   const title = (show && show.title) || '공식';
-  const subOf = (m) => [m.vendor, m.grades].filter(Boolean).map((v) => esc(v)).join(' · ');
+  /* 56차 — 내가 등록한 배치도가 섞여 있으면 제목·안내도 그에 맞춘다 */
+  const hasUser = maps.some((m) => m && m.source === 'user');
+  const onlyUser = hasUser && !maps.some((m) => m && m.source !== 'user');
+  /* 공식·내 등록이 섞였을 때만 탭에 '내가 등록'을 붙인다(전부 내 것일 때는 군더더기) */
+  const subOf = (m) => [m.source === 'user' && !onlyUser ? '내가 등록' : '', m.vendor, m.grades]
+    .filter(Boolean).map((v) => esc(v)).join(' · ');
   const capOf = (m) => [m.sourceLabel ? esc(m.sourceLabel) : '', m.note ? esc(m.note) : ''].filter(Boolean).join(' · ')
     + (m.sourceUrl ? ` · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : '');
   const cur = maps[0];
@@ -9052,9 +9265,13 @@ function openOfficialSeatMapModal(show, maps) {
         <b>${esc(m.label)}</b>${subOf(m) ? `<small>${subOf(m)}</small>` : ''}
       </button>`).join('');
   openModal({
-    title: `💺 ${title} 공식 좌석배치도`,
+    title: `💺 ${title} ${onlyUser ? '좌석배치도' : '공식 좌석배치도'}`,
     body: `<div class="venue-map-modal vm-official-only">
-        <p class="vm-label">예매처·등급별 공식 배치도예요. 그림을 누르면 크게 볼 수 있어요.</p>
+        <p class="vm-label">${onlyUser
+          ? '내가 등록한 좌석배치도예요. 그림을 누르면 크게 볼 수 있어요.'
+          : hasUser
+            ? '공식 배치도와 내가 등록한 배치도예요. 그림을 누르면 크게 볼 수 있어요.'
+            : '예매처·등급별 공식 배치도예요. 그림을 누르면 크게 볼 수 있어요.'}</p>
         ${maps.length > 1 ? `<div class="sm-tabs" role="tablist">${tabs}</div>` : ''}
         <figure class="sm-fig">
           <button type="button" class="sm-open" data-seatmap-open="${esc(cur.src)}" data-seatmap-label="${esc(`${title} ${cur.label}`)}" title="크게 보기">

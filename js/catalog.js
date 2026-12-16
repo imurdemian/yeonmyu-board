@@ -409,11 +409,21 @@ export function mergeShow(existing, entry) {
 
   /* 50차 — 공식 좌석배치도(예매처별·등급별)도 사실 정보라 최신 카탈로그를 따른다.
      예전에는 병합 로직이 아예 없어서, 이미 저장된 작품에는 `🔄 최신 정보 동기화`를
-     눌러도 좌석배치도가 붙지 않았다(브로큰 넘버스·인트라 무로스·스위니토드 등 전부). */
+     눌러도 좌석배치도가 붙지 않았다(브로큰 넘버스·인트라 무로스·스위니토드 등 전부).
+     56차 — 다만 **사용자가 직접 등록한 배치도**(`show.userSeatMaps` 또는
+     `source: 'user'`)는 동기화로 지우거나 덮어쓰지 않는다. 공식 목록만 교체하고
+     내가 올린 것은 그대로 뒤에 붙여 둔다. */
   const incomingMaps = seatMapImagesOf(entry);
-  if (JSON.stringify(asArray(show.seatMapImages)) !== JSON.stringify(incomingMaps)) {
-    show.seatMapImages = incomingMaps;
+  const userMapsOf = (list) => asArray(list).filter((m) => m && (m.source === 'user' || (m.blob && !m.src)));
+  const keptUserMaps = userMapsOf(show.seatMapImages);
+  const nextMaps = keptUserMaps.length ? incomingMaps.concat(keptUserMaps) : incomingMaps;
+  if (JSON.stringify(asArray(show.seatMapImages)) !== JSON.stringify(nextMaps)) {
+    show.seatMapImages = nextMaps;
     changed = true;
+  }
+  if (asArray(existing.userSeatMaps).length) {
+    /* 직접 등록분은 Blob 이라 JSON 비교 대상이 아니다 — 그대로 들고 간다 */
+    show.userSeatMaps = existing.userSeatMaps;
   }
 
   if (!show.schedule && entry.schedule) { show.schedule = { ...entry.schedule }; changed = true; }
@@ -669,6 +679,20 @@ function absorbShow(target, source) {
   for (const e of asArray(source.events)) if (!evMap.has(e.id)) evMap.set(e.id, e);
   target.events = Array.from(evMap.values())
     .sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || a.title.localeCompare(b.title, 'ko'));
+
+  /* 56차 — 사용자가 직접 등록한 좌석배치도는 작품을 합칠 때도 잃지 않는다 */
+  if (asArray(source.userSeatMaps).length) {
+    const byId = new Map();
+    for (const m of asArray(target.userSeatMaps)) if (m && m.id) byId.set(String(m.id), m);
+    for (const m of asArray(source.userSeatMaps)) if (m && m.id && !byId.has(String(m.id))) byId.set(String(m.id), m);
+    target.userSeatMaps = Array.from(byId.values());
+  }
+  {
+    const mine = asArray(target.seatMapImages).filter((m) => m && (m.source === 'user' || (m.blob && !m.src)));
+    const extra = asArray(source.seatMapImages).filter((m) => m && (m.source === 'user' || (m.blob && !m.src)))
+      .filter((m) => !mine.some((x) => x.id && x.id === m.id));
+    if (extra.length) target.seatMapImages = asArray(target.seatMapImages).concat(extra);
+  }
 
   if (!target.createdAt) target.createdAt = source.createdAt || now;
   if (!target.origin) target.origin = source.origin || 'catalog';
