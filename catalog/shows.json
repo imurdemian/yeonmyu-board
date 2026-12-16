@@ -2297,6 +2297,14 @@
           "sourceUrl": "https://x.com/od_musical/status/2107697997329109131",
           "sourceLabel": "오디컴퍼니 공식 X · 1차 티켓오픈 (2026-10-13)",
           "note": "예매처별 배정 색 구분(티켓링크 / NOL티켓), 일부 좌석은 판매 보류."
+        },
+        {
+          "id": "sweeney-seatmap-20261216210645",
+          "label": "57차 테스트 · 예매처별",
+          "kind": "vendor",
+          "src": "./catalog/seatmaps/sweeney-vendor-20261216-210625.jpg",
+          "sourceUrl": "https://x.com/od_musical/status/2107697997329109131",
+          "sourceLabel": "앱 사용자 제보 (검수 후 반영)"
         }
       ]
     },
