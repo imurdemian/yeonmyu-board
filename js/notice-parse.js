@@ -477,6 +477,10 @@ function tidyTitle(text) {
   t = t.replace(/\s*[-–—:·|~]+\s*$/g, '').trim();
   t = t.replace(/^[\s\-–—:·|~]+/, '').trim();
   t = t.replace(/\s{2,}/g, ' ');
+  /* 55차 — `크리스마스 특별 커튼콜: 이벤트 기간에 한해 …습니다.` 처럼
+     콜론 뒤에 **설명 문장**이 붙은 OCR 줄은 앞의 제목만 남긴다 */
+  const colon = t.match(/^(.{4,40}?)\s*[:：]\s*(.+)$/);
+  if (colon && colon[2].length >= 12 && /(습니다|합니다|됩니다|입니다|해요|드립니다)[.!]?\s*$/.test(colon[2])) t = colon[1];
   return t.slice(0, 60).trim();
 }
 
