@@ -5001,9 +5001,6 @@ function spEventsHTML(show) {
   const castText = state.showPage.cast.length
     ? ` · ${state.showPage.cast.join(' · ')} 회차만`
     : '';
-  /* 28차 수정 — 저장된 이벤트에 중복이 있을 때만 `🧹 중복 정리 (N)` 을 띄운다(0건이면 숨김) */
-  const dupCount = dedupeStoredShowEvents(show).removed;
-
   return `
   <section class="sp-sec" id="spEvents">
     <div class="sp-sec-head">
@@ -5017,16 +5014,17 @@ function spEventsHTML(show) {
         <button type="button" class="icon-btn sm" data-mnav="1" aria-label="다음 달">›</button>
       </div>
       ${/* 63차 — 공용 이벤트·회차를 채우고 고치는 버튼은 전부 관리자 모드 전용이다.
-           `＋ 이벤트 직접 등록`(61차) · `✨ 공지 자동 찾기` · `＋ 회차 등록` · `🧹 중복 정리` 를
+           `＋ 이벤트 직접 등록`(61차) · `✨ 공지 자동 찾기` · `＋ 회차 등록` 를
            모두 `adminMode` 로 감싸고, 사용자 모드에서는 버튼 줄 자체를 그리지 않는다
-           (DOM 에도 없다). 핸들러 case 'addevent' · 'autonotice' · 'addperf' · 'dedupe' 는
-           지우지 않고 그대로 살아 있다. */ ''}
+           (DOM 에도 없다). 핸들러 case 'addevent' · 'autonotice' · 'addperf' 는
+           지우지 않고 그대로 살아 있다.
+           64차 — `🧹 중복 정리 (N)`(`data-act="dedupe"`) 버튼은 이 줄에서 아예 뺐다.
+           중복 정리는 `🔄 최신 정보 동기화` 때 자동으로 돌고, 핸들러 `case 'dedupe'` 와
+           `dedupeStoredShowEvents()`·`cleanShowEvents()` 는 그대로 남겨 둔다. */ ''}
       ${adminMode ? `<div class="sp-ev-actions sp-nav-actions">
       ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
       <button type="button" class="btn primary sm" data-act="autonotice">✨ 공지 자동 찾기</button>
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
-      ${/* 28차 수정 — 이미 쌓인 중복 이벤트를 한 번에 합친다(중복 0건이면 버튼 없음) */ ''}
-      ${dupCount ? `<button type="button" class="btn danger-soft sm" data-act="dedupe" aria-label="중복 이벤트 ${dupCount}건 정리">🧹 중복 정리 (${dupCount})</button>` : ''}
       </div>` : ''}
     </div>
     ${missingBannerHTML(show)}
