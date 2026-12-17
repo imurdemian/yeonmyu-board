@@ -9002,8 +9002,13 @@ function openPerformanceForm({ show, perf = null }) {
           await loadAll();
           renderAll();
           closeModal();
-          /* 68차 — 등록·수정한 회차를 공용 DB 에도 반영한다 */
-          if (adminMode) sendCatalogPatch('upsert_perfs', show, [nextRow]);
+          /* 68차 — 등록·수정한 회차를 공용 DB 에도 반영한다.
+             날짜·시간을 바꿔 저장했으면 **예전 회차도 지운다**(안 지우면 공용 DB 에 옛 회차가 남는다). */
+          if (adminMode) {
+            const moved = perf && (perf.date !== date || normTime(perf.time) !== time);
+            if (moved) sendCatalogPatch('delete_perf', show, { performances: [{ date: perf.date, time: normTime(perf.time) }] });
+            sendCatalogPatch('upsert_perfs', show, [nextRow]);
+          }
           toast(perf ? '회차를 고쳤어요.' : '회차를 등록했어요.', '🗓️');
         } catch (err) {
           console.error(err);
