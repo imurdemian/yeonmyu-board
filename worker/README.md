@@ -26,7 +26,7 @@ npx wrangler@latest deploy
 
 ## 엔드포인트
 
-- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, hasGithub, version }`
+- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, hasRequestsDb, hasGithub, version }`
 - `POST /analyze` — 입력 `{ showTitle, officialLinks[], noticeUrl?, imageBase64?, imageUrl?, text?, periodStart?, periodEnd?, castNames[]? }`
   → 출력 `{ ok, sourceUrl, rawText, visionText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - `POST /analyze` · `mode: "stamp-board"` (55차) — 입력 `{ showTitle?, noticeUrl? | noticeText? | imageBase64? }`
@@ -46,6 +46,35 @@ npx wrangler@latest deploy
   · `shows.json` 은 워커가 고치지 않습니다 — 저장소 Actions 가 PR 브랜치에서 반영합니다.
   · 오리진 확인 · `kind`(vendor/grade/vendor-grade) · `mimeType`(JPEG/PNG/WebP) · 이미지 2MB(base64)/1.5MB(원본) 상한 · 출처 링크는 http(s)만 · 작품명 필수.
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, DELETE, OPTIONS`).
+
+## 2.8.0 (65차) — 📮 이벤트 업데이트 요청 (D1 `yeonmyu-requests`)
+
+앱의 `📮 업데이트 요청`(달력 위) · `📮 이벤트 업데이트 요청`(공연정보) 이 부르는 창구입니다.
+
+| 경로 | 누가 | 하는 일 |
+| --- | --- | --- |
+| `POST /requests/submit` | 누구나 | 요청 접수 + 자동 검증(중복 → 공용 DB 대조 → 링크 내용 대조) |
+| `GET /requests/list?status=pending,needs_review` | 관리자 | 요청 목록 + 상태별 개수(이미지 본문 제외, `hasImage` 만) |
+| `GET /requests/item?id=` | 관리자 | 한 건(첨부 이미지 data URL 포함) |
+| `POST /requests/decide` `{id, action: approve\|reject\|applied, by}` | 관리자 | 승인·반려·반영완료 기록 |
+| `DELETE /requests/item?id=` | 관리자 | 요청 지우기(시험 데이터 정리) |
+| `GET /requests/export?status=approved` | 관리자 | 승인분 JSON(공용 DB 반영용) |
+
+- 관리자 경로는 헤더 `X-Admin-Key` 의 SHA-256 이 시크릿 `ADMIN_KEY_HASH` 와 같을 때만 답합니다(아니면 `403`). 목록·이미지는 사용자에게 열리지 않습니다.
+- **검증 ①중복**: 같은 `notice_url` 또는 같은 `fingerprint` 가 `rejected` 가 아닌 상태로 있으면 `409 {code:"duplicate"}`.
+- **검증 ②공용 DB**: `catalog/notice-index.json`(공지 주소 4,532 · 작품명 3,072, 매일 갱신)과 대조합니다. 4.3MB `shows.json` 은 무료 CPU(10ms)로 파싱할 수 없어 **색인 파일만** 받습니다.
+- **검증 ③링크 내용**: X 개별 글은 FxTwitter/VxTwitter(oembed 폴백), 그 밖은 페이지 제목·본문을 읽어 Gemini 로 요청 내용과 비교합니다. `same:false` + `confidence:"high"` 일 때만 `422 {code:"mismatch"}`. 읽지 못했거나 불분명하면 접수합니다.
+- **저장**: `show_register`·`event_update`·`perf_add` 는 `pending`, `other` 는 판단이 분명할 때만 `pending` 아니면 `needs_review`.
+- **안내 문구**: 세 분류 `정보 제공 감사합니다! 요청하신 내용은 매일 오전 6시, 오후 6시, 자정에 순차적으로 검토·반영됩니다.` · 기타 `정보 제공 감사합니다! 기타 요청은 내용 확인 후 반영 여부가 결정되며, 확인에 충분한 시간이 소요될 수 있습니다.`
+- `/health` 에 `hasRequestsDb` 추가, `version` `2.8.0`.
+- 표는 `worker/schema-requests.sql`(`update_requests`). 표가 없으면 첫 요청 때 스스로 만듭니다.
+
+```bash
+npx wrangler@latest d1 create yeonmyu-requests
+npx wrangler@latest d1 execute yeonmyu-requests --remote --file worker/schema-requests.sql
+npx wrangler@latest secret put ADMIN_KEY_HASH     # 관리자 키의 SHA-256
+npx wrangler@latest deploy                        # 또는 REST: python3 scratch/cf-deploy/deploy65.py
+```
 
 ## 2.7.0 (57차) — 좌석배치도 제보 → GitHub PR
 

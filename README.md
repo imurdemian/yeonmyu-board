@@ -66,6 +66,53 @@
 
 ---
 
+
+## 65차 수정에서 바뀐 것 — 📮 이벤트 업데이트 요청 · 📋 요청함 (2026-12-17 · `ymv2-p4-v65` · 중계 서버 `2.8.0`)
+
+사용자가 **공식 공지 링크 하나**로 공용 DB 업데이트를 요청하고, 관리자가 승인·반려하는 창구입니다. 요청 데이터는 **비공개 Cloudflare D1(`yeonmyu-requests`)** 에만 쌓이고, 목록은 관리자 키가 있어야 열립니다.
+
+### ① 어디서 여나
+- 달력 위 `📮 업데이트 요청`(누구나)
+- 공연정보의 `🔄 최신 정보 동기화` 아래 **`📮 이벤트 업데이트 요청`** 한 줄(작품이 미리 채워짐)
+- 관리자 모드(🔑)를 켜면 달력 위에 **`📋 요청함`** 이 함께 나타납니다(사용자 모드에서는 DOM 에도 없음).
+
+### ② 요청 분류·입력
+| 분류 | 작품 칸 | 안내 |
+| --- | --- | --- |
+| `show_register` 공연 정보 등록 요청 | **공연명 직접 입력** | 디비에 없어 공연 일정에서 검색이 안 되는 공연 |
+| `event_update` 이벤트 추가/수정/삭제 요청 | 공용 디비에서 검색·선택 | 공연 정보는 있는데 이벤트 업데이트가 안 된 경우 |
+| `perf_add` 회차 정보 추가 요청 | 공용 디비에서 검색·선택 | 회차 캐스팅 정보 업데이트 |
+| `other` 기타 | 선택 사항 | **메모 필수 · 100자 한정 · 실시간 `0 / 100` 카운터** |
+
+- **공지 링크는 필수**(http/https). 없으면 `요청 보내기` 가 막히고 `공지 링크를 넣어 주세요.` 를 보여 줍니다.
+- **이미지는 선택** — 링크만 있어도 접수됩니다. 1000px JPEG(약 420KB 이하)로 줄여 `image_data_url` 에 저장합니다.
+
+### ③ 서버 자동 검증 (`POST /requests/submit`)
+1. **중복** — 같은 `notice_url` 또는 같은 `fingerprint`(분류·작품·공지주소·메모의 SHA-256)가 **반려되지 않은 상태**로 있으면 `409 { code: "duplicate", message: "이미 신청이 되었거나 중복된 내용입니다." }`
+2. **공용 DB 대조** — `catalog/notice-index.json`(공지 주소 4,532 · 작품명 3,072, 매일 06:00 KST 갱신)에 같은 공지 주소가 있거나, `show_register` 인데 같은 작품명이 이미 있으면 같은 `duplicate`. *(워커는 4.3MB `shows.json` 을 파싱하지 않습니다 — 무료 CPU 10ms)*
+3. **링크 내용 대조** — X 개별 글은 FxTwitter/VxTwitter(없으면 oembed), 그 밖은 페이지 제목·본문을 읽어 **Gemini**(`gemini-3.5-flash` → `3.6-flash` → `flash-latest`)로 요청 내용과 비교합니다. `same:false` + `confidence:"high"` 일 때만 `422 { code: "mismatch", message: "요청 내용과 제공한 링크의 내용이 동일하지 않아 업데이트가 반려되었습니다." }` — 읽지 못했거나 판단이 불분명하면 반려하지 않고 접수합니다(사람이 요청함에서 봄).
+4. **저장** — 세 분류는 `pending`, `other` 는 자동 판단이 분명할 때만 `pending`, 아니면 `needs_review`. 접수 응답에 안내 문구와 `checked{noticeRead,judged,reason}` 을 함께 돌려줍니다.
+
+### ④ 관리자 요청함 (`📋 요청함`)
+- `GET /requests/list?status=pending,needs_review` — 목록 + 상태별 개수(이미지 본문은 빼고 `hasImage` 만)
+- `GET /requests/item?id=` — 첨부 이미지 포함 한 건
+- `POST /requests/decide` — `approve`(승인자 `by` 기록) · `reject` · `applied`(반영 시각)
+- `DELETE /requests/item?id=` — 시험 데이터 정리
+- `GET /requests/export?status=approved` — 승인분 JSON(공용 DB 반영용)
+- 모든 관리자 경로는 `X-Admin-Key` 의 **SHA-256 == `ADMIN_KEY_HASH`** 일 때만 200, 아니면 `403`. 앱은 열쇠 **원문을 저장하지 않고**(메모리에만) 새로고침하면 한 번 더 물어봅니다.
+
+### ⑤ 만드는 법 / 배포
+```bash
+# D1 (대시보드에서 만들었다면 생략)
+npx wrangler@latest d1 create yeonmyu-requests
+npx wrangler@latest d1 execute yeonmyu-requests --remote --file worker/schema-requests.sql
+# 워커: REQ_DB 바인딩 + ADMIN_KEY_HASH 시크릿
+npx wrangler@latest secret put ADMIN_KEY_HASH     # 값 = 관리자 키의 SHA-256
+python3 scratch/cf-deploy/deploy65.py             # (REST 배포 · bindings 포함)
+```
+`catalog/notice-index.json` 은 `python3 scripts/build-notice-index.py` 로 만들고, `update-catalog.yml` 이 카탈로그를 갱신한 뒤 매일 한 번 다시 만들어 커밋합니다.
+> **65차 수정 (2026-12-17) — 📮 이벤트 업데이트 요청(사용자) + 📋 요청함(관리자) + 비공개 D1 · 자동 검증** — **① 요청 창구**: 달력 위 **`📮 업데이트 요청`** 과 공연정보의 **`📮 이벤트 업데이트 요청`**(🔄 최신 정보 동기화 아래 한 줄)에서 **공식 공지 링크 하나**로 공용 DB 업데이트를 요청합니다. 분류는 **`공연 정보 등록 요청`·`이벤트 추가/수정/삭제 요청`·`회차 정보 추가 요청`·`기타`** 네 가지이고, 작품은 공용 디비에서 골라지며(등록 요청은 이름 직접 입력), **공지 이미지는 선택**(1000px JPEG 로 줄여 저장), **기타는 100자 한정 + 실시간 `0 / 100` 카운터**입니다. **② 자동 검증(서버)**: ⓐ 같은 공지 주소·같은 내용이 이미 접수됐는지 → `이미 신청이 되었거나 중복된 내용입니다.` ⓑ 공용 DB(`catalog/notice-index.json`, 매일 갱신)에 이미 있는 공지·작품인지 → 같은 안내 ⓒ 링크 본문(X 는 트윗 글, 그 밖은 페이지 제목·본문)을 **Gemini 로 요청 내용과 대조**해 **명백히 다른 내용이면** `요청 내용과 제공한 링크의 내용이 동일하지 않아 업데이트가 반려되었습니다.` **③ 접수 안내**: 세 분류는 `정보 제공 감사합니다! 요청하신 내용은 매일 오전 6시, 오후 6시, 자정에 순차적으로 검토·반영됩니다.`, 기타는 `… 확인에 충분한 시간이 소요될 수 있습니다.` **④ 관리자 요청함**: 관리자 모드(🔑)에서만 나타나는 **`📋 요청함`** 에서 대기·승인필요·승인됨·반영완료·반려를 골라 보고 **`✅ 승인` / `❌ 반려` / `🗑️ 지우기`** 를 합니다. 요청 목록·이미지는 **`X-Admin-Key`** 가 맞을 때만 서버가 답하므로 사용자 화면에는 절대 나오지 않습니다. **⑤ D1 `yeonmyu-requests`**: 표 `update_requests`(id·category·show_id·show_title·notice_url·image_data_url·memo·fingerprint·status·review_reason·created_at·updated_at·approved_by·applied_at)를 **비공개 D1** 로 두고 워커에 `REQ_DB` 로 바인딩했습니다. **⑥ 중계 서버 `2.8.0`**: `POST /requests/submit` · `GET /requests/list` · `GET /requests/item` · `POST /requests/decide` · `DELETE /requests/item` · `GET /requests/export`(승인분 JSON) · `/health` 의 `hasRequestsDb`. `ymv2-p4-v65`(푸터 `65차 수정`).
+
 ## 폴더 구조
 
 ```

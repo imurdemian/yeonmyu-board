@@ -26,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.7.5';
+const VERSION = '2.8.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -71,7 +71,7 @@ function corsHeaders(origin, env) {
   const ok = !!origin && (list.includes(origin) || LOCAL_ORIGIN.test(origin));
   const h = {
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'content-type',
+    'Access-Control-Allow-Headers': 'content-type, x-admin-key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -1904,6 +1904,8 @@ async function handleHealth(request, env) {
     model: str(env && env.GEMINI_MODEL) || DEFAULT_MODELS[0],
     /* 56차 — 친구 일정 공유(D1 `DB`)가 연결됐는지 */
     hasFriendsDb: !!(env && env.DB),
+    /* 65차 — 업데이트 요청(D1 `REQ_DB` · yeonmyu-requests)이 연결됐는지 */
+    hasRequestsDb: !!(env && env.REQ_DB),
     version: VERSION,
   }, 200, origin, env);
 }
@@ -2165,6 +2167,538 @@ async function handleContributeSeatmap(request, env) {
       error: `${messages[reason]} (HTTP ${status || 500})`,
       detail: str(err && err.message).slice(0, 200),
     }, status === 401 || status === 403 ? 502 : 500, origin, env);
+  }
+}
+
+/* ── 65차 · 이벤트 업데이트 요청 (D1 `yeonmyu-requests` · `update_requests`) ──
+   앱의 `📮 이벤트 업데이트 요청` 이 부르는 경로입니다.
+     POST   /requests/submit   — 사용자 요청 접수(자동 검증: 중복 · 공용 DB 대조 · 링크 내용 대조)
+     GET    /requests/list     — 관리자: 요청 목록(대기·승인필요 …)
+     GET    /requests/item     — 관리자: 요청 한 건(첨부 이미지 포함)
+     POST   /requests/decide   — 관리자: 승인(approve) · 반려(reject) · 반영완료(applied)
+     DELETE /requests/item     — 관리자: 요청 지우기(시험 데이터 정리용)
+     GET    /requests/export   — 관리자: 승인된 요청을 JSON 으로(공용 DB 반영용)
+
+   관리자 경로는 `X-Admin-Key` 헤더의 SHA-256 이 시크릿 `ADMIN_KEY_HASH` 와 같을 때만 답한다.
+   사용자에게는 목록·처리함이 열리지 않는다(401/403).
+   ========================================================================= */
+const REQ_CATEGORIES = {
+  show_register: '공연 정보 등록 요청',
+  event_update: '이벤트 추가/수정/삭제 요청',
+  perf_add: '회차 정보 추가 요청',
+  other: '기타',
+};
+const REQ_MAX_BODY = 1500 * 1024;      // 요청 본문 상한(이미지 data URL 포함 · 앱이 1000px JPEG 로 줄여 보낸다)
+const REQ_MAX_IMAGE = 1200 * 1024;     // image_data_url 글자 수 상한
+const REQ_MEMO_MAX = 100;              // 기타 요청 메모 100자
+const REQ_TITLE_MAX = 120;
+const REQ_ID_MAX = 100;
+const REQ_LIST_DEFAULT = 50;
+const REQ_LIST_MAX = 200;
+const REQ_STATUSES = ['pending', 'needs_review', 'approved', 'rejected', 'applied'];
+/* 공용 DB 의 공지 주소·작품명 지문 — 4.3MB `shows.json` 대신 이 작은 파일과 대조한다
+   (Workers 무료 CPU 10ms 안에서 4.3MB JSON.parse 는 무리다). */
+const REQ_INDEX_URL = 'https://imurdemian.github.io/yeonmyu-board/catalog/notice-index.json';
+const REQ_INDEX_TTL = 10 * 60 * 1000;
+const REQ_MSG_PENDING = '정보 제공 감사합니다! 요청하신 내용은 매일 오전 6시, 오후 6시, 자정에 순차적으로 검토·반영됩니다.';
+const REQ_MSG_OTHER = '정보 제공 감사합니다! 기타 요청은 내용 확인 후 반영 여부가 결정되며, 확인에 충분한 시간이 소요될 수 있습니다.';
+const REQ_MSG_DUP = '이미 신청이 되었거나 중복된 내용입니다.';
+const REQ_MSG_MISMATCH = '요청 내용과 제공한 링크의 내용이 동일하지 않아 업데이트가 반려되었습니다.';
+
+let reqIndexCache = null;
+let reqIndexAt = 0;
+
+/* 공지 주소 정규화 — 앞뒤 공백·끝 슬래시·추적 파라미터·조각(#)을 지우고 호스트를 소문자로.
+   같은 공지를 조금 다르게 적어 넣어도 한 건으로 본다. */
+const REQ_TRACKING_PARAMS = /^(utm_[a-z]+|fbclid|gclid|igshid|igsh|si|ref|ref_src|ref_url|s|t)$/i;
+function normNoticeUrl(raw) {
+  let url;
+  try { url = new URL(str(raw)); } catch (_) { return ''; }
+  if (!/^https?:$/.test(url.protocol)) return '';
+  url.hash = '';
+  const keep = [];
+  url.searchParams.forEach((value, key) => {
+    if (!REQ_TRACKING_PARAMS.test(key)) keep.push([key, value]);
+  });
+  const search = keep.length
+    ? `?${keep.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}`
+    : '';
+  url.search = search;
+  const host = url.hostname.toLowerCase();
+  let path = url.pathname || '/';
+  if (path !== '/' && path.endsWith('/')) path = path.replace(/\/+$/, '');
+  return `${url.protocol}//${host}${path}${search}`;
+}
+
+/* 작품명 비교용 정규화 — 영문·괄호·띄어쓰기·기호 차이를 지운다 */
+function reqTitleKey(raw) {
+  return str(raw).toLowerCase()
+    .replace(/[（(\[\{【][^）)\]\}】]*[）)\]\}】]/g, ' ')
+    .replace(/[^0-9a-z가-힣]+/g, '');
+}
+
+function reqDb(env) { return (env && env.REQ_DB) || null; }
+
+function reqDbMissing(origin, env) {
+  return json({
+    ok: false,
+    code: 'no-db',
+    message: '요청을 받는 서버가 아직 준비되지 않았어요. 잠시 뒤 다시 시도해 주세요.',
+  }, 503, origin, env);
+}
+
+async function reqDbAll(env, sql, params = []) {
+  const db = reqDb(env);
+  if (!db) throw new Error('no-db');
+  const stmt = db.prepare(sql);
+  const res = params.length ? await stmt.bind(...params).all() : await stmt.all();
+  return (res && res.results) || [];
+}
+
+async function reqDbRun(env, sql, params = []) {
+  const db = reqDb(env);
+  if (!db) throw new Error('no-db');
+  const stmt = db.prepare(sql);
+  return params.length ? stmt.bind(...params).run() : stmt.run();
+}
+
+/* 표가 없으면 한 번 만든다 — 새 D1 에 표를 아직 넣지 않아도 첫 요청이 살아나게. */
+async function reqDbEnsure(env) {
+  await reqDbRun(env, `CREATE TABLE IF NOT EXISTS update_requests (
+    id TEXT PRIMARY KEY,
+    category TEXT NOT NULL,
+    show_id TEXT,
+    show_title TEXT,
+    notice_url TEXT NOT NULL,
+    image_data_url TEXT,
+    memo TEXT,
+    fingerprint TEXT NOT NULL,
+    status TEXT NOT NULL,
+    review_reason TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    approved_by TEXT,
+    applied_at TEXT
+  )`);
+}
+
+async function reqIdx(env) {
+  const now = Date.now();
+  if (reqIndexCache && now - reqIndexAt < REQ_INDEX_TTL) return reqIndexCache;
+  try {
+    const res = await fetchWithTimeout(REQ_INDEX_URL, { headers: { accept: 'application/json' } }, 12000);
+    if (!res.ok) return reqIndexCache;
+    const data = await res.json();
+    const urls = Array.isArray(data && data.urls) ? data.urls.map((u) => str(u).toLowerCase()) : [];
+    const titles = Array.isArray(data && data.titles) ? data.titles.map((t) => reqTitleKey(t)) : [];
+    reqIndexCache = { urls: new Set(urls), titles: new Set(titles), generatedAt: str(data && data.generatedAt) };
+    reqIndexAt = now;
+    return reqIndexCache;
+  } catch (_) {
+    return reqIndexCache;
+  }
+}
+
+async function reqAdminOk(request, env) {
+  const want = str(env && env.ADMIN_KEY_HASH).toLowerCase();
+  if (!want) return false;
+  const key = str(request.headers.get('X-Admin-Key'));
+  if (!key) return false;
+  const got = await sha256Hex(key);
+  if (got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i += 1) diff |= got.charCodeAt(i) ^ want.charCodeAt(i);
+  return diff === 0;
+}
+
+function reqRowView(row, { withImage = false } = {}) {
+  const out = {
+    id: str(row && row.id),
+    category: str(row && row.category),
+    categoryLabel: REQ_CATEGORIES[str(row && row.category)] || str(row && row.category),
+    showId: str(row && row.show_id),
+    showTitle: str(row && row.show_title),
+    noticeUrl: str(row && row.notice_url),
+    memo: str(row && row.memo),
+    status: str(row && row.status),
+    reviewReason: str(row && row.review_reason),
+    createdAt: str(row && row.created_at),
+    updatedAt: str(row && row.updated_at),
+    approvedBy: str(row && row.approved_by),
+    appliedAt: str(row && row.applied_at),
+    hasImage: !!str(row && row.image_data_url),
+  };
+  if (withImage) out.imageDataUrl = str(row && row.image_data_url);
+  return out;
+}
+
+/* 요청 내용과 공지 링크의 내용이 같은 사안인지 — 글자·비전이 아니라 **글 판단** 한 번.
+   읽지 못했거나 판단이 불분명하면 반려하지 않는다(사람이 요청함에서 본다). */
+function reqMatchPrompt({ category, showTitle, memo, notice }) {
+  return [
+    '너는 공연 정보 사이트의 요청 검수 담당자다.',
+    '아래 [요청 내용]과 [공지 링크 내용]이 **같은 작품의 같은 사안**을 가리키는지 판단해 JSON 만 답한다.',
+    '판단 기준:',
+    '- 요청한 작품명이 공지에 나오거나(줄임말·영문·괄호 차이는 같은 이름으로 본다) 공지가 그 작품의 공식 계정·예매처 글이면 same=true.',
+    '- 공지가 전혀 다른 작품·다른 사안의 글이면 same=false.',
+    '- 공지에 작품명이 안 보이지만 요청한 사안(이벤트·회차)과 내용이 어긋나지 않으면 same=true, confidence="low".',
+    '- 확신이 없으면 confidence="low" 로 둔다. 반려는 same=false 이고 confidence="high" 일 때만 한다.',
+    '답 형식: {"same": true|false, "confidence": "high"|"low", "reason": "한 줄 이유(한국어 40자 이내)"}',
+    '',
+    `[요청 내용] 분류: ${REQ_CATEGORIES[category] || category}`,
+    `작품명: ${showTitle || '(없음)'}`,
+    `요청 메모: ${memo || '(없음)'}`,
+    '',
+    `[공지 링크 내용] 주소: ${notice.url}`,
+    `제목: ${str(notice.title).slice(0, 200) || '(없음)'}`,
+    '본문:',
+    str(notice.text).slice(0, 4000) || '(본문 없음)',
+  ].join('\n');
+}
+
+async function reqJudgeMatch(env, input) {
+  const models = [str(env && env.GEMINI_MODEL), ...DEFAULT_MODELS].filter((m, i, all) => m && all.indexOf(m) === i);
+  for (const model of models) {
+    try {
+      const data = await callGemini(env, model, {
+        contents: [{ role: 'user', parts: [{ text: reqMatchPrompt(input) }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 256 },
+        safetySettings: [],
+      }, 25000);
+      if (data && typeof data.same === 'boolean') {
+        return {
+          same: data.same,
+          confidence: str(data.confidence).toLowerCase() === 'high' ? 'high' : 'low',
+          reason: oneLine(data.reason, 80),
+          model,
+        };
+      }
+    } catch (err) {
+      if (err && err.message === 'no-key') return null;
+      if (err && (err.status === 429 || err.status === 404 || err.status === 400 || err.status >= 500)) continue;
+      return null;
+    }
+  }
+  return null;
+}
+
+/* 공지 링크 읽기 — X 개별 글은 FxTwitter 경로, 나머지는 페이지 제목·본문. 못 읽으면 null. */
+async function reqReadNotice(noticeUrl) {
+  const x = xStatusOf(noticeUrl);
+  if (x) {
+    try {
+      const post = await readXPost(x);
+      if (post) {
+        const text = [str(post.text), ...((post.images || []).length ? ['[사진]'] : [])].filter(Boolean).join('\n');
+        if (text) return { url: noticeUrl, title: str(post.author ? `@${post.author}` : ''), text, source: 'x' };
+      }
+    } catch (_) { /* 아래 페이지 읽기로 */ }
+  }
+  try {
+    const page = await readPage(noticeUrl);
+    const text = [page.title, page.text].filter(Boolean).join('\n');
+    if (str(text).trim()) return { url: noticeUrl, title: page.title, text, source: page.source || 'web' };
+  } catch (_) { /* 못 읽음 */ }
+  return null;
+}
+
+async function handleRequestsSubmit(request, env, origin) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ ok: false, code: 'invalid', message: '요청 본문이 JSON 이 아니에요.' }, 400, origin, env);
+  }
+  if (!body || typeof body !== 'object') {
+    return json({ ok: false, code: 'invalid', message: '요청 내용이 비어 있어요.' }, 400, origin, env);
+  }
+
+  const category = str(body.category);
+  if (!REQ_CATEGORIES[category]) {
+    return json({ ok: false, code: 'invalid', message: '요청 분류를 골라 주세요.' }, 400, origin, env);
+  }
+  const noticeRaw = str(body.noticeUrl);
+  if (!/^https?:\/\//i.test(noticeRaw)) {
+    return json({ ok: false, code: 'invalid', message: '공지 링크를 http:// 또는 https:// 주소로 넣어 주세요.' }, 400, origin, env);
+  }
+  if (!isSafeUrl(noticeRaw)) {
+    return json({ ok: false, code: 'invalid', message: '공지 링크 주소를 확인해 주세요.' }, 400, origin, env);
+  }
+  const noticeUrl = normNoticeUrl(noticeRaw);
+  if (!noticeUrl) {
+    return json({ ok: false, code: 'invalid', message: '공지 링크 주소를 확인해 주세요.' }, 400, origin, env);
+  }
+  const showTitle = str(body.showTitle).replace(/\s+/g, ' ').slice(0, REQ_TITLE_MAX);
+  const showId = str(body.showId).slice(0, REQ_ID_MAX);
+  if (category === 'show_register' && !showTitle) {
+    return json({ ok: false, code: 'invalid', message: '등록을 요청할 공연명을 적어 주세요.' }, 400, origin, env);
+  }
+  if ((category === 'event_update' || category === 'perf_add') && !showTitle) {
+    return json({ ok: false, code: 'invalid', message: '어느 작품인지 골라 주세요.' }, 400, origin, env);
+  }
+  const memo = str(body.memo).replace(/\s+/g, ' ').trim();
+  if ([...memo].length > REQ_MEMO_MAX) {
+    return json({ ok: false, code: 'invalid', message: `메모는 ${REQ_MEMO_MAX}자 이내로 적어 주세요.` }, 400, origin, env);
+  }
+  if (category === 'other' && !memo) {
+    return json({ ok: false, code: 'invalid', message: `기타 요청은 내용을 ${REQ_MEMO_MAX}자 이내로 적어 주세요.` }, 400, origin, env);
+  }
+  let image = null;
+  if (str(body.imageDataUrl)) {
+    image = dataUrlToImage(body.imageDataUrl);
+    if (!image) {
+      return json({ ok: false, code: 'invalid', message: '이미지는 JPEG · PNG · WebP 사진만 올릴 수 있어요.' }, 400, origin, env);
+    }
+  }
+  const imageDataUrl = image ? `data:${image.mime};base64,${image.b64}` : null;
+  if (imageDataUrl && imageDataUrl.length > REQ_MAX_IMAGE) {
+    return json({ ok: false, code: 'invalid', message: '이미지가 너무 커요. 조금 작은 사진으로 다시 올려 주세요.' }, 400, origin, env);
+  }
+
+  const fingerprint = await sha256Hex([category, showId, reqTitleKey(showTitle), noticeUrl, memo].join('\n'));
+
+  try {
+    /* ① 같은 공지 주소·같은 내용이 이미 접수돼 있는지 (반려된 건은 다시 받는다) */
+    const dup = await reqDbAll(
+      env,
+      'SELECT id, status, notice_url, fingerprint FROM update_requests WHERE status != ?1 AND (notice_url = ?2 OR fingerprint = ?3) LIMIT 1',
+      ['rejected', noticeUrl, fingerprint],
+    );
+    if (dup.length) {
+      return json({ ok: false, code: 'duplicate', message: REQ_MSG_DUP }, 409, origin, env);
+    }
+
+    /* ② 공용 DB에 이미 올라가 있는 공지·작품인지 */
+    const index = await reqIdx(env);
+    if (index) {
+      const urlHit = index.urls.has(noticeUrl.toLowerCase());
+      const titleKey = reqTitleKey(showTitle);
+      const titleHit = category === 'show_register' && titleKey && index.titles.has(titleKey);
+      if (urlHit || titleHit) {
+        return json({ ok: false, code: 'duplicate', message: REQ_MSG_DUP }, 409, origin, env);
+      }
+    }
+
+    /* ③ 링크 내용과 요청 내용이 명백히 다른지 */
+    const notice = await reqReadNotice(noticeUrl);
+    let verdict = null;
+    if (notice) verdict = await reqJudgeMatch(env, { category, showTitle, memo, notice });
+    if (verdict && verdict.same === false && verdict.confidence === 'high') {
+      return json({ ok: false, code: 'mismatch', message: REQ_MSG_MISMATCH }, 422, origin, env);
+    }
+
+    /* ④ 저장 — 기타는 자동 판단이 분명할 때만 pending, 아니면 needs_review */
+    let status = 'pending';
+    if (category === 'other') status = (verdict && verdict.same === true && verdict.confidence === 'high') ? 'pending' : 'needs_review';
+    const now = new Date().toISOString();
+    const id = `req_${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    const reason = verdict && verdict.reason ? `${verdict.same ? 'ok' : 'check'} · ${verdict.reason}`.slice(0, 200) : '';
+    try {
+      await reqDbRun(
+        env,
+        `INSERT INTO update_requests
+          (id, category, show_id, show_title, notice_url, image_data_url, memo, fingerprint, status, review_reason, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
+        [id, category, showId, showTitle, noticeUrl, imageDataUrl, memo ? memo : null, fingerprint, status, reason, now, now],
+      );
+    } catch (err) {
+      /* 새 D1 에 표가 아직 없으면 만들어 한 번 더 */
+      if (/no such table/i.test(str(err && err.message))) {
+        await reqDbEnsure(env);
+        await reqDbRun(
+          env,
+          `INSERT INTO update_requests
+            (id, category, show_id, show_title, notice_url, image_data_url, memo, fingerprint, status, review_reason, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`,
+          [id, category, showId, showTitle, noticeUrl, imageDataUrl, memo ? memo : null, fingerprint, status, reason, now, now],
+        );
+      } else {
+        throw err;
+      }
+    }
+
+    return json({
+      ok: true,
+      id,
+      status,
+      category,
+      message: status === 'needs_review' ? REQ_MSG_OTHER : REQ_MSG_PENDING,
+      checked: {
+        noticeRead: !!notice,
+        judged: !!verdict,
+        reason: verdict ? verdict.reason : '',
+      },
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/submit]', str(err && err.message));
+    if (err && err.message === 'no-db') return reqDbMissing(origin, env);
+    return json({ ok: false, code: 'server', message: '요청을 접수하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, 500, origin, env);
+  }
+}
+
+async function handleRequestsList(request, env, origin, url) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  if (!(await reqAdminOk(request, env))) {
+    return json({ ok: false, code: 'forbidden', message: '관리자만 볼 수 있어요.' }, 403, origin, env);
+  }
+  const rawStatus = str(url.searchParams.get('status'));
+  const wanted = rawStatus
+    ? rawStatus.split(',').map((s) => s.trim()).filter((s) => REQ_STATUSES.includes(s))
+    : ['pending', 'needs_review'];
+  if (!wanted.length) {
+    return json({ ok: false, code: 'invalid', message: '상태 값을 확인해 주세요.' }, 400, origin, env);
+  }
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || REQ_LIST_DEFAULT, 1), REQ_LIST_MAX);
+  try {
+    let rows = [];
+    try {
+      const placeholders = wanted.map((_, i) => `?${i + 1}`).join(', ');
+      rows = await reqDbAll(
+        env,
+        `SELECT id, category, show_id, show_title, notice_url, image_data_url, memo, status, review_reason, created_at, updated_at, approved_by, applied_at
+           FROM update_requests WHERE status IN (${placeholders}) ORDER BY created_at DESC LIMIT ${limit}`,
+        wanted,
+      );
+    } catch (err) {
+      if (!/no such table/i.test(str(err && err.message))) throw err;
+      await reqDbEnsure(env);
+      rows = [];
+    }
+    let counts = {};
+    try {
+      const grouped = await reqDbAll(env, 'SELECT status, COUNT(*) AS n FROM update_requests GROUP BY status');
+      counts = grouped.reduce((acc, r) => ({ ...acc, [str(r.status)]: Number(r.n) || 0 }), {});
+    } catch (_) { counts = {}; }
+    return json({
+      ok: true,
+      statuses: wanted,
+      counts,
+      total: rows.length,
+      items: rows.map((r) => reqRowView(r)),
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/list]', str(err && err.message));
+    return json({ ok: false, code: 'server', message: '요청 목록을 읽지 못했어요.' }, 500, origin, env);
+  }
+}
+
+async function handleRequestsItem(request, env, origin, url) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  if (!(await reqAdminOk(request, env))) {
+    return json({ ok: false, code: 'forbidden', message: '관리자만 볼 수 있어요.' }, 403, origin, env);
+  }
+  const id = str(url.searchParams.get('id'));
+  if (!id) return json({ ok: false, code: 'invalid', message: '요청 번호가 없어요.' }, 400, origin, env);
+  try {
+    const rows = await reqDbAll(env, 'SELECT * FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
+    if (!rows.length) return json({ ok: false, code: 'not-found', message: '그 요청을 찾지 못했어요.' }, 404, origin, env);
+    return json({ ok: true, item: reqRowView(rows[0], { withImage: true }), version: VERSION }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/item]', str(err && err.message));
+    return json({ ok: false, code: 'server', message: '요청을 읽지 못했어요.' }, 500, origin, env);
+  }
+}
+
+async function handleRequestsDecide(request, env, origin) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  if (!(await reqAdminOk(request, env))) {
+    return json({ ok: false, code: 'forbidden', message: '관리자만 처리할 수 있어요.' }, 403, origin, env);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ ok: false, code: 'invalid', message: '요청 본문이 JSON 이 아니에요.' }, 400, origin, env);
+  }
+  const id = str(body && body.id);
+  const action = str(body && body.action);
+  const by = oneLine(body && body.by, 40) || 'admin';
+  const reason = oneLine(body && body.reason, 200);
+  if (!id) return json({ ok: false, code: 'invalid', message: '요청 번호가 없어요.' }, 400, origin, env);
+  const next = { approve: 'approved', reject: 'rejected', applied: 'applied' }[action];
+  if (!next) return json({ ok: false, code: 'invalid', message: '처리 값은 approve · reject · applied 중 하나예요.' }, 400, origin, env);
+  const now = new Date().toISOString();
+  try {
+    const rows = await reqDbAll(env, 'SELECT status FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
+    if (!rows.length) return json({ ok: false, code: 'not-found', message: '그 요청을 찾지 못했어요.' }, 404, origin, env);
+    const prev = str(rows[0].status);
+    if (action === 'applied') {
+      await reqDbRun(
+        env,
+        'UPDATE update_requests SET status = ?1, approved_by = ?2, applied_at = ?3, updated_at = ?3, review_reason = ?4 WHERE id = ?5',
+        [next, by, now, reason || 'applied', id],
+      );
+    } else if (action === 'approve') {
+      await reqDbRun(
+        env,
+        'UPDATE update_requests SET status = ?1, approved_by = ?2, updated_at = ?3, review_reason = ?4 WHERE id = ?5',
+        [next, by, now, reason || 'approved', id],
+      );
+    } else {
+      await reqDbRun(
+        env,
+        'UPDATE update_requests SET status = ?1, updated_at = ?2, review_reason = ?3 WHERE id = ?4',
+        [next, now, reason || 'rejected', id],
+      );
+    }
+    const after = await reqDbAll(env, 'SELECT * FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
+    return json({
+      ok: true,
+      from: prev,
+      item: reqRowView(after[0] || {}),
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/decide]', str(err && err.message));
+    return json({ ok: false, code: 'server', message: '요청을 처리하지 못했어요.' }, 500, origin, env);
+  }
+}
+
+async function handleRequestsDelete(request, env, origin, url) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  if (!(await reqAdminOk(request, env))) {
+    return json({ ok: false, code: 'forbidden', message: '관리자만 지울 수 있어요.' }, 403, origin, env);
+  }
+  const id = str(url.searchParams.get('id'));
+  if (!id) return json({ ok: false, code: 'invalid', message: '요청 번호가 없어요.' }, 400, origin, env);
+  try {
+    const rows = await reqDbAll(env, 'SELECT id FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
+    if (!rows.length) return json({ ok: false, code: 'not-found', message: '그 요청을 찾지 못했어요.' }, 404, origin, env);
+    await reqDbRun(env, 'DELETE FROM update_requests WHERE id = ?1', [id]);
+    return json({ ok: true, deleted: id, version: VERSION }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/delete]', str(err && err.message));
+    return json({ ok: false, code: 'server', message: '요청을 지우지 못했어요.' }, 500, origin, env);
+  }
+}
+
+/* 승인된 요청을 공용 DB 반영용 JSON 으로 내보낸다(관리자가 직접 확인·반영) */
+async function handleRequestsExport(request, env, origin, url) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  if (!(await reqAdminOk(request, env))) {
+    return json({ ok: false, code: 'forbidden', message: '관리자만 볼 수 있어요.' }, 403, origin, env);
+  }
+  const status = str(url.searchParams.get('status')) || 'approved';
+  try {
+    const rows = await reqDbAll(
+      env,
+      'SELECT id, category, show_id, show_title, notice_url, memo, status, approved_by, created_at, applied_at FROM update_requests WHERE status = ?1 ORDER BY created_at ASC',
+      [REQ_STATUSES.includes(status) ? status : 'approved'],
+    );
+    return json({
+      ok: true,
+      status,
+      generatedAt: new Date().toISOString(),
+      count: rows.length,
+      requests: rows.map((r) => reqRowView(r)),
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/export]', str(err && err.message));
+    return json({ ok: false, code: 'server', message: '요청을 내보내지 못했어요.' }, 500, origin, env);
   }
 }
 
@@ -2522,9 +3056,13 @@ export default {
           'DELETE /friends/share': '공유 끄기',
           'POST /friends/rotate': '공유 코드 재발급',
           'POST /contribute-seatmap': '좌석배치도 제보 → GitHub PR',
+          'POST /requests/submit': '이벤트 업데이트 요청 접수',
+          'GET /requests/list': '요청함 (관리자)',
+          'POST /requests/decide': '요청 승인·반려 (관리자)',
         },
         hasVision: !!str(env && env.GEMINI_API_KEY),
         hasFriendsDb: !!(env && env.DB),
+        hasRequestsDb: !!(env && env.REQ_DB),
         hasGithub: !!str(env && env.GITHUB_TOKEN),
       }, 200, origin, env);
     }
@@ -2552,6 +3090,24 @@ export default {
         if (request.method === 'GET' && hit) return await handleFriendShareGet(request, env, origin, decodeURIComponent(hit[1]));
         return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
       } catch (err) {
+        return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
+      }
+    }
+    /* 65차 — 이벤트 업데이트 요청 (D1 `REQ_DB`). 관리자 경로는 X-Admin-Key 로 가린다. */
+    if (path === '/requests' || path.startsWith('/requests/')) {
+      if (!originAllowed(origin, env)) {
+        return json({ ok: false, error: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
+      }
+      try {
+        if (request.method === 'POST' && path === '/requests/submit') return await handleRequestsSubmit(request, env, origin);
+        if (request.method === 'GET' && path === '/requests/list') return await handleRequestsList(request, env, origin, url);
+        if (request.method === 'GET' && path === '/requests/item') return await handleRequestsItem(request, env, origin, url);
+        if (request.method === 'GET' && path === '/requests/export') return await handleRequestsExport(request, env, origin, url);
+        if (request.method === 'POST' && path === '/requests/decide') return await handleRequestsDecide(request, env, origin);
+        if (request.method === 'DELETE' && path === '/requests/item') return await handleRequestsDelete(request, env, origin, url);
+        return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
+      } catch (err) {
+        console.error('[requests]', str(err && err.message));
         return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
       }
     }

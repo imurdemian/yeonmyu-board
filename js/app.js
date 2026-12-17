@@ -39,6 +39,9 @@ const EVENT_MANUAL_UI = true;
    평문 키는 코드에 넣지 않는다 — 넣은 문자열의 SHA-256 해시만 비교한다. */
 const ADMIN_HASH = 'a6f82931b2a9128b902cf0ae1f629b2ba353c3dbcc6804cc273e3997c235215b';
 const ADMIN_LS_KEY = 'ymv2.admin';
+/* 65차 — 관리자 키 **원문**. 요청함 API(`X-Admin-Key`)에만 쓰고, 저장하지 않는다
+   (localStorage·IndexedDB·백업·공유 링크 어디에도 남기지 않는다). 새로고침하면 사라진다. */
+let adminKeyRaw = '';
 let adminMode = (() => {
   try { return localStorage.getItem(ADMIN_LS_KEY) === 'on'; } catch (_) { return false; }
 })();
@@ -66,6 +69,11 @@ function applyAdminMode(on) {
   }
   const editBtn = $('#btnShowEdit');
   if (editBtn) editBtn.hidden = !adminMode;
+  /* 65차 — 📋 요청함은 관리자 모드에서만 보인다(사용자 모드에서는 DOM 에서 숨김) */
+  const inboxBtn = $('#btnRequestInbox');
+  if (inboxBtn) inboxBtn.hidden = !adminMode;
+  /* 관리자 모드를 끄면 메모리에 둔 열쇠 원문도 지운다 */
+  if (!adminMode) adminKeyRaw = '';
   /* 열쇠 상태가 바뀌면 공연정보 화면의 관리자 전용 버튼을 다시 그린다 */
   if (state.showPage && els.showPage && !els.showPage.hidden) renderShowPage({ keepScroll: true });
 }
@@ -80,7 +88,7 @@ function onAdminChipClick() {
   openAdminKeyModal();
 }
 
-function openAdminKeyModal() {
+function openAdminKeyModal(next) {
   openModal({
     title: '🔑 열쇠',
     body: `
@@ -119,9 +127,11 @@ function openAdminKeyModal() {
             input.select();
             return;
           }
+          adminKeyRaw = raw;   // 요청함 API 에만 쓴다(저장하지 않음)
           applyAdminMode(true);
           closeModal();
           toast('관리자 모드를 켰어요.', '🔑');
+          if (typeof next === 'function') setTimeout(next, 0);
         } catch (err) {
           console.error(err);
           hint.hidden = false;
@@ -4683,6 +4693,12 @@ function spHeroHTML(show) {
       <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">최신 정보 동기화</span></button>
       ${seatChip}
     </div>
+    ${/* 65차 — 사용자 모드에서도 보이는 📮 업데이트 요청. 위의 두 버튼 줄이 좁아(390px) 한 줄을 따로 쓴다. */ ''}
+    <div class="sp-request-row">
+      <button type="button" class="btn ghost sm sp-request" data-act="updatereq" aria-label="이벤트 업데이트 요청">
+        <span aria-hidden="true">📮</span><span>이벤트 업데이트 요청</span><small>공식 공지 링크만 있으면 돼요</small>
+      </button>
+    </div>
   </section>`;
 }
 
@@ -8922,6 +8938,485 @@ function openSubmitSheet(show) {
   });
 }
 
+/* ══ 65차 — 📮 이벤트 업데이트 요청 · 📋 요청함 ══════════════════════════
+   사용자 모드: 공식 공지 링크를 붙여 공용 DB(이벤트·회차·공연 정보) 업데이트를 요청한다.
+     · 서버(중계 워커 2.8.0)가 ①이미 접수된 내용 ②공용 DB에 이미 있는 내용 ③링크 내용과
+       요청 내용이 명백히 다른지 를 자동으로 본다. 반려되면 그 이유를 그대로 보여 준다.
+     · 접수되면 "매일 오전 6시 · 오후 6시 · 자정에 순차 검토" 안내를 보여 준다.
+   관리자 모드(🔑): `📋 요청함` 에서 대기·승인필요 건을 보고 ✅ 승인 / ❌ 반려 / 🗑️ 지우기.
+     · 관리자 경로는 `X-Admin-Key` 헤더가 있어야 답한다. 키 원문은 **이 실행 메모리에만**
+       둔다(저장하지 않는다). 새로고침하면 열쇠를 한 번 더 넣어야 한다.
+     · 사용자 모드에서는 목록·요청함 버튼이 DOM 에도 없다.
+   ========================================================================= */
+const REQ_DEFAULT_SERVER = 'https://yeonmyu-notice.imurdemian.workers.dev';
+const REQ_TIMEOUT = 120000;
+const REQ_MEMO_MAX = 100;
+const REQ_CATS = [
+  { key: 'show_register', label: '공연 정보 등록 요청', desc: '디비에 없어 공연 일정에서 검색이 안 되는 공연' },
+  { key: 'event_update', label: '이벤트 추가/수정/삭제 요청', desc: '공연 정보는 있는데 이벤트 업데이트가 안 된 경우' },
+  { key: 'perf_add', label: '회차 정보 추가 요청', desc: '회차 캐스팅 정보 업데이트' },
+  { key: 'other', label: '기타', desc: '그 밖의 요청 · 100자 이내' },
+];
+const REQ_STATUS_LABEL = {
+  pending: { text: '대기중', cls: 'pending' },
+  needs_review: { text: '승인필요', cls: 'needs' },
+  approved: { text: '승인됨', cls: 'approved' },
+  applied: { text: '반영완료', cls: 'applied' },
+  rejected: { text: '반려', cls: 'rejected' },
+};
+/* 관리자 키 원문(`adminKeyRaw`)은 위쪽 61차 관리자 모드 블록에서 선언한다 —
+   localStorage·IndexedDB·백업에 남기지 않고 이 실행 메모리에만 둔다. */
+
+function requestsServerUrl() {
+  return (workerUrlNow() || REQ_DEFAULT_SERVER).replace(/\/+$/, '');
+}
+
+async function requestsFetch(path, { method = 'GET', payload = null, admin = false, timeout = REQ_TIMEOUT } = {}) {
+  const base = requestsServerUrl();
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeout) : null;
+  const headers = {};
+  if (method !== 'GET') headers['content-type'] = 'application/json';
+  if (admin) {
+    if (!adminKeyRaw) throw new Error('열쇠를 먼저 넣어 주세요.');
+    headers['X-Admin-Key'] = adminKeyRaw;
+  }
+  try {
+    const res = await fetch(`${base}${path}`, {
+      method,
+      headers,
+      body: method === 'GET' ? undefined : JSON.stringify(payload || {}),
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok, status: res.status, data: data || {} };
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('요청 서버 응답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.');
+    throw new Error('요청 서버에 닿지 못했어요. 인터넷 연결을 확인해 주세요.');
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/* 사진 한 장을 1000px JPEG 로 줄여 data URL 로 — 서버·DB 용량을 아낀다 */
+async function requestImageDataUrl(file) {
+  const blob = await compressImageFile(file, { maxW: 1000, quality: 0.72, maxBytes: 420000, minQuality: 0.5 });
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('사진을 읽지 못했습니다.'));
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function fmtReqTime( iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso || ''));
+  if (!m) return String(iso || '');
+  return `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}`;
+}
+
+/* ── 📮 요청 모달 ─────────────────────────────────────────────────── */
+function openUpdateRequestSheet(show) {
+  const presetShow = show && show.id ? show : null;
+  let category = 'event_update';
+  let image = null;   // { dataUrl, name }
+
+  const titleList = state.shows.map((s) => String(s.title || '').trim()).filter(Boolean);
+  const catHTML = REQ_CATS.map((c) => `
+    <label class="req-cat" data-cat="${c.key}">
+      <input type="radio" name="reqCategory" value="${c.key}" ${c.key === category ? 'checked' : ''}>
+      <span class="req-cat-body"><b>${esc(c.label)}</b><small>${esc(c.desc)}</small></span>
+    </label>`).join('');
+
+  openModal({
+    title: '📮 이벤트 업데이트 요청',
+    wide: true,
+    body: `
+      <p class="set-note">공식 공지 <b>링크 하나</b>면 충분해요. 링크 내용과 요청 내용을 대조한 뒤 매일 <b>오전 6시 · 오후 6시 · 자정</b>에 순차적으로 검토·반영해요.</p>
+      <div class="field">
+        <span class="req-label">요청 분류</span>
+        <div class="req-cats">${catHTML}</div>
+      </div>
+      <div class="field">
+        <label for="reqShow" id="reqShowLabel">작품</label>
+        <input type="text" id="reqShow" list="reqShowList" autocomplete="off" spellcheck="false"
+          placeholder="작품명을 검색하거나 직접 적어 주세요" value="${presetShow ? esc(presetShow.title) : ''}">
+        <datalist id="reqShowList">${titleList.map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist>
+        <p class="field-hint" id="reqShowHint">공용 디비에 있는 작품이에요. 이름을 치면 목록에서 골라져요.</p>
+      </div>
+      <div class="field">
+        <label for="reqUrl">공지 링크 <span class="req-req">필수</span></label>
+        <input type="url" id="reqUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/…">
+        <p class="field-hint">X 게시물 · 공식 홈페이지 · 예매처 공지 주소</p>
+      </div>
+      <div class="field">
+        <label for="reqImage">공지 이미지 <span class="req-opt">선택</span></label>
+        <input type="file" id="reqImage" accept="image/*" class="req-file">
+        <div class="req-thumb" id="reqThumb" hidden>
+          <img id="reqThumbImg" alt="첨부한 공지 이미지">
+          <button type="button" class="btn ghost sm" id="reqThumbDel">지우기</button>
+        </div>
+        <p class="field-hint">캐스팅표처럼 글자가 많은 사진이면 링크와 함께 올려 주세요.</p>
+      </div>
+      <div class="field" id="reqMemoField" hidden>
+        <label for="reqMemo">요청 내용 <span class="req-req">필수</span></label>
+        <textarea id="reqMemo" rows="3" maxlength="${REQ_MEMO_MAX}" placeholder="예: 12/24 크리스마스 포토카드 이벤트가 빠져 있어요"></textarea>
+        <div class="req-count" id="reqMemoCount">0 / ${REQ_MEMO_MAX}</div>
+      </div>
+      <p class="ocr-status err" id="reqHint" hidden></p>`,
+    foot: `<button type="button" class="btn ghost" data-req="cancel">취소</button>
+      <button type="button" class="btn primary" data-req="send">요청 보내기</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      const showEl = $('#reqShow', bodyEl);
+      const urlEl = $('#reqUrl', bodyEl);
+      const memoEl = $('#reqMemo', bodyEl);
+      const memoField = $('#reqMemoField', bodyEl);
+      const memoCount = $('#reqMemoCount', bodyEl);
+      const hint = $('#reqHint', bodyEl);
+      const sendBtn = footEl.querySelector('[data-req="send"]');
+      const fileEl = $('#reqImage', bodyEl);
+      const thumb = $('#reqThumb', bodyEl);
+      const thumbImg = $('#reqThumbImg', bodyEl);
+
+      const showHint = (msg) => {
+        hint.hidden = false;
+        hint.textContent = msg;
+      };
+      const clearHint = () => { hint.hidden = true; hint.textContent = ''; };
+
+      const paint = () => {
+        const isRegister = category === 'show_register';
+        $('#reqShowLabel', bodyEl).textContent = isRegister ? '공연명' : '작품';
+        showEl.placeholder = isRegister ? '디비에 없는 공연 이름을 적어 주세요' : '작품명을 검색하거나 직접 적어 주세요';
+        $('#reqShowHint', bodyEl).textContent = isRegister
+          ? '공연 일정에서 검색되지 않는 새 공연이면 이름을 그대로 적어 주세요.'
+          : '공용 디비에 있는 작품이에요. 이름을 치면 목록에서 골라져요.';
+        memoField.hidden = category !== 'other';
+      };
+
+      bodyEl.querySelectorAll('input[name="reqCategory"]').forEach((input) => {
+        input.addEventListener('change', () => {
+          if (!input.checked) return;
+          category = input.value;
+          clearHint();
+          paint();
+          if (category === 'other') memoEl.focus();
+        });
+      });
+
+      memoEl.addEventListener('input', () => {
+        memoCount.textContent = `${memoEl.value.length} / ${REQ_MEMO_MAX}`;
+      });
+
+      fileEl.addEventListener('change', async () => {
+        const file = (fileEl.files || [])[0];
+        if (!file) return;
+        clearHint();
+        try {
+          const dataUrl = await requestImageDataUrl(file);
+          image = { dataUrl, name: file.name || '공지 이미지' };
+          thumbImg.src = dataUrl;
+          thumb.hidden = false;
+        } catch (err) {
+          console.error(err);
+          image = null;
+          thumb.hidden = true;
+          showHint('사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요.');
+        }
+      });
+      $('#reqThumbDel', bodyEl).addEventListener('click', () => {
+        image = null;
+        fileEl.value = '';
+        thumb.hidden = true;
+        thumbImg.removeAttribute('src');
+      });
+
+      footEl.querySelector('[data-req="cancel"]').addEventListener('click', closeModal);
+
+      sendBtn.addEventListener('click', async () => {
+        if (sendBtn.disabled) return;
+        const title = showEl.value.trim();
+        const noticeUrl = urlEl.value.trim();
+        const memo = memoEl.value.trim();
+        clearHint();
+        if (category !== 'other' && !title) {
+          showHint(category === 'show_register' ? '공연명을 적어 주세요.' : '작품을 골라 주세요.');
+          showEl.focus();
+          return;
+        }
+        if (!noticeUrl) {
+          showHint('공지 링크를 넣어 주세요. 링크가 있어야 확인해서 반영할 수 있어요.');
+          urlEl.focus();
+          return;
+        }
+        if (!/^https?:\/\//i.test(noticeUrl)) {
+          showHint('공지 링크는 http:// 또는 https:// 주소로 넣어 주세요.');
+          urlEl.focus();
+          return;
+        }
+        if (category === 'other' && !memo) {
+          showHint(`기타 요청은 내용을 ${REQ_MEMO_MAX}자 이내로 적어 주세요.`);
+          memoEl.focus();
+          return;
+        }
+        if ([...memo].length > REQ_MEMO_MAX) {
+          showHint(`메모는 ${REQ_MEMO_MAX}자 이내로 적어 주세요.`);
+          memoEl.focus();
+          return;
+        }
+        let showId = '';
+        if (category !== 'show_register') {
+          const hit = cat.matchShowByTitle(state.shows, title)
+            || state.shows.find((s) => String(s.title || '').trim().toLowerCase() === title.toLowerCase());
+          if (!hit) {
+            showHint('작품을 목록에서 골라 주세요. 디비에 없는 공연이면 분류를 「공연 정보 등록 요청」으로 바꿔 주세요.');
+            showEl.focus();
+            return;
+          }
+          showId = hit.id;
+        }
+
+        sendBtn.disabled = true;
+        const prevLabel = sendBtn.textContent;
+        sendBtn.textContent = '확인 중…';
+        try {
+          const res = await requestsFetch('/requests/submit', {
+            method: 'POST',
+            payload: {
+              category,
+              showId,
+              showTitle: title,
+              noticeUrl,
+              memo: category === 'other' ? memo : '',
+              imageDataUrl: image ? image.dataUrl : '',
+            },
+          });
+          const data = res.data || {};
+          if (res.ok && data.ok) {
+            showRequestResult({
+              kind: 'ok',
+              title: '요청을 접수했어요',
+              message: data.message || '정보 제공 감사합니다!',
+              meta: `접수번호 ${data.id}${data.status === 'needs_review' ? ' · 내용 확인 후 반영 여부가 결정돼요' : ''}`,
+              icon: '📮',
+            });
+            return;
+          }
+          const code = String(data.code || '');
+          showRequestResult({
+            kind: 'fail',
+            title: code === 'duplicate' ? '이미 있는 내용이에요' : (code === 'mismatch' ? '링크 내용이 달라요' : '접수하지 못했어요'),
+            message: data.message || '요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+            meta: code === 'duplicate'
+              ? '공용 디비에 이미 반영돼 있거나, 같은 신청이 접수돼 있어요.'
+              : (code === 'mismatch' ? '요청한 작품·내용과 링크의 글이 서로 다른 것 같아요. 맞는 공지 링크인지 확인해 주세요.' : ''),
+            icon: '🚫',
+          });
+        } catch (err) {
+          console.error(err);
+          sendBtn.disabled = false;
+          sendBtn.textContent = prevLabel;
+          showHint(err && err.message ? err.message : '요청을 보내지 못했어요.');
+        }
+      });
+
+      paint();
+      if (!presetShow) showEl.focus();
+    },
+  });
+}
+
+/* 결과 카드 — 모달 본문을 결과로 바꾸고 발은 [닫기] 하나만 남긴다 */
+function showRequestResult({ kind, title, message, meta = '', icon = '📮' }) {
+  openModal({
+    title: kind === 'ok' ? '📮 요청 접수' : '🚫 요청 반려',
+    body: `
+      <div class="req-result ${kind === 'ok' ? 'ok' : 'fail'}">
+        <div class="req-result-emoji" aria-hidden="true">${icon}</div>
+        <h3>${esc(title)}</h3>
+        <p class="req-result-msg">${esc(message)}</p>
+        ${meta ? `<p class="req-result-meta">${esc(meta)}</p>` : ''}
+      </div>`,
+    foot: '<button type="button" class="btn primary" data-req="close">닫기</button>',
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-req="close"]').addEventListener('click', closeModal);
+    },
+  });
+}
+
+/* ── 📋 요청함 (관리자 모드 전용) ──────────────────────────────────── */
+function openRequestInbox() {
+  if (!adminMode) return;
+  if (!adminKeyRaw) {
+    /* 열쇠 원문은 저장하지 않는다 — 새로고침 뒤에는 한 번 더 넣는다 */
+    toast('열쇠를 한 번 더 넣어 주세요.', '🔑');
+    openAdminKeyModal(() => openRequestInbox());
+    return;
+  }
+  const groups = [
+    { key: 'pending,needs_review', label: '대기·승인필요' },
+    { key: 'approved', label: '승인됨' },
+    { key: 'applied', label: '반영완료' },
+    { key: 'rejected', label: '반려' },
+  ];
+  let status = groups[0].key;
+
+  openModal({
+    title: '📋 요청함',
+    wide: true,
+    body: `
+      <div class="req-inbox-tabs" role="tablist" aria-label="요청 상태">
+        ${groups.map((g, i) => `<button type="button" class="req-inbox-tab${i === 0 ? ' is-on' : ''}" data-reqstatus="${g.key}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}">${esc(g.label)}</button>`).join('')}
+      </div>
+      <p class="req-inbox-note" id="reqInboxNote"></p>
+      <div class="req-inbox-list" id="reqInboxList"><p class="sp-hint">불러오는 중…</p></div>`,
+    foot: '<button type="button" class="btn ghost" data-req="refresh">🔄 새로고침</button>'
+      + '<button type="button" class="btn primary" data-req="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const listEl = $('#reqInboxList', bodyEl);
+      const noteEl = $('#reqInboxNote', bodyEl);
+
+      const load = async () => {
+        listEl.innerHTML = '<p class="sp-hint">불러오는 중…</p>';
+        try {
+          const res = await requestsFetch(`/requests/list?status=${encodeURIComponent(status)}&limit=50`, { admin: true });
+          if (!res.ok) {
+            const msg = (res.data && res.data.message) || `요청함을 열지 못했어요 (HTTP ${res.status}).`;
+            listEl.innerHTML = `<p class="ocr-status err">${esc(msg)}</p>`;
+            return;
+          }
+          const data = res.data || {};
+          const counts = data.counts || {};
+          noteEl.textContent = `대기 ${counts.pending || 0} · 승인필요 ${counts.needs_review || 0} · 승인 ${counts.approved || 0} · 반영완료 ${counts.applied || 0} · 반려 ${counts.rejected || 0}`;
+          const items = Array.isArray(data.items) ? data.items : [];
+          if (!items.length) {
+            listEl.innerHTML = '<p class="sp-empty">이 상태의 요청이 없어요.</p>';
+            return;
+          }
+          listEl.innerHTML = items.map((it) => {
+            const st = REQ_STATUS_LABEL[it.status] || { text: it.status, cls: '' };
+            const canDecide = it.status === 'pending' || it.status === 'needs_review' || it.status === 'approved';
+            return `<article class="req-item" data-reqid="${esc(it.id)}">
+              <div class="req-item-head">
+                <span class="req-chip ${esc(st.cls)}">${esc(st.text)}</span>
+                <b class="req-item-title">${esc(it.showTitle || '(작품명 없음)')}</b>
+                <span class="req-item-time">${esc(fmtReqTime(it.createdAt))}</span>
+              </div>
+              <p class="req-item-cat">${esc(it.categoryLabel || it.category)}</p>
+              ${it.memo ? `<p class="req-item-memo">${esc(it.memo)}</p>` : ''}
+              <div class="req-item-links">
+                <a href="${esc(it.noticeUrl)}" target="_blank" rel="noopener noreferrer">공지 링크 ↗</a>
+                ${it.hasImage ? `<button type="button" class="req-linkbtn" data-reqimg="${esc(it.id)}">🖼 이미지</button>` : ''}
+                ${it.approvedBy ? `<span class="req-item-by">${esc(it.approvedBy)}</span>` : ''}
+              </div>
+              <div class="req-item-ops">
+                ${canDecide ? `<button type="button" class="btn soft sm" data-reqdecide="approve" data-reqid="${esc(it.id)}">✅ 승인</button>` : ''}
+                ${it.status !== 'rejected' && it.status !== 'applied' ? `<button type="button" class="btn ghost sm" data-reqdecide="reject" data-reqid="${esc(it.id)}">❌ 반려</button>` : ''}
+                <button type="button" class="btn ghost sm req-del" data-reqdel="${esc(it.id)}">🗑️ 지우기</button>
+              </div>
+            </article>`;
+          }).join('');
+        } catch (err) {
+          console.error(err);
+          listEl.innerHTML = `<p class="ocr-status err">${esc(err && err.message ? err.message : '요청함을 열지 못했어요.')}</p>`;
+        }
+      };
+
+      const decide = async (id, action) => {
+        try {
+          const res = await requestsFetch('/requests/decide', {
+            method: 'POST',
+            admin: true,
+            payload: { id, action, by: '윤혜영·해나', reason: action === 'reject' ? '관리자 반려' : '' },
+          });
+          if (!res.ok || !(res.data && res.data.ok)) {
+            toast((res.data && res.data.message) || '처리하지 못했어요.', '⚠️');
+            return;
+          }
+          toast(action === 'approve' ? '승인했어요.' : (action === 'reject' ? '반려했어요.' : '반영완료로 표시했어요.'), action === 'reject' ? '❌' : '✅');
+          load();
+        } catch (err) {
+          console.error(err);
+          toast(err && err.message ? err.message : '처리하지 못했어요.', '⚠️');
+        }
+      };
+
+      bodyEl.addEventListener('click', async (ev) => {
+        const tab = ev.target.closest('[data-reqstatus]');
+        if (tab) {
+          status = tab.dataset.reqstatus;
+          bodyEl.querySelectorAll('[data-reqstatus]').forEach((b) => {
+            const on = b === tab;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          load();
+          return;
+        }
+        const dec = ev.target.closest('[data-reqdecide]');
+        if (dec) {
+          const id = dec.dataset.reqid;
+          const action = dec.dataset.reqdecide;
+          if (action === 'reject') {
+            confirmDialog({
+              title: '❌ 요청 반려',
+              message: '이 요청을 반려할까요? 반려한 요청은 같은 내용으로 다시 신청할 수 있어요.',
+              confirmLabel: '반려',
+              danger: true,
+              onConfirm: async () => { await decide(id, 'reject'); },
+            });
+            return;
+          }
+          await decide(id, action);
+          return;
+        }
+        const del = ev.target.closest('[data-reqdel]');
+        if (del) {
+          const id = del.dataset.reqdel;
+          confirmDialog({
+            title: '🗑️ 요청 지우기',
+            message: '이 요청을 DB 에서 지울까요? 시험용으로 넣은 요청을 정리할 때 씁니다.',
+            confirmLabel: '지우기',
+            danger: true,
+            onConfirm: async () => {
+              try {
+                const res = await requestsFetch(`/requests/item?id=${encodeURIComponent(id)}`, { method: 'DELETE', admin: true });
+                if (!res.ok) {
+                  toast((res.data && res.data.message) || '지우지 못했어요.', '⚠️');
+                  return;
+                }
+                toast('요청을 지웠어요.', '🗑️');
+                load();
+              } catch (err) {
+                console.error(err);
+                toast(err && err.message ? err.message : '지우지 못했어요.', '⚠️');
+              }
+            },
+          });
+          return;
+        }
+        const img = ev.target.closest('[data-reqimg]');
+        if (img) {
+          try {
+            const res = await requestsFetch(`/requests/item?id=${encodeURIComponent(img.dataset.reqimg)}`, { admin: true });
+            const url = res.ok && res.data && res.data.item && res.data.item.imageDataUrl;
+            if (!url) { toast('첨부 이미지가 없어요.', '🖼'); return; }
+            openLightbox(url, { label: '공지 이미지' });
+          } catch (err) {
+            console.error(err);
+            toast('이미지를 열지 못했어요.', '⚠️');
+          }
+        }
+      });
+
+      footEl.querySelector('[data-req="close"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-req="refresh"]').addEventListener('click', load);
+      load();
+    },
+  });
+}
+
 /* 61차 — `공연 정보 파일 (JSON)` 섹션을 설정에서 지우면서, 그 내보내기·가져오기
    함수(downloadJson·safeFileName·exportShowJson·importShowJsonFromPicker)도 함께 지웠다.
    공연 정보는 공연정보 페이지의 `🔗 공유 링크`로만 주고받는다. */
@@ -9049,6 +9544,7 @@ function bindShowPage() {
       case 'refresh': refreshLatest(); break;
       case 'dedupe': cleanShowEvents(show); break;
       case 'submitdb': openSubmitSheet(show); break;
+      case 'updatereq': openUpdateRequestSheet(show); break;
       case 'showlist': openShowList(); break;
       default: break;
     }
@@ -10854,6 +11350,14 @@ function bindPanelActions() {
 /* ── 이벤트 연결 ──────────────────────────────────────────────────── */
 function bindEvents() {
   $('#btnAdd').addEventListener('click', openAddChooser);
+  /* 65차 — 📮 이벤트 업데이트 요청(누구나) · 📋 요청함(관리자 모드에서만 보임) */
+  const reqBtn = $('#btnUpdateRequest');
+  if (reqBtn) reqBtn.addEventListener('click', () => openUpdateRequestSheet(null));
+  const inboxBtn = $('#btnRequestInbox');
+  if (inboxBtn) {
+    inboxBtn.hidden = !adminMode;
+    inboxBtn.addEventListener('click', openRequestInbox);
+  }
   $('#btnShows').addEventListener('click', openShowList);
   $('#btnShowsCal').addEventListener('click', openShowList);
   $('#btnShowBack').addEventListener('click', closeShowPage);

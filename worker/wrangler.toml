@@ -27,3 +27,15 @@ workers_dev = true
 binding = "DB"
 database_name = "yeonmyu-friends"
 database_id = "a650e77b-d79f-4675-8411-1a6fbcc0f05b"
+
+# ── 65차 · 이벤트 업데이트 요청 (Cloudflare D1) ──────────────────────────
+# 2026-12-17 — 대시보드에서 D1 `yeonmyu-requests` 를 만들고 `yeonmyu-notice` 워커에
+# `REQ_DB` 로 연결했습니다. 표는 `worker/schema-requests.sql` 의 `update_requests`.
+# 관리자 경로(`/requests/list`·`decide`·`item`)는 시크릿 `ADMIN_KEY_HASH`(관리자 키의 SHA-256)로 가립니다.
+#   npx wrangler@latest d1 execute yeonmyu-requests --remote --file worker/schema-requests.sql
+#   npx wrangler@latest secret put ADMIN_KEY_HASH
+
+[[d1_databases]]
+binding = "REQ_DB"
+database_name = "yeonmyu-requests"
+database_id = "65e73dc7-a973-4c35-96f6-e386cde66bd3"
