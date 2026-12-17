@@ -4623,7 +4623,7 @@ function spHeroHTML(show) {
   const linksClass = bookingItems.length >= 2 ? 'sp-links two-col' : 'sp-links';
   const linksHint = allLinks.length
     ? '정식 오픈한 예매처가 아직 없어요. 공식 X·공홈에서 열림 소식을 확인해 주세요.'
-    : '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.';
+    : (adminMode ? '공식 링크가 아직 없어요. ✏️에서 추가할 수 있어요.' : '공식 링크가 아직 없어요.');
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json)가 이 작품에 붙었는지 */
   const layout = layoutForVenue(show.venue, show.venueId);
   /* 47차 — 작품에 수집된 공식(예매처·등급별) 좌석배치도가 있으면 그쪽을 먼저 보여 준다.
