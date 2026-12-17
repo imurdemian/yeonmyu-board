@@ -343,10 +343,18 @@ function opRequestApproved(show, payload) {
 }
 
 /* ── 패치 하나 적용 ────────────────────────────────────────────────── */
+/* 작품을 못 찾았을 때 **새로 만들지 않는** op — 지우기·승인 기록은
+   내용이 없으니 제목만 있는 빈 작품을 카탈로그에 만들면 안 된다. */
+const NO_CREATE_OPS = ['delete_event', 'delete_perf', 'request_approved'];
+
 function applyPatch(shows, patch) {
   const op = str(patch.op);
   if (!OP_LABEL[op]) throw new Error(`알 수 없는 op 입니다: ${op || '(없음)'}`);
   const found = findShow(shows, patch);
+  if (!found && NO_CREATE_OPS.includes(op)) {
+    console.log(`  ⏭ ${str(patch.showTitle) || str(patch.showSlug)} — 공용 DB 에 없는 작품이라 ${OP_LABEL[op]}을(를) 건너뜁니다.`);
+    return { op, title: str(patch.showTitle), slug: '', created: false, changed: false, skipped: true, note: '작품 없음 — 건너뜀' };
+  }
   const show = found || newShowEntry(shows, patch);
   if (!found) {
     if (!str(patch.showTitle).trim()) throw new Error('새 작품을 만들 작품명이 없습니다.');
