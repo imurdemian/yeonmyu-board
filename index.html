@@ -41,8 +41,9 @@
       <button type="button" class="icon-btn" id="btnFriends" aria-label="친구 일정" title="친구 일정">
         <span aria-hidden="true">👥</span>
       </button>
-      <button type="button" class="icon-btn" id="btnBackup" aria-label="백업과 복원" title="백업·복원">
-        <span aria-hidden="true">💾</span>
+      <!-- 61차 — 백업(💾) 칩 자리에 열쇠(🔑) 칩. 사용자 모드에서는 그냥 열쇠 버튼으로만 보인다. -->
+      <button type="button" class="icon-btn key-btn" id="btnAdmin" aria-label="열쇠" title="열쇠" aria-pressed="false">
+        <span aria-hidden="true">🔑</span>
       </button>
       <button type="button" class="icon-btn" id="btnSettings" aria-label="설정" title="설정">
         <span aria-hidden="true">⚙️</span>
@@ -225,7 +226,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 4단계 · 60차 수정</span>
+    <span>연뮤 정산판 v2 · 4단계 · 61차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -319,7 +320,7 @@
     <button type="button" class="icon-btn sm" id="btnShowBack" aria-label="뒤로">‹</button>
     <h2 id="spTitle">공연정보</h2>
     <div class="sp-bar-actions">
-      <button type="button" class="icon-btn sm" id="btnShowEdit" aria-label="작품 정보 수정" title="작품 정보 수정">✏️</button>
+      <button type="button" class="icon-btn sm" id="btnShowEdit" aria-label="작품 정보 수정" title="작품 정보 수정" hidden>✏️</button>
       <button type="button" class="icon-btn sm" id="btnShowList" aria-label="작품 목록" title="작품 목록">☰</button>
     </div>
   </div>

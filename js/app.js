@@ -28,11 +28,115 @@ const STATUS = {
 };
 const STATUS_ORDER = ['planned', 'booked', 'transfer'];
 
-/* 20차 수정 — 이벤트 등록·수정 UI 전부 숨김.
-   이벤트는 자동 수집·공지로만 채운다. false 로 두면 이벤트 폼을 여는 버튼과
-   `🎉 이벤트 달력이 아직 없어요` 안내 모달이 뜨지 않는다(함수·핸들러는 모두 남아 있음).
-   다시 열 때는 true 로 바꾸면 된다(버튼 세 곳과 안내 모달이 함께 돌아온다). */
-const EVENT_MANUAL_UI = false;
+/* 61차 — 이벤트 직접 등록 UI는 **관리자 모드에서만** 보인다.
+   여기 스위치(`EVENT_MANUAL_UI`)는 화면을 통째로 끄는 용도로 남겨 두고, 실제 노출은
+   아래 `adminMode` 와 함께 본다(사용자 모드에서는 버튼·안내 모달이 DOM 에도 없다). */
+const EVENT_MANUAL_UI = true;
+
+/* ── 61차 — 관리자 모드(🔑) ────────────────────────────────────────
+   헤더의 열쇠 칩을 누르고 관리자 키를 넣으면 켜진다. 상태는 이 기기의
+   localStorage(`ymv2.admin`)에만 남아 새로고침해도 유지된다.
+   평문 키는 코드에 넣지 않는다 — 넣은 문자열의 SHA-256 해시만 비교한다. */
+const ADMIN_HASH = 'a6f82931b2a9128b902cf0ae1f629b2ba353c3dbcc6804cc273e3997c235215b';
+const ADMIN_LS_KEY = 'ymv2.admin';
+let adminMode = (() => {
+  try { return localStorage.getItem(ADMIN_LS_KEY) === 'on'; } catch (_) { return false; }
+})();
+
+function sha256Hex(text) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then((buf) => (
+    Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
+  ));
+}
+
+/* 관리자 모드 켜기/끄기 — 칩 색·작품 정보 ✏️ 버튼·지금 열려 있는 공연정보 화면을 함께 맞춘다 */
+function applyAdminMode(on) {
+  adminMode = !!on;
+  try {
+    if (adminMode) localStorage.setItem(ADMIN_LS_KEY, 'on');
+    else localStorage.removeItem(ADMIN_LS_KEY);
+  } catch (_) { /* 저장이 막힌 브라우저 */ }
+  const chip = $('#btnAdmin');
+  if (chip) {
+    chip.classList.toggle('is-on', adminMode);
+    chip.setAttribute('aria-pressed', adminMode ? 'true' : 'false');
+    /* 사용자 모드에서는 ‘관리자’라는 말을 화면·보조기기에 드러내지 않는다 */
+    chip.title = adminMode ? '관리자 모드 켜짐 · 누르면 끄기' : '열쇠';
+    chip.setAttribute('aria-label', adminMode ? '관리자 모드 끄기' : '열쇠');
+  }
+  const editBtn = $('#btnShowEdit');
+  if (editBtn) editBtn.hidden = !adminMode;
+  /* 열쇠 상태가 바뀌면 공연정보 화면의 관리자 전용 버튼을 다시 그린다 */
+  if (state.showPage && els.showPage && !els.showPage.hidden) renderShowPage({ keepScroll: true });
+}
+
+/* 열쇠 칩을 눌렀을 때 — 켜져 있으면 바로 끄고, 꺼져 있으면 키 입력 창을 연다 */
+function onAdminChipClick() {
+  if (adminMode) {
+    applyAdminMode(false);
+    toast('관리자 모드를 껐어요.', '🔒');
+    return;
+  }
+  openAdminKeyModal();
+}
+
+function openAdminKeyModal() {
+  openModal({
+    title: '🔑 열쇠',
+    body: `
+      <p class="set-note">열쇠가 있으면 여기에 넣어 주세요.</p>
+      <div class="field">
+        <label for="adminKeyInput">열쇠</label>
+        <input type="password" id="adminKeyInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="열쇠 입력">
+        <p class="field-hint" id="adminKeyHint" hidden></p>
+      </div>`,
+    foot: `<button type="button" class="btn ghost" data-act="cancel">취소</button>
+      <button type="button" class="btn primary" data-act="ok">확인</button>`,
+    autoFocus: '#adminKeyInput',
+    onMount: ({ bodyEl, footEl }) => {
+      const input = $('#adminKeyInput', bodyEl);
+      const hint = $('#adminKeyHint', bodyEl);
+      const okBtn = footEl.querySelector('[data-act="ok"]');
+      const submit = async () => {
+        const raw = String(input.value || '').trim();
+        if (!raw) {
+          hint.hidden = false;
+          hint.textContent = '열쇠를 입력해 주세요.';
+          input.focus();
+          return;
+        }
+        if (!(window.crypto && crypto.subtle)) {
+          hint.hidden = false;
+          hint.textContent = '이 브라우저에서는 열쇠를 확인할 수 없어요. https 주소로 열어 주세요.';
+          return;
+        }
+        okBtn.disabled = true;
+        try {
+          const hex = await sha256Hex(raw);
+          if (hex !== ADMIN_HASH) {
+            hint.hidden = false;
+            hint.textContent = '열쇠가 맞지 않아요.';
+            input.select();
+            return;
+          }
+          applyAdminMode(true);
+          closeModal();
+          toast('관리자 모드를 켰어요.', '🔑');
+        } catch (err) {
+          console.error(err);
+          hint.hidden = false;
+          hint.textContent = '열쇠를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+        } finally {
+          okBtn.disabled = false;
+        }
+      };
+      okBtn.addEventListener('click', submit);
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } });
+    },
+  });
+}
+
 const TRANSFER_KINDS = { out: '양도', in: '양수', share: '나눔' };
 const TRANSFER_FILTERS = [['all', '전체'], ['out', '양도'], ['in', '양수'], ['share', '나눔']];
 
@@ -1607,9 +1711,8 @@ async function saveRecord(formEl) {
       wasPlanned && record.status === 'booked' ? '🎫' : existing ? '✏️' : '✅',
     );
     /* 처음 담는 작품에 이벤트 달력이 없으면 지금 만들지 묻는다 (모달이 닫힌 뒤에 띄운다)
-       20차 수정 — 이벤트 직접 등록을 화면에서 뺐으므로 이 안내 모달도 띄우지 않는다.
-       offerEventCalendar() 함수는 지우지 않고 남겨 두었다(다시 열 때 EVENT_MANUAL_UI = true). */
-    if (EVENT_MANUAL_UI && !existing) {
+       61차 — 이벤트를 직접 만드는 길은 관리자 모드에서만 연다. 사용자 모드에서는 묻지 않는다. */
+    if (EVENT_MANUAL_UI && adminMode && !existing) {
       const savedShow = showById(record.showId) || state.shows.find((s) => s.id === record.showId);
       if (savedShow) setTimeout(() => offerEventCalendar(savedShow), 80);
     }
@@ -4914,9 +5017,9 @@ function spEventsHTML(show) {
         <button type="button" class="icon-btn sm" data-mnav="1" aria-label="다음 달">›</button>
       </div>
       <div class="sp-ev-actions sp-nav-actions">
-      ${/* 20차 수정 — `＋ 이벤트 직접 등록` 버튼 숨김(이벤트는 자동 수집·공지로만 채운다).
+      ${/* 61차 — `＋ 이벤트 직접 등록` 은 관리자 모드에서만 보인다(사용자 모드 DOM 에는 없다).
            핸들러 case 'addevent' → openEventForm() 은 지우지 않고 남겨 두었다. */ ''}
-      ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
+      ${EVENT_MANUAL_UI && adminMode ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
       ${/* 26차 수정 — 2단계: 중계 서버가 공식 공지를 읽어 회차·이벤트를 찾아 준다 */ ''}
       <button type="button" class="btn primary sm" data-act="autonotice">✨ 공지 자동 찾기</button>
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
@@ -4998,7 +5101,7 @@ function spCastHTML(show) {
     return `
     <section class="sp-sec">
       <div class="sp-sec-head"><h4>🎭 출연진 · 페어 필터</h4></div>
-      <p class="sp-empty">아직 출연진 정보가 없어요. ✏️ 작품 정보에서 출연진을 넣거나 <b>＋ 회차 직접 등록</b>으로 채워 주세요.</p>
+      <p class="sp-empty">아직 출연진 정보가 없어요. ${adminMode ? '✏️ 작품 정보에서 출연진을 넣거나 ' : ''}<b>＋ 회차 직접 등록</b>으로 채워 주세요.</p>
     </section>`;
   }
   const sel = state.showPage.cast;
@@ -5059,10 +5162,8 @@ function openShowDateSheet(show, iso) {
         ${ev.desc ? `<p class="ds-desc">${esc(ev.desc)}</p>` : ''}
         <div class="ds-ops">
           ${ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : ''}
-          ${/* 59차 — 날짜 상세 시트에서도 이벤트를 고칠 수 있게 `✏️ 수정` 을 항상 보인다.
-               (20차에 숨겼던 버튼을 되살림. 이미지로만 먼저 등록한 이벤트에 나중에
-                공지 링크를 붙이거나 기간·대상 회차를 고치는 길을 열어 둔다.) */ ''}
-          <button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>
+          ${/* 61차 — 이 편집 버튼은 관리자 모드에서만 그린다(사용자 모드 DOM 에는 없다). */ ''}
+          ${adminMode ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>` : ''}
           ${/* 28차 수정 — 자동 정리로 걸러지지 않은 이상한 항목은 여기서 1탭으로 지운다(확인 창 뒤 삭제) */ ''}
           <button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>
         </div>
@@ -8814,60 +8915,9 @@ function openSubmitSheet(show) {
   });
 }
 
-/* ── 공연 JSON 내보내기 / 가져오기 ─────────────────────────────── */
-function downloadJson(payload, filename) {
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
-
-function safeFileName(text) {
-  return String(text || 'show').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'show';
-}
-
-function exportShowJson(show) {
-  try {
-    const payload = cat.buildShowShare(show);
-    downloadJson(payload, `연뮤공연정보_${safeFileName(show.title)}.json`);
-    toast('공연 정보를 JSON으로 내보냈어요. 이 파일을 그대로 나눠 주세요.', '📤');
-  } catch (err) {
-    console.error(err);
-    toast(err && err.message ? err.message : '내보내지 못했어요.', '⚠️');
-  }
-}
-
-function importShowJsonFromPicker() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'application/json,.json';
-  input.style.display = 'none';
-  document.body.appendChild(input);
-  const done = () => { try { input.remove(); } catch (_) { /* noop */ } };
-  input.addEventListener('change', async () => {
-    const file = input.files && input.files[0];
-    done();
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = cat.parseShowShare(JSON.parse(text));
-      const existing = cat.matchShowByTitle(state.shows, parsed.title);
-      const saved = await saveParsedShowShare(parsed);
-      if (!els.overlay.hidden) closeModal();
-      openShowPage(saved.id, {});
-      toast(existing ? '같은 작품 정보에 합쳤어요.' : '공연 정보를 가져왔어요.', '\u{1F4E5}');
-    } catch (err) {
-      console.error(err);
-      toast(err && err.message ? err.message : '공연 정보 파일을 읽지 못했어요.', '\u26A0\uFE0F');
-    }
-  });
-  input.click();
-}
+/* 61차 — `공연 정보 파일 (JSON)` 섹션을 설정에서 지우면서, 그 내보내기·가져오기
+   함수(downloadJson·safeFileName·exportShowJson·importShowJsonFromPicker)도 함께 지웠다.
+   공연 정보는 공연정보 페이지의 `🔗 공유 링크`로만 주고받는다. */
 
 function mergeUserEvents(current, incoming) {
   const map = new Map((current || []).map((e) => [e.id, e]));
@@ -9057,9 +9107,6 @@ async function openSettings(focusSection = null) {
   const theme = state.settings['ui.theme'] || 'auto';
   const ocrKey = state.settings['ocr.key'] || '';
   const workerUrl = workerUrlNow();
-  const showOptions = state.shows.slice()
-    .sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'))
-    .map((sh) => `<option value="${esc(sh.id)}">${esc(sh.title)}</option>`).join('') || '<option value="">등록된 작품 없음</option>';
   const keyTail = ocrKey ? ocrKey.slice(-4) : '';
 
   const body = `
@@ -9156,18 +9203,6 @@ async function openSettings(focusSection = null) {
           <input type="file" id="importFile" accept="application/json,.json">
           <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(파일의 항목만 바꾸고 나머지는 유지)을 고를 수 있어요.</p>
           <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
-        </div>
-      </section>
-
-      <section class="set-section" id="setShowFile">
-        <h3>공연 정보 파일 (JSON)</h3>
-        <div class="set-card">
-          <p class="set-note">공연정보 페이지에서는 <b>🔗 공유 링크</b>로 주고받아요. 파일로 주고받아야 할 때만 여기서 내보내고 가져와요. 공연 정보만 담기고 내 관극 기록·OCR 키는 들어가지 않아요.</p>
-          <label class="mini-select"><span>작품</span><select id="setShowExportSel" aria-label="내보낼 작품">${showOptions}</select></label>
-          <div class="set-actions">
-            <button type="button" class="btn ghost sm" id="btnShowJsonExport">📤 공연 JSON 내보내기</button>
-            <button type="button" class="btn ghost sm" id="btnShowJsonImport">📥 공연 JSON 가져오기</button>
-          </div>
         </div>
       </section>
 
@@ -9335,18 +9370,6 @@ async function openSettings(focusSection = null) {
         if (!file) return;
         await startImport(file);
       });
-
-      const showExportSel = $('#setShowExportSel', bodyEl);
-      const showExportBtn = $('#btnShowJsonExport', bodyEl);
-      if (showExportBtn) {
-        showExportBtn.addEventListener('click', () => {
-          const picked = showExportSel && showExportSel.value ? showById(showExportSel.value) : null;
-          if (!picked) { toast('내보낼 작품을 골라 주세요.', '🎭'); return; }
-          exportShowJson(picked);
-        });
-      }
-      const showImportBtn = $('#btnShowJsonImport', bodyEl);
-      if (showImportBtn) showImportBtn.addEventListener('click', () => importShowJsonFromPicker());
 
       $('#btnReset', bodyEl).addEventListener('click', () => {
         const counts = summary.counts;
@@ -10836,7 +10859,8 @@ function bindEvents() {
   $('#btnNextMonth').addEventListener('click', () => shiftMonth(1));
   $('#btnThisMonth').addEventListener('click', gotoThisMonth);
   $('#btnSettings').addEventListener('click', () => openSettings());
-  $('#btnBackup').addEventListener('click', () => openSettings('setBackup'));
+  /* 61차 — 백업(💾) 칩은 없애고 그 자리에 열쇠(🔑) 칩. 설정은 ⚙️ 에서 연다. */
+  $('#btnAdmin').addEventListener('click', onAdminChipClick);
   $('#btnFriends').addEventListener('click', openFriendsSheet);
   /* 56차 — 친구 일정 모달의 버튼·색 선택은 `els.modalBody` 에 한 번만 붙인다.
      (모달을 열 때마다 붙이면 같은 클릭이 두 번 처리된다) */
@@ -11047,6 +11071,8 @@ async function init() {
     toast('이 브라우저에서는 저장소를 열지 못했어요. 시크릿 모드인지 확인해 주세요.', '⚠️');
   }
   bindEvents();
+  /* 61차 — 이 기기에 저장된 관리자 모드 상태를 화면(열쇠 칩·✏️ 버튼)에 반영한다 */
+  applyAdminMode(adminMode);
   watchVisualViewport();
   renderAll();
   updateBrandSub();

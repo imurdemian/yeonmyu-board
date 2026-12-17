@@ -252,6 +252,14 @@ code {
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn.sm { width: 34px; height: 34px; font-size: 15px; }
 
+/* 61차 — 열쇠(🔑) 칩. 관리자 모드가 켜져 있을 때만 색으로 구분된다(사용자 모드에서는 그냥 열쇠 버튼). */
+.icon-btn.key-btn.is-on {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-sm);
+}
+.icon-btn.key-btn.is-on:hover { background: var(--accent-soft-2); }
+
 /* ── 탭 바 (모바일: 하단 고정 / 넓은 화면: 상단 인라인) ─────────────── */
 .tabbar {
   position: fixed;
