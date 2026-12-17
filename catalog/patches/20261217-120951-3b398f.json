@@ -1,0 +1,13 @@
+{
+  "app": "yeonmyu-board-v2",
+  "kind": "admin-catalog-patch",
+  "schemaVersion": 1,
+  "createdAt": "2026-12-17T12:09:51.093Z",
+  "op": "delete_event",
+  "showId": "",
+  "showSlug": "wilsam",
+  "showTitle": "윌리엄과 윌리엄의 윌리엄들",
+  "payload": {
+    "eventId": "ev-없는-이벤트-68"
+  }
+}
