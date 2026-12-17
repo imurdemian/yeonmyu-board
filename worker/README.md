@@ -63,7 +63,7 @@ npx wrangler@latest deploy
 - 관리자 경로는 헤더 `X-Admin-Key` 의 SHA-256 이 시크릿 `ADMIN_KEY_HASH` 와 같을 때만 답합니다(아니면 `403`). 목록·이미지는 사용자에게 열리지 않습니다.
 - **검증 ①중복**: 같은 `notice_url` 또는 같은 `fingerprint` 가 `rejected` 가 아닌 상태로 있으면 `409 {code:"duplicate"}`.
 - **검증 ②공용 DB**: `catalog/notice-index.json`(공지 주소 4,532 · 작품명 3,072, 매일 갱신)과 대조합니다. 4.3MB `shows.json` 은 무료 CPU(10ms)로 파싱할 수 없어 **색인 파일만** 받습니다.
-- **검증 ③링크 내용**: X 개별 글은 FxTwitter/VxTwitter(oembed 폴백), 그 밖은 페이지 제목·본문을 읽어 Gemini 로 요청 내용과 비교합니다. `same:false` + `confidence:"high"` 일 때만 `422 {code:"mismatch"}`. 읽지 못했거나 불분명하면 접수합니다.
+- **검증 ③링크 내용**: X 개별 글은 FxTwitter/VxTwitter(oembed 폴백), 그 밖은 페이지 제목·본문을 읽어 Gemini(생각 끄고 짧은 JSON)로 요청 내용과 비교합니다. Gemini 를 못 쓰면(무료 한도 `429` 등) **규칙 판단**으로 넘어갑니다 — 본문에 요청한 작품명이 있으면 같은 사안, 본문이 다른 작품을 이름으로 지목(`〈…〉`·`'…'`·`뮤지컬 X`)하는데 요청한 작품명은 없으면 다른 사안, 그 밖에는 판단 보류. `same:false` + `confidence:"high"` 일 때만 `422 {code:"mismatch"}`. 읽지 못했거나 불분명하면 접수합니다.
 - **저장**: `show_register`·`event_update`·`perf_add` 는 `pending`, `other` 는 판단이 분명할 때만 `pending` 아니면 `needs_review`.
 - **안내 문구**: 세 분류 `정보 제공 감사합니다! 요청하신 내용은 매일 오전 6시, 오후 6시, 자정에 순차적으로 검토·반영됩니다.` · 기타 `정보 제공 감사합니다! 기타 요청은 내용 확인 후 반영 여부가 결정되며, 확인에 충분한 시간이 소요될 수 있습니다.`
 - `/health` 에 `hasRequestsDb` 추가, `version` `2.8.0`.

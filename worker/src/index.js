@@ -2356,13 +2356,56 @@ function reqMatchPrompt({ category, showTitle, memo, notice }) {
   ].join('\n');
 }
 
+/* 작품명 비교용 꼴 — 괄호 안 영문 부제를 뺀 이름까지 함께 본다
+   (`브로큰 넘버스 (BROKEN NUMBERS)` → `브로큰넘버스brokennumbers`, `브로큰넘버스`) */
+function reqTitleVariants(raw) {
+  const out = new Set();
+  const full = reqTitleKey(raw);
+  if (full) out.add(full);
+  const bare = reqTitleKey(str(raw).replace(/[（(\[][^）)\]]*[）)\]]/g, ' '));
+  if (bare) out.add(bare);
+  return Array.from(out);
+}
+
+/* Gemini 를 못 쓸 때(무료 한도 429 등)의 **규칙 판단** — 확실한 경우만 답한다.
+   · 본문에 요청한 작품명이 있으면 같은 사안(same=true)
+   · 본문이 다른 작품을 이름으로 지목하고(〈…〉·'…'·"…"·뮤지컬 X) 요청한 작품명은 없으면 다른 사안(same=false)
+   · 그 밖에는 판단하지 않는다(null) — 사람이 요청함에서 본다 */
+function reqHeuristicJudge({ showTitle, notice }) {
+  const keys = reqTitleVariants(showTitle);
+  if (!keys.length) return null;
+  const text = str(notice && notice.text).slice(0, 4000);
+  if (!text) return null;
+  const flat = reqTitleKey(text);
+  if (keys.some((k) => flat.includes(k))) {
+    return { same: true, confidence: 'high', reason: '본문에 요청한 작품명이 있어요', model: 'rule' };
+  }
+  if ([...text].length < 200) return null;   // 짧은 글은 작품명이 빠져 있어도 다른 작품이라 단정하지 않는다
+  const quoted = new Set();
+  for (const m of text.matchAll(/[〈『“"'‘]([^〉』”"'’]{2,40})[〉』”"'’]/g)) quoted.add(reqTitleKey(m[1]));
+  for (const m of text.matchAll(/(?:뮤지컬|연극)\s*([가-힣A-Za-z0-9]{2,20})/g)) quoted.add(reqTitleKey(m[1]));
+  const others = Array.from(quoted).filter((k) => k && k.length >= 2
+    && !keys.some((own) => k.includes(own) || own.includes(k)));
+  if (others.length) {
+    return { same: false, confidence: 'high', reason: `본문이 다른 작품(${others[0]})을 말해요`, model: 'rule' };
+  }
+  return null;
+}
+
 async function reqJudgeMatch(env, input) {
   const models = [str(env && env.GEMINI_MODEL), ...DEFAULT_MODELS].filter((m, i, all) => m && all.indexOf(m) === i);
   for (const model of models) {
     try {
+      /* 생각(thinking)을 끄고 짧은 JSON 만 받는다 — 기본 설정이면 생각에 토큰을 다 써
+         응답이 비어 오는 일이 있다(2026-12-17 실측: noticedRead=true 인데 judged=false). */
       const data = await callGemini(env, model, {
         contents: [{ role: 'user', parts: [{ text: reqMatchPrompt(input) }] }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 256 },
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: 'application/json',
+          maxOutputTokens: 1024,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
         safetySettings: [],
       }, 25000);
       if (data && typeof data.same === 'boolean') {
@@ -2375,11 +2418,13 @@ async function reqJudgeMatch(env, input) {
       }
     } catch (err) {
       if (err && err.message === 'no-key') return null;
+      console.error('[requests/judge]', model, str(err && err.status), str(err && (err.detail || err.message)).slice(0, 160));
       if (err && (err.status === 429 || err.status === 404 || err.status === 400 || err.status >= 500)) continue;
       return null;
     }
   }
-  return null;
+  /* 모델을 다 못 쓰면 규칙으로 한 번 더 본다 */
+  return reqHeuristicJudge(input);
 }
 
 /* 공지 링크 읽기 — X 개별 글은 FxTwitter 경로, 나머지는 페이지 제목·본문. 못 읽으면 null. */
