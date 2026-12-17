@@ -159852,6 +159852,97 @@
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-16T18:00:03+09:00",
       "updatedAt": "2026-12-16T18:00:03+09:00"
+    },
+    {
+      "id": "show_cat_bsagam",
+      "slug": "bsagam",
+      "origin": "catalog",
+      "title": "B사감: 악당의 러브레터",
+      "subtitle": "",
+      "shortTitle": "B사감",
+      "aliases": [
+        "B사감",
+        "B사감:악당의 러브레터",
+        "악당의 러브레터"
+      ],
+      "genre": "뮤지컬",
+      "season": "초연",
+      "venue": "링크아트센터드림 드림3관",
+      "periodStart": "2027-01-19",
+      "periodEnd": "2027-04-04",
+      "runtimeMin": 100,
+      "runtimeText": "100분",
+      "posterUrl": "./catalog/posters/bsagam.jpg",
+      "officialLinks": [
+        {
+          "label": "X @mbz_company",
+          "kind": "sns",
+          "url": "https://x.com/mbz_company"
+        },
+        {
+          "label": "IG @mbz_company",
+          "kind": "sns",
+          "url": "https://www.instagram.com/mbz_company"
+        },
+        {
+          "label": "티켓링크 공지 66804",
+          "kind": "ticket",
+          "url": "https://www.ticketlink.co.kr/help/notice/66804"
+        }
+      ],
+      "roles": [
+        "B사감",
+        "러브레터"
+      ],
+      "cast": [
+        "임찬민",
+        "정우연",
+        "박새힘",
+        "김경민",
+        "임예진",
+        "이지연",
+        "김서연"
+      ],
+      "castRoles": {
+        "B사감": [
+          "임찬민",
+          "정우연",
+          "박새힘"
+        ],
+        "러브레터": [
+          "김경민",
+          "임예진",
+          "이지연",
+          "김서연"
+        ]
+      },
+      "schedule": {
+        "published": "2027.01.19 ~ 2027.04.04",
+        "note": "1차 티켓오픈 2026.12.18 13:00 (1/19~1/31 회차)",
+        "sourceLabel": "티켓링크 공지 66804 · @mbz_company",
+        "sourceUrl": "https://www.ticketlink.co.kr/help/notice/66804"
+      },
+      "events": [
+        {
+          "id": "ev-bsagam-open1",
+          "title": "1차 티켓오픈 (1/19~1/31)",
+          "place": "티켓링크",
+          "timeText": "12/18 13:00",
+          "desc": "티켓링크 1차 티켓오픈 (1/19~1/31, 전석 66,000원)",
+          "url": "https://www.ticketlink.co.kr/help/notice/66804",
+          "dates": [
+            "2026-12-18"
+          ],
+          "dateStart": "2026-12-18",
+          "dateEnd": "2026-12-18"
+        }
+      ],
+      "performances": [],
+      "notices": [
+        "https://x.com/mbz_company/status/2130814754122072357",
+        "https://www.ticketlink.co.kr/help/notice/66804"
+      ],
+      "updatedAt": "2026-12-17T15:07:52.000Z"
     }
   ],
   "sources": [
@@ -160318,5 +160409,6 @@
     "PF308882",
     "PF309047"
   ],
-  "lastAdminPatchAt": "2026-12-17T12:15:20.282Z"
+  "lastAdminPatchAt": "2026-12-17T12:15:20.282Z",
+  "updatedAt": "2026-12-17T15:07:52.000Z"
 }
