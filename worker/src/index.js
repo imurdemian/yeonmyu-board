@@ -26,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.7.4';
+const VERSION = '2.7.5';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -1076,6 +1076,23 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
       last = err;
       /* 모델 이름이 바뀐 경우(404) + 그 모델이 붐비거나(429) 5xx 면 다음 모델로 */
       if (err && (err.status === 404 || err.status === 429 || err.status >= 500 || /not found/i.test(str(err.message)))) continue;
+      break;
+    }
+  }
+  /* 58차 — 앞선 시도가 모두 실패(무료 한도·시간 초과)했을 때의 마지막 수단:
+     생각(thinking)을 끄고 한 번 더 본다. 빠르지만 포스터의 회차 줄을 건너뛸 수 있어
+     응답의 `noticeText` 를 글자 파서로 한 번 더 맞추는 안전망과 함께 쓴다. */
+  for (const model of models) {
+    if (Date.now() - started > 120000) break;
+    try {
+      const got = await callGemini(env, model, {
+        ...body,
+        generationConfig: { ...body.generationConfig, thinkingConfig: { thinkingBudget: 0 } },
+      });
+      if (got && typeof got === 'object') return { data: got, model, fast: true };
+    } catch (err) {
+      last = err;
+      if (err && err.status === 429) continue;
       break;
     }
   }
