@@ -61544,6 +61544,16 @@
      "label": "멜론티켓 예매",
      "kind": "ticket",
      "url": "https://ticket.melon.com/performance/index.htm?prodId=211979"
+    },
+    {
+     "label": "IG @illumestudioss (일루미 스튜디오 · 극장)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/illumestudioss"
+    },
+    {
+     "label": "IG @seongsu_theater (성수 소극장 · 극장)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/seongsu_theater"
     }
    ],
    "roles": [
@@ -62075,7 +62085,163 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/x-PF293269"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf293269-sale-autumn",
+     "title": "가을 맞이 반짝 타임세일 50%",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "판매 9/5 10:00~9/6 23:59",
+     "desc": "적용 9/8~9/20 공연 · 권종 「햇살 조금 바람 한 점」",
+     "url": "https://x.com/nangman_b20/status/2095799179457290329",
+     "dates": [
+      "2026-09-05",
+      "2026-09-06"
+     ],
+     "dateStart": "2026-09-05",
+     "dateEnd": "2026-09-06"
+    },
+    {
+     "id": "ev-pf293269-cardweek",
+     "title": "셀카 포토카드 + 투명 프레임 증정 위크",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "9/8~9/13, 9/16 16시·20시",
+     "desc": "유료 티켓 1매당 당일 출연진 2종 증정 (티켓 수령 시)",
+     "url": "https://x.com/nangman_b20/status/2096479720372355111",
+     "dates": [
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-12",
+      "2026-09-13",
+      "2026-09-14",
+      "2026-09-15",
+      "2026-09-16"
+     ],
+     "dateStart": "2026-09-08",
+     "dateEnd": "2026-09-16"
+    },
+    {
+     "id": "ev-pf293269-curtain2",
+     "title": "2차 스페셜 커튼콜 위크",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "9/12(토) 19시 · 9/15~9/20",
+     "desc": "스페셜 커튼콜 (연주자 소개는 커튼콜 종료 후)",
+     "url": "https://x.com/nangman_b20/status/2097929811654254630",
+     "dates": [
+      "2026-09-12",
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-19",
+      "2026-09-20"
+     ],
+     "dateStart": "2026-09-12",
+     "dateEnd": "2026-09-20"
+    },
+    {
+     "id": "ev-pf293269-sale-link72",
+     "title": "링크72 타임세일 45%",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "판매 9/21 10:00~9/23 23:59",
+     "desc": "적용 9/22~10/4 공연 · 전석 45%(1인 2매) · 권종 「LINK:72」",
+     "url": "https://x.com/nangman_b20/status/2101893918531158290",
+     "dates": [
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23"
+     ],
+     "dateStart": "2026-09-21",
+     "dateEnd": "2026-09-23"
+    },
+    {
+     "id": "ev-pf293269-luckyweek",
+     "title": "럭키드로우 위크",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "9/22~9/27, 10/2 20시",
+     "desc": "유료 티켓 1매당 1회 참여 (MD/적립부스, 9/24 14시 제외)",
+     "url": "https://x.com/nangman_b20/status/2100479885760483780",
+     "dates": [
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-10-02"
+     ],
+     "dateStart": "2026-09-22",
+     "dateEnd": "2026-10-02"
+    },
+    {
+     "id": "ev-pf293269-sale-chuseok",
+     "title": "추석맞이 타임세일 50%",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "판매 9/24 10:00~9/27 23:59",
+     "desc": "적용 9/24~10/9 공연 · 전석 50%(1인 2매)",
+     "url": "https://x.com/nangman_b20/status/2102926297089581560",
+     "dates": [
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-24",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf293269-sale-goodbye",
+     "title": "굿바이 할인 50%",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "판매 9/28 10:00~9/30 23:59",
+     "desc": "적용 9/29~10/11 공연 · 전석 50%(1인 2매)",
+     "url": "https://x.com/nangman_b20/status/2104375546675081400",
+     "dates": [
+      "2026-09-28",
+      "2026-09-29",
+      "2026-09-30"
+     ],
+     "dateStart": "2026-09-28",
+     "dateEnd": "2026-09-30"
+    },
+    {
+     "id": "ev-pf293269-curtshoot",
+     "title": "커튼콜 촬영 위크 + 자석 북마크 증정",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "9/29~10/4 (9/30 20시·10/4 18시 제외)",
+     "desc": "커튼콜 촬영 가능 · 자석 북마크 2종 중 1종 랜덤(매표소)",
+     "url": "https://x.com/nangman_b20/status/2104874343889068257",
+     "dates": [
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04"
+     ],
+     "dateStart": "2026-09-29",
+     "dateEnd": "2026-10-04"
+    },
+    {
+     "id": "ev-pf293269-lastcard",
+     "title": "미공개 사진 포토카드 증정 + 막공 무대인사",
+     "place": "링크아트센터드림 드림3관",
+     "timeText": "포토카드 10/6~10/11 · 무대인사 10/10 19시, 10/11 14시·18시",
+     "desc": "무대인사 시 플래시 없이 촬영 가능(기존 커튼콜 촬영 불가)",
+     "url": "https://x.com/nangman_b20/status/2107025599286141305",
+     "dates": [
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-10",
+      "2026-10-11"
+     ],
+     "dateStart": "2026-10-06",
+     "dateEnd": "2026-10-11"
+    }
+   ],
    "kopisId": "PF293269",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-10-13T15:14:46+09:00",
@@ -62143,7 +62309,152 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/%EB%B9%84%EB%8D%94%EC%8A%88%ED%83%84%ED%8A%B8-PF294163"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf294163-sale-naver",
+     "title": "네이버 비지정 타임세일",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "판매 9/1 10:00~9/4 09:59",
+     "desc": "R석 50% · S석 25,000원 · 적용 R 7회차·S 9/1~9/13",
+     "url": "https://x.com/Librarytheatre_/status/2094606169893704162",
+     "dates": [
+      "2026-09-01",
+      "2026-09-02",
+      "2026-09-03",
+      "2026-09-04"
+     ],
+     "dateStart": "2026-09-01",
+     "dateEnd": "2026-09-04"
+    },
+    {
+     "id": "ev-pf294163-sale-nol-autumn",
+     "title": "NOL 가을 문화 나들이 타임세일",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "판매 9/14 10:00~9/17 09:59",
+     "desc": "R석 40%·S석 50% · 적용 9/15~9/30 (3회차 제외)",
+     "url": "https://x.com/Librarytheatre_/status/2099339858506596785",
+     "dates": [
+      "2026-09-14",
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17"
+     ],
+     "dateStart": "2026-09-14",
+     "dateEnd": "2026-09-17"
+    },
+    {
+     "id": "ev-pf294163-coupon",
+     "title": "2026 공연예술 관람료 지원 쿠폰",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "예매 9/21~10/9 (당일 예약 불가)",
+     "desc": "네이버 비지정석 쿠폰 · 적용 ~10/10 14시(일부 회차 제외)",
+     "url": "https://x.com/Librarytheatre_/status/2101906771413758320",
+     "dates": [
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-09-28",
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09"
+     ],
+     "dateStart": "2026-09-21",
+     "dateEnd": "2026-10-09"
+    },
+    {
+     "id": "ev-pf294163-sale-chuseok",
+     "title": "추석 기념 타임세일",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "판매 9/23 10:00~9/25 23:59",
+     "desc": "R 45%·S 50% · 적용 9/24~9/30",
+     "url": "https://x.com/Librarytheatre_/status/2102563598107369625",
+     "dates": [
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25"
+     ],
+     "dateStart": "2026-09-23",
+     "dateEnd": "2026-09-25"
+    },
+    {
+     "id": "ev-pf294163-curtain-special",
+     "title": "스페셜 커튼콜 위크",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "9/24~9/27",
+     "desc": "스페셜 커튼콜 진행",
+     "url": "https://x.com/Librarytheatre_/status/2101823723099848914",
+     "dates": [
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-24",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf294163-curtonday",
+     "title": "커튼콜 데이",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "9/29~10/4",
+     "desc": "커튼콜 촬영 등 막공 이벤트 캘린더 1주차",
+     "url": "https://x.com/Librarytheatre_/status/2104481485898252313",
+     "dates": [
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04"
+     ],
+     "dateStart": "2026-09-29",
+     "dateEnd": "2026-10-04"
+    },
+    {
+     "id": "ev-pf294163-diploma",
+     "title": "졸업장 증정",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "10/5~10/10 14:00 공연",
+     "desc": "막공 이벤트 캘린더 2주차 — 졸업장 증정",
+     "url": "https://x.com/Librarytheatre_/status/2104481236412411953",
+     "dates": [
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-10"
+     ],
+     "dateStart": "2026-10-05",
+     "dateEnd": "2026-10-10"
+    },
+    {
+     "id": "ev-pf294163-lastcall",
+     "title": "막공 무대인사",
+     "place": "링크아트센터드림 드림1관",
+     "timeText": "10/10(토) 18:30 ~ 10/11(일)",
+     "desc": "막공 무대인사",
+     "url": "https://x.com/Librarytheatre_/status/2108543008337465491",
+     "dates": [
+      "2026-10-10",
+      "2026-10-11"
+     ],
+     "dateStart": "2026-10-10",
+     "dateEnd": "2026-10-11"
+    }
+   ],
    "kopisId": "PF294163",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-07-28T13:50:18+09:00",
@@ -62401,6 +62712,11 @@
      "label": "타임티켓 예매",
      "kind": "ticket",
      "url": "https://timeticket.co.kr/product/7285"
+    },
+    {
+     "label": "X @rnbtheatre_kr ((주)레드앤블루)",
+     "kind": "sns",
+     "url": "https://x.com/rnbtheatre_kr"
     }
    ],
    "roles": [
@@ -62424,7 +62740,74 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/x-PF294747"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf294747-cardweek",
+     "title": "'남작의 초상' 포토카드 증정",
+     "place": "대학로 TOM 2관",
+     "timeText": "9/29~10/4 전 회차",
+     "desc": "유료 티켓 1매당 당일 캐스트 1종 증정 (티켓 수령 시)",
+     "url": "https://x.com/rnbtheatre_kr/status/2104859921691140316",
+     "dates": [
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04"
+     ],
+     "dateStart": "2026-09-29",
+     "dateEnd": "2026-10-04"
+    },
+    {
+     "id": "ev-pf294747-sale-goodbye",
+     "title": "Good-Bye Time Sale 40%",
+     "place": "대학로 TOM 2관",
+     "timeText": "판매 10/12~10/14",
+     "desc": "적용 10/13~10/18 전체 회차",
+     "url": "https://x.com/rnbtheatre_kr/status/2109449169438167262",
+     "dates": [
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14"
+     ],
+     "dateStart": "2026-10-12",
+     "dateEnd": "2026-10-14"
+    },
+    {
+     "id": "ev-pf294747-gift-goodbye",
+     "title": "굿바이 물품 증정",
+     "place": "대학로 TOM 2관",
+     "timeText": "10/13~10/18",
+     "desc": "유료 티켓 1매당 MD부스에서 물품 1종 선택 증정",
+     "url": "https://x.com/rnbtheatre_kr/status/2104406051558973444",
+     "dates": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-13",
+     "dateEnd": "2026-10-18"
+    },
+    {
+     "id": "ev-pf294747-lastcall",
+     "title": "마지막 공연 무대인사",
+     "place": "대학로 TOM 2관",
+     "timeText": "10/15(목) 20시 · 10/17(토) 19시 · 10/18(일) 14시·18시",
+     "desc": "커튼콜 종료 후 무대인사 (공연 중 퇴장 시 재입장 불가)",
+     "url": "https://x.com/rnbtheatre_kr/status/2104406487229698227",
+     "dates": [
+      "2026-10-15",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-15",
+     "dateEnd": "2026-10-18"
+    }
+   ],
    "kopisId": "PF294747",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-10-13T16:07:36+09:00",
@@ -62968,7 +63351,235 @@
     "sourceUrl": "https://skene.day/show/PF295611/"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf295611-sale-0905",
+     "title": "타임세일",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "판매 9/5 10:00~9/6 23:59",
+     "desc": "적용 9/5~10/4 공연",
+     "url": "https://x.com/nepcontents/status/2096034563009216780",
+     "dates": [
+      "2026-09-05",
+      "2026-09-06"
+     ],
+     "dateStart": "2026-09-05",
+     "dateEnd": "2026-09-06"
+    },
+    {
+     "id": "ev-pf295611-ticket-last",
+     "title": "마지막 티켓 오픈 (10/6~10/25 회차)",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "9/8 11:00",
+     "desc": "티켓링크·NOL 동시 오픈",
+     "url": "https://x.com/nepcontents/status/2097128349084877245",
+     "dates": [
+      "2026-09-08"
+     ],
+     "dateStart": "2026-09-08",
+     "dateEnd": "2026-09-08"
+    },
+    {
+     "id": "ev-pf295611-triplepoint",
+     "title": "트리플 적립 위크",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "9/8~9/13",
+     "desc": "이벤트 캘린더 1주차 적립 이벤트",
+     "url": "https://x.com/nepcontents/status/2095858200344142250",
+     "dates": [
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-12",
+      "2026-09-13"
+     ],
+     "dateStart": "2026-09-08",
+     "dateEnd": "2026-09-13"
+    },
+    {
+     "id": "ev-pf295611-fourcut",
+     "title": "산호 네컷 증정 위크",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "9/15~9/20",
+     "desc": "관람객 산호 네컷 사진 증정",
+     "url": "https://x.com/nepcontents/status/2095858200344142250",
+     "dates": [
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-19",
+      "2026-09-20"
+     ],
+     "dateStart": "2026-09-15",
+     "dateEnd": "2026-09-20"
+    },
+    {
+     "id": "ev-pf295611-sale-0915",
+     "title": "가을맞이 타임세일",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "판매 9/15 10:00~9/18 23:59",
+     "desc": "적용 9/15~10/24 공연",
+     "url": "https://x.com/nepcontents/status/2099665202925211761",
+     "dates": [
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18"
+     ],
+     "dateStart": "2026-09-15",
+     "dateEnd": "2026-09-18"
+    },
+    {
+     "id": "ev-pf295611-curtain2",
+     "title": "2차 스페셜 커튼콜 위크",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "9/22~9/27",
+     "desc": "스페셜 커튼콜",
+     "url": "https://x.com/nepcontents/status/2095858200344142250",
+     "dates": [
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-22",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf295611-sale-chuseok",
+     "title": "추석맞이 타임세일",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "판매 9/23 10:00~9/27 23:59",
+     "desc": "적용 9/23~10/24 공연",
+     "url": "https://x.com/nepcontents/status/2102550934689878447",
+     "dates": [
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-23",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf295611-doublepoint",
+     "title": "더블 적립 위크",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "9/29~10/4",
+     "desc": "이벤트 캘린더 2주차 적립 이벤트",
+     "url": "https://x.com/nepcontents/status/2104178818303025294",
+     "dates": [
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04"
+     ],
+     "dateStart": "2026-09-29",
+     "dateEnd": "2026-10-04"
+    },
+    {
+     "id": "ev-pf295611-sale-wish",
+     "title": "푸른 산호의 소원 타임세일",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "판매 10/6 10:00~10/8 23:59",
+     "desc": "적용 10/6~10/25 · R석 30,000원·S석 20,000원",
+     "url": "https://x.com/nepcontents/status/2107090726605733999",
+     "dates": [
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08"
+     ],
+     "dateStart": "2026-10-06",
+     "dateEnd": "2026-10-08"
+    },
+    {
+     "id": "ev-pf295611-photocard",
+     "title": "포토카드 증정 위크",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "10/6~10/9, 10/10 18:30, 10/11 14:00",
+     "desc": "관람객 포토카드 증정",
+     "url": "https://x.com/nepcontents/status/2107337404998955339",
+     "dates": [
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-10",
+      "2026-10-11"
+     ],
+     "dateStart": "2026-10-06",
+     "dateEnd": "2026-10-11"
+    },
+    {
+     "id": "ev-pf295611-lucky",
+     "title": "럭키드로우",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "10/10 14:00 · 10/11 18:30 · 10/15 19:30",
+     "desc": "지정 회차 럭키드로우",
+     "url": "https://x.com/nepcontents/status/2104178818303025294",
+     "dates": [
+      "2026-10-10",
+      "2026-10-11",
+      "2026-10-15"
+     ],
+     "dateStart": "2026-10-10",
+     "dateEnd": "2026-10-15"
+    },
+    {
+     "id": "ev-pf295611-curtainweek",
+     "title": "커튼콜 위크",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "10/13~10/18",
+     "desc": "커튼콜 촬영 위크",
+     "url": "https://x.com/nepcontents/status/2104178818303025294",
+     "dates": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-13",
+     "dateEnd": "2026-10-18"
+    },
+    {
+     "id": "ev-pf295611-sale-goodbye",
+     "title": "굿바이 타임세일 40%",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "판매 10/23 10:00~10/25",
+     "desc": "적용 10/23~10/25 · 전석 40%",
+     "url": "https://x.com/nepcontents/status/2113444379180589318",
+     "dates": [
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25"
+     ],
+     "dateStart": "2026-10-23",
+     "dateEnd": "2026-10-25"
+    },
+    {
+     "id": "ev-pf295611-lastcall",
+     "title": "막공 무대인사",
+     "place": "충무아트센터 중극장 블랙",
+     "timeText": "10/24(토) 18:30 · 10/25(일) 14:00·18:30",
+     "desc": "공연 종료 후 무대인사",
+     "url": "https://x.com/nepcontents/status/2112524939681243194",
+     "dates": [
+      "2026-10-24",
+      "2026-10-25"
+     ],
+     "dateStart": "2026-10-24",
+     "dateEnd": "2026-10-25"
+    }
+   ],
    "kopisId": "PF295611",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-11-26T16:22:56+09:00",
@@ -63507,7 +64118,41 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/x-PF298355"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf298355-curtainweek",
+     "title": "커튼콜 위크",
+     "place": "더 서울라이티움",
+     "timeText": "9/15~9/19",
+     "desc": "커튼콜 촬영 위크",
+     "url": "https://x.com/nepcontents/status/2097907487752249612",
+     "dates": [
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-19"
+     ],
+     "dateStart": "2026-09-15",
+     "dateEnd": "2026-09-19"
+    },
+    {
+     "id": "ev-pf298355-sale-chuseok",
+     "title": "추석맞이 타임세일",
+     "place": "더 서울라이티움",
+     "timeText": "판매 9/23 10:00~9/26 23:59",
+     "desc": "적용 9/23~10/3 공연",
+     "url": "https://x.com/nepcontents/status/2102550786773557415",
+     "dates": [
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26"
+     ],
+     "dateStart": "2026-09-23",
+     "dateEnd": "2026-09-26"
+    }
+   ],
    "kopisId": "PF298355",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-11-26T18:12:30+09:00",
@@ -63666,7 +64311,212 @@
     "sourceUrl": "https://skene.day/show/PF298497/"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf298497-sale-linkweek",
+     "title": "링크위크 타임세일",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "판매 9/7 10:00~9/13 23:59",
+     "desc": "S·A석 40% · 적용 9/8~9/20",
+     "url": "https://x.com/NeoGloomyday/status/2096765396007141570",
+     "dates": [
+      "2026-09-07",
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-12",
+      "2026-09-13"
+     ],
+     "dateStart": "2026-09-07",
+     "dateEnd": "2026-09-13"
+    },
+    {
+     "id": "ev-pf298497-discount-ticket",
+     "title": "할인권 증정 위크",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "9/8~9/13",
+     "desc": "관람객 할인권 증정",
+     "url": "https://x.com/NeoGloomyday/status/2094968760306466996",
+     "dates": [
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-12",
+      "2026-09-13"
+     ],
+     "dateStart": "2026-09-08",
+     "dateEnd": "2026-09-13"
+    },
+    {
+     "id": "ev-pf298497-ticket-last",
+     "title": "마지막 티켓 오픈 (10/7~10/25 회차)",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "9/14 14:00",
+     "desc": "티켓링크·예스24 오픈",
+     "url": "https://x.com/NeoGloomyday/status/2097505273367642189",
+     "dates": [
+      "2026-09-14"
+     ],
+     "dateStart": "2026-09-14",
+     "dateEnd": "2026-09-14"
+    },
+    {
+     "id": "ev-pf298497-doublepoint",
+     "title": "더블 적립 위크",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "9/15~9/20",
+     "desc": "덕수환 승선권 더블 적립",
+     "url": "https://x.com/NeoGloomyday/status/2094968879852470414",
+     "dates": [
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-19",
+      "2026-09-20"
+     ],
+     "dateStart": "2026-09-15",
+     "dateEnd": "2026-09-20"
+    },
+    {
+     "id": "ev-pf298497-sale-link72",
+     "title": "LINK:72 타임세일",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "판매 9/21 10:00~9/23 23:59",
+     "desc": "S·A석 40% · 적용 9/22~10/5",
+     "url": "https://x.com/NeoGloomyday/status/2101838829598765273",
+     "dates": [
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23"
+     ],
+     "dateStart": "2026-09-21",
+     "dateEnd": "2026-09-23"
+    },
+    {
+     "id": "ev-pf298497-curtainweek",
+     "title": "스페셜 커튼콜 위크",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "9/22~9/27",
+     "desc": "스페셜 커튼콜",
+     "url": "https://x.com/NeoGloomyday/status/2099317209830982096",
+     "dates": [
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-22",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf298497-sale-tuho",
+     "title": "관부연락선 투호 던지기 타임세일",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "판매 9/23 10:00~9/26 23:59",
+     "desc": "전석 40% · 적용 9/23~10/5",
+     "url": "https://x.com/NeoGloomyday/status/2102563850302214179",
+     "dates": [
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26"
+     ],
+     "dateStart": "2026-09-23",
+     "dateEnd": "2026-09-26"
+    },
+    {
+     "id": "ev-pf298497-sale-nep",
+     "title": "넵프라이즈 할인",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "판매 9/29 12:00~10/6 09:59",
+     "desc": "S·A석 40% · 예스24 · 적용 9/29~10/11",
+     "url": "https://x.com/NeoGloomyday/status/2104768134020546862",
+     "dates": [
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06"
+     ],
+     "dateStart": "2026-09-29",
+     "dateEnd": "2026-10-06"
+    },
+    {
+     "id": "ev-pf298497-sale-goodbye",
+     "title": "굿바이 타임세일",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "판매 10/15 10:00~10/18 23:59",
+     "desc": "S·A석 40% · 적용 10/20~10/24",
+     "url": "https://x.com/NeoGloomyday/status/2110541309207556208",
+     "dates": [
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-15",
+     "dateEnd": "2026-10-18"
+    },
+    {
+     "id": "ev-pf298497-polaroid",
+     "title": "폴라로이드 증정 위크",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "10/13~10/18",
+     "desc": "관람객 폴라로이드 증정",
+     "url": "https://x.com/NeoGloomyday/status/2105221128411070936",
+     "dates": [
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-13",
+     "dateEnd": "2026-10-18"
+    },
+    {
+     "id": "ev-pf298497-selfiecard",
+     "title": "셀카 포토카드 증정 위크",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "10/20~10/25",
+     "desc": "관람객 셀카 포토카드 증정",
+     "url": "https://x.com/NeoGloomyday/status/2109856584323223609",
+     "dates": [
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-24",
+      "2026-10-25"
+     ],
+     "dateStart": "2026-10-20",
+     "dateEnd": "2026-10-25"
+    },
+    {
+     "id": "ev-pf298497-lastcall",
+     "title": "마지막 공연 무대인사",
+     "place": "링크아트센터 페이코홀",
+     "timeText": "10/22(목) 20시 · 10/24(토) 19시 · 10/25(일) 14시·18시",
+     "desc": "공연 종료 후 무대인사",
+     "url": "https://x.com/NeoGloomyday/status/2109857015187255352",
+     "dates": [
+      "2026-10-22",
+      "2026-10-24",
+      "2026-10-25"
+     ],
+     "dateStart": "2026-10-22",
+     "dateEnd": "2026-10-25"
+    }
+   ],
    "kopisId": "PF298497",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-11-26T18:18:35+09:00",
@@ -64915,6 +65765,16 @@
      "label": "예스24 예매",
      "kind": "ticket",
      "url": "https://ticket.yes24.com/Perf/59755"
+    },
+    {
+     "label": "X @ssmadang (KT&G 상상마당)",
+     "kind": "sns",
+     "url": "https://x.com/ssmadang"
+    },
+    {
+     "label": "IG @ssmadang.official (KT&G 상상마당)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/ssmadang.official"
     }
    ],
    "roles": [
@@ -66156,7 +67016,43 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/%EC%B0%BD%EC%9E%91ing-%EB%8F%8C%EC%87%A0%EC%A0%84-PF300009"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf300009-sale-chuseok",
+     "title": "추석 연휴 35% 타임세일",
+     "place": "국립정동극장 세실",
+     "timeText": "~9/27",
+     "desc": "전석 30,000원 → 19,500원 (온라인 예매 시 「풍성한한가위」 권종)",
+     "url": "https://x.com/jd_theater/status/2102171217407230034",
+     "dates": [
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-21",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf300009-sale-opening",
+     "title": "개막 기념 30% 타임세일",
+     "place": "국립정동극장 세실",
+     "timeText": "~10/5",
+     "desc": "전석 30,000원 → 21,000원 (온라인 예매 시 「개막 기념 타임세일」 권종)",
+     "url": "https://x.com/jd_theater/status/2105825097353474179",
+     "dates": [
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05"
+     ],
+     "dateStart": "2026-10-02",
+     "dateEnd": "2026-10-05"
+    }
+   ],
    "kopisId": "PF300009",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-09-23T11:32:58+09:00",
@@ -89095,7 +89991,73 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/%EB%93%9C%EB%9D%BC%ED%81%98%EB%9D%BC-%EC%84%9C%EC%9A%B8-PF291461"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf291461-filmweek",
+     "title": "FILM MARK WEEK — 필름마크 증정",
+     "place": "LG아트센터 서울",
+     "timeText": "10/7~10/15 공연",
+     "desc": "해당 회차 관람 시 드라큘라 캐스트 공연사진 필름마크 증정 (객석 1층 GATE 앞 배부처)",
+     "url": "https://x.com/od_musical/status/2098275571121995926",
+     "dates": [
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-10",
+      "2026-10-11",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15"
+     ],
+     "dateStart": "2026-10-07",
+     "dateEnd": "2026-10-15"
+    },
+    {
+     "id": "ev-pf291461-goodbyesale",
+     "title": "GOOD-BYE 할인 20%",
+     "place": "LG아트센터 서울",
+     "timeText": "10/1 11:00 예매부터 · 10/1~10/18 공연",
+     "desc": "VIP/R/S/A 20% 할인 (막공 시즌)",
+     "url": "https://x.com/od_musical/status/2105478249560318150",
+     "dates": [
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-10",
+      "2026-10-11",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-01",
+     "dateEnd": "2026-10-18"
+    },
+    {
+     "id": "ev-pf291461-lastcall",
+     "title": "마지막 공연 무대인사",
+     "place": "LG아트센터 서울",
+     "timeText": "10/17(토) 19:00 · 10/18(일) 13:00 · 10/18(일) 18:00",
+     "desc": "공연 종료 후 무대인사 (회차별 출연진 상이)",
+     "url": "https://x.com/od_musical/status/2105478490388856954",
+     "dates": [
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "dateStart": "2026-10-17",
+     "dateEnd": "2026-10-18"
+    }
+   ],
    "kopisId": "PF291461",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-07-02T14:04:16+09:00",
@@ -105076,7 +106038,39 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/x-PF298555"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf298555-sale-opening",
+     "title": "개막 기념 타임세일 40%",
+     "place": "소극장 산울림",
+     "timeText": "판매 9/16 10:00~9/18 23:59",
+     "desc": "적용 9/16~10/4 공연",
+     "url": "https://x.com/tcSanwoollim/status/2100026887430902009",
+     "dates": [
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18"
+     ],
+     "dateStart": "2026-09-16",
+     "dateEnd": "2026-09-18"
+    },
+    {
+     "id": "ev-pf298555-sale-goodbye",
+     "title": "굿바이 타임세일 40%",
+     "place": "소극장 산울림",
+     "timeText": "판매 9/28 10:00~10/1 23:59",
+     "desc": "적용 9/29~10/4 공연",
+     "url": "https://x.com/tcSanwoollim/status/2104379383100346589",
+     "dates": [
+      "2026-09-28",
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-01"
+     ],
+     "dateStart": "2026-09-28",
+     "dateEnd": "2026-10-01"
+    }
+   ],
    "kopisId": "PF298555",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-09-29T10:46:05+09:00",
@@ -106649,7 +107643,25 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/x-PF297976"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf297976-holiday",
+     "title": "연휴 지정회차 30% 할인",
+     "place": "대학로극장 쿼드",
+     "timeText": "9/24(목)·9/26(토)·9/27(일)·10/2(금)·10/3(토)",
+     "desc": "연휴기간 지정회차 30% 할인",
+     "url": "https://www.quad.or.kr/product/performance/1276",
+     "dates": [
+      "2026-09-24",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-10-02",
+      "2026-10-03"
+     ],
+     "dateStart": "2026-09-24",
+     "dateEnd": "2026-10-03"
+    }
+   ],
    "kopisId": "PF297976",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-11-25T12:56:45+09:00",
@@ -107360,7 +108372,36 @@
     "sourceUrl": "https://public.ai.kr/ko/performances/x-PF298964"
    },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-pf298964-artist-talk",
+     "title": "예술가와의 대화",
+     "place": "명동예술극장",
+     "timeText": "9/27(일) 공연 종료 후, 객석",
+     "desc": "연출 강량원·배우 전원 참석 (사회: 드라마투르기 우연)",
+     "url": "https://www.ntck.or.kr/ko/performance/info/257324",
+     "dates": [
+      "2026-09-27"
+     ],
+     "dateStart": "2026-09-27",
+     "dateEnd": "2026-09-27"
+    },
+    {
+     "id": "ev-pf298964-access",
+     "title": "접근성 회차 (음성해설·수어통역·자막·터치투어)",
+     "place": "명동예술극장",
+     "timeText": "10/3(토)·10/4(일) 15시 · 10/5(월) 19:30",
+     "desc": "음성해설·한국수어통역·한글자막해설·무대모형 터치투어·이동지원",
+     "url": "https://www.ntck.or.kr/ko/performance/info/257324",
+     "dates": [
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05"
+     ],
+     "dateStart": "2026-10-03",
+     "dateEnd": "2026-10-05"
+    }
+   ],
    "kopisId": "PF298964",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-10-13T17:01:10+09:00",
@@ -108834,6 +109875,11 @@
      "label": "놀유니버스 예매",
      "kind": "ticket",
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26012902"
+    },
+    {
+     "label": "IG @theater_dak (다케이씨어터 · 극장)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/theater_dak/"
     }
    ],
    "roles": [
@@ -109241,6 +110287,11 @@
      "label": "놀유니버스 예매",
      "kind": "ticket",
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26011597"
+    },
+    {
+     "label": "IG @mapo_artcenter (마포문화재단)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/mapo_artcenter"
     }
    ],
    "roles": [],
@@ -109466,6 +110517,11 @@
      "label": "타임티켓 예매",
      "kind": "ticket",
      "url": "https://timeticket.co.kr/product/7415"
+    },
+    {
+     "label": "IG @beyou_theater (극단 비유)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/beyou_theater"
     }
    ],
    "roles": [
@@ -110457,6 +111513,11 @@
      "label": "놀유니버스 예매",
      "kind": "ticket",
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26012072"
+    },
+    {
+     "label": "IG @mapo_artcenter (마포문화재단)",
+     "kind": "sns",
+     "url": "https://www.instagram.com/mapo_artcenter"
     }
    ],
    "roles": [],
