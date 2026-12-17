@@ -585,6 +585,7 @@ function closeModal() {
   els.overlay.hidden = true;
   els.modalBody.innerHTML = '';
   els.modalFoot.innerHTML = '';
+  closeTitleAutocompletes();   // 69차 — 모달이 닫히면 작품명 자동완성 목록도 함께 걷는다
   if (typeof modalCleanup === 'function') { modalCleanup(); modalCleanup = null; }
   revokeObjectUrls();
   lockScroll();
@@ -1483,6 +1484,248 @@ function bindTicketTypeFallback(selector, root) {
   el.addEventListener('click', selectIfFallback);
 }
 
+/* ══ 69차 — 작품명 자동완성 (2글자 이상) ═════════════════════════════════
+   전에는 `<input list="showTitles">` 네이티브 datalist 에 작품 2,388편을 통째로 붙여 두었다.
+   모바일 브라우저는 포커스만 줘도 그것을 전부 펼쳐 화면을 가렸고, 1글자만 쳐도 목록이 쏟아졌다.
+   그래서 datalist 를 걷어내고 목록을 직접 그린다 — 입력란 바로 아래(자리가 없으면 위)에
+   떠 있는 목록이라 모달 본문 스크롤에 잘리지 않는다.
+     · 2글자 미만: 목록을 아예 띄우지 않는다. 포커스만으로는 뜨지 않는다.
+     · 2글자 이상: 제목·짧은 제목·별칭에 그 글자가 들어간 작품을 최대 18건.
+     · 항목을 누르면 그 작품의 **정식 제목**이 입력란에 들어간다(별칭으로 골라도 정식 제목).
+   `enabled()` 가 false 인 동안(요청 분류 `공연 정보 등록 요청`)은 목록을 띄우지 않는다 —
+   그 분류는 디비에 없는 공연 이름을 그대로 적는 칸이라 자동완성이 방해가 된다. */
+const TITLE_AC_MIN = 2;
+const TITLE_AC_MAX = 18;
+let titleAcCleanups = [];
+
+function closeTitleAutocompletes() {
+  const jobs = titleAcCleanups;
+  titleAcCleanups = [];
+  for (const job of jobs) {
+    try { job(); } catch (_) { /* noop */ }
+  }
+}
+
+/* 비교용 문자열 — 공백·문장부호·가운뎃점을 걷어낸 소문자 (`윌리엄과 윌리엄의 윌리엄들` → `윌리엄과윌리엄의윌리엄들`) */
+function acKey(text) {
+  return String(text || '').toLowerCase()
+    .replace(/[\s·・.,:;'"“”‘’()\[\]{}<>〈〉《》\-_/\\|!?~`^*+@#$%&=]/g, '');
+}
+
+/* 작품 목록을 비교용으로 한 번만 펼쳐 둔다 — state.shows 가 새로 들어오면 다시 만든다 */
+let titleAcCache = { ref: null, len: -1, rows: [] };
+function titleAcRows(shows) {
+  const list = Array.isArray(shows) ? shows : [];
+  if (titleAcCache.ref === list && titleAcCache.len === list.length) return titleAcCache.rows;
+  const rows = [];
+  const seen = new Set();
+  for (const s of list) {
+    const title = String((s && s.title) || '').trim();
+    if (!title) continue;
+    const key = acKey(title);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const extra = [...new Set([s.shortTitle, ...(Array.isArray(s.aliases) ? s.aliases : [])]
+      .map((t) => String(t || '').trim())
+      .filter((t) => t && acKey(t) && acKey(t) !== key))];
+    rows.push({ title, extra, key, extraKey: extra.map(acKey) });
+  }
+  titleAcCache = { ref: list, len: list.length, rows };
+  return rows;
+}
+
+/* 글자가 들어간 작품 찾기 — 띄어쓰기로 나눈 말이 모두 들어 있으면 된다(순서는 상관없다).
+   순서: 첫 말로 시작하는 제목 → 별칭 앞 → 제목 중간 → 별칭 중간 → 그 밖 */
+function titleAcMatches(shows, query) {
+  const tokens = String(query || '').trim().toLowerCase().split(/\s+/).map(acKey).filter(Boolean);
+  if (!tokens.length || tokens.join('').length < TITLE_AC_MIN) return { items: [], total: 0 };
+  const hasAll = (hay) => tokens.every((t) => hay.includes(t));
+  const t0 = tokens[0];
+  const scored = [];
+  for (const row of titleAcRows(shows)) {
+    const inTitle = hasAll(row.key);
+    const inExtra = row.extraKey.some(hasAll);
+    if (!inTitle && !inExtra) continue;
+    let score = 4;
+    if (inTitle && row.key.startsWith(t0)) score = 0;
+    else if (!inTitle && row.extraKey.some((k) => k.startsWith(t0))) score = 1;
+    else if (inTitle && row.key.includes(t0)) score = 2;
+    else if (inExtra) score = 3;
+    scored.push({ row, score });
+  }
+  scored.sort((a, b) => a.score - b.score
+    || a.row.title.length - b.row.title.length
+    || a.row.title.localeCompare(b.row.title, 'ko'));
+  return { items: scored.slice(0, TITLE_AC_MAX).map((s) => s.row), total: scored.length };
+}
+
+/* 목록에서 찾은 글자에 표시를 준다 — 긴 말부터, 띄어쓰기까지 똑같이 들어 있는 말 하나 */
+function acHighlight(text, query) {
+  const raw = String(text || '');
+  const lower = raw.toLowerCase();
+  const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  for (const tok of tokens) {
+    const at = lower.indexOf(tok);
+    if (at < 0) continue;
+    return esc(raw.slice(0, at)) + `<mark>${esc(raw.slice(at, at + tok.length))}</mark>` + esc(raw.slice(at + tok.length));
+  }
+  return esc(raw);
+}
+
+/* 입력란 하나에 자동완성 목록을 붙인다. 모달이 닫히면 closeTitleAutocompletes() 가 걷는다. */
+function bindTitleAutocomplete(input, { enabled = () => true, onPick = null } = {}) {
+  if (!input || input.dataset.titleAc === 'on') return null;
+  input.dataset.titleAc = 'on';
+  input.setAttribute('autocomplete', 'off');
+  input.removeAttribute('list');
+
+  const listEl = document.createElement('div');
+  listEl.className = 'title-ac';
+  listEl.id = `${input.id || 'titleAc'}List`;
+  listEl.hidden = true;
+  listEl.setAttribute('role', 'listbox');
+  listEl.setAttribute('aria-label', '작품 목록');
+  document.body.appendChild(listEl);
+  input.setAttribute('aria-controls', listEl.id);
+  input.setAttribute('aria-expanded', 'false');
+
+  let items = [];
+  let active = -1;
+  let isOpen = false;
+  let justPicked = false;
+
+  const place = () => {
+    const r = input.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const gap = 5;
+    const below = vh - r.bottom - gap - 10;
+    const above = r.top - gap - 10;
+    const goUp = below < 160 && above > below;
+    const maxH = Math.max(96, Math.min(340, goUp ? above : below));
+    listEl.style.left = `${Math.round(r.left)}px`;
+    listEl.style.width = `${Math.round(r.width)}px`;
+    listEl.style.maxHeight = `${Math.round(maxH)}px`;
+    if (goUp) {
+      listEl.style.top = 'auto';
+      listEl.style.bottom = `${Math.round(vh - r.top + gap)}px`;
+    } else {
+      listEl.style.bottom = 'auto';
+      listEl.style.top = `${Math.round(r.bottom + gap)}px`;
+    }
+  };
+
+  const hide = () => {
+    if (isOpen) {
+      listEl.hidden = true;
+      listEl.innerHTML = '';
+    }
+    isOpen = false;
+    active = -1;
+    items = [];
+    input.setAttribute('aria-expanded', 'false');
+  };
+
+  const markActive = (idx) => {
+    active = idx;
+    listEl.querySelectorAll('.title-ac-item').forEach((el, i) => {
+      el.classList.toggle('is-on', i === idx);
+      el.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+    });
+    const cur = listEl.querySelectorAll('.title-ac-item')[idx];
+    if (cur && typeof cur.scrollIntoView === 'function') cur.scrollIntoView({ block: 'nearest' });
+  };
+
+  const pick = (row) => {
+    justPicked = true;
+    input.value = row.title;
+    hide();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    justPicked = false;
+    if (typeof onPick === 'function') onPick(row.title);
+  };
+
+  const show = () => {
+    const typed = String(input.value || '').trim();
+    if (input.disabled || input.readOnly || !enabled() || acKey(typed).length < TITLE_AC_MIN) {
+      hide();
+      return;
+    }
+    const { items: found, total } = titleAcMatches(state.shows, typed);
+    /* 이미 정식 제목을 다 적었으면 다시 띄우지 않는다 */
+    if (!found.length || (found.length === 1 && found[0].title === typed)) {
+      hide();
+      return;
+    }
+    items = found;
+    active = -1;
+    listEl.innerHTML = found.map((row, i) => `
+      <button type="button" class="title-ac-item" role="option" aria-selected="false" data-ac="${i}">
+        <span class="ac-title">${acHighlight(row.title, typed)}</span>
+        ${row.extra.length ? `<span class="ac-meta">${esc(row.extra.slice(0, 3).join(' · '))}</span>` : ''}
+      </button>`).join('')
+      + (total > found.length ? `<p class="title-ac-more">…외 ${total - found.length}건 · 더 치면 좁혀져요</p>` : '');
+    listEl.hidden = false;
+    isOpen = true;
+    input.setAttribute('aria-expanded', 'true');
+    place();
+  };
+
+  input.addEventListener('input', () => {
+    if (justPicked) return;
+    show();
+  });
+  input.addEventListener('focus', show);
+  input.addEventListener('blur', () => {
+    setTimeout(() => { if (document.activeElement !== input) hide(); }, 140);
+  });
+  input.addEventListener('keydown', (ev) => {
+    if (!isOpen) return;
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      markActive(Math.min(items.length - 1, active + 1));
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      markActive(Math.max(0, active - 1));
+    } else if (ev.key === 'Enter') {
+      if (active >= 0 && items[active]) {
+        ev.preventDefault();
+        pick(items[active]);
+      }
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      hide();
+    }
+  });
+  /* pointerdown 으로 받아야 모바일 키보드가 내려가지 않고 입력란 포커스가 유지된다 */
+  listEl.addEventListener('pointerdown', (ev) => {
+    const btn = ev.target.closest('[data-ac]');
+    if (!btn) return;
+    ev.preventDefault();
+    const row = items[Number(btn.dataset.ac)];
+    if (row) pick(row);
+  });
+
+  const onViewportChange = () => {
+    if (!isOpen) return;
+    const r = input.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    if (!input.isConnected || r.bottom < 0 || r.top > vh) { hide(); return; }
+    place();
+  };
+  window.addEventListener('scroll', onViewportChange, true);
+  window.addEventListener('resize', onViewportChange);
+
+  titleAcCleanups.push(() => {
+    hide();
+    window.removeEventListener('scroll', onViewportChange, true);
+    window.removeEventListener('resize', onViewportChange);
+    if (listEl.parentNode) listEl.parentNode.removeChild(listEl);
+  });
+
+  return { close: hide };
+}
+
 /* ── 일정 폼 ──────────────────────────────────────────────────────── */
 function openRecordForm({ status: initialStatus = 'booked', record = null, prefill = null, prefillReceipt = null, ocrNotice = null } = {}) {
   state.editingId = record ? record.id : null;
@@ -1497,7 +1740,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
   };
   const isEdit = !!record;
   const r = record || {};
-  const datalist = state.shows.map((s) => `<option value="${esc(s.title)}"></option>`).join('');
+  /* 69차 — datalist(2,388편 통째)를 걷어냈다. 2글자 이상 칠 때만 뜨는 목록은 onMount 에서 붙인다. */
 
   const statusOptions = STATUS_ORDER.map((key) => {
     const st = STATUS[key];
@@ -1534,9 +1777,8 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         </div>
         <div class="field">
           <label for="fTitle">작품명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
-          <input type="text" id="fTitle" list="showTitles" autocomplete="off" placeholder="예: 윌리엄과 윌리엄의 윌리엄들" value="${esc(r.showTitle || '')}" required>
-          <datalist id="showTitles">${datalist}</datalist>
-          <p class="field-hint">${prefill ? '내역서에서 읽은 작품명이에요. 다르면 고쳐 주세요. ' : ''}처음 넣는 작품은 공연 정보에도 함께 저장돼요. 포스터는 관극 카드의 <b>공연정보</b>에서 올릴 수 있어요.</p>
+          <input type="text" id="fTitle" autocomplete="off" placeholder="예: 윌리엄과 윌리엄의 윌리엄들" value="${esc(r.showTitle || '')}" required>
+          <p class="field-hint">${prefill ? '내역서에서 읽은 작품명이에요. 다르면 고쳐 주세요. ' : ''}2글자 이상 치면 디비에 있는 작품이 <b>목록으로 떠요</b>(별칭도 돼요). 처음 넣는 작품은 공연 정보에도 함께 저장돼요. 포스터는 관극 카드의 <b>공연정보</b>에서 올릴 수 있어요.</p>
         </div>
         <div class="field-row">
           <div class="field">
@@ -1613,6 +1855,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       const formEl = $('#recForm', bodyEl);
       formEl.addEventListener('submit', (ev) => ev.preventDefault());
       const detachSeatRows = bindSeatRows(bodyEl, 'f');
+      bindTitleAutocomplete($('#fTitle', bodyEl));   // 69차 — 2글자 이상이면 작품 목록
 
       bodyEl.querySelectorAll('#statusPick [data-status]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4864,8 +5107,8 @@ function spHeroHTML(show) {
     </div>
     ${/* 65차 — 사용자 모드에서도 보이는 📮 업데이트 요청. 위의 두 버튼 줄이 좁아(390px) 한 줄을 따로 쓴다. */ ''}
     <div class="sp-request-row">
-      <button type="button" class="btn ghost sm sp-request" data-act="updatereq" aria-label="이벤트 업데이트 요청">
-        <span aria-hidden="true">📮</span><span>이벤트 업데이트 요청</span><small>공식 공지 링크만 있으면 돼요</small>
+      <button type="button" class="btn ghost sm sp-request" data-act="updatereq" aria-label="업데이트 요청">
+        <span aria-hidden="true">📮</span><span>업데이트 요청</span><small>공식 공지 링크만 있으면 돼요</small>
       </button>
     </div>
   </section>`;
@@ -9224,7 +9467,6 @@ function openUpdateRequestSheet(show, opts = {}) {
   let category = startCat;
   let image = null;   // { dataUrl, name }
 
-  const titleList = state.shows.map((s) => String(s.title || '').trim()).filter(Boolean);
   const catHTML = REQ_CATS.map((c) => `
     <label class="req-cat" data-cat="${c.key}">
       <input type="radio" name="reqCategory" value="${c.key}" ${c.key === category ? 'checked' : ''}>
@@ -9232,7 +9474,7 @@ function openUpdateRequestSheet(show, opts = {}) {
     </label>`).join('');
 
   openModal({
-    title: '📮 이벤트 업데이트 요청',
+    title: '📮 업데이트 요청',
     wide: true,
     body: `
       <p class="set-note">공식 공지 <b>링크 하나</b>면 충분해요. 링크 내용과 요청 내용을 대조한 뒤 매일 <b>오전 6시 · 오후 6시 · 자정</b>에 순차적으로 검토·반영해요.</p>
@@ -9242,10 +9484,9 @@ function openUpdateRequestSheet(show, opts = {}) {
       </div>
       <div class="field">
         <label for="reqShow" id="reqShowLabel">작품</label>
-        <input type="text" id="reqShow" list="reqShowList" autocomplete="off" spellcheck="false"
+        <input type="text" id="reqShow" autocomplete="off" spellcheck="false"
           placeholder="작품명을 검색하거나 직접 적어 주세요" value="${presetShow ? esc(presetShow.title) : ''}">
-        <datalist id="reqShowList">${titleList.map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist>
-        <p class="field-hint" id="reqShowHint">공용 디비에 있는 작품이에요. 이름을 치면 목록에서 골라져요.</p>
+        <p class="field-hint" id="reqShowHint">공용 디비에 있는 작품이에요. 이름을 2글자 이상 치면 목록에서 골라져요.</p>
       </div>
       <div class="field">
         <label for="reqUrl">공지 링크 <span class="req-req">필수</span></label>
@@ -9281,6 +9522,9 @@ function openUpdateRequestSheet(show, opts = {}) {
       const thumb = $('#reqThumb', bodyEl);
       const thumbImg = $('#reqThumbImg', bodyEl);
 
+      /* 69차 — 작품 칸은 2글자 이상일 때만 목록을 띄운다. `공연 정보 등록 요청` 은 디비에 없는
+         공연 이름을 그대로 적는 칸이라 목록을 완전히 끈다(오타 없이 그대로 접수되게). */
+      const reqAc = bindTitleAutocomplete(showEl, { enabled: () => category !== 'show_register' });
       const showHint = (msg) => {
         hint.hidden = false;
         hint.textContent = msg;
@@ -9292,9 +9536,11 @@ function openUpdateRequestSheet(show, opts = {}) {
         $('#reqShowLabel', bodyEl).textContent = isRegister ? '공연명' : '작품';
         showEl.placeholder = isRegister ? '디비에 없는 공연 이름을 적어 주세요' : '작품명을 검색하거나 직접 적어 주세요';
         $('#reqShowHint', bodyEl).textContent = isRegister
-          ? '공연 일정에서 검색되지 않는 새 공연이면 이름을 그대로 적어 주세요.'
-          : '공용 디비에 있는 작품이에요. 이름을 치면 목록에서 골라져요.';
+          ? '공연 일정에서 검색되지 않는 새 공연이면 이름을 그대로 적어 주세요. (자동 목록은 떠지 않아요)'
+          : '공용 디비에 있는 작품이에요. 이름을 2글자 이상 치면 목록에서 골라져요.';
         memoField.hidden = category !== 'other';
+        /* 69차 — 디비에 없는 공연 이름을 적는 분류에서는 열려 있던 작품 목록도 걷는다 */
+        if (isRegister && reqAc) reqAc.close();
       };
 
       bodyEl.querySelectorAll('input[name="reqCategory"]').forEach((input) => {
