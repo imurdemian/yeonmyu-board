@@ -8126,7 +8126,27 @@ function openAutoNotice(show) {
         return true;
       };
 
-      const applyResult = (data, { noticeUrl, text, retry = null }) => {
+      /* 58차 — 중계 서버가 이미지를 못 읽었을 때(무료 판독 한도·일시 장애),
+         이 기기의 무료 OCR 키로 사진 글자를 읽어 앱 파서로 회차·이벤트를 만든다.
+         키가 없으면 아무 것도 하지 않고 false(안내만 남긴다). */
+      const imageOcrFallback = async () => {
+        if (!pickedBlob) return false;
+        let key = '';
+        try { key = await ocrKeyNow(); } catch (_) { key = ''; }
+        if (!key) return false;
+        setAiStatus(parts.status, 'loading', '⏳ 중계 서버 판독이 안 돼서, 기기의 OCR 키로 사진을 읽는 중…');
+        try {
+          const got = String(await ocrSpaceParse(pickedBlob, key) || '').trim();
+          if (!got) return false;
+          rawText = got;
+          return localRowsFrom(got, '중계 서버 대신 기기 OCR 키로 사진에서 글자를 읽어 찾았어요.');
+        } catch (err) {
+          console.warn('[auto-notice ocr]', err);
+          return false;
+        }
+      };
+
+      const applyResult = async (data, { noticeUrl, text, retry = null }) => {
         /* 58차 — 이미지로만 읽었을 때도 `visionText` 를 읽은 글자로 둔다(작품 이름·기간 검증에 쓰인다) */
         rawText = String(data.rawText || data.visionText || text || '').trim();
         sourceUrl = String(data.sourceUrl || noticeUrl || '').trim();
@@ -8140,6 +8160,7 @@ function openAutoNotice(show) {
           const fromImage = String(data.visionText || '').trim();
           if (fromImage && localRowsFrom(fromImage, '중계 서버 판독이 비어, 이미지에서 읽은 글자로 다시 찾았어요.')) return;
           if (!fromImage && String(data.rawText || '').trim() && localRowsFrom(data.rawText, '읽어 온 글자로 회차·이벤트를 다시 찾았어요.')) return;
+          if (await imageOcrFallback()) return;
           setAiStatus(parts.status, 'fail', [data.error || '공지에서 회차·이벤트를 찾지 못했어요.', data.hint || ''].filter(Boolean).join(' '));
           parts.extra.innerHTML = [
             notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : '',
@@ -8165,8 +8186,10 @@ function openAutoNotice(show) {
         });
       };
 
-      const failRun = (err) => {
+      const failRun = async (err) => {
         console.warn('[auto-notice]', err);
+        /* 58차 — 중계 서버에 닿지 못했거나 응답이 늦었을 때도 기기 OCR 키로 이어 간다 */
+        if (await imageOcrFallback()) return;
         const hint = err && err.data && err.data.hint ? ` ${err.data.hint}` : '';
         setAiStatus(parts.status, 'fail', `${(err && err.message) || '공지를 읽지 못했어요.'}${hint}`);
         parts.extra.innerHTML = '';
@@ -8217,9 +8240,9 @@ function openAutoNotice(show) {
               castNames: showCastNames(show),
             },
           });
-          applyResult(data, { noticeUrl, text: '', retry: runScan });
+          await applyResult(data, { noticeUrl, text: '', retry: runScan });
         } catch (err) {
-          failRun(err);
+          await failRun(err);
         } finally {
           busy = false;
         }
@@ -8294,9 +8317,9 @@ function openAutoNotice(show) {
               castNames: showCastNames(cur),
             },
           });
-          applyResult(data, { noticeUrl, text, retry: runDirect });
+          await applyResult(data, { noticeUrl, text, retry: runDirect });
         } catch (err) {
-          failRun(err);
+          await failRun(err);
         } finally {
           busy = false;
         }

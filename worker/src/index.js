@@ -26,11 +26,11 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.7.1';
+const VERSION = '2.7.3';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
-const VISION_TIMEOUT = 55000;
+const VISION_TIMEOUT = 110000;  // 58차 — 느릴 때 70초를 넘기고, 무료 한도가 빠진 모델로 넘어가면 2분까지 걸린다(앱은 150초 기다린다)
 const STAMP_VISION_TIMEOUT = 45000;   // 재관람 카드 판독 한 번에 기다리는 시간(두 번까지 시도)
 const MAX_TEXT = 20000;          // 공지 본문 글자 상한
 const MAX_HTML = 900000;         // 받아 오는 HTML 상한
@@ -1064,7 +1064,7 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
   let last = null;
   for (const model of models) {
     /* 모델을 갈아타다 Cloudflare 요청 한도를 넘기지 않게 — 70초를 넘기면 다음 후보는 건너뛴다 */
-    if (Date.now() - started > 70000) break;
+    if (Date.now() - started > 115000) break;
     try {
       /* 58차 시도 후 복구 — `thinking` 을 끄면 응답은 빨라지지만 포스터형 공지의
          회차 줄(`진행 공연 12.24(목) 20:00, …`)을 건너뛰는 일이 있었다. 판독 품질을
@@ -2424,15 +2424,20 @@ async function handleAnalyze(request, env) {
   if (!events.length && !performances.length) {
     /* 58차 — 이미지 판독 자체가 실패한 경우와 '공지에 시간표가 없는 경우'를 구분한다 */
     const onlyVisionFailed = !!(visionError && !visionText && !rawText);
+    /* 58차 — 무료 Gemini 한도(모델별 하루 20회)가 빠지면 429 가 온다. 이때는
+       '공지에 시간표가 없다'고 오해하지 않도록 다른 방법을 분명히 알려 준다. */
+    const visionQuota = onlyVisionFailed && /429|quota|exceeded/i.test(visionError || '');
     return json({
       ok: false,
       /* 계정 스캔이었으면 "몇 개를 살폈는데 못 찾았다"까지 알려 준다 */
       error: profileInfo
         ? `X 계정(@${profileInfo.handle})의 최근 글 ${profileInfo.scanned}개 중 ${profileInfo.matched}개를 읽었지만 회차·이벤트를 찾지 못했어요.`
-        : (onlyVisionFailed
-          ? `올려 주신 이미지의 글자를 읽지 못했어요(잠시 실패: ${visionError}). 같은 이미지로 한 번 더 시도해 주세요.`
-          : '공지에서 회차·이벤트를 찾지 못했어요.'),
-      reason: profileInfo ? 'x-profile-nothing' : (onlyVisionFailed ? 'vision-failed' : 'nothing'),
+        : (visionQuota
+          ? '이미지 글자 판독을 오늘 다 썼어요(무료 판독 한도).'
+          : (onlyVisionFailed
+            ? `올려 주신 이미지의 글자를 읽지 못했어요(잠시 실패: ${visionError}). 같은 이미지로 한 번 더 시도해 주세요.`
+            : '공지에서 회차·이벤트를 찾지 못했어요.')),
+      reason: profileInfo ? 'x-profile-nothing' : (visionQuota ? 'quota' : (onlyVisionFailed ? 'vision-failed' : 'nothing')),
       sourceUrl,
       rawText: rawText.slice(0, 4000),
       images,
@@ -2444,9 +2449,11 @@ async function handleAnalyze(request, env) {
       ...(profileInfo ? { profile: profileInfo } : {}),
       hint: profileInfo
         ? '회차·캐스팅표가 실린 개별 트윗 링크를 넣거나, 공지 캡처를 올려 주세요.'
-        : (onlyVisionFailed
-          ? '잠시 뒤 [🔁 다시 읽기]를 눌러 주세요. 계속 실패하면 이미지를 조금 잘라 올리거나 공지 글을 붙여넣어 주세요.'
-          : '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.'),
+        : (visionQuota
+          ? '공지 글을 붙여넣으면 [📄 이 공지만 읽기]로도 회차·이벤트를 찾아요. ⚙️ 설정의 무료 OCR 키가 있으면 사진도 읽어요. 한도는 매일 다시 채워져요.'
+          : (onlyVisionFailed
+            ? '잠시 뒤 [🔁 다시 읽기]를 눌러 주세요. 계속 실패하면 이미지를 조금 잘라 올리거나 공지 글을 붙여넣어 주세요.'
+            : '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.')),
     }, 200, origin, env);
   }
 
@@ -2465,6 +2472,8 @@ async function handleAnalyze(request, env) {
     visionAvailable,
     visionUsed,
     visionModel,
+    /* 58차 — 판독이 실패한 이유를 응답에도 남긴다(문의·디버깅용) */
+    ...(visionError ? { visionError } : {}),
     visionText,
     notes,
     warnings: uniqueWarnings,
