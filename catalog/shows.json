@@ -118156,7 +118156,12 @@
     "이정현",
     "손난희"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.01.08 ~ 2026.04.05",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 16:00 / 일 15:00 / 공휴일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF283835)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF283835"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF283835",
@@ -118205,6 +118210,11 @@
      "label": "타임티켓 예매",
      "kind": "ticket",
      "url": "https://timeticket.co.kr/product/6929"
+    },
+    {
+     "label": "X @HONGcompany (홍컴퍼니)",
+     "kind": "sns",
+     "url": "https://x.com/HONGcompany"
     }
    ],
    "roles": [
@@ -118221,9 +118231,214 @@
     "전혜주",
     "김청아"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.01.27 ~ 2026.04.26",
+    "note": "회차: 화 20:00 / 수 20:00 / 목 20:00 / 금 20:00 / 토 15:00, 19:00 / 일 14:00, 18:00 / 공휴일 14:00, 18:00 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 4/25(토) 19시(19:00) 마지막 공연 (x.com/HONGcompany/status/2045035931128975782)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF281820)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF281820"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-281820-01",
+     "title": "스페셜 커튼콜 위크 타임세일 45%",
+     "place": "NOL티켓·티켓링크",
+     "timeText": "판매 3/24~3/26 · 적용 3/24~4/12",
+     "desc": "전석 45% 할인",
+     "url": "https://x.com/HONGcompany/status/2036246625463443870",
+     "dates": [
+      "2026-03-24",
+      "2026-03-25",
+      "2026-03-26"
+     ],
+     "dateStart": "2026-03-24",
+     "dateEnd": "2026-03-26"
+    },
+    {
+     "id": "ev-281820-02",
+     "title": "티켓링크 LINK : 72 45%",
+     "place": "티켓링크",
+     "timeText": "판매 3/27~3/29 · 적용 3/27~4/12",
+     "desc": "전석 45% 할인",
+     "url": "https://x.com/HONGcompany/status/2037333790918381626",
+     "dates": [
+      "2026-03-27",
+      "2026-03-28",
+      "2026-03-29"
+     ],
+     "dateStart": "2026-03-27",
+     "dateEnd": "2026-03-29"
+    },
+    {
+     "id": "ev-281820-03",
+     "title": "혜공 어워즈 축하공연 기념 타임세일 50%",
+     "place": "NOL티켓·티켓링크",
+     "timeText": "판매 3/30~3/31 · 적용 3/31~4/19",
+     "desc": "전석 50% 할인",
+     "url": "https://x.com/HONGcompany/status/2038269952168247303",
+     "dates": [
+      "2026-03-30",
+      "2026-03-31"
+     ],
+     "dateStart": "2026-03-30",
+     "dateEnd": "2026-03-31"
+    },
+    {
+     "id": "ev-281820-04",
+     "title": "NOL 티켓 2026 잡아라! 특가",
+     "place": "NOL티켓",
+     "timeText": "판매 3/31~4/3 · 적용 3/31~4/12",
+     "desc": "전석 35,000원",
+     "url": "https://x.com/HONGcompany/status/2038783337519845561",
+     "dates": [
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03"
+     ],
+     "dateStart": "2026-03-31",
+     "dateEnd": "2026-04-03"
+    },
+    {
+     "id": "ev-281820-05",
+     "title": "럭키 드로우",
+     "place": "링크아트센터드림 드림2관",
+     "timeText": "3/31~4/5",
+     "desc": "해당 기간 유료 예매자 티켓 1매당 1회 럭키 드로우 참여",
+     "url": "https://x.com/HONGcompany/status/2036388909903650847",
+     "dates": [
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05"
+     ],
+     "dateStart": "2026-03-31",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-281820-06",
+     "title": "최고다 정우연 할인 50%",
+     "place": "NOL티켓·티켓링크",
+     "timeText": "판매 4/3~4/5 · 적용 4/3~4/19",
+     "desc": "전석 50% 할인",
+     "url": "https://x.com/HONGcompany/status/2039915798454538653",
+     "dates": [
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05"
+     ],
+     "dateStart": "2026-04-03",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-281820-07",
+     "title": "링크위크 타임세일",
+     "place": "티켓링크",
+     "timeText": "판매 4/6~4/12 · 적용 4/7~4/25 15시",
+     "desc": "전석 35,000원",
+     "url": "https://x.com/HONGcompany/status/2040960891743883682",
+     "dates": [
+      "2026-04-06",
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12"
+     ],
+     "dateStart": "2026-04-06",
+     "dateEnd": "2026-04-12"
+    },
+    {
+     "id": "ev-281820-08",
+     "title": "배웅회",
+     "place": "링크아트센터드림 드림2관",
+     "timeText": "4/7~4/12",
+     "desc": "해당 기간 공연 종료 후 퇴장 시 당일 출연진 배웅회",
+     "url": "https://x.com/HONGcompany/status/2039264625645215862",
+     "dates": [
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12"
+     ],
+     "dateStart": "2026-04-07",
+     "dateEnd": "2026-04-12"
+    },
+    {
+     "id": "ev-281820-09",
+     "title": "커튼콜 위크",
+     "place": "링크아트센터드림 드림2관",
+     "timeText": "4/14~4/19",
+     "desc": "해당 기간 커튼콜 촬영 가능",
+     "url": "https://x.com/HONGcompany/status/2042166508823236775",
+     "dates": [
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-18",
+      "2026-04-19"
+     ],
+     "dateStart": "2026-04-14",
+     "dateEnd": "2026-04-19"
+    },
+    {
+     "id": "ev-281820-10",
+     "title": "굿바이 타임세일 50%",
+     "place": "NOL티켓·티켓링크",
+     "timeText": "판매 4/13~4/19 · 적용 4/14~4/25 15시",
+     "desc": "전석 50% 할인",
+     "url": "https://x.com/HONGcompany/status/2043494376911905020",
+     "dates": [
+      "2026-04-13",
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-18",
+      "2026-04-19"
+     ],
+     "dateStart": "2026-04-13",
+     "dateEnd": "2026-04-19"
+    },
+    {
+     "id": "ev-281820-11",
+     "title": "명경 엽서 증정",
+     "place": "링크아트센터드림 드림2관",
+     "timeText": "4/21~4/26",
+     "desc": "해당 기간 유료 예매자에게 당일 명경 캐스트 엽서 증정",
+     "url": "https://x.com/HONGcompany/status/2045035062723547143",
+     "dates": [
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-25",
+      "2026-04-26"
+     ],
+     "dateStart": "2026-04-21",
+     "dateEnd": "2026-04-26"
+    },
+    {
+     "id": "ev-281820-12",
+     "title": "마지막 공연 무대인사",
+     "place": "링크아트센터드림 드림2관",
+     "timeText": "4/25~4/26",
+     "desc": "4/25(토) 19시~4/26(일) 마지막 공연 종료 후 무대인사",
+     "url": "https://x.com/HONGcompany/status/2045035931128975782",
+     "dates": [
+      "2026-04-25",
+      "2026-04-26"
+     ],
+     "dateStart": "2026-04-25",
+     "dateEnd": "2026-04-26"
+    }
+   ],
    "kopisId": "PF281820",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-04-29T11:19:20+09:00",
@@ -118272,6 +118487,11 @@
      "label": "놀유니버스 예매",
      "kind": "ticket",
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=25017949"
+    },
+    {
+     "label": "X @joodacul (제작사 주다컬쳐)",
+     "kind": "sns",
+     "url": "https://x.com/joodacul"
     }
    ],
    "roles": [
@@ -118288,9 +118508,139 @@
     "서동진",
     "유태율"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.01.30 ~ 2026.04.26",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 14:00, 18:30 / 일 14:00, 18:30 / 공휴일 14:00, 18:30 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 4/10(금) 19:30, 4/11(토) 14:00·18:30 (x.com/joodacul/status/2041440849956126855)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF281676)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF281676"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-281676-01",
+     "title": "전설이 되어라 타임세일 30%",
+     "place": "NOL티켓",
+     "timeText": "판매 3/24~3/26 · 적용 3/24~4/5",
+     "desc": "VIP/R/S석 30% 할인(백인태 배우 첫공 기념)",
+     "url": "https://x.com/joodacul/status/2036291930108395573",
+     "dates": [
+      "2026-03-24",
+      "2026-03-25",
+      "2026-03-26"
+     ],
+     "dateStart": "2026-03-24",
+     "dateEnd": "2026-03-26"
+    },
+    {
+     "id": "ev-281676-02",
+     "title": "NOL 티켓 <쿠폰을 잡아라> 타임세일 40%",
+     "place": "NOL티켓",
+     "timeText": "판매 3/31~4/2 · 적용 3/31~4/12",
+     "desc": "VIP/R/S석 40% 할인(3/31 5,000원 추가 할인 쿠폰 포함)",
+     "url": "https://x.com/joodacul/status/2038753139797401878",
+     "dates": [
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02"
+     ],
+     "dateStart": "2026-03-31",
+     "dateEnd": "2026-04-02"
+    },
+    {
+     "id": "ev-281676-03",
+     "title": "셀카 포토카드 증정 이벤트",
+     "place": "NOL 씨어터 대학로 우리카드홀",
+     "timeText": "4/1~4/5",
+     "desc": "해당 회차 유료 예매자에게 당일 회차 배우 셀카 포토카드 1종 랜덤 증정",
+     "url": "https://x.com/joodacul/status/2038273777671557624",
+     "dates": [
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05"
+     ],
+     "dateStart": "2026-04-01",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-281676-04",
+     "title": "스토리켓 패키지 티켓 선판매",
+     "place": "스토리켓",
+     "timeText": "4/3~4/7",
+     "desc": "대본·악보 열람권과 공연 티켓 패키지 선판매",
+     "url": "https://x.com/joodacul/status/2039946671325597988",
+     "dates": [
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05",
+      "2026-04-06",
+      "2026-04-07"
+     ],
+     "dateStart": "2026-04-03",
+     "dateEnd": "2026-04-07"
+    },
+    {
+     "id": "ev-281676-05",
+     "title": "싱어롱데이",
+     "place": "NOL 씨어터 대학로 우리카드홀",
+     "timeText": "4/7~4/12 · 4/10 제외",
+     "desc": "해당 회차 공연 종료 후 싱어롱 이벤트(가사지 공개)",
+     "url": "https://x.com/joodacul/status/2041025609162191199",
+     "dates": [
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12"
+     ],
+     "dateStart": "2026-04-07",
+     "dateEnd": "2026-04-12"
+    },
+    {
+     "id": "ev-281676-06",
+     "title": "싱어롱데이 이벤트 타임세일 40%",
+     "place": "NOL티켓",
+     "timeText": "판매 4/7~4/10 · 적용 4/7~4/12",
+     "desc": "전석 40% 할인",
+     "url": "https://x.com/joodacul/status/2041320051798667346",
+     "dates": [
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10"
+     ],
+     "dateStart": "2026-04-07",
+     "dateEnd": "2026-04-10"
+    },
+    {
+     "id": "ev-281676-07",
+     "title": "굿바이 은위 권종 추가 30%",
+     "place": "NOL티켓",
+     "timeText": "예매 4/13~4/26 · 적용 4/14~4/26",
+     "desc": "전석 30% 할인",
+     "url": "https://x.com/joodacul/status/2043509477702516788",
+     "dates": [
+      "2026-04-13",
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-18",
+      "2026-04-19",
+      "2026-04-20",
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-25",
+      "2026-04-26"
+     ],
+     "dateStart": "2026-04-13",
+     "dateEnd": "2026-04-26"
+    }
+   ],
    "kopisId": "PF281676",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2025-12-16T15:00:03+09:00",
@@ -118340,6 +118690,11 @@
      "label": "NHN티켓링크 예매",
      "kind": "ticket",
      "url": "http://www.ticketlink.co.kr/product/61080"
+    },
+    {
+     "label": "X @MJ_Starfish (엠제이스타피시)",
+     "kind": "sns",
+     "url": "https://x.com/MJ_Starfish"
     }
    ],
    "roles": [],
@@ -118352,9 +118707,100 @@
     "조성필",
     "이진우"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.02.10 ~ 2026.04.26",
+    "note": "회차: 화 20:00 / 수 20:00 / 목 16:00, 20:00 / 금 20:00 / 토 15:00, 19:00 / 일 14:00, 18:00 / 공휴일 14:00, 18:00 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 4/7(화) 20:00, 4/18(토) 15:00 (x.com/MJ_Starfish/status/2041410653005430844, 2045352197396033791)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF283613)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF283613"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-283613-01",
+     "title": "싱어롱 이벤트",
+     "place": "예그린씨어터",
+     "timeText": "3/31~4/5",
+     "desc": "3/31~4/5 진행회차 싱어롱 이벤트",
+     "url": "https://x.com/MJ_Starfish/status/2038224654926836012",
+     "dates": [
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05"
+     ],
+     "dateStart": "2026-03-31",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-283613-02",
+     "title": "이스터 파티",
+     "place": "예그린씨어터",
+     "timeText": "4/5",
+     "desc": "4/5(일) 진행회차 이스터 파티",
+     "url": "https://x.com/MJ_Starfish/status/2040421629449355279",
+     "dates": [
+      "2026-04-05"
+     ],
+     "dateStart": "2026-04-05",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-283613-03",
+     "title": "그래니애니 핀버튼 증정 이벤트",
+     "place": "예그린씨어터",
+     "timeText": "4/7~4/12",
+     "desc": "4/7~4/12 진행회차 그래니애니 핀버튼 증정",
+     "url": "https://x.com/MJ_Starfish/status/2040768920827687122",
+     "dates": [
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12"
+     ],
+     "dateStart": "2026-04-07",
+     "dateEnd": "2026-04-12"
+    },
+    {
+     "id": "ev-283613-04",
+     "title": "스페셜 커튼콜",
+     "place": "예그린씨어터",
+     "timeText": "4/14~4/19",
+     "desc": "4/14~4/19 스페셜 커튼콜(13. 전화 / 15. 사이먼 세즈 / 17. 우리가 처음 시를 쓰기까지)",
+     "url": "https://x.com/MJ_Starfish/status/2043305835183616030",
+     "dates": [
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-18",
+      "2026-04-19"
+     ],
+     "dateStart": "2026-04-14",
+     "dateEnd": "2026-04-19"
+    },
+    {
+     "id": "ev-283613-05",
+     "title": "초코봉봉 손거울 증정 이벤트",
+     "place": "예그린씨어터",
+     "timeText": "4/21~4/26",
+     "desc": "4/21~4/26 진행회차 초코봉봉 손거울 증정",
+     "url": "https://x.com/MJ_Starfish/status/2045842495255511125",
+     "dates": [
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-25",
+      "2026-04-26"
+     ],
+     "dateStart": "2026-04-21",
+     "dateEnd": "2026-04-26"
+    }
+   ],
    "kopisId": "PF283613",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-01-21T18:00:04+09:00",
@@ -123036,7 +123482,12 @@
    "cast": [
     "이승현"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.04 ~ 2026.04.05",
+    "note": "회차: 토 19:00 / 일 15:00, 19:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF285985)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF285985"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF285985",
@@ -125482,7 +125933,12 @@
     "구동욱",
     "김은애"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.16 ~ 2026.04.26",
+    "note": "회차: 월 19:30 / 화 19:30 / 목 19:30 / 금 19:30 / 토 14:00, 17:30 / 일 17:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF287408)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF287408"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF287408",
@@ -126124,7 +126580,12 @@
     "고서희",
     "주수경"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.21 ~ 2026.04.26",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00, 19:00 / 일 17:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF289728)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF289728"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF289728",
@@ -159948,7 +160409,12 @@
     "류태호",
     "김명수"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.02.06 ~ 2026.04.26",
+    "note": "회차: 수 16:00, 19:30 / 목 19:30 / 금 19:30 / 토 14:00, 17:00 / 일 14:00 / 공휴일 14:00, 17:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF282969)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF282969"
+   },
    "performances": [
     {
      "date": "2026-03-20",
@@ -161570,7 +162036,12 @@
     "오승윤",
     "김이담"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.02.14 ~ 2026.04.12",
+    "note": "회차: 화 20:00 / 수 20:00 / 목 20:00 / 금 20:00 / 토 14:00, 18:00 / 일 14:00, 18:00 / 공휴일 14:00, 18:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF283755)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF283755"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF283755",
@@ -165458,6 +165929,11 @@
      "label": "클립서비스주식회사 예매",
      "kind": "ticket",
      "url": "https://ticket.clipservice.co.kr/Clipservice/Ticket/ShowDetail?playNum=79090"
+    },
+    {
+     "label": "X @heavenmania_ (해븐마니아)",
+     "kind": "sns",
+     "url": "https://x.com/heavenmania_"
     }
    ],
    "roles": [],
@@ -165468,9 +165944,113 @@
     "권유리",
     "정우연"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.08 ~ 2026.04.26",
+    "note": "회차: 화 19:30 / 수 15:00, 19:30 / 목 19:30 / 금 19:30 / 토 15:00, 19:00 / 일 15:00 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 4/8(수)·4/9(목)·4/10(금) 19:30, 4/11(토) 15:00·19:00, 4/12(일) 15:00 (x.com/heavenmania_/status/2037771671235629308, 2040597297898426558)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF284007)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF284007"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-284007-01",
+     "title": "SNS 관람 후기 이벤트",
+     "place": "X·인스타그램·네이버 블로그",
+     "timeText": "3/20~4/5",
+     "desc": "관람 후기 작성 후 추첨으로 전 배우 사인 포스터 증정(7명, 발표 4/7)",
+     "url": "https://x.com/heavenmania_/status/2034906948592967930",
+     "dates": [
+      "2026-03-20",
+      "2026-03-21",
+      "2026-03-22",
+      "2026-03-23",
+      "2026-03-24",
+      "2026-03-25",
+      "2026-03-26",
+      "2026-03-27",
+      "2026-03-28",
+      "2026-03-29",
+      "2026-03-30",
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05"
+     ],
+     "dateStart": "2026-03-20",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-284007-02",
+     "title": "사인회 이벤트",
+     "place": "세종S씨어터",
+     "timeText": "4/8~4/10",
+     "desc": "4/8(수)·4/9(목)·4/10(금) 19:30 공연 사인회",
+     "url": "https://x.com/heavenmania_/status/2037771671235629308",
+     "dates": [
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10"
+     ],
+     "dateStart": "2026-04-08",
+     "dateEnd": "2026-04-10"
+    },
+    {
+     "id": "ev-284007-03",
+     "title": "사인회 추첨 참여자 증정",
+     "place": "세종S씨어터",
+     "timeText": "4/8~4/10",
+     "desc": "사인회 추첨 참여 시 유료 티켓 1매당 무대사진·전 배우 5인 사인 엽서 증정",
+     "url": "https://x.com/heavenmania_/status/2041803363009098241",
+     "dates": [
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10"
+     ],
+     "dateStart": "2026-04-08",
+     "dateEnd": "2026-04-10"
+    },
+    {
+     "id": "ev-284007-04",
+     "title": "커튼콜 촬영 데이 앵콜",
+     "place": "세종S씨어터",
+     "timeText": "4/11~4/12",
+     "desc": "4/11(토) 15:00·19:00, 4/12(일) 15:00 커튼콜 촬영 가능",
+     "url": "https://x.com/heavenmania_/status/2040597297898426558",
+     "dates": [
+      "2026-04-11",
+      "2026-04-12"
+     ],
+     "dateStart": "2026-04-11",
+     "dateEnd": "2026-04-12"
+    },
+    {
+     "id": "ev-284007-05",
+     "title": "마지막 공연 무대 인사",
+     "place": "세종S씨어터",
+     "timeText": "4/14·4/25·4/26",
+     "desc": "4/14(화) 19:30, 4/25(토) 19:00, 4/26(일) 15:00 공연 종료 후 무대인사",
+     "url": "https://x.com/heavenmania_/status/2042505436918878400",
+     "dates": [
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-18",
+      "2026-04-19",
+      "2026-04-20",
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-25",
+      "2026-04-26"
+     ],
+     "dateStart": "2026-04-14",
+     "dateEnd": "2026-04-26"
+    }
+   ],
    "kopisId": "PF284007",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-04-29T14:24:22+09:00",
@@ -165936,6 +166516,11 @@
      "label": "놀유니버스 예매",
      "kind": "ticket",
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26001527"
+    },
+    {
+     "label": "X @NTCK_ (국립극단)",
+     "kind": "sns",
+     "url": "https://x.com/NTCK_"
     }
    ],
    "roles": [
@@ -165956,9 +166541,40 @@
     "이창현",
     "박경주"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.12 ~ 2026.04.05",
+    "note": "회차: 월 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF284314)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF284314"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-284314-01",
+     "title": "관람평 이벤트 (국립극단 X 지만지드라마)",
+     "place": "NOL티켓·국립극단 홈페이지",
+     "timeText": "3/31~4/12",
+     "desc": "관람평 작성 후 추첨으로 5명에게 도서 『동승 / 무의도 기행』 증정(발표 4/13)",
+     "url": "https://x.com/NTCK_/status/2038843736365392182",
+     "dates": [
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-03",
+      "2026-04-04",
+      "2026-04-05",
+      "2026-04-06",
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12"
+     ],
+     "dateStart": "2026-03-31",
+     "dateEnd": "2026-04-12"
+    }
+   ],
    "kopisId": "PF284314",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-04-29T14:19:36+09:00",
@@ -166377,6 +166993,11 @@
      "label": "네이버N예약 예매",
      "kind": "ticket",
      "url": "https://booking.naver.com/booking/12/bizes/738668"
+    },
+    {
+     "label": "X @koldsleep (콜드슬립)",
+     "kind": "sns",
+     "url": "https://x.com/koldsleep"
     }
    ],
    "roles": [],
@@ -166384,7 +167005,12 @@
     "김미현",
     "한주연"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.13 ~ 2026.04.04",
+    "note": "회차: 목 20:00, 22:00 / 금 20:00, 22:00 / 토 20:00, 22:00 / 일 20:00, 22:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286143)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286143"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286143",
@@ -166973,6 +167599,16 @@
      "label": "클립서비스주식회사 예매",
      "kind": "ticket",
      "url": "https://ticket.clipservice.co.kr/Clipservice/Ticket/ShowDetail?playNum=79097"
+    },
+    {
+     "label": "X @jd_theater (국립정동극장)",
+     "kind": "sns",
+     "url": "https://x.com/jd_theater"
+    },
+    {
+     "label": "X @Dolpagu2015 (극단 돌파구)",
+     "kind": "sns",
+     "url": "https://x.com/Dolpagu2015"
     }
    ],
    "roles": [
@@ -166989,9 +167625,65 @@
     "조어진",
     "윤경"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.19 ~ 2026.04.15",
+    "note": "회차: 월 19:30 / 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 일 16:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF285145)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF285145"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-285145-01",
+     "title": "식목일 기념 타임세일 35%",
+     "place": "국립정동극장 세실",
+     "timeText": "판매 4/5~4/8",
+     "desc": "전석 35% 할인",
+     "url": "https://x.com/jd_theater/status/2040595281855607018",
+     "dates": [
+      "2026-04-05",
+      "2026-04-06",
+      "2026-04-07",
+      "2026-04-08"
+     ],
+     "dateStart": "2026-04-05",
+     "dateEnd": "2026-04-08"
+    },
+    {
+     "id": "ev-285145-02",
+     "title": "초코바 증정 이벤트",
+     "place": "국립정동극장 세실",
+     "timeText": "4/6~4/10",
+     "desc": "공연 종료 후 로비에서 초코바 1인당 1개 증정",
+     "url": "https://x.com/jd_theater/status/2040000994889863171",
+     "dates": [
+      "2026-04-06",
+      "2026-04-07",
+      "2026-04-08",
+      "2026-04-09",
+      "2026-04-10"
+     ],
+     "dateStart": "2026-04-06",
+     "dateEnd": "2026-04-10"
+    },
+    {
+     "id": "ev-285145-03",
+     "title": "굿바이 타임세일 40%",
+     "place": "국립정동극장 세실",
+     "timeText": "판매 4/10~4/14 · 적용 4/10~4/15",
+     "desc": "전 회차 40% 할인",
+     "url": "https://x.com/jd_theater/status/2042407224710926841",
+     "dates": [
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12",
+      "2026-04-13",
+      "2026-04-14"
+     ],
+     "dateStart": "2026-04-10",
+     "dateEnd": "2026-04-14"
+    }
+   ],
    "kopisId": "PF285145",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-04-29T14:24:10+09:00",
@@ -167057,7 +167749,12 @@
     "김승기",
     "김연지"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.19 ~ 2026.04.05",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF284269)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF284269"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF284269",
@@ -167140,6 +167837,11 @@
      "label": "타임티켓 예매",
      "kind": "ticket",
      "url": "https://timeticket.co.kr/product/6949"
+    },
+    {
+     "label": "X @mabangzen_2005 (극공작소 마방진)",
+     "kind": "sns",
+     "url": "https://x.com/mabangzen_2005"
     }
    ],
    "roles": [],
@@ -167152,9 +167854,32 @@
     "조한나",
     "이지현"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.20 ~ 2026.04.12",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF285934)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF285934"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-285934-01",
+     "title": "세계 연극의 날 기념 타임세일 40%",
+     "place": "NOL티켓·국립극장",
+     "timeText": "판매 3/25~3/29 · 적용 3/25~4/12",
+     "desc": "전석 40% 할인",
+     "url": "https://x.com/mabangzen_2005/status/2036609461717279166",
+     "dates": [
+      "2026-03-25",
+      "2026-03-26",
+      "2026-03-27",
+      "2026-03-28",
+      "2026-03-29"
+     ],
+     "dateStart": "2026-03-25",
+     "dateEnd": "2026-03-29"
+    }
+   ],
    "kopisId": "PF285934",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-03-09T10:44:10+09:00",
@@ -167978,7 +168703,12 @@
     "정다빈",
     "김은수"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.26 ~ 2026.04.05",
+    "note": "회차: 월 19:30 / 화 19:30 / 수 19:30 / 목 19:30 / 금 15:00, 19:00 / 토 15:00, 19:00 / 일 15:00, 19:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286295)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286295"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286295",
@@ -168566,7 +169296,12 @@
     "임지은",
     "송예준"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.27 ~ 2026.04.05",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286302)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286302"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286302",
@@ -168966,7 +169701,12 @@
     "박미영",
     "김상우"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.28 ~ 2026.04.05",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286763)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286763"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286763",
@@ -169008,7 +169748,7 @@
    "aliases": [],
    "venue": "세종문화회관 (세종M씨어터)",
    "periodStart": "2026-03-30",
-   "periodEnd": "2026-04-26",
+   "periodEnd": "2026-04-25",
    "runtimeMin": 100,
    "runtimeText": "1시간 40분",
    "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF282148_260304_103210.gif",
@@ -169049,7 +169789,12 @@
     "신윤지",
     "김은희"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.03.30 ~ 2026.04.26",
+    "note": "회차: 월 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값) · 세종문화회관 공식 공연일정에는 4/10(금) 15:00 추가, 4/18(토) 19:00 추가 등 일부 특별 회차가 있어 KOPIS 등록 요일 회차와 다름(기간도 4/25까지)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF282148)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF282148"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF282148",
@@ -169880,7 +170625,12 @@
     "이승희",
     "박윤지"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.03 ~ 2026.04.26",
+    "note": "회차: 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00, 18:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF287722)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF287722"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF287722",
@@ -169992,6 +170742,11 @@
      "label": "아르코대학로예술극장(한국문화예술위원회) 예매",
      "kind": "ticket",
      "url": "https://theater.arko.or.kr/product/performance/259443"
+    },
+    {
+     "label": "X @productionIDA (프로덕션IDA)",
+     "kind": "sns",
+     "url": "https://x.com/productionIDA"
     }
    ],
    "roles": [
@@ -170011,7 +170766,12 @@
     "민경준",
     "조성현"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.03 ~ 2026.04.12",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 화~금 19:30, 토~일 15:00 (x.com/productionIDA/status/2029512554482119058)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286601)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286601"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286601",
@@ -170081,7 +170841,12 @@
     "이유채",
     "김태정"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.03 ~ 2026.04.23",
+    "note": "회차: 화 20:00 / 수 20:00 / 목 20:00 / 금 20:00 / 토 15:00, 19:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286998)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286998"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286998",
@@ -170144,7 +170909,12 @@
     "김인아",
     "박승희"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.03 ~ 2026.04.19",
+    "note": "회차: 월 19:30 / 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF285665)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF285665"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF285665",
@@ -170393,6 +171163,11 @@
      "label": "놀유니버스 예매",
      "kind": "ticket",
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26001475"
+    },
+    {
+     "label": "X @DoosanArtCenter (두산아트센터)",
+     "kind": "sns",
+     "url": "https://x.com/DoosanArtCenter"
     }
    ],
    "roles": [
@@ -170409,9 +171184,42 @@
     "유승락",
     "강윤민지"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.04 ~ 2026.04.19",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 화수목금 19:30, 토·일 15:00 (x.com/DoosanArtCenter/status/2026915135969739096)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286358)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286358"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-286358-01",
+     "title": "프리뷰 할인 40%",
+     "place": "두산아트센터 Space111",
+     "timeText": "4/4~4/5",
+     "desc": "4/4(토)·4/5(일) 프리뷰 공연 40% 할인(1인 2장)",
+     "url": "https://x.com/DoosanArtCenter/status/2034857466312417357",
+     "dates": [
+      "2026-04-04",
+      "2026-04-05"
+     ],
+     "dateStart": "2026-04-04",
+     "dateEnd": "2026-04-05"
+    },
+    {
+     "id": "ev-286358-02",
+     "title": "관객과의 대화",
+     "place": "두산아트센터 Space111",
+     "timeText": "4/12",
+     "desc": "4/12(일) 15시 공연 종료 후 관객과의 대화(배우·작가·연출 참여, 진행 정대진)",
+     "url": "https://x.com/DoosanArtCenter/status/2026915135969739096",
+     "dates": [
+      "2026-04-12"
+     ],
+     "dateStart": "2026-04-12",
+     "dateEnd": "2026-04-12"
+    }
+   ],
    "kopisId": "PF286358",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-07-02T17:56:26+09:00",
@@ -171365,7 +172173,12 @@
     "김병준",
     "이서연"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.10 ~ 2026.04.19",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286707)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286707"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286707",
@@ -171501,6 +172314,11 @@
      "label": "타임티켓 예매",
      "kind": "ticket",
      "url": "https://timeticket.co.kr/product/7060"
+    },
+    {
+     "label": "X @mabangzen_2005 (극공작소 마방진)",
+     "kind": "sns",
+     "url": "https://x.com/mabangzen_2005"
     }
    ],
    "roles": [
@@ -171518,9 +172336,78 @@
     "임진구",
     "정보석"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.10 ~ 2026.04.26",
+    "note": "회차: 화 19:30 / 수 15:00, 19:30 / 목 19:30 / 금 15:00, 19:30 / 토 15:00, 19:30 / 일 15:00 (KOPIS 등록값) · 공식 X 게시물 시각 일치: 4/24(금) 15:00·19:30, 4/25(토) 19:30 (x.com/mabangzen_2005/status/2044237156345159761, 2048023729574428952)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286807)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286807"
+   },
    "performances": [],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-286807-01",
+     "title": "빈 무대·커튼콜 촬영 가능",
+     "place": "예술의전당 CJ 토월극장",
+     "timeText": "4/10~4/26",
+     "desc": "빈 무대 및 커튼콜 사진·영상 촬영 가능(좌석 이동·삼각대·플래시 불가)",
+     "url": "https://x.com/mabangzen_2005/status/2042537020309082276",
+     "dates": [
+      "2026-04-10",
+      "2026-04-11",
+      "2026-04-12",
+      "2026-04-13",
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-18",
+      "2026-04-19",
+      "2026-04-20",
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-25",
+      "2026-04-26"
+     ],
+     "dateStart": "2026-04-10",
+     "dateEnd": "2026-04-26"
+    },
+    {
+     "id": "ev-286807-02",
+     "title": "개막 기념(오픈 기념) 타임세일 40%",
+     "place": "NOL티켓·예술의전당",
+     "timeText": "판매 4/14~4/16 · 적용 전 회차",
+     "desc": "전석 40% 할인",
+     "url": "https://x.com/mabangzen_2005/status/2044238246214070333",
+     "dates": [
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16"
+     ],
+     "dateStart": "2026-04-14",
+     "dateEnd": "2026-04-16"
+    },
+    {
+     "id": "ev-286807-03",
+     "title": "아는형님 출연 기념 할인 40%",
+     "place": "NOL티켓·예술의전당",
+     "timeText": "판매 4/18~4/24 · 적용 전 회차",
+     "desc": "전석 40% 할인",
+     "url": "https://x.com/mabangzen_2005/status/2045374769219228148",
+     "dates": [
+      "2026-04-18",
+      "2026-04-19",
+      "2026-04-20",
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24"
+     ],
+     "dateStart": "2026-04-18",
+     "dateEnd": "2026-04-24"
+    }
+   ],
    "kopisId": "PF286807",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-04-15T14:52:09+09:00",
@@ -171935,7 +172822,12 @@
     "성수연",
     "장성익"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.15 ~ 2026.04.19",
+    "note": "회차: 수 19:30 / 목 19:30 / 금 19:30 / 토 15:00, 19:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF287016)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF287016"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF287016",
@@ -172135,7 +173027,12 @@
     "정우근",
     "한서하"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.16 ~ 2026.04.19",
+    "note": "회차: 목 19:30 / 금 19:30 / 토 15:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286853)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286853"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF286853",
@@ -172452,7 +173349,12 @@
     "정은혜",
     "강소진"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.17 ~ 2026.04.26",
+    "note": "회차: 월 19:30 / 목 19:30 / 금 19:30 / 토 14:00, 18:00 / 일 15:00 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF286474)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF286474"
+   },
    "performances": [
     {
      "date": "2026-04-17",
@@ -172532,7 +173434,12 @@
     "염서현",
     "오윤정"
    ],
-   "schedule": null,
+   "schedule": {
+    "published": "2026.04.17 ~ 2026.04.26",
+    "note": "회차: 화 19:30 / 수 19:30 / 목 19:30 / 금 19:30 / 토 15:30 / 일 15:30 (KOPIS 등록값)",
+    "sourceLabel": "KOPIS 공연정보(public.ai.kr PF287325)",
+    "sourceUrl": "https://public.ai.kr/ko/performances/x-PF287325"
+   },
    "performances": [],
    "events": [],
    "kopisId": "PF287325",
