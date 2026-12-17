@@ -70,9 +70,27 @@ npx wrangler@latest deploy
 | `POST /requests/submit` | 누구나 | 요청 접수 + 자동 검증(중복 → 공용 DB 대조 → 링크 내용 대조) |
 | `GET /requests/list?status=pending,needs_review` | 관리자 | 요청 목록 + 상태별 개수(이미지 본문 제외, `hasImage` 만) |
 | `GET /requests/item?id=` | 관리자 | 한 건(첨부 이미지 data URL 포함) |
-| `POST /requests/decide` `{id, action: approve\|reject\|applied, by}` | 관리자 | 승인·반려·반영완료 기록 |
+| `POST /requests/decide` `{id, action: approve\|reject\|applied, by}` | 관리자 | 승인·반려·반영완료 기록(자동 후보는 승인 시 공용 DB 패치까지 커밋) |
 | `DELETE /requests/item?id=` | 관리자 | 요청 지우기(시험 데이터 정리) |
 | `GET /requests/export?status=approved` | 관리자 | 승인분 JSON(공용 DB 반영용) |
+| `POST /requests/candidate` | 관리자 · 수집기 | **자동 수집 후보**를 검수 대기(`needs_review`)로 등록 (70차) |
+
+- **70차 — `source` 필터**: `GET /requests/list?...&source=auto` 면 자동 수집 후보만, `source=user` 면 사용자 제보만. `autoPending`(대기 중인 자동 후보 수)을 함께 답합니다.
+- **70차 — 수집기 키**: `POST /requests/candidate` 는 `X-Admin-Key` 또는 `X-Collector-Key`(`COLLECTOR_KEY` 시크릿)로 부를 수 있습니다. 둘 다 없으면 `403`.
+- **70차 — 후보 본문**: `{ showId?, showTitle, noticeUrl, imageDataUrl?, periodStart?, periodEnd?, events[], performances[], roles?, castRoles?, collector?, memo? }`. 같은 원문·같은 작품의 후보가 대기·승인 상태로 있으면 `409 {code:"duplicate", id}`.
+- **70차 — 후보 승인**: `POST /requests/decide {action:"approve"}` 이고 그 행에 `payload` 가 있으면 워커가 직접 `upsert_events`·`upsert_perfs`·`request_approved` 패치를 커밋합니다(답의 `applied.commits`). 하나라도 실패하면 **상태를 바꾸지 않고** `502`·`503` 으로 알립니다.
+
+```bash
+# 자동 수집기·비서가 후보를 올릴 때 (예하)
+curl -sS -X POST https://yeonmyu-notice.imurdemian.workers.dev/requests/candidate \
+  -H "X-Collector-Key: $COLLECTOR_KEY" -H 'content-type: application/json' \
+  -d '{"showId":"show_cat_k-pf305728","showTitle":"두 번째 아이",
+       "noticeUrl":"https://x.com/secondchild_play/status/1234567890",
+       "performances":[{"date":"2027-01-12","time":"19:30","cast":["김도현"]}],
+       "events":[],"collector":"예하","memo":"12/17 X 공계 스캔"}'
+# → {"ok":true,"id":"req_…","status":"needs_review","counts":{…}}
+# 같은 원문·같은 작품이 이미 있으면 409 {code:"duplicate", id} — 새 후보만 올리면 됩니다.
+```
 
 - 관리자 경로는 헤더 `X-Admin-Key` 의 SHA-256 이 시크릿 `ADMIN_KEY_HASH` 와 같을 때만 답합니다(아니면 `403`). 목록·이미지는 사용자에게 열리지 않습니다.
 - **검증 ①중복**: 같은 `notice_url` 또는 같은 `fingerprint` 가 `rejected` 가 아닌 상태로 있으면 `409 {code:"duplicate"}`.
@@ -82,12 +100,14 @@ npx wrangler@latest deploy
 - **안내 문구**: 세 분류 `정보 제공 감사합니다! 요청하신 내용은 매일 오전 6시, 오후 6시, 자정에 순차적으로 검토·반영됩니다.` · 기타 `정보 제공 감사합니다! 기타 요청은 내용 확인 후 반영 여부가 결정되며, 확인에 충분한 시간이 소요될 수 있습니다.`
 - `/health` 에 `hasRequestsDb` 추가, `version` `2.8.0`.
 - `version` `2.9.0`(68차) — `/admin/catalog-patch` 추가.
-- 표는 `worker/schema-requests.sql`(`update_requests`). 표가 없으면 첫 요청 때 스스로 만듭니다.
+- `version` `2.10.0`(70차) — 공지 판독: 연도 추론·요일 대조·티켓오픈 제외·회차표 판독 모드(`thinkingBudget 1024`, 응답에 `visionMode`). 요청함: `POST /requests/candidate` · `source` 필터 · `payload`/`source`/`collector` 칸 · 후보 승인 시 패치 3건 커밋.
+- 표는 `worker/schema-requests.sql`(`update_requests`). 표가 없으면 첫 요청 때 스스로 만듭니다. **70차에 더한 칸(`payload`·`source`·`collector`)은 워커가 `ALTER TABLE` 로 스스로 더합니다**(이미 있으면 그 오류만 무시).
 
 ```bash
 npx wrangler@latest d1 create yeonmyu-requests
 npx wrangler@latest d1 execute yeonmyu-requests --remote --file worker/schema-requests.sql
 npx wrangler@latest secret put ADMIN_KEY_HASH     # 관리자 키의 SHA-256
+npx wrangler@latest secret put COLLECTOR_KEY      # 70차 — 자동 수집기·비서가 후보를 올릴 때 쓰는 키(선택)
 npx wrangler@latest deploy                        # 또는 REST: python3 scratch/cf-deploy/deploy65.py
 ```
 

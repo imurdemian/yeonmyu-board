@@ -71,6 +71,8 @@
 
 > **69차 수정 (2026-12-17) — 요청 제목 통일 · 작품명 2글자 이상 자동완성** — **① 제목**: 모달 제목과 작품 상세 버튼을 **`📮 업데이트 요청`** 으로 통일했습니다(공연정보 목록의 **`📮 공연 등록 요청`** 은 그대로). **② 작품 입력란**: 네이티브 `datalist`(`list="showTitles"`·`"reqShowList"`)를 **걷어냈습니다** — 모바일 브라우저가 포커스만 줘도 **2,388편 전체 목록**을 펼쳐 화면을 가렸기 때문입니다. 대신 **2글자 이상** 칠 때만 제목·짧은 제목·별칭에 그 글자가 들어간 작품을 **최대 18건** 입력란 바로 아래(자리가 없으면 위)에 띄우고, 누르면 그 작품의 **정식 제목**이 들어갑니다. `공연 정보 등록 요청` 분류에서는 목록을 띄우지 않습니다(디비에 없는 공연 이름을 그대로 적는 칸). `ymv2-p4-v69`(푸터 `69차 수정`).
 
+> **70차 수정 (2026-12-18) — 공지 판독 정확도(연도·요일·티켓오픈) + 요청함 자동 후보** — **① 연도 추론(중계 서버·앱 같은 규칙)**: 공연 기간이 비어 있는 작품(〈두 번째 아이〉)에서 `1/12~1/31` 같은 **연도 없는 날짜**가 올해(2026)로 붙어 지난 날짜가 되던 것을, ①기간이 있으면 그 안 ②없으면 **다가오는 해**(12월에 `1/12` → 2027) ③사흘 안에 막 지난 날짜(취소마감·어제 회차)만 그대로 두는 규칙으로 고쳤습니다. `worker/src/index.js` 의 `dateHits` 와 `js/notice-parse.js` 의 `resolveDate` 가 같은 규칙을 씁니다. **② 요일 대조**: 날짜 옆 요일(`1/13(화)`)이 실제 달력 요일과 다르면 **날짜는 그대로 두고** `1/13(화) 표기와 실제 요일이 달라요 — 2027.01.13(수)로 읽었어요.` 처럼 알립니다(기간 밖 날짜를 요일로 되돌릴 근거가 있을 때만 하루 보정). **③ 티켓오픈·취소마감 걸러내기**: `티켓오픈 1/5(화) 14:00`·`취소마감 1/11(월) 17:00` 이 **회차로 등록되던 것**을 막았습니다(회차·기간·시각 어디에도 넣지 않고 `티켓오픈·예매안내 줄은 회차에서 뺐어요.` 경고). **④ 회차표 판독 모드 분리(중계 서버)**: 캐스팅·회차표 이미지는 `thinkingBudget: 1024` 로 **생각을 켜고** `열 구조를 먼저 맞춘 뒤 칸을 채우라`는 전용 지시로 읽고, 큰 글자 포스터·이벤트 배너는 예전처럼 빠르게 읽습니다. 배너로 읽어 회차가 0건인데 글에 표 단서가 보이면 **회차표 모드로 한 번 더** 읽습니다. 응답에 `visionMode`(`cast-table` · `banner`)를 남깁니다. **⑤ `📋 요청함` 자동 후보**: `POST /requests/candidate`(관리자 키 또는 시크릿 `COLLECTOR_KEY`)로 **자동 수집기·비서가 찾은 이벤트·회차 후보**를 원문 링크·이미지·추출 결과와 함께 `needs_review`(검수 대기)로 쌓고, 요청함에 **`🤖 자동 후보` 탭**·`[자동수집]` 태그·후보를 올린 이름(예하)·**원문 이미지 미리보기**·이벤트/회차 미리보기를 더했습니다. **`✅ 승인 · 공용 DB 반영` 한 번**이면 중계 서버가 `upsert_events`·`upsert_perfs`·`request_approved` 패치를 직접 커밋합니다(1~2분 뒤 반영, 실패하면 승인하지 않고 그대로 둠). `ymv2-p4-v70`(푸터 `70차 수정`) · 중계 서버 `2.10.0`(배포 필요).
+
 > **1~4단계 로드맵이 모두 끝났습니다.** 그 뒤 자동 등록을 24차(1단계 · 공용 좌석도·공식 링크)와 26차(2단계 · 공지 자동 찾기)로 나누어 더했습니다.
 
 ---
@@ -109,6 +111,66 @@
 
 ### 라이브 검증 (390×844)
 - 관리자 모드에서 시험 이벤트 1건 등록 → `POST /admin/catalog-patch` **200** → Actions `apply-admin-patch` **success** → `catalog/shows.json` 에 반영 확인 → 관리자 모드에서 삭제 → `shows.json` 원복
+
+## 70차 수정에서 바뀐 것 — 공지 판독 정확도 + 요청함 자동 후보 (2026-12-18 · `ymv2-p4-v70` · 서버 `2.10.0`)
+
+### ① 무엇이 잘못 읽혔나 (〈두 번째 아이〉)
+| 문제 | 원인 | 고친 뒤 |
+| --- | --- | --- |
+| `1/12~1/31` 회차가 **2026년 1월**(지난 날짜)로 등록 | 공연 기간(`periodStart`/`periodEnd`)이 비어 있는 작품인데, 연도 없는 날짜를 **올해로 고정** | 다가오는 해(**2027**)로 읽음 |
+| `1/13(화)` 를 요일 검사 없이 통과 | 날짜 옆 요일을 달력과 대조하지 않음 | 실제 요일과 다르면 **경고**(날짜는 그대로) |
+| `티켓오픈 1/5(화) 14:00` 이 **회차**로 등록 | 날짜+시각이면 무조건 회차로 봄 | 티켓오픈·예매안내·취소마감 줄은 **회차에서 제외** |
+| 캐스팅/회차표에서 행·열이 밀림 | 모든 이미지를 `thinkingBudget: 0` 으로 한 번에 읽음 | 표는 **`thinkingBudget: 1024` + 열 구조 우선 지시**로 따로 읽음 |
+
+### ② 연도·요일 규칙 (앱·서버 공통)
+```
+1) 기간(periodStart~periodEnd)이 있으면 그 안에 들어오는 해
+2) 없으면 다가오는 해 — 12월에 `1/12` → 2027-01-12
+   (사흘 안에 막 지난 날짜는 그대로 — `12/17` 취소마감은 2026-12-17)
+3) 요일 표기(`(화)`)가 실제 달력과 다르면 → 날짜는 그대로, 경고만
+   기간 밖으로 밀린 날짜이고 옆 날짜가 요일에 맞으면 → 그 날짜로 하루 보정
+```
+- `js/notice-parse.js`: `resolveDate` · `resolveDateWithNote` · `isTicketNoticeLine`
+- `worker/src/index.js`: `dateHits(line, ctx)` · `pickDateYear()` · `isTicketNoticeLine()`
+
+### ③ 회차표 판독 모드
+- 앱이 `mode: 'cast-table'` 로 직접 부를 수 있고, 아니면 중계 서버가 글·출연진 목록으로 고릅니다(`pickVisionMode`).
+- 표 모드 지시문 순서: ① 표 머리줄(날짜·요일·시간·배역·배우) 확인 → ② 날짜·시간 열로 **행 구조** 구성 → ③ 칸의 배우 채우기 → ④ 밀린 것 같으면 다시 맞추기.
+- 표 모드에서는 `thinking` 을 끄는 마지막 빠른 재시도를 **하지 않습니다**(그게 밀림의 원인이었음).
+
+### ④ 요청함 자동 후보 API
+```
+POST /requests/candidate        (관리자 X-Admin-Key 또는 수집기 X-Collector-Key = COLLECTOR_KEY)
+{
+  "showId": "show_cat_k-pf305728", "showTitle": "두 번째 아이",
+  "noticeUrl": "https://x.com/…/status/…", "imageDataUrl": "data:image/jpeg;base64,…",
+  "periodStart": "", "periodEnd": "",
+  "events": [{ "title": "크리스마스 포토카드", "dateStart": "2027-12-24", "dateEnd": "2027-12-26" }],
+  "performances": [{ "date": "2027-01-12", "time": "19:30", "cast": ["김도현"] }],
+  "roles": [], "castRoles": {},
+  "collector": "예하", "memo": "12/17 X 공계 스캔"
+}
+→ { ok, id, status: "needs_review", source: "auto", counts: { events, performances } }
+```
+| 경로 | 누가 | 하는 일 |
+| --- | --- | --- |
+| `POST /requests/candidate` | 관리자·수집기 | 후보를 `needs_review` 로 쌓는다(같은 원문·같은 작품이면 409) |
+| `GET /requests/list?status=…&source=auto` | 관리자 | 자동 후보만 골라 보기 + `autoPending` 수 |
+| `POST /requests/decide` `{id, action:'approve'}` | 관리자 | 후보면 **패치 3건 커밋**(`upsert_events`·`upsert_perfs`·`request_approved`) 후 `approved` |
+
+### ⑤ 요청함 화면
+- `🤖 자동 후보` 탭(자동 후보만) · `[자동수집]` 태그 · 후보를 올린 이름(예하).
+- 카드 안에 **원문 이미지 미리보기**(탭하면 크게) · 이벤트(이름·기간) · 회차(날짜별 시각, `외 N건`) · 추출 시각.
+- 버튼은 후보일 때 **`✅ 승인 · 공용 DB 반영`** 하나 — 누르면 중계 서버가 패치를 커밋하고 `공용 DB 반영 커밋 …` 이 카드에 남습니다.
+- GitHub 연결이 없거나 커밋이 실패하면 **승인하지 않고** 오류를 알립니다(반쯤 반영된 상태로 승인되지 않게).
+
+### ⑥ 검증
+| 시험 | 결과 |
+| --- | --- |
+| `test/notice-parse-unit.html` — 연도·요일·티켓오픈·표 모드·후보 정규화·회귀 | **56건 통과** |
+| `test/requests-candidate-unit.html` — 후보 API(403·400·200·409·승인 커밋·GitHub 없음) | **40건 통과** |
+| `test/req-inbox-unit.html` — 요청함 카드 390px(자동 후보·사용자·반려, 가로 넘침) | **17건 통과** |
+| 실제 앱(index.html) 390×844 로드 | 콘솔·페이지 오류 0건 |
 
 ## 69차 수정에서 바뀐 것 — 요청 제목 통일 · 작품명 2글자 이상 자동완성 (2026-12-17 · `ymv2-p4-v69`)
 
@@ -247,7 +309,8 @@ yeonmyu-board-v2/
 ├─ js/db.js                   IndexedDB 저장소 · 백업/복원 직렬화
 ├─ js/friends.js              친구 관극 일정 공유 — 화이트리스트 정제·contentHash·색·코드 정리 (순수 함수 · 56차)
 ├─ js/catalog.js              공용 카탈로그 검증·병합(사용자 수정 보존)·공유 링크(압축 URL)·공연 JSON·공용 DB 제보 JSON (순수 함수)
-├─ js/notice-parse.js         공지 글·캐스팅표 텍스트 파서 — 이벤트 날짜/시간/장소, 회차별 캐스팅 (순수 함수)
+├─ js/notice-parse.js         공지 글·캐스팅표 텍스트 파서 — 이벤트 날짜/시간/장소, 회차별 캐스팅 · 연도/요일 대조 · 티켓오픈 줄 제외 (순수 함수)
+├─ js/req-inbox-view.js       📋 요청함 카드 HTML — 자동 후보 미리보기·`[자동수집]` 태그·원문 이미지 자리 (순수 함수 · 70차)
 ├─ js/seatmap.js              공식 좌석배치도 8곳(TOM 1·2관, 디큐브, 예스24 1관, 충무 블랙, 서경스콘, 예그린, SH아트홀) · 좌석 표기 파서 · 공용 극장 DB 읽기
 ├─ js/venues.js               공용 극장 좌석배치도(catalog/venues.json) 검증·공연장 이름 정규화 매칭·작품 venueId 연결 (순수 함수)
 ├─ js/settle-png.js           정산 이미지(PNG) 캔버스 렌더러 — 개인정보 없이 그린다
@@ -266,13 +329,17 @@ yeonmyu-board-v2/
 ├─ scripts/resize-posters.py  내려받은 포스터를 가로 400px JPEG 로 줄임 (Pillow)
 ├─ scripts/update-catalog.workflow.yml  워크플로 정의 사본 (GitHub 앱 workflows 권한이 없을 때 대비)
 ├─ worker/                    중계 서버 — Cloudflare Worker (공지 자동 찾기 + 56차 친구 일정 공유)
-│  ├─ src/index.js            `GET /health` · `POST /analyze` · `POST/GET/DELETE /friends/*` (의존성 없음 · Gemini 키는 서버 시크릿에만)
+│  ├─ src/index.js            `GET /health` · `POST /analyze` · `POST/GET/DELETE /friends/*` · `/requests/*` · `/admin/catalog-patch` (의존성 없음 · Gemini 키는 서버 시크릿에만)
 │  ├─ schema.sql              D1 `yeonmyu-friends` 의 `friend_shares` 표 (56차)
+│  ├─ schema-requests.sql     D1 `yeonmyu-requests` 의 `update_requests` 표 (65차 · 70차 `payload`·`source`·`collector`)
 │  ├─ wrangler.toml           배포 설정 (`name` · `main` · `compatibility_date` · `[[d1_databases]] DB`)
 │  └─ README.md               만드는 법 · D1 설정 · 엔드포인트
 ├─ test/                      브라우저에서 바로 도는 단위 시험 (로컬 HTTP 서버로 열기) — 56차
 │  ├─ friends-unit.html       `js/friends.js` 정제·해시·색·코드 시험 28건
-│  └─ friends-worker.html     `worker/src/index.js` + Mock D1 시험 48건 (개인정보·화이트리스트·skipped·재발급·삭제·CORS)
+│  ├─ friends-worker.html     `worker/src/index.js` + Mock D1 시험 48건 (개인정보·화이트리스트·skipped·재발급·삭제·CORS)
+│  ├─ notice-parse-unit.html  공지 판독 56건 — 연도 추론(〈두 번째 아이〉 1/12→2027)·요일 대조·티켓오픈 제외·표 판독 모드·후보 정규화 (70차)
+│  ├─ requests-candidate-unit.html  요청함 자동 후보 API 40건 — 403·400·등록·중복 409·✅ 승인 패치 3건·GitHub 없음 503 (70차)
+│  └─ req-inbox-unit.html     요청함 카드 390px 17건 — 자동 후보·사용자·반려 카드, 가로 넘침 (70차)
 ├─ .github/workflows/update-catalog.yml  매일 06:00 KST KOPIS 수집 → 부분 수집 → 좌석배치도 확인 → 점검 → 갱신·배포
 └─ icons/                     앱 아이콘 (192/512/maskable/apple-touch/32)
 ```

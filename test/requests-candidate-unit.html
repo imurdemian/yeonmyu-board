@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>70차 · 요청함 후보 API 시험 (worker/src/index.js · POST /requests/candidate)</title>
+<style>
+  body { font: 13px/1.6 system-ui, sans-serif; padding: 18px; background: #14140f; color: #f2f0e8; }
+  h1 { font-size: 16px; }
+  li { margin: 2px 0; }
+  .ok { color: #7ee0a8; }
+  .ng { color: #ff8f8f; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>🤖 요청함 후보 API 시험 — 후보 등록 · 목록 · ✅ 승인 시 공용 DB 패치</h1>
+<p id="summary">실행 중…</p>
+<ul id="out"></ul>
+<script type="module">
+import worker from '../worker/src/index.js';
+
+const out = document.getElementById('out');
+const results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+  const li = document.createElement('li');
+  li.className = ok ? 'ok' : 'ng';
+  li.textContent = `${ok ? '✓' : '✕'} ${name}${detail ? ` — ${detail}` : ''}`;
+  out.appendChild(li);
+}
+function eq(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  check(name, ok, ok ? '' : `기대 ${JSON.stringify(expected)} · 실제 ${JSON.stringify(actual)}`);
+}
+
+/* ── 시험용 D1 대역 — 후보 경로가 쓰는 문장만 흉내 낸다 ─────────────── */
+function fakeDb() {
+  const rows = [];
+  return {
+    rows,
+    prepare(sql) {
+      const s = String(sql).replace(/\s+/g, ' ').trim();
+      return {
+        _p: [],
+        bind(...p) { this._p = p; return this; },
+        async all() {
+          if (/^SELECT id, status FROM update_requests/i.test(s)) {
+            const [fp, url, sid, title] = this._p;
+            const hit = rows.find((r) => ['pending', 'needs_review', 'approved'].includes(r.status)
+              && (r.fingerprint === fp || (r.notice_url === url && (r.show_id || '') === sid && (r.show_title || '') === title)));
+            return { results: hit ? [{ id: hit.id, status: hit.status }] : [] };
+          }
+          if (/^SELECT \* FROM update_requests WHERE id = \?1/i.test(s)) {
+            const hit = rows.find((r) => r.id === this._p[0]);
+            return { results: hit ? [hit] : [] };
+          }
+          if (/^SELECT status, IFNULL\(source/i.test(s)) {
+            const g = new Map();
+            for (const r of rows) {
+              const k = `${r.status}|${r.source || 'user'}`;
+              g.set(k, (g.get(k) || 0) + 1);
+            }
+            return { results: [...g].map(([k, n]) => { const [status, src] = k.split('|'); return { status, src, n }; }) };
+          }
+          if (/^SELECT .* FROM update_requests WHERE status IN/i.test(s)) {
+            const wanted = this._p.filter((p) => ['pending', 'needs_review', 'approved', 'rejected', 'applied'].includes(p));
+            const source = this._p.find((p) => p === 'auto' || p === 'user');
+            let list = rows.filter((r) => wanted.includes(r.status));
+            if (source) list = list.filter((r) => (r.source || 'user') === source);
+            return { results: list };
+          }
+          return { results: [] };
+        },
+        async run() {
+          if (/^INSERT INTO update_requests/i.test(s)) {
+            const cols = s.slice(s.indexOf('(') + 1, s.indexOf(')')).split(',').map((c) => c.trim());
+            const row = {};
+            cols.forEach((c, i) => { row[c] = this._p[i]; });
+            rows.push(row);
+            return { success: true };
+          }
+          if (/^UPDATE update_requests SET/i.test(s)) {
+            const m = s.match(/SET (.*) WHERE id = \?(\d+)/i);
+            if (m) {
+              const row = rows.find((r) => r.id === this._p[Number(m[2]) - 1]);
+              if (row) {
+                for (const part of m[1].split(',')) {
+                  const cm = part.trim().match(/^(\w+) = \?(\d+)$/);
+                  if (cm) row[cm[1]] = this._p[Number(cm[2]) - 1];
+                }
+              }
+            }
+            return { success: true };
+          }
+          if (/^DELETE FROM update_requests/i.test(s)) {
+            const i = rows.findIndex((r) => r.id === this._p[0]);
+            if (i >= 0) rows.splice(i, 1);
+            return { success: true };
+          }
+          return { success: true };
+        },
+      };
+    },
+  };
+}
+
+/* ── GitHub 쓰기 대역 — 커밋한 패치 본문을 모아 둔다 ─────────────────── */
+const commits = [];
+const realFetch = window.fetch.bind(window);
+window.fetch = async (input, init) => {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  if (/^https:\/\/api\.github\.com\//.test(url)) {
+    const body = init && init.body ? JSON.parse(init.body) : {};
+    const json = JSON.parse(atob(body.content || ''));
+    commits.push({ url, message: body.message, patch: json });
+    return new Response(JSON.stringify({ commit: { sha: `sha${commits.length}abcdef` } }), {
+      status: 200, headers: { 'content-type': 'application/json' },
+    });
+  }
+  return realFetch(input, init);
+};
+
+/* 관리자 키 대역 — 실제 서버는 해시만 들고 있다 */
+const KEY = 'test-admin-key';
+const HASH = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(KEY))))
+  .map((b) => b.toString(16).padStart(2, '0')).join('');
+
+const env = {
+  REQ_DB: fakeDb(),          // 후보 경로용 D1 대역
+  DB: null,
+  ADMIN_KEY_HASH: HASH,
+  GITHUB_TOKEN: 'test-token',
+  GEMINI_API_KEY: '',
+};
+const adminHeaders = { 'X-Admin-Key': KEY, 'content-type': 'application/json' };
+
+async function call(path, { method = 'GET', body = null, headers = {} } = {}) {
+  const req = new Request(`https://yeonmyu-notice.example.workers.dev${path}`, {
+    method,
+    headers,
+    body: body == null ? undefined : JSON.stringify(body),
+  });
+  const res = await worker.fetch(req, env);
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data: data || {} };
+}
+
+const NOTICE_URL = 'https://x.com/secondchild_play/status/1234567890';
+const candidateBody = {
+  showId: 'show_cat_k-pf305728',
+  showTitle: '두 번째 아이',
+  noticeUrl: NOTICE_URL,
+  collector: '예하',
+  memo: '12/17 X 공계 스캔',
+  events: [{ title: '크리스마스 포토카드', dateStart: '2027-12-24', dateEnd: '2027-12-26' }],
+  performances: [
+    { date: '2027-01-12', time: '19:30', cast: ['김도현'] },
+    { date: '2027-01-13', time: '15:00', cast: ['이서윤'] },
+    { date: '1/31', time: '15:00', cast: [] },
+  ],
+};
+
+try {
+  /* 1. 인증 — 열쇠 없이는 403 */
+  const noKey = await call('/requests/candidate', { method: 'POST', body: candidateBody, headers: { 'content-type': 'application/json' } });
+  eq('열쇠 없이 후보 등록 → 403', noKey.status, 403);
+  eq('열쇠 없음 안내 문구', /관리자나 수집기/.test(noKey.data.message || ''), true);
+
+  /* 2. 본문 검증 */
+  const badUrl = await call('/requests/candidate', { method: 'POST', headers: adminHeaders, body: { ...candidateBody, noticeUrl: 'ftp://x' } });
+  eq('원문 주소가 http 가 아니면 400', badUrl.status, 400);
+  const noShow = await call('/requests/candidate', { method: 'POST', headers: adminHeaders, body: { ...candidateBody, showTitle: '', showId: '' } });
+  eq('작품을 모르면 400', noShow.status, 400);
+  const empty = await call('/requests/candidate', { method: 'POST', headers: adminHeaders, body: { ...candidateBody, events: [], performances: [] } });
+  eq('이벤트·회차 둘 다 없으면 400', empty.status, 400);
+  eq('빈 후보 안내 문구', /이벤트도 회차도 없어요/.test(empty.data.message || ''), true);
+
+  /* 3. 후보 등록 */
+  const created = await call('/requests/candidate', { method: 'POST', headers: adminHeaders, body: candidateBody });
+  eq('후보 등록 → 200', created.status, 200);
+  eq('상태는 검수 대기(needs_review)', created.data.status, 'needs_review');
+  eq('출처 auto', created.data.source, 'auto');
+  eq('수집기 이름 유지', created.data.collector, '예하');
+  eq('회차 3건으로 정리', created.data.counts && created.data.counts.performances, 3);
+  const row = env.REQ_DB.rows[0];
+  eq('DB — source 칸', row.source, 'auto');
+  eq('DB — status 칸', row.status, 'needs_review');
+  eq('DB — 연도 없는 1/31 도 다가오는 해(2027)로 보정', JSON.parse(row.payload).performances.map((p) => p.date), ['2027-01-12', '2027-01-13', '2027-01-31']);
+  eq('DB — 원문 주소 정규화', row.notice_url, NOTICE_URL);
+  check('DB — 검수 메모', /이벤트 1건/.test(row.review_reason) && /회차 3건/.test(row.review_reason), row.review_reason);
+
+  /* 4. 같은 후보를 또 올리면 409 */
+  const dup = await call('/requests/candidate', { method: 'POST', headers: adminHeaders, body: candidateBody });
+  eq('같은 원문·같은 작품 후보 → 409', dup.status, 409);
+  eq('중복이면 기존 id 안내', dup.data.id, created.data.id);
+
+  /* 5. 목록 — 자동 후보만 */
+  const list = await call('/requests/list?status=needs_review&source=auto', { headers: { 'X-Admin-Key': KEY } });
+  eq('목록 → 200', list.status, 200);
+  eq('목록 — 후보 1건', list.data.items && list.data.items.length, 1);
+  eq('목록 — 출처 auto', list.data.items[0].source, 'auto');
+  eq('목록 — 후보 요약(이벤트)', list.data.items[0].candidate.events, 1);
+  eq('목록 — 후보 요약(회차)', list.data.items[0].candidate.performances, 3);
+  eq('목록 — autoPending', list.data.autoPending, 1);
+  eq('목록 — 수집기 이름', list.data.items[0].candidate.extractor, '예하');
+
+  const userList = await call('/requests/list?status=needs_review&source=user', { headers: { 'X-Admin-Key': KEY } });
+  eq('목록 — 사용자 제보만 고르면 0건', userList.data.items && userList.data.items.length, 0);
+
+  /* 6. ✅ 승인 한 번 → 공용 DB 패치 3건 커밋 */
+  const approved = await call('/requests/decide', { method: 'POST', headers: adminHeaders, body: { id: created.data.id, action: 'approve', by: '윤혜영·해나' } });
+  eq('승인 → 200', approved.status, 200);
+  eq('승인 — 상태 approved', approved.data.item && approved.data.item.status, 'approved');
+  eq('승인 — 커밋 3건', approved.data.applied && approved.data.applied.commits.length, 3);
+  eq('커밋 순서 — 이벤트·회차·공지', commits.map((c) => c.patch.op), ['upsert_events', 'upsert_perfs', 'request_approved']);
+  eq('패치 — 작품 id', commits[0].patch.showId, 'show_cat_k-pf305728');
+  eq('패치 — 이벤트 본문', commits[0].patch.payload.length, 1);
+  eq('패치 — 회차 본문 3건', commits[1].patch.payload.length, 3);
+  eq('패치 — 공지 주소', commits[2].patch.payload.noticeUrl, NOTICE_URL);
+  eq('패치 — 요청 id 남김', commits[2].patch.requestId, created.data.id);
+  check('승인 메모에 커밋 해시', /공용 DB 반영 커밋/.test(env.REQ_DB.rows[0].review_reason), env.REQ_DB.rows[0].review_reason);
+
+  /* 7. GitHub 연결이 없으면 승인하지 않는다 */
+  const created2 = await call('/requests/candidate', {
+    method: 'POST', headers: adminHeaders,
+    body: { ...candidateBody, noticeUrl: 'https://x.com/secondchild_play/status/999' },
+  });
+  eq('두 번째 후보 등록', created2.status, 200);
+  const noGh = await worker.fetch(new Request('https://yeonmyu-notice.example.workers.dev/requests/decide', {
+    method: 'POST', headers: adminHeaders,
+    body: JSON.stringify({ id: created2.data.id, action: 'approve' }),
+  }), { ...env, GITHUB_TOKEN: '' });
+  const noGhData = await noGh.json();
+  eq('GitHub 없음 → 503', noGh.status, 503);
+  eq('GitHub 없음 — 안내', /GitHub 연결이 없어/.test(noGhData.message || ''), true);
+  const row2 = env.REQ_DB.rows.find((r) => r.id === created2.data.id);
+  eq('GitHub 없음 — 상태는 그대로', row2.status, 'needs_review');
+} catch (err) {
+  check('시험 실행', false, (err && err.stack) || String(err));
+}
+
+const failed = results.filter((x) => !x.ok);
+document.getElementById('summary').textContent = failed.length
+  ? `${results.length}건 중 ${failed.length}건 실패`
+  : `${results.length}건 모두 통과 ✓`;
+window.__RESULTS__ = { total: results.length, failed: failed.length, results };
+</script>
+</body>
+</html>

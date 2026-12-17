@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>70차 · 📋 요청함 카드 390px 화면 시험 (js/req-inbox-view.js)</title>
+<link rel="stylesheet" href="../css/app.css">
+<style>
+  /* 앱의 모달 본문 폭(390px 기준)을 그대로 흉내 낸다 */
+  .harness { padding: 12px 12px 28px; max-width: 430px; margin: 0 auto; }
+  .harness h3 { font-size: 13px; margin: 16px 2px 6px; color: var(--text-sub); font-weight: 800; }
+  .harness-note { font-size: 11px; color: var(--text-muted); line-height: 1.5; margin: 0 2px 8px; }
+  .harness-report { font: 12px/1.6 system-ui, sans-serif; margin: 18px 2px 0; padding: 10px; border-radius: 10px; background: var(--surface-2); }
+  .harness-report .ok { color: #1f7a44; font-weight: 700; }
+  .harness-report .ng { color: #c73838; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="harness">
+  <div class="req-inbox-tabs" role="tablist" aria-label="요청 상태">
+    <button type="button" class="req-inbox-tab" role="tab" aria-selected="false">대기·승인필요</button>
+    <button type="button" class="req-inbox-tab is-on" role="tab" aria-selected="true">🤖 자동 후보</button>
+    <button type="button" class="req-inbox-tab" role="tab" aria-selected="false">승인됨</button>
+    <button type="button" class="req-inbox-tab" role="tab" aria-selected="false">반영완료</button>
+    <button type="button" class="req-inbox-tab" role="tab" aria-selected="false">반려</button>
+  </div>
+  <p class="req-inbox-note" id="note">대기 2 · 승인필요 1 · 승인 1 · 반영완료 0 · 반려 1 · 🤖 자동 후보 2</p>
+  <div class="req-inbox-list" id="list"></div>
+  <div class="harness-report" id="report">검사 중…</div>
+</div>
+<script type="module">
+import { reqItemHTML, reqThumbHTML, reqPerfPreviewText, reqEventPeriod, fmtReqTime } from '../js/req-inbox-view.js';
+
+/* 원문 이미지 미리보기 자리에 넣어 볼 그림 — canvas 로 그려 data URL 로 만든다 */
+function makeShot() {
+  const c = document.createElement('canvas');
+  c.width = 240;
+  c.height = 170;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dfe6ff';
+  g.fillRect(0, 0, 240, 170);
+  g.fillStyle = '#2a45b4';
+  g.font = '700 22px sans-serif';
+  g.fillText('공지 원문', 18, 52);
+  g.font = '14px sans-serif';
+  g.fillText('〈두 번째 아이〉 캐스팅표', 18, 84);
+  g.fillText('1/12(화) 19:30', 18, 112);
+  g.fillText('1/13(수) 15:00 · 19:30', 18, 136);
+  return c.toDataURL('image/png');
+}
+const shot = makeShot();
+
+const auto = {
+  id: 'req_auto0001',
+  category: 'event_update',
+  categoryLabel: '이벤트 추가/수정/삭제 요청',
+  showId: 'show_cat_k-pf305728',
+  showTitle: '두 번째 아이',
+  noticeUrl: 'https://x.com/secondchild_play/status/1234567890',
+  memo: '12/17 X 공계 스캔 — 캐스팅표 1/12~1/31',
+  status: 'needs_review',
+  reviewReason: '자동수집 후보 · 이벤트 1건 · 회차 12건',
+  createdAt: '2026-12-17T15:00:00.000Z',
+  source: 'auto',
+  collector: '예하',
+  hasImage: true,
+  hasPayload: true,
+  candidate: {
+    extractor: '예하',
+    extractedAt: '2026-12-17T15:00:00.000Z',
+    events: 2,
+    performances: 12,
+    perfDays: 8,
+    eventPreview: [
+      { title: '크리스마스 포토카드 증정', dateStart: '2027-12-24', dateEnd: '2027-12-26' },
+      { title: '재관람 30% 할인', dateStart: '2027-01-12', dateEnd: '' },
+    ],
+    perfPreview: [
+      { date: '2027-01-12', time: '19:30' },
+      { date: '2027-01-13', time: '15:00' },
+      { date: '2027-01-13', time: '19:30' },
+      { date: '2027-01-14', time: '19:30' },
+    ],
+  },
+};
+
+const autoApproved = {
+  ...auto,
+  id: 'req_auto0002',
+  showTitle: '윌리엄과 윌리엄의 윌리엄들',
+  status: 'approved',
+  approvedBy: '윤혜영·해나',
+  reviewReason: '공용 DB 반영 커밋 8f3ac21',
+  hasImage: false,
+  candidate: { ...auto.candidate, performances: 4, perfDays: 2, perfPreview: auto.candidate.perfPreview.slice(0, 2), events: 0, eventPreview: [] },
+};
+
+const userReq = {
+  id: 'req_user0001',
+  category: 'perf_add',
+  categoryLabel: '회차 정보 추가 요청',
+  showTitle: '브로큰 넘버스',
+  noticeUrl: 'https://www.instagram.com/p/Cxyz/',
+  memo: '12/24 크리스마스 포토카드 이벤트가 빠져 있어요',
+  status: 'pending',
+  createdAt: '2026-12-16T05:10:00.000Z',
+  source: 'user',
+  hasImage: true,
+  hasPayload: false,
+  candidate: null,
+};
+
+const rejected = {
+  id: 'req_user0002',
+  category: 'other',
+  categoryLabel: '기타',
+  showTitle: '햄릿',
+  noticeUrl: 'https://x.com/example/status/1',
+  memo: '회차 시간이 바뀐 것 같아요',
+  status: 'rejected',
+  reviewReason: '요청 내용과 제공한 링크의 내용이 달라요',
+  createdAt: '2026-12-15T09:00:00.000Z',
+  source: 'user',
+  hasImage: false,
+  hasPayload: false,
+  candidate: null,
+};
+
+const items = [auto, autoApproved, userReq, rejected];
+const list = document.getElementById('list');
+list.innerHTML = items.map((it) => reqItemHTML(it)).join('');
+/* 앱과 같이 원문 이미지 자리를 실제 이미지로 바꾼다 */
+const slot = list.querySelector('[data-reqthumb="req_auto0001"]');
+if (slot) slot.outerHTML = reqThumbHTML(auto, shot);
+
+/* ── HTML 구조 검사 ─────────────────────────────────────────────── */
+const results = [];
+const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail });
+const first = list.querySelector('[data-reqid="req_auto0001"]');
+check('자동 후보 — [자동수집] 태그', /\[자동수집\]/.test(first.textContent));
+check('자동 후보 — 수집기 이름(예하)', /예하/.test(first.textContent));
+check('자동 후보 — ✅ 승인 · 공용 DB 반영 버튼', /✅ 승인 · 공용 DB 반영/.test(first.textContent));
+check('자동 후보 — 이벤트 미리보기(기간 포함)', /2027\.12\.24~2027\.12\.26/.test(first.textContent) && /크리스마스 포토카드 증정/.test(first.textContent));
+check('자동 후보 — 회차 미리보기(외 N건)', /회차/.test(first.textContent) && /외 8건/.test(first.textContent));
+check('자동 후보 — 원문 이미지 미리보기(img)', !!first.querySelector('.req-thumb-shot img'));
+check('자동 후보 — 원문 이미지 크게 보기 버튼', !!first.querySelector('[data-reqimg="req_auto0001"]'));
+check('자동 후보 — 공지 링크', first.querySelector('a[href^="https://x.com/"]'));
+check('자동 후보 — 이벤트 0건이면 이벤트 목록 없음', !list.querySelector('[data-reqid="req_auto0002"] .req-cand-events'));
+
+const userCard = list.querySelector('[data-reqid="req_user0001"]');
+check('사용자 요청 — [자동수집] 태그 없음', !/\[자동수집\]/.test(userCard.textContent));
+check('사용자 요청 — 후보 미리보기 없음', !userCard.querySelector('.req-cand'));
+check('사용자 요청 — ✅ 승인 버튼', /✅ 승인/.test(userCard.textContent) && !/공용 DB 반영/.test(userCard.textContent));
+
+const rej = list.querySelector('[data-reqid="req_user0002"]');
+check('반려 — 반려 사유 표시', /요청 내용과 제공한 링크의 내용이 달라요/.test(rej.textContent));
+check('반려 — 승인·반려 버튼 없음(지우기만)', !rej.querySelector('[data-reqdecide]') && !!rej.querySelector('[data-reqdel]'));
+
+/* 미리보기 문자열 함수 단독 검사 */
+check('회차 미리보기 — 날짜별 묶음', reqPerfPreviewText([
+  { date: '2027-01-12', time: '19:30' },
+  { date: '2027-01-13', time: '15:00' },
+  { date: '2027-01-13', time: '19:30' },
+], 3) === '1/12 19:30 · 1/13 15:00·19:30', reqPerfPreviewText([{ date: '2027-01-12', time: '19:30' }], 1));
+check('이벤트 기간 — 하루면 날짜만', reqEventPeriod({ dateStart: '2027-01-12', dateEnd: '' }) === '2027.01.12');
+
+/* 390px 가로 넘침 검사 */
+const wide = [];
+for (const el of list.querySelectorAll('*')) {
+  const r = el.getBoundingClientRect();
+  if (r.right > document.documentElement.clientWidth + 1) wide.push(el.className || el.tagName);
+}
+check('390px — 가로로 넘치는 요소 없음', wide.length === 0, wide.slice(0, 5).join(', '));
+
+const failed = results.filter((r) => !r.ok);
+const report = document.getElementById('report');
+report.innerHTML = failed.length
+  ? `${results.length}건 중 ${failed.length}건 실패<ul>${failed.map((f) => `<li class="ng">✕ ${f.name} ${f.detail}</li>`).join('')}</ul>`
+  : `<span class="ok">${results.length}건 모두 통과 ✓</span> · 화면 폭 ${document.documentElement.clientWidth}px`;
+window.__RESULTS__ = { total: results.length, failed: failed.length, results };
+</script>
+</body>
+</html>

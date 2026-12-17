@@ -15,6 +15,8 @@ import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
+/* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
+import { reqItemHTML, reqThumbHTML } from './req-inbox-view.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -9397,13 +9399,6 @@ const REQ_CATS = [
   { key: 'perf_add', label: '회차 정보 추가 요청', desc: '회차 캐스팅 정보 업데이트' },
   { key: 'other', label: '기타', desc: '그 밖의 요청 · 100자 이내' },
 ];
-const REQ_STATUS_LABEL = {
-  pending: { text: '대기중', cls: 'pending' },
-  needs_review: { text: '승인필요', cls: 'needs' },
-  approved: { text: '승인됨', cls: 'approved' },
-  applied: { text: '반영완료', cls: 'applied' },
-  rejected: { text: '반려', cls: 'rejected' },
-};
 /* 관리자 키 원문(`adminKeyRaw`)은 위쪽 61차 관리자 모드 블록에서 선언한다 —
    localStorage·IndexedDB·백업에 남기지 않고 이 실행 메모리에만 둔다. */
 
@@ -9450,13 +9445,7 @@ async function requestImageDataUrl(file) {
   });
 }
 
-/* 요청 시각은 서버가 ISO(UTC)로 준다 — 이 기기의 시간대(한국)로 바꿔 보여 준다 */
-function fmtReqTime(iso) {
-  const d = new Date(String(iso || ''));
-  if (Number.isNaN(d.getTime())) return String(iso || '');
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+/* 요청 시각 표기 — 70차부터 js/req-inbox-view.js 의 `fmtReqTime` 을 쓴다 */
 
 /* ── 📮 요청 모달 ─────────────────────────────────────────────────── */
 function openUpdateRequestSheet(show, opts = {}) {
@@ -9704,18 +9693,21 @@ function openRequestInbox() {
   }
   const groups = [
     { key: 'pending,needs_review', label: '대기·승인필요' },
+    /* 70차 — 자동 수집기·비서가 올린 후보만 모아 보는 탭 */
+    { key: 'pending,needs_review', label: '🤖 자동 후보', source: 'auto' },
     { key: 'approved', label: '승인됨' },
     { key: 'applied', label: '반영완료' },
     { key: 'rejected', label: '반려' },
   ];
   let status = groups[0].key;
+  let sourceFilter = '';
 
   openModal({
     title: '📋 요청함',
     wide: true,
     body: `
       <div class="req-inbox-tabs" role="tablist" aria-label="요청 상태">
-        ${groups.map((g, i) => `<button type="button" class="req-inbox-tab${i === 0 ? ' is-on' : ''}" data-reqstatus="${g.key}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}">${esc(g.label)}</button>`).join('')}
+        ${groups.map((g, i) => `<button type="button" class="req-inbox-tab${i === 0 ? ' is-on' : ''}" data-reqstatus="${g.key}" data-reqsource="${g.source || ''}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}">${esc(g.label)}</button>`).join('')}
       </div>
       <p class="req-inbox-note" id="reqInboxNote"></p>
       <div class="req-inbox-list" id="reqInboxList"><p class="sp-hint">불러오는 중…</p></div>`,
@@ -9729,7 +9721,8 @@ function openRequestInbox() {
       const load = async () => {
         listEl.innerHTML = '<p class="sp-hint">불러오는 중…</p>';
         try {
-          const res = await requestsFetch(`/requests/list?status=${encodeURIComponent(status)}&limit=50`, { admin: true });
+          const sourceQuery = sourceFilter ? `&source=${encodeURIComponent(sourceFilter)}` : '';
+          const res = await requestsFetch(`/requests/list?status=${encodeURIComponent(status)}&limit=50${sourceQuery}`, { admin: true });
           if (!res.ok) {
             const msg = (res.data && res.data.message) || `요청함을 열지 못했어요 (HTTP ${res.status}).`;
             listEl.innerHTML = `<p class="ocr-status err">${esc(msg)}</p>`;
@@ -9737,41 +9730,41 @@ function openRequestInbox() {
           }
           const data = res.data || {};
           const counts = data.counts || {};
-          noteEl.textContent = `대기 ${counts.pending || 0} · 승인필요 ${counts.needs_review || 0} · 승인 ${counts.approved || 0} · 반영완료 ${counts.applied || 0} · 반려 ${counts.rejected || 0}`;
+          const autoPending = Number(data.autoPending) || 0;
+          noteEl.textContent = `대기 ${counts.pending || 0} · 승인필요 ${counts.needs_review || 0} · 승인 ${counts.approved || 0} · 반영완료 ${counts.applied || 0} · 반려 ${counts.rejected || 0}`
+            + (autoPending ? ` · 🤖 자동 후보 ${autoPending}` : '');
           const items = Array.isArray(data.items) ? data.items : [];
           itemById.clear();
           for (const it of items) itemById.set(String(it.id), it);
           if (!items.length) {
-            listEl.innerHTML = '<p class="sp-empty">이 상태의 요청이 없어요.</p>';
+            listEl.innerHTML = sourceFilter === 'auto'
+              ? '<p class="sp-empty">검수 기다리는 자동 후보가 없어요.</p>'
+              : '<p class="sp-empty">이 상태의 요청이 없어요.</p>';
             return;
           }
-          listEl.innerHTML = items.map((it) => {
-            const st = REQ_STATUS_LABEL[it.status] || { text: it.status, cls: '' };
-            const canDecide = it.status === 'pending' || it.status === 'needs_review' || it.status === 'approved';
-            return `<article class="req-item" data-reqid="${esc(it.id)}">
-              <div class="req-item-head">
-                <span class="req-chip ${esc(st.cls)}">${esc(st.text)}</span>
-                <b class="req-item-title">${esc(it.showTitle || '(작품명 없음)')}</b>
-                <span class="req-item-time">${esc(fmtReqTime(it.createdAt))}</span>
-              </div>
-              <p class="req-item-cat">${esc(it.categoryLabel || it.category)}</p>
-              ${it.memo ? `<p class="req-item-memo">${esc(it.memo)}</p>` : ''}
-              <div class="req-item-links">
-                <a href="${esc(it.noticeUrl)}" target="_blank" rel="noopener noreferrer">공지 링크 ↗</a>
-                ${it.hasImage ? `<button type="button" class="req-linkbtn" data-reqimg="${esc(it.id)}">🖼 이미지</button>` : ''}
-                ${it.approvedBy ? `<span class="req-item-by">${esc(it.approvedBy)}</span>` : ''}
-              </div>
-              <div class="req-item-ops">
-                ${canDecide ? `<button type="button" class="btn soft sm" data-reqdecide="approve" data-reqid="${esc(it.id)}">✅ 승인</button>` : ''}
-                ${it.status === 'approved' ? `<button type="button" class="btn soft sm" data-reqdecide="applied" data-reqid="${esc(it.id)}">✔️ 반영완료</button>` : ''}
-                ${it.status !== 'rejected' && it.status !== 'applied' ? `<button type="button" class="btn ghost sm" data-reqdecide="reject" data-reqid="${esc(it.id)}">❌ 반려</button>` : ''}
-                <button type="button" class="btn ghost sm req-del" data-reqdel="${esc(it.id)}">🗑️ 지우기</button>
-              </div>
-            </article>`;
-          }).join('');
+          listEl.innerHTML = items.map((it) => reqItemHTML(it)).join('');
+          fillAutoThumbs(listEl, items);
         } catch (err) {
           console.error(err);
           listEl.innerHTML = `<p class="ocr-status err">${esc(err && err.message ? err.message : '요청함을 열지 못했어요.')}</p>`;
+        }
+      };
+
+      /* 70차 — 자동 후보의 원문 이미지를 카드 안에 바로 띄운다(관리자가 원문과 추출 결과를 나란히 본다).
+         목록 응답에는 이미지 본문을 넣지 않고, 후보 카드 3장까지만 `/requests/item` 으로 가져온다. */
+      const fillAutoThumbs = async (root, items) => {
+        const targets = items.filter((it) => it.source === 'auto' && it.hasImage).slice(0, 3);
+        for (const it of targets) {
+          try {
+            const res = await requestsFetch(`/requests/item?id=${encodeURIComponent(it.id)}`, { admin: true });
+            const url = res.ok && res.data && res.data.item && res.data.item.imageDataUrl;
+            const key = window.CSS && CSS.escape ? CSS.escape(String(it.id)) : String(it.id);
+            const slot = root.querySelector(`[data-reqthumb="${key}"]`);
+            if (!url || !slot) continue;
+            slot.outerHTML = reqThumbHTML(it, url);
+          } catch (err) {
+            console.warn('[req-thumb]', it.id, err);
+          }
         }
       };
 
@@ -9790,10 +9783,16 @@ function openRequestInbox() {
           /* 68차 — 승인한 요청을 공용 DB 반영 대기열(패치)로 이어 붙인다.
              승인한 공지 주소가 `catalog/shows.json` 의 그 작품 `notices` 에 남아
              같은 공지를 다시 제보해도 중복으로 걸린다. (이벤트·회차 내용 반영은
-             기존 정기 반영이 처리하고, 다 되면 `✔️ 반영완료`로 표시한다) */
+             기존 정기 반영이 처리하고, 다 되면 `✔️ 반영완료`로 표시한다)
+             70차 — **자동 후보(hasPayload)는 중계 서버가 직접** 이벤트·회차 패치를
+             커밋하므로 여기서 또 보내지 않는다(같은 패치를 두 번 커밋하지 않게). */
           if (action === 'approve') {
             const item = itemById.get(String(id));
-            if (item && item.noticeUrl) {
+            const commits = res.data && res.data.applied && Array.isArray(res.data.applied.commits) ? res.data.applied.commits : [];
+            if (commits.length) {
+              toast(`공용 DB 반영을 시작했어요 (${commits.length}건 · 약 1~2분 내 적용)`, '🌐');
+            }
+            if (item && item.noticeUrl && !item.hasPayload) {
               sendCatalogPatch('request_approved', { id: item.showId, title: item.showTitle }, {
                 requestId: item.id,
                 category: item.category,
@@ -9815,6 +9814,7 @@ function openRequestInbox() {
         const tab = ev.target.closest('[data-reqstatus]');
         if (tab) {
           status = tab.dataset.reqstatus;
+          sourceFilter = tab.dataset.reqsource || '';
           bodyEl.querySelectorAll('[data-reqstatus]').forEach((b) => {
             const on = b === tab;
             b.classList.toggle('is-on', on);

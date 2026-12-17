@@ -31,6 +31,14 @@ const VENDOR_WORDS = [
 const PLACE_WORDS_G = new RegExp(PLACE_WORDS.source, 'g');
 const EVENT_WORDS = /(이벤트|증정|할인|타임\s*세일|커튼콜|포토\s*카드|포토카드|무대\s*인사|럭키\s*드로우|응모|추첨|특전|굿즈|MD|팬\s*사인|사인회|시사회|프리뷰|재관람|스탬프|도장|쿠폰|배송|증빙|기념|한정|선착순|오픈|공개|해시태그)/;
 const GREETING = /^(안녕하세요|안녕하십니까|관객\s*여러분|고객\s*여러분|공지\s*드립니다|알려\s*드립니다|다음과\s*같이)/;
+/* 70차 — 티켓오픈·예매안내·취소마감 문구가 붙은 줄.
+   `티켓오픈 1/5(화) 14:00` 을 회차로 읽으면 1/5 14:00 공연이 생기고,
+   `취소마감 1/10 17:00` 이 마지막 회차처럼 들어갔다. 회차·기간에서 뺀다. */
+const TICKET_NOTICE_WORDS = /(티켓\s*오픈|예매\s*오픈|예매\s*시작|예매\s*기간|예매\s*일정|예매\s*마감|취소\s*마감|취소\s*기한|오픈\s*일시|판매\s*오픈|판매\s*시작|선\s*예매|프리\s*세일|얼리\s*버드|1차\s*오픈|2차\s*오픈|3차\s*오픈|오픈\s*시간|마감\s*시간)/;
+/** 이 줄이 티켓오픈·예매안내·취소마감 안내인가 (회차가 아니다) */
+export function isTicketNoticeLine(line) {
+  return TICKET_NOTICE_WORDS.test(String(line == null ? '' : line));
+}
 const HEADER_WORDS = /^(날짜|시간|일시|요일|출연|출연진|배우|캐스팅|배역|구분|회차|공연일|공연\s*일시|일자)$/;
 const LABEL_TAIL = /(장소|일시|기간|대상|내용|기간\s*및\s*장소|문의|주최|주관|참여\s*방법|유의\s*사항)$/;
 const OCR_LABEL_SEP = /^(?:[①-⑩]|\d{1,2}[).]|[▶●■◆★☆※◇○\-–—•·:：|])\s*/;
@@ -149,22 +157,44 @@ export function findDateRange(text) {
   return { start: tokens[0], end: endToken, list: tokens, dates };
 }
 
-/* 요일 표시를 이용해 하루 이내로 보정한다 (OCR이 `12/15(화)`처럼 요일을 같이 준다) */
-function alignWeekday(date, weekday) {
-  if (weekday == null || !Number.isInteger(weekday)) return date;
-  if (date.getDay() === weekday) return date;
+/* 70차 — 날짜 옆에 적힌 요일을 실제 달력과 대조한다.
+   예전에는 하루 이내로 **조용히** 옮겼는데, 그러면 `1/13(화)` 이 1/12 로 바뀌어
+   공지에 없는 날짜가 생겼다. 이제는 날짜를 그대로 두고 경고만 남긴다.
+   ⚠️ 다만 기간(`periodStart`~`periodEnd`)이 있어서 표기한 날짜가 기간 밖이고
+   요일이 맞는 옆 날짜가 기간 안이면, OCR 이 날짜를 한 글자 잘못 읽은 것으로 보고
+   그 날짜로 보정한다(근거가 있을 때만). */
+function alignWeekday(date, weekday, period) {
+  if (weekday == null || !Number.isInteger(weekday)) return { date, shifted: false };
+  if (date.getDay() === weekday) return { date, shifted: false };
+  const ps = parseISO(period && period.periodStart);
+  const pe = parseISO(period && period.periodEnd);
+  if (!ps || !pe) return { date, shifted: false };
+  const inside = (d) => d >= ps && d <= pe;
+  if (inside(date)) return { date, shifted: false };
   for (const shift of [1, -1]) {
     const cand = new Date(date.getFullYear(), date.getMonth(), date.getDate() + shift);
-    if (cand.getDay() === weekday) return cand;
+    if (cand.getDay() !== weekday) continue;
+    if (inside(cand)) return { date: cand, shifted: true };
   }
-  return date;
+  return { date, shifted: false };
+}
+
+const WEEKDAY_NAMES = '일월화수목금토';
+const dotOfISO = (iso) => String(iso || '').replace(/-/g, '.');
+
+/**
+ * 연도를 붙인다. 공연 기간이 있으면 그 안에 들어오는 해를, 없으면 **다가오는 해**를 고른다.
+ */
+export function resolveDate(token, ctx = {}) {
+  return resolveDateWithNote(token, ctx).iso;
 }
 
 /**
- * 연도를 붙인다. 공연 기간이 있으면 그 안에 들어오는 해를, 없으면 오늘에 가까운 해를 고른다.
+ * `resolveDate` + 요일 대조 결과.
+ * @returns {{iso:string, note:string}} note 는 사용자에게 보여 줄 한 줄 경고(없으면 "")
  */
-export function resolveDate(token, ctx = {}) {
-  if (!token) return '';
+export function resolveDateWithNote(token, ctx = {}) {
+  if (!token) return { iso: '', note: '' };
   const baseYear = Number(ctx.baseYear) || new Date().getFullYear();
   const periodStart = parseISO(ctx.periodStart);
   const periodEnd = parseISO(ctx.periodEnd);
@@ -173,20 +203,37 @@ export function resolveDate(token, ctx = {}) {
   if (!token.y) years.push((token.y || baseYear) + 1, (token.y || baseYear) - 1);
   let best = null;
   for (const y of years) {
-    let d = new Date(y, token.m - 1, token.d);
-    if (d.getMonth() !== token.m - 1) continue; // 2/30 같은 값
-    d = alignWeekday(d, token.weekday);
+    const raw = new Date(y, token.m - 1, token.d);
+    if (raw.getMonth() !== token.m - 1) continue; // 2/30 같은 값
     let score;
     if (periodStart && periodEnd) {
-      if (d < periodStart) score = (periodStart - d) / DAY + 0.25;
-      else if (d > periodEnd) score = (d - periodEnd) / DAY + 0.25;
+      if (raw < periodStart) score = (periodStart - raw) / DAY + 0.25;
+      else if (raw > periodEnd) score = (raw - periodEnd) / DAY + 0.25;
       else score = 0;
     } else {
-      score = Math.abs(d - today) / DAY / 20;
+      const gapDays = (raw - today) / DAY;
+      /* 70차 — 기간이 비어 있는 작품(〈두 번째 아이〉)에서 12월에 `1/12~1/31` 을 읽으면
+         올해(2026) 1월로 붙어 지난 날짜가 됐다. **앞으로 올 날짜를 먼저** 고르고,
+         사흘 안에 막 지난 날짜(취소마감·어제 회차)만 그대로 둔다. */
+      score = Math.abs(gapDays) + (gapDays < -3 ? 60 : 0);
     }
-    if (!best || score < best.score) best = { iso: isoOf(d), score };
+    /* 요일이 맞는 해를 살짝 우선한다(두 해 모두 그럴듯할 때의 마지막 단서) */
+    if (token.weekday != null && raw.getDay() !== token.weekday) score += 1.5;
+    if (!best || score < best.score) best = { date: raw, score };
   }
-  return best ? best.iso : '';
+  if (!best) return { iso: '', note: '' };
+  const aligned = alignWeekday(best.date, token.weekday, { periodStart, periodEnd });
+  const iso = isoOf(aligned.date);
+  let note = '';
+  if (token.weekday != null && Number.isInteger(token.weekday)) {
+    const want = WEEKDAY_NAMES[token.weekday];
+    if (aligned.date.getDay() !== token.weekday) {
+      note = `${token.m}/${token.d}(${want}) 표기와 실제 요일이 달라요 — ${dotOfISO(iso)}(${WEEKDAY_NAMES[aligned.date.getDay()]})로 읽었어요.`;
+    } else if (aligned.shifted) {
+      note = `${token.m}/${token.d}(${want}) 가 공연 기간 밖이라 ${dotOfISO(iso)}(${want})로 맞췄어요.`;
+    }
+  }
+  return { iso, note };
 }
 
 /* ── 시간 토큰 ──────────────────────────────────────────────────────── */
@@ -519,6 +566,7 @@ function placeFromLines(lines) {
 export function scanDateSlotGroups(raw) {
   const groups = [];
   for (const line of cleanText(raw).split('\n')) {
+    if (isTicketNoticeLine(line)) continue;   // 70차 — 티켓오픈·취소마감 줄은 회차가 아니다
     const tokens = scanDateTokens(line);
     if (!tokens.length) continue;
     for (let i = 0; i < tokens.length; i += 1) {
@@ -548,8 +596,16 @@ export function scanDateSlotGroups(raw) {
 export function parseEventNoticeText(raw, opts = {}) {
   const lines = cleanLines(raw);
   const text = lines.join('\n');
+  /* 70차 — 티켓오픈·예매안내·취소마감 줄의 날짜·시각은 이벤트 기간·시간이 아니다 */
+  const dateLines = lines.filter((line) => !isTicketNoticeLine(line));
+  const dateText = dateLines.join('\n');
+  const ticketSkipped = dateLines.length !== lines.length;
   const warnings = [];
   const notes = [];
+  const weekdayNotes = [];
+  const noteWeekday = (resolved) => {
+    if (resolved && resolved.note && !weekdayNotes.includes(resolved.note)) weekdayNotes.push(resolved.note);
+  };
   const url = firstUrl(text);
 
   /* ── 55차 — 날짜마다 회차 시각이 나열된 공지 ──────────────────────
@@ -558,8 +614,10 @@ export function parseEventNoticeText(raw, opts = {}) {
      17차까지는 시각이 2개 이상이면 무조건 `첫시각~끝시각`으로 뭉개
      (`20:00~15:00`) 날짜별 회차를 잃고, 종료일도 첫 날짜로 남았다. */
   const slotRows = [];
-  for (const group of scanDateSlotGroups(text)) {
-    const iso = resolveDate(group.token, opts);
+  for (const group of scanDateSlotGroups(dateText)) {
+    const resolved = resolveDateWithNote(group.token, opts);
+    noteWeekday(resolved);
+    const iso = resolved.iso;
     if (!iso) continue;
     const hit = slotRows.find((r) => r.iso === iso);
     if (hit) {
@@ -575,19 +633,23 @@ export function parseEventNoticeText(raw, opts = {}) {
   const slotTimeText = slotRows.map((r) => `${r.m}/${r.d} ${r.times.join(', ')}`).join(' · ');
 
   /* 기간 — 날짜가 가장 많이 나온 구간의 첫 범위를 쓴다 */
-  const range = findDateRange(text);
+  const range = findDateRange(dateText);
   let dateStart = '';
   let dateEnd = '';
   /* 두 날짜를 `~`로 이은 **명시적 기간**이 있는지 (없으면 시작=끝으로 남는다) */
   const explicitRange = !!(range.start && range.end && range.end.start !== range.start.start);
   if (range.start) {
-    dateStart = resolveDate(range.start, opts);
-    dateEnd = resolveDate(range.end, opts);
+    const startRes = resolveDateWithNote(range.start, opts);
+    const endRes = resolveDateWithNote(range.end, opts);
+    noteWeekday(startRes);
+    noteWeekday(endRes);
+    dateStart = startRes.iso;
+    dateEnd = endRes.iso;
     if (dateStart && dateEnd && dateEnd < dateStart) dateEnd = dateStart;
     notes.push(dateStart === dateEnd ? `날짜 ${dateStart}` : `기간 ${dateStart} ~ ${dateEnd}`);
     if (useSlots && !explicitRange) notes.pop();   // 아래에서 날짜별 회차로 다시 적는다
     if (range.list.length > 2 && !(useSlots && !explicitRange)) {
-      const extra = range.list.slice(0, 8).map((t) => resolveDate(t, opts)).filter(Boolean);
+      const extra = range.list.slice(0, 8).map((t) => resolveDateWithNote(t, opts).iso).filter(Boolean);
       if (new Set(extra).size > 2) notes.push(`날짜가 여러 개예요(${extra.join(', ')}) — 기간으로 넣었으니 확인해 주세요.`);
     }
   } else {
@@ -602,7 +664,7 @@ export function parseEventNoticeText(raw, opts = {}) {
 
   /* 시간 — 날짜 부분을 지운 글에서 찾는다 (12/15의 15를 시각으로 읽지 않게).
      55차 — 날짜별 회차로 읽혔으면 그 값을 그대로 쓴다. */
-  const textNoDates = stripDateParts(text);
+  const textNoDates = stripDateParts(dateText);
   const times = useSlots ? [] : scanTimeTokens(textNoDates);
   let timeText = '';
   if (useSlots) {
@@ -647,6 +709,8 @@ export function parseEventNoticeText(raw, opts = {}) {
 
   const place = placeFromLines(lines) || String(opts.venue || '');
   if (place) notes.push(`장소 ${place}`);
+  if (ticketSkipped) notes.push('티켓오픈·예매안내 줄의 날짜는 기간에서 뺐어요.');
+  for (const line of weekdayNotes.slice(0, 3)) if (!warnings.includes(line)) warnings.push(line);
 
   /* 요약 — 제목 줄과 링크를 뺀 나머지 */
   const titleLineIndex = lines.findIndex((line) => tidyTitle(line) === title);
@@ -686,6 +750,11 @@ export function parseCastSchedule(raw, opts = {}) {
   const castNames = (opts.castNames || []).map((n) => String(n || '').trim()).filter(Boolean);
   const lines = cleanLines(raw);
   const warnings = [];
+  const weekdayNotes = [];
+  const noteWeekday = (resolved) => {
+    if (resolved && resolved.note && !weekdayNotes.includes(resolved.note)) weekdayNotes.push(resolved.note);
+  };
+  let ticketSkipped = 0;
   const rows = [];
   let monthHint = null;
   let pending = null;      // { date, cast:[], unmatched:[] }
@@ -709,6 +778,8 @@ export function parseCastSchedule(raw, opts = {}) {
     let line = rawLine.replace(/^[•·▶■◆*-]\s*/, '').trim();
     if (!line) continue;
     if (HEADER_WORDS.test(line) || lineLooksLikeHeader(line)) continue;
+    /* 70차 — `티켓오픈 1/5(화) 14:00` · `취소마감 1/10 17:00` 은 회차가 아니다 */
+    if (isTicketNoticeLine(line)) { ticketSkipped += 1; continue; }
     const monthOnly = line.match(RE_MONTH_ONLY);
     if (monthOnly && !scanDateTokens(line).length) { monthHint = Number(monthOnly[1]); continue; }
     if (/^(출연진|출연|배우|캐스팅)\s*[:：]?$/.test(line)) continue;
@@ -721,7 +792,9 @@ export function parseCastSchedule(raw, opts = {}) {
       const dateToken = dateTokens[0];
       if (!dateToken.y && dateToken.m == null && monthHint) dateToken.m = monthHint;
       if (!dateToken.y && monthHint && !dateToken.m) dateToken.m = monthHint;
-      const date = resolveDate(dateToken, { ...opts, baseYear: opts.baseYear });
+      const resolved = resolveDateWithNote(dateToken, { ...opts, baseYear: opts.baseYear });
+      noteWeekday(resolved);
+      const date = resolved.iso;
       /* 날짜·시간 글자를 지우고 남은 글에서 이름을 뽑는다.
          글자 수를 그대로 두고 지워야 뒤에 오는 시각 위치가 어긋나지 않는다. */
       let rest = line;
@@ -800,6 +873,8 @@ export function parseCastSchedule(raw, opts = {}) {
     }
   }
   flushPending();
+  if (ticketSkipped) warnings.push('티켓오픈·예매안내 줄은 회차에서 뺐어요.');
+  for (const note of weekdayNotes.slice(0, 3)) if (!warnings.includes(note)) warnings.push(note);
 
   /* 같은 날짜·시간이 두 번 나오면 하나로 합친다 */
   const map = new Map();
@@ -845,8 +920,14 @@ export function parseNoticeRows(raw, opts = {}) {
   const performances = [];
   const seenPerf = new Set();
   const slotDates = [];
+  const weekdayNotes = [];
+  const noteWeekday = (resolved) => {
+    if (resolved && resolved.note && !weekdayNotes.includes(resolved.note)) weekdayNotes.push(resolved.note);
+  };
   for (const group of scanDateSlotGroups(text)) {
-    const iso = resolveDate(group.token, ctx);
+    const resolved = resolveDateWithNote(group.token, ctx);
+    noteWeekday(resolved);
+    const iso = resolved.iso;
     if (!iso || !inPeriod(iso)) continue;
     if (!slotDates.includes(iso)) slotDates.push(iso);
     for (const t of group.times) {
@@ -875,11 +956,17 @@ export function parseNoticeRows(raw, opts = {}) {
   lines.forEach((line, i) => {
     const tokens = scanDateTokens(line);
     if (tokens.length >= 2) {
-      const from = resolveDate(tokens[0], ctx);
-      const to = resolveDate(tokens[tokens.length - 1], ctx);
+      const fromRes = resolveDateWithNote(tokens[0], ctx);
+      const toRes = resolveDateWithNote(tokens[tokens.length - 1], ctx);
+      noteWeekday(fromRes);
+      noteWeekday(toRes);
+      const from = fromRes.iso;
+      const to = toRes.iso;
       if (from) ranges.push({ at: i, start: from, end: to && to > from ? to : '' });
     } else if (tokens.length === 1 && /[~∼〜]|부터|까지|기간/.test(line)) {
-      const iso = resolveDate(tokens[0], ctx);
+      const resolved = resolveDateWithNote(tokens[0], ctx);
+      noteWeekday(resolved);
+      const iso = resolved.iso;
       if (iso) ranges.push({ at: i, start: iso, end: '' });
     }
   });
@@ -927,6 +1014,7 @@ export function parseNoticeRows(raw, opts = {}) {
 
   if (!performances.length) warnings.push('글에서 날짜·시간이 함께 있는 회차를 찾지 못했어요.');
   if (!events.length) warnings.push('글에서 이벤트 이름을 찾지 못했어요.');
+  for (const note of weekdayNotes.slice(0, 3)) if (!warnings.includes(note)) warnings.push(note);
   return { events: events.slice(0, 30), performances: performances.slice(0, 60), warnings };
 }
 
@@ -1236,4 +1324,4 @@ export function validateNoticeForShow(text, show, opts = {}) {
   return out;
 }
 
-export const __test = { normName, editDistance, inferHour, tidyTitle, placeFromLines, looksLikeName, looseOf, accountOfUrl, showNames };
+export const __test = { normName, editDistance, inferHour, tidyTitle, placeFromLines, looksLikeName, looseOf, accountOfUrl, showNames, resolveDateWithNote, isTicketNoticeLine };

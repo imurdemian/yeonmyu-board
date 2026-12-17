@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>70차 · 공지 판독 단위 시험 (js/notice-parse.js · worker/src/index.js)</title>
+<style>
+  body { font: 13px/1.6 system-ui, sans-serif; padding: 18px; background: #14140f; color: #f2f0e8; }
+  h1 { font-size: 16px; }
+  h2 { font-size: 13px; margin: 18px 0 4px; color: #cfc9b4; }
+  li { margin: 2px 0; }
+  .ok { color: #7ee0a8; }
+  .ng { color: #ff8f8f; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>🔎 공지 판독 단위 시험 — 연도 추론 · 요일 대조 · 티켓오픈 걸러내기 · 표 판독 모드</h1>
+<p id="summary">실행 중…</p>
+<ul id="out"></ul>
+<script type="module">
+import {
+  parseNoticeRows, parseCastSchedule, parseEventNoticeText,
+  resolveDate, resolveDateWithNote, isTicketNoticeLine,
+} from '../js/notice-parse.js';
+import { parseTextNotice, __test as W } from '../worker/src/index.js';
+
+const out = document.getElementById('out');
+const results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+  const li = document.createElement('li');
+  li.className = ok ? 'ok' : 'ng';
+  li.textContent = `${ok ? '✓' : '✕'} ${name}${detail ? ` — ${detail}` : ''}`;
+  out.appendChild(li);
+}
+function eq(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  check(name, ok, ok ? '' : `기대 ${JSON.stringify(expected)} · 실제 ${JSON.stringify(actual)}`);
+}
+
+/* 시험 기준일 — 〈두 번째 아이〉 공지가 12월에 올라온 상황 */
+const TODAY = '2026-12-18';
+
+/* 〈두 번째 아이〉 캐스팅 스케줄 공지(공연 기간이 비어 있는 작품).
+   2027년 달력: 1/12 화 · 1/13 수 · 1/31 일 — 표기 요일과 실제 요일이 맞는다. */
+const NOTICE = [
+  '[두 번째 아이] 캐스팅 스케줄 안내',
+  '티켓오픈 1/5(화) 14:00',
+  '1/12(화) 19:30 김도현, 이서윤',
+  '1/13(수) 15:00 김도현, 박하람',
+  '1/13(수) 19:30 이서윤, 박하람',
+  '취소마감 1/11(월) 17:00',
+  '1/31(일) 15:00 김도현, 이서윤',
+].join('\n');
+
+/* ── 1. 연도 추론 (기간 없음) ─────────────────────────────────────── */
+eq('1/12 — 기간이 없으면 다가오는 해(2027)', resolveDate({ y: null, m: 1, d: 12 }, { today: TODAY }), '2027-01-12');
+eq('1/31 — 다가오는 해(2027)', resolveDate({ y: null, m: 1, d: 31 }, { today: TODAY }), '2027-01-31');
+eq('2/1 — 다가오는 해(2027)', resolveDate({ y: null, m: 2, d: 1 }, { today: TODAY }), '2027-02-01');
+eq('11/20 — 아직 지난 날짜는 올해 그대로', resolveDate({ y: null, m: 11, d: 20 }, { today: TODAY }), '2026-11-20');
+eq('12/17 — 사흘 안에 막 지난 날짜는 그대로', resolveDate({ y: null, m: 12, d: 17 }, { today: TODAY }), '2026-12-17');
+eq('1/12 — 기간이 있으면 그 기간의 해(2026)', resolveDate({ y: null, m: 1, d: 12 }, { today: TODAY, periodStart: '2026-01-12', periodEnd: '2026-01-31' }), '2026-01-12');
+eq('연도가 적힌 날짜는 그대로', resolveDate({ y: 2027, m: 1, d: 12 }, { today: TODAY }), '2027-01-12');
+
+/* ── 2. 요일 대조 ─────────────────────────────────────────────────── */
+const wrong = resolveDateWithNote({ y: null, m: 1, d: 13, weekday: 2 }, { today: TODAY });
+eq('1/13(화) — 날짜는 그대로(2027-01-13)', wrong.iso, '2027-01-13');
+check('1/13(화) — 실제 요일이 달라 경고를 남김', /표기와 실제 요일이 달라요/.test(wrong.note), wrong.note);
+const right = resolveDateWithNote({ y: null, m: 1, d: 12, weekday: 2 }, { today: TODAY });
+eq('1/12(화) — 요일이 맞으면 경고 없음', right.note, '');
+eq('1/31(일) — 요일이 맞음', resolveDateWithNote({ y: null, m: 1, d: 31, weekday: 0 }, { today: TODAY }).note, '');
+
+/* ── 3. 티켓오픈·취소마감 줄 ───────────────────────────────────────── */
+eq('티켓오픈 줄 인식', isTicketNoticeLine('티켓오픈 1/5(화) 14:00'), true);
+eq('취소마감 줄 인식', isTicketNoticeLine('취소마감 1/11(월) 17:00'), true);
+eq('일반 회차 줄은 아님', isTicketNoticeLine('1/12(화) 19:30 김도현'), false);
+
+const table = parseCastSchedule(NOTICE, { today: TODAY });
+check('회차에서 티켓오픈 1/5 14:00 이 빠짐', !table.rows.some((r) => r.date === '2027-01-05'), JSON.stringify(table.rows.map((r) => `${r.date} ${r.time}`)));
+check('회차 4건만 남음', table.rows.length === 4, JSON.stringify(table.rows.map((r) => `${r.date} ${r.time}`)));
+eq('첫 회차 날짜는 2027-01-12', table.rows[0] && table.rows[0].date, '2027-01-12');
+eq('마지막 회차 날짜는 2027-01-31', table.rows[table.rows.length - 1] && table.rows[table.rows.length - 1].date, '2027-01-31');
+check('티켓오픈 줄을 뺀 경고가 있음', table.warnings.some((w) => /티켓오픈/.test(w)), table.warnings.join(' / '));
+
+/* ── 4. 앱 파서의 회차·이벤트 ─────────────────────────────────────── */
+const rows = parseNoticeRows(NOTICE, { today: TODAY });
+check('앱 파서 — 회차가 모두 2027년 1월', rows.performances.length > 0 && rows.performances.every((p) => p.date.startsWith('2027-01')), JSON.stringify(rows.performances.map((p) => `${p.date} ${p.time}`)));
+check('앱 파서 — 1/5 14:00 회차가 없음', !rows.performances.some((p) => p.date === '2027-01-05'), JSON.stringify(rows.performances.map((p) => p.date)));
+check('앱 파서 — 회차 날짜가 2027-01-12~01-31 안', rows.performances.every((p) => p.date >= '2027-01-12' && p.date <= '2027-01-31'), '');
+
+const evText = [
+  '티켓오픈 12/20(일) 14:00',
+  '크리스마스 포토카드 이벤트 12.24(목) ~ 12.26(토)',
+  '공연 시작 1시간 전부터 포토카드 배포',
+].join('\n');
+const ev = parseEventNoticeText(evText, { today: TODAY });
+eq('이벤트 기간 — 티켓오픈 날짜(12/20)가 아니라 12/24', ev.dateStart, '2026-12-24');
+eq('이벤트 종료일 12/26', ev.dateEnd, '2026-12-26');
+check('이벤트 메모에 티켓오픈 날짜를 뺐다고 적음', ev.notes.some((n) => /티켓오픈/.test(n)), ev.notes.join(' / '));
+
+/* ── 5. 중계 서버(worker) 파서 ────────────────────────────────────── */
+const wParsed = parseTextNotice(NOTICE, { today: TODAY });
+check('워커 — 회차가 모두 2027년 1월', wParsed.performances.length > 0 && wParsed.performances.every((p) => p.date.startsWith('2027-01')), JSON.stringify(wParsed.performances.map((p) => `${p.date} ${p.time}`)));
+check('워커 — 1/5 14:00 이 회차로 새지 않음', !wParsed.performances.some((p) => p.date === '2027-01-05'), '');
+check('워커 — 회차 4건', wParsed.performances.length === 4, String(wParsed.performances.length));
+
+const wWrong = parseTextNotice('1/13(화) 19:30 김도현', { today: TODAY });
+check('워커 — 요일 불일치 경고', wWrong.warnings.some((w) => /표기와 실제 요일/.test(w)), wWrong.warnings.join(' / '));
+eq('워커 — 요일이 달라도 날짜는 그대로', wWrong.performances[0] && wWrong.performances[0].date, '2027-01-13');
+
+const wTicket = parseTextNotice('티켓오픈 1/5(화) 14:00\n취소마감 1/11(월) 17:00', { today: TODAY });
+eq('워커 — 티켓오픈·취소마감만 있으면 회차 없음', wTicket.performances.length, 0);
+
+const wHits = W.dateHits('12.24(목) 20:00, 12.25(금) 15:00', { baseYear: 2026, today: TODAY });
+eq('워커 — 날짜 토큰 2개', wHits.length, 2);
+eq('워커 — 요일 일치 표시', wHits.map((h) => h.weekdayMismatch), [false, false]);
+
+/* ── 6. 표 판독 모드 ─────────────────────────────────────────────── */
+eq('표 모드 — 캐스팅표 글', W.pickVisionMode({ text: '12월 캐스팅표 안내' }), 'cast-table');
+eq('표 모드 — 앱이 직접 지정', W.pickVisionMode({ text: '', table: true }), 'cast-table');
+eq('배너 모드 — 포토카드 이벤트', W.pickVisionMode({ text: '크리스마스 포토카드 이벤트 안내' }), 'banner');
+eq('배너 모드 — 날짜가 한 줄', W.pickVisionMode({ text: '12.24(목) 20:00' }), 'banner');
+eq('표 모드 — 요일 붙은 날짜 3개 + 출연진', W.pickVisionMode({
+  text: '1/12(화) 19:30\n1/13(수) 15:00\n1/14(목) 19:30',
+  castNames: ['김도현', '이서윤'],
+}), 'cast-table');
+const tablePrompt = W.visionPromptTable({ showTitle: '두 번째 아이', periodStart: '', periodEnd: '', castNames: ['김도현'] });
+check('표 지시문 — 열 구조를 먼저 맞추라고 함', /행 구조/.test(tablePrompt) && /열/.test(tablePrompt), '');
+check('표 지시문 — JSON 모양(performances)', /"performances"/.test(tablePrompt), '');
+check('표 지시문 — 요일 확인 지시', /요일/.test(tablePrompt), '');
+
+/* ── 7. 후보 요약(요청함 카드) ───────────────────────────────────── */
+const payload = JSON.stringify({
+  events: [
+    { title: '크리스마스 포토카드', dateStart: '2027-12-24', dateEnd: '2027-12-26' },
+    { title: '재관람 할인', dateStart: '2027-01-12', dateEnd: '' },
+  ],
+  performances: [
+    { date: '2027-01-12', time: '19:30' },
+    { date: '2027-01-13', time: '15:00' },
+    { date: '2027-01-13', time: '19:30' },
+  ],
+  extractor: '예하',
+  extractedAt: '2026-12-17T15:00:00.000Z',
+});
+const summary = W.reqCandidateSummary(payload);
+eq('후보 요약 — 이벤트 2건', summary && summary.events, 2);
+eq('후보 요약 — 회차 3건', summary && summary.performances, 3);
+eq('후보 요약 — 회차 날짜 2일', summary && summary.perfDays, 2);
+eq('후보 요약 — 수집기 이름', summary && summary.extractor, '예하');
+eq('후보 요약 — 이벤트 미리보기 날짜', summary && summary.eventPreview[1].dateStart, '2027-01-12');
+eq('후보 요약 — 깨진 JSON 은 null', W.reqCandidateSummary('{oops'), null);
+
+/* ── 8. 후보 정규화(승인 전 검증) ─────────────────────────────────── */
+const evs = W.normalizeEvents([
+  { title: '  크리스마스   포토카드 ', dateStart: '2027-12-24', dateEnd: '' },
+  { title: '', dateStart: '2027-12-24' },
+], { sourceUrl: 'https://x.com/a/status/1', baseYear: 2026 });
+eq('후보 이벤트 — 제목·공백 정리 + 빈 제목 버림', evs.map((e) => e.title), ['크리스마스 포토카드']);
+eq('후보 이벤트 — 원문 주소 채움', evs[0] && evs[0].url, 'https://x.com/a/status/1');
+const perfs = W.normalizePerformances([
+  { date: '1/12', time: '19:30', cast: ['김도현'] },
+  { date: '2027-01-12', time: '19:30', cast: ['김도현', '이서윤'] },
+  { date: '2027-01-13', time: '저녁' },
+], { baseYear: 2026 });
+eq('후보 회차 — 짧은 날짜 보정 + 같은 회차 1건', perfs.length, 1);
+eq('후보 회차 — 출연진 많은 쪽', perfs[0] && perfs[0].cast.length, 2);
+
+/* ── 7. 기존 공지가 깨지지 않는지(회귀) ───────────────────────────── */
+const nearPoster = parseTextNotice('진행 공연 12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00', { today: TODAY });
+eq('포스터형 회차 — 12월 날짜는 올해 그대로', nearPoster.performances.map((p) => p.date),
+  ['2026-12-24', '2026-12-25', '2026-12-25', '2026-12-26']);
+eq('포스터형 회차 — 날짜별 시각 묶음', nearPoster.performances.map((p) => p.time), ['20:00', '15:00', '19:00', '15:00']);
+
+const withPeriod = parseTextNotice('12/24(목) 20:00 김도현\n12/25(금) 15:00 이서윤', {
+  today: TODAY, periodStart: '2026-12-01', periodEnd: '2026-12-31',
+});
+eq('기간이 있으면 그 해(2026)로 읽음', withPeriod.performances.map((p) => p.date), ['2026-12-24', '2026-12-25']);
+
+const janShow = parseNoticeRows('1/12(화) 19:30 김도현', { today: TODAY, periodStart: '2026-01-12', periodEnd: '2026-01-31' });
+eq('기간이 있는 1월 공지는 2026 으로', janShow.performances.map((p) => p.date), ['2026-01-12']);
+
+const farJan = parseNoticeRows('1/12(화) 19:30 김도현', { today: TODAY });
+eq('기간이 없으면 내년(2027) 1월', farJan.performances.map((p) => p.date), ['2027-01-12']);
+
+const failed = results.filter((x) => !x.ok);
+document.getElementById('summary').textContent = failed.length
+  ? `${results.length}건 중 ${failed.length}건 실패`
+  : `${results.length}건 모두 통과 ✓`;
+window.__RESULTS__ = { total: results.length, failed: failed.length, results };
+</script>
+</body>
+</html>

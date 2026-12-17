@@ -26,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.9.0';
+const VERSION = '2.10.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -71,7 +71,7 @@ function corsHeaders(origin, env) {
   const ok = !!origin && (list.includes(origin) || LOCAL_ORIGIN.test(origin));
   const h = {
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'content-type, x-admin-key',
+    'Access-Control-Allow-Headers': 'content-type, x-admin-key, x-collector-key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -571,10 +571,58 @@ function dataUrlToImage(raw) {
 
 /* ── 글자만으로 읽기 (비전을 못 쓸 때의 최소한) ────────────────────── */
 const WEEKDAYS = '일월화수목금토';
+/* 70차 — 티켓오픈·예매안내·취소마감 문구가 붙은 줄은 회차가 아니다.
+   `티켓오픈 1/5(화) 14:00` 을 회차로 읽으면 1/5 14:00 공연이 생겼다.
+   앱(`js/notice-parse.js`)의 `TICKET_NOTICE_WORDS` 와 같은 규칙이다. */
+const TICKET_NOTICE = /(티켓\s*오픈|예매\s*오픈|예매\s*시작|예매\s*기간|예매\s*일정|예매\s*마감|취소\s*마감|취소\s*기한|오픈\s*일시|판매\s*오픈|판매\s*시작|선\s*예매|프리\s*세일|얼리\s*버드|1차\s*오픈|2차\s*오픈|3차\s*오픈|오픈\s*시간|마감\s*시간)/;
+const DAY_MS = 86400000;
 const EVENT_WORDS = /(이벤트|증정|할인|타임\s*세일|커튼콜|포토\s*카드|포토카드|무대\s*인사|럭키\s*드로우|응모|추첨|특전|굿즈|MD|팬\s*사인|사인회|시사회|프리뷰|재관람|스탬프|도장|쿠폰|선착순|기념|한정|해시태그)/;
 const PLACE_WORDS = /(부스|로비|매표소|안내데스크|현장|극장|공연장|아트센터|아트홀|홀|대학로|충무|세종|블루스퀘어|샤롯데|예술의전당|링크아트|디큐브|TOM|티오엠)/;
 
-function dateHits(line, baseYear) {
+/* 티켓오픈·예매안내·취소마감 안내인가 (회차가 아니다) */
+function isTicketNoticeLine(line) {
+  return TICKET_NOTICE.test(str(line));
+}
+
+function weekdayOfISO(iso) {
+  const d = dayOf(iso);
+  return d ? d.getUTCDay() : -1;
+}
+
+/* 연도가 없는 날짜의 해 고르기 — ①기간 안 ②다가오는 해(+사흘 안에 막 지난 날짜 허용)
+   ③ 요일이 맞는 해를 살짝 우선. 앱(`js/notice-parse.js resolveDateWithNote`)과 같은 규칙. */
+function pickDateYear(mo, da, weekday, ctx) {
+  const base = Number(ctx && ctx.baseYear) || new Date().getUTCFullYear();
+  const ps = str(ctx && ctx.periodStart);
+  const pe = str(ctx && ctx.periodEnd);
+  const today = dayOf(str(ctx && ctx.today) || new Date().toISOString().slice(0, 10)) || new Date();
+  let best = null;
+  for (const y of [base, base + 1, base - 1]) {
+    const iso = isoOf(y, mo, da);
+    const day = dayOf(iso);
+    if (!day) continue;                        // 2/30 같은 값
+    let score;
+    if (ps && pe && dayOf(ps) && dayOf(pe)) {
+      const s = dayOf(ps);
+      const e = dayOf(pe);
+      if (day < s) score = (s - day) / DAY_MS + 0.25;
+      else if (day > e) score = (day - e) / DAY_MS + 0.25;
+      else score = 0;
+    } else {
+      /* 기간이 비어 있는 작품(〈두 번째 아이〉) — 12월에 `1/12` 이면 다음 해로 읽는다 */
+      const gap = (day - today) / DAY_MS;
+      score = Math.abs(gap) + (gap < -3 ? 60 : 0);
+    }
+    if (weekday != null && day.getUTCDay() !== weekday) score += 1.5;
+    if (!best || score < best.score) best = { iso, score };
+  }
+  return best ? best.iso : '';
+}
+
+/* 한 줄의 날짜 토큰. `ctx` 는 { baseYear, periodStart, periodEnd, today } (숫자만 줘도 된다).
+   `weekdayMismatch` 는 날짜 옆 요일과 실제 달력 요일이 다르다는 표시 — 날짜는 바꾸지 않는다. */
+function dateHits(line, ctx) {
+  const c = typeof ctx === 'number' || typeof ctx === 'string' ? { baseYear: Number(ctx) } : (ctx || {});
   const out = [];
   const patterns = [
     { re: /(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/g, y: 1, m: 2, d: 3 },
@@ -587,15 +635,21 @@ function dateHits(line, baseYear) {
     p.re.lastIndex = 0;
     let m;
     while ((m = p.re.exec(src)) !== null) {
-      const y = p.y ? Number(m[p.y]) : baseYear;
       const mo = Number(m[p.m]);
       const da = Number(m[p.d]);
-      const iso = isoOf(y, mo, da);
-      if (!iso) continue;
+      /* 날짜 바로 뒤의 요일 표기 — `12.24(목)` · `1/13 (화)` */
+      const after = src.slice(m.index + m[0].length, m.index + m[0].length + 8);
+      const wm = /^\s*\)?\s*[(\[]?\s*([일월화수목금토])(?:요일)?\s*[)\]]?/.exec(after);
+      const weekday = wm ? WEEKDAYS.indexOf(wm[1]) : null;
+      const iso = p.y ? isoOf(Number(m[p.y]), mo, da) : pickDateYear(mo, da, weekday, c);
+      if (!iso || !dayOf(iso)) continue;
       if (seen.some((s) => s.start <= m.index && m.index < s.end)) continue;
       seen.push({ start: m.index, end: m.index + m[0].length });
       /* 58차 — 날짜 토큰의 끝 위치도 남긴다(한 줄에 날짜·시각이 나열된 공지를 날짜별로 쪼갤 때 쓴다) */
-      out.push({ iso, at: m.index, end: m.index + m[0].length });
+      out.push({
+        iso, at: m.index, end: m.index + m[0].length, mo, da, weekday,
+        weekdayMismatch: weekday != null && weekdayOfISO(iso) !== weekday,
+      });
     }
   }
   return out.sort((a, b) => a.at - b.at);
@@ -606,10 +660,11 @@ function dateHits(line, baseYear) {
    에서 **날짜마다 뒤에 붙은 시각**만 묶는다. 날짜 토큰과 다음 날짜 토큰 사이만
    보므로 다른 줄의 숫자(`공연 시작 1시간 전~`)가 섞이지 않는다.
    앱(js/notice-parse.js `scanDateSlotGroups`)과 같은 규칙이다. */
-function dateSlotGroups(text, baseYear) {
+function dateSlotGroups(text, ctx) {
   const groups = [];
   for (const line of String(text || '').split('\n')) {
-    const hits = dateHits(line, baseYear);
+    if (isTicketNoticeLine(line)) continue;   // 70차 — 티켓오픈·취소마감 줄의 시각은 회차가 아니다
+    const hits = dateHits(line, ctx);
     if (!hits.length) continue;
     for (let i = 0; i < hits.length; i += 1) {
       const hit = hits[i];
@@ -835,11 +890,24 @@ export function parseTextNotice(raw, opts = {}) {
   const baseYear = Number(str(opts.periodStart || '').slice(0, 4)) || new Date().getUTCFullYear();
   const periodStart = str(opts.periodStart);
   const periodEnd = str(opts.periodEnd);
+  /* 70차 — 날짜 해 고르기 문맥(기간·오늘). 앱과 같은 규칙을 쓰게 한 곳에 모은다. */
+  const dateCtx = { baseYear, periodStart, periodEnd, today: str(opts.today) || new Date().toISOString().slice(0, 10) };
 
   /* 공지 전체의 날짜 범위 — 기간 밖 판정은 앱이 다시 한다 */
   const allDates = [];
-  for (const line of lines) for (const hit of dateHits(line, baseYear)) if (!allDates.includes(hit.iso)) allDates.push(hit.iso);
+  for (const line of lines) for (const hit of dateHits(line, dateCtx)) if (!allDates.includes(hit.iso)) allDates.push(hit.iso);
   allDates.sort();
+
+  /* 70차 — 날짜 옆 요일(`1/13(화)`)이 실제 달력 요일과 다르면 날짜는 그대로 두고 알린다 */
+  const weekdayNotes = [];
+  for (const line of lines.slice(0, 400)) {
+    for (const hit of dateHits(line, dateCtx)) {
+      if (!hit.weekdayMismatch) continue;
+      const actual = WEEKDAYS[weekdayOfISO(hit.iso)] || '';
+      const msg = `${hit.mo}/${hit.da}(${WEEKDAYS[hit.weekday]}) 표기와 실제 요일이 달라요 — ${hit.iso.replace(/-/g, '.')}(${actual})로 읽었어요.`;
+      if (!weekdayNotes.includes(msg)) weekdayNotes.push(msg);
+    }
+  }
 
   const performances = [];
   const events = [];
@@ -848,7 +916,7 @@ export function parseTextNotice(raw, opts = {}) {
   /* 기간 줄(날짜 2개 이상, 또는 `~`·기간 이 붙은 날짜) — 이벤트 줄이 가까우면 이 기간을 쓴다 */
   const ranges = [];
   lines.forEach((line, i) => {
-    const hits = dateHits(line, baseYear);
+    const hits = dateHits(line, dateCtx);
     if (hits.length >= 2) ranges.push({ at: i, start: hits[0].iso, end: hits[hits.length - 1].iso });
     else if (hits.length === 1 && /[~∼〜]|부터|까지|기간/.test(line)) ranges.push({ at: i, start: hits[0].iso, end: '' });
   });
@@ -873,14 +941,16 @@ export function parseTextNotice(raw, opts = {}) {
     .slice(0, 80);
 
   for (const [i, line] of lines.slice(0, 400).entries()) {
-    const dates = dateHits(line, baseYear);
+    /* 70차 — 티켓오픈·예매안내·취소마감 줄의 날짜·시각은 회차가 아니다 */
+    if (isTicketNoticeLine(line)) continue;
+    const dates = dateHits(line, dateCtx);
     const times = timeHits(line);
     if (dates.length && times.length && !/기간|장소|대상|문의|유의/.test(line)) {
       /* 58차 — 한 줄에 `12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00` 처럼
          날짜가 둘 이상이면 **날짜마다 뒤에 붙은 시각만** 그 날짜에 넣는다.
          (예전에는 모든 시각을 첫 날짜에 몰아 넣어 12.24 에 15:00·19:00 까지 생겼다) */
       if (dates.length >= 2) {
-        const groups = dateSlotGroups(line, baseYear);
+        const groups = dateSlotGroups(line, dateCtx);
         let added = 0;
         for (const group of groups) {
           if (periodStart && periodEnd && (group.iso < periodStart || group.iso > periodEnd)) continue;
@@ -939,7 +1009,8 @@ export function parseTextNotice(raw, opts = {}) {
   const seeded = [];
   let carryDate = '';
   for (const line of lines.slice(0, 400)) {
-    const hits = dateHits(line, baseYear);
+    if (isTicketNoticeLine(line)) { carryDate = ''; continue; }
+    const hits = dateHits(line, dateCtx);
     const times = timeHits(line);
     if (hits.length >= 2) { carryDate = ''; continue; }
     if (hits.length === 1 && !times.length) {
@@ -963,6 +1034,7 @@ export function parseTextNotice(raw, opts = {}) {
 
   if (!performances.length) warnings.push('글에서 날짜와 시간이 함께 있는 회차를 찾지 못했어요.');
   if (!events.length) warnings.push('글에서 이벤트(이름·기간)를 찾지 못했어요.');
+  for (const note of weekdayNotes.slice(0, 3)) if (!warnings.includes(note)) warnings.push(note);
   if (performances.length > MAX_ROWS) {
     performances.length = MAX_ROWS;
     warnings.push(`회차가 너무 많아 앞 ${MAX_ROWS}개만 담았어요.`);
@@ -992,6 +1064,52 @@ function visionPrompt({ showTitle, periodStart, periodEnd, castNames }) {
     '- noticeText: 이미지에서 읽은 **핵심 줄을 그대로 옮긴 글**(최대 600자). 진행 공연·기간·시간 줄은 날짜와 시각을 바꾸지 말고 그대로 옮겨라(앱이 이 글로 날짜·회차를 다시 맞춘다).',
     '- 이미지가 다른 작품 공지면 noticeShowTitle 에 그 작품 이름을 적어라.',
     '- 캐스팅표는 표의 열(날짜·시간·배우)을 정확히 따라 읽어라. 배우 이름은 위 목록의 철자를 우선하되, 목록에 없으면 보이는 그대로 적어라.',
+    '',
+    '아래 JSON 만 출력해라(설명·마크다운 없이):',
+    '{"noticeShowTitle":"","noticeText":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"roles":[""],"castRoles":{"배역명":["배우"]},"warnings":[""]}',
+  ].filter(Boolean).join('\n');
+}
+
+/* ── 70차 · 회차·캐스팅표 판독 모드 ────────────────────────────────
+   큰 글자 포스터·이벤트 배너는 지금처럼 **생각(thinking)을 끄고** 빠르게 읽는다.
+   칸이 빽빽한 **회차·캐스팅표**는 생각을 켜고(`thinkingBudget: 1024`) 열 구조를 먼저
+   맞춘 뒤 칸을 채우게 한다 — 예전에는 표도 생각 없이 한 번에 읽다 행·열이 밀려
+   엉뚱한 날짜에 회차가 생겼다(〈두 번째 아이〉). */
+const TABLE_WORDS = /(캐스팅\s*표|캐스팅표|회차\s*표|회차표|시간표|출연\s*일정|배우\s*일정|회차\s*안내|공연\s*일정표|스케줄\s*표)/;
+
+/** 이 판독을 표 모드로 할지 고른다 — 앱이 `mode: 'cast-table'` 로 직접 부를 수도 있다 */
+function pickVisionMode({ text, castNames, table }) {
+  if (table) return 'cast-table';
+  const t = str(text);
+  if (TABLE_WORDS.test(t)) return 'cast-table';
+  const dated = (t.match(/\d{1,2}\s*[./]\s*\d{1,2}\s*\(?[일월화수목금토]/g) || []).length;
+  if (dated >= 3 && (Array.isArray(castNames) ? castNames.length : 0) >= 2) return 'cast-table';
+  return 'banner';
+}
+
+/* 표 전용 지시 — **열 구조를 먼저 맞추고** 칸을 채우게 한다 */
+function visionPromptTable({ showTitle, periodStart, periodEnd, castNames }) {
+  const period = periodStart && periodEnd ? `${periodStart} ~ ${periodEnd}` : (periodStart || periodEnd || '모름');
+  const cast = (castNames || []).slice(0, 40).join(', ');
+  return [
+    '너는 한국 공연(뮤지컬·연극)의 **회차·캐스팅표 이미지**를 읽는 도우미다.',
+    `작품: ${showTitle || '이름 모름'} / 공연 기간: ${period}`,
+    cast ? `이 작품 공식 출연진 이름 목록(철자 참고용): ${cast}` : '',
+    '',
+    '표를 한 번에 읽지 말고 아래 순서로 확인한 뒤 답해라.',
+    '1) 표의 머리줄(열 이름)을 먼저 찾아라 — 예: 날짜 · 요일 · 시간 · 배역 · 배우.',
+    '2) 날짜 열과 시간 열을 왼쪽 위부터 아래로 따라가며 **행 구조**를 만든다(한 행 = 한 날짜의 회차).',
+    '3) 행 구조가 맞은 뒤에 각 칸의 배우 이름을 채운다. 칸이 비어 있으면 빈 배열로 둔다.',
+    '4) 날짜·요일·시간이 한 칸씩 밀린 것 같으면 처음부터 다시 맞춘다.',
+    '',
+    '지켜야 할 것',
+    '- 이미지에 실제로 보이는 것만 뽑아라. 보이지 않는 값은 빈 문자열로 두고 절대 지어내지 마라.',
+    '- 날짜는 YYYY-MM-DD, 시간은 24시간 HH:MM. 연도가 이미지에 없으면 공연 기간의 해를 쓴다.',
+    '- 요일 표기(`(화)`)가 있으면 그 요일과 실제 달력 요일이 맞는지 확인하고, 어긋나면 warnings 에 적어라.',
+    '- performances: [{ date, time, cast: [배우 이름] }].',
+    '- roles / castRoles: 표에 배역 칸이 있으면 배역 순서와 { "배역명": ["배우"] } 를 적어라. 없으면 [] 와 {}.',
+    '- events: 표 주변에 이벤트·혜택 안내가 보이면 title·dateStart·dateEnd·timeText·place·desc 로.',
+    '- noticeText: 이미지에서 읽은 핵심 줄을 그대로 옮긴 글(최대 600자). 날짜·시각은 바꾸지 마라.',
     '',
     '아래 JSON 만 출력해라(설명·마크다운 없이):',
     '{"noticeShowTitle":"","noticeText":"","events":[{"title":"","dateStart":"","dateEnd":"","timeText":"","place":"","desc":"","confidence":"high|low"}],"performances":[{"date":"","time":"","cast":[""]}],"roles":[""],"castRoles":{"배역명":["배우"]},"warnings":[""]}',
@@ -1046,17 +1164,23 @@ function titleLooksSameNotice(a, b) {
   return x === y || x.includes(y) || y.includes(x);
 }
 
-async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames, text, images }) {
-  const parts = [{ text: visionPrompt({ showTitle, periodStart, periodEnd, castNames }) }];
+async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames, text, images, mode }) {
+  /* 70차 — 표 판독 모드는 지시문·생각 설정이 다르다 */
+  const tableMode = mode === 'cast-table';
+  const parts = [{ text: tableMode
+    ? visionPromptTable({ showTitle, periodStart, periodEnd, castNames })
+    : visionPrompt({ showTitle, periodStart, periodEnd, castNames }) }];
   if (text) parts.push({ text: `공지 본문 글(참고):\n${String(text).slice(0, 6000)}` });
   for (const img of images.slice(0, MAX_IMAGES)) {
     parts.push({ inline_data: { mime_type: img.mime, data: img.b64 } });
   }
+  const baseConfig = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 };
   const body = {
     contents: [{ role: 'user', parts }],
     /* 58차 — noticeText(600자)·회차·이벤트·배역까지 담으면 4096 토큰으로는 JSON 이
        중간에 잘려 판독 전체가 버려졌다. 여유를 두 배로 둔다. */
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 },
+    /* 70차 — 표는 생각을 켜고(1024) 열 구조를 먼저 맞춘다. 배너는 예전처럼 바로 답한다. */
+    generationConfig: tableMode ? { ...baseConfig, thinkingConfig: { thinkingBudget: 1024 } } : baseConfig,
     safetySettings: [],
   };
   const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
@@ -1069,8 +1193,15 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
       /* 58차 시도 후 복구 — `thinking` 을 끄면 응답은 빨라지지만 포스터형 공지의
          회차 줄(`진행 공연 12.24(목) 20:00, …`)을 건너뛰는 일이 있었다. 판독 품질을
          위해 생각 설정은 건드리지 않는다. */
-      const got = await callGemini(env, model, body);
-      if (got && typeof got === 'object') return { data: got, model };
+      let got;
+      try {
+        got = await callGemini(env, model, body);
+      } catch (err) {
+        /* 모델이 thinkingConfig 를 거절하면(400) 빼고 같은 모델로 한 번 더 */
+        if (!(tableMode && err && err.status === 400)) throw err;
+        got = await callGemini(env, model, { ...body, generationConfig: baseConfig });
+      }
+      if (got && typeof got === 'object') return { data: got, model, mode: tableMode ? 'cast-table' : 'banner' };
       last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
     } catch (err) {
       last = err;
@@ -1081,8 +1212,9 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
   }
   /* 58차 — 앞선 시도가 모두 실패(무료 한도·시간 초과)했을 때의 마지막 수단:
      생각(thinking)을 끄고 한 번 더 본다. 빠르지만 포스터의 회차 줄을 건너뛸 수 있어
-     응답의 `noticeText` 를 글자 파서로 한 번 더 맞추는 안전망과 함께 쓴다. */
-  for (const model of models) {
+     응답의 `noticeText` 를 글자 파서로 한 번 더 맞추는 안전망과 함께 쓴다.
+     70차 — 표 판독 모드에서는 생각을 끄지 않는다(그게 표가 밀리던 원인이었다). */
+  for (const model of tableMode ? [] : models) {
     if (Date.now() - started > 120000) break;
     try {
       const got = await callGemini(env, model, {
@@ -1327,13 +1459,15 @@ function normalizeEvents(list, { sourceUrl, baseYear, periodStart, periodEnd }, 
 function normalizePerformances(list, { periodStart, periodEnd, baseYear }, stats) {
   const out = [];
   const byKey = new Map();
+  const yearCtx = { baseYear, periodStart, periodEnd, today: new Date().toISOString().slice(0, 10) };
   for (const raw of Array.isArray(list) ? list : []) {
     if (!raw || typeof raw !== 'object') continue;
     let date = str(raw.date);
     let m;
     if (!dayOf(date)) {
       m = /^(\d{1,2})\s*[./]\s*(\d{1,2})$/.exec(date);
-      date = m ? isoOf(baseYear, Number(m[1]), Number(m[2])) : '';
+      /* 70차 — 연도가 없는 `1/12` 도 다가오는 해로 읽는다(올해로 붙이지 않는다) */
+      date = m ? pickDateYear(Number(m[1]), Number(m[2]), null, yearCtx) : '';
     }
     if (!dayOf(date)) continue;
     const time = normTime(raw.time) || str(raw.time).match(/^\d{1,2}:\d{2}$/)?.[0] || '';
@@ -2196,6 +2330,9 @@ const REQ_ID_MAX = 100;
 const REQ_LIST_DEFAULT = 50;
 const REQ_LIST_MAX = 200;
 const REQ_STATUSES = ['pending', 'needs_review', 'approved', 'rejected', 'applied'];
+/* 70차 — 요청의 출처: 사용자 제보(user) / 자동 수집기·비서 후보(auto) */
+const REQ_SOURCES = ['user', 'auto'];
+const REQ_MAX_PAYLOAD = 200 * 1024;   // 후보 추출 결과(이벤트·회차) JSON 상한
 /* 공용 DB 의 공지 주소·작품명 지문 — 4.3MB `shows.json` 대신 이 작은 파일과 대조한다
    (Workers 무료 CPU 10ms 안에서 4.3MB JSON.parse 는 무리다). */
 const REQ_INDEX_URL = 'https://imurdemian.github.io/yeonmyu-board/catalog/notice-index.json';
@@ -2262,6 +2399,22 @@ async function reqDbRun(env, sql, params = []) {
   return params.length ? stmt.bind(...params).run() : stmt.run();
 }
 
+/* 70차 — 후보(payload)·출처 칸을 기존 표에 더한다.
+   이미 있으면 D1 이 "duplicate column" 로 거절하므로 그 오류만 삼킨다. */
+async function reqDbAddColumns(env) {
+  for (const sql of [
+    'ALTER TABLE update_requests ADD COLUMN payload TEXT',
+    'ALTER TABLE update_requests ADD COLUMN source TEXT',
+    'ALTER TABLE update_requests ADD COLUMN collector TEXT',
+  ]) {
+    try {
+      await reqDbRun(env, sql);
+    } catch (err) {
+      if (!/duplicate column|already exists/i.test(str(err && err.message))) throw err;
+    }
+  }
+}
+
 /* 표가 없으면 한 번 만든다 — 새 D1 에 표를 아직 넣지 않아도 첫 요청이 살아나게. */
 async function reqDbEnsure(env) {
   await reqDbRun(env, `CREATE TABLE IF NOT EXISTS update_requests (
@@ -2278,8 +2431,12 @@ async function reqDbEnsure(env) {
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     approved_by TEXT,
-    applied_at TEXT
+    applied_at TEXT,
+    payload TEXT,
+    source TEXT,
+    collector TEXT
   )`);
+  await reqDbAddColumns(env);
 }
 
 async function reqIdx(env) {
@@ -2311,7 +2468,20 @@ async function reqAdminOk(request, env) {
   return diff === 0;
 }
 
-function reqRowView(row, { withImage = false } = {}) {
+/* 70차 — 자동 수집 후보를 올릴 수 있는 사람/프로그램.
+   관리자 키(X-Admin-Key)가 있으면 관리자, 아니면 시크릿 `COLLECTOR_KEY` 와 같은
+   `X-Collector-Key` 를 가진 수집기(비서·스캐너)만 허용한다. 둘 다 없으면 닫힘. */
+async function reqCollectorWho(request, env) {
+  if (await reqAdminOk(request, env)) return 'admin';
+  const want = str(env && env.COLLECTOR_KEY);
+  const got = str(request.headers.get('X-Collector-Key'));
+  if (!want || !got || want.length !== got.length) return '';
+  let diff = 0;
+  for (let i = 0; i < want.length; i += 1) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0 ? 'collector' : '';
+}
+
+function reqRowView(row, { withImage = false, withPayload = false } = {}) {
   const out = {
     id: str(row && row.id),
     category: str(row && row.category),
@@ -2327,9 +2497,54 @@ function reqRowView(row, { withImage = false } = {}) {
     approvedBy: str(row && row.approved_by),
     appliedAt: str(row && row.applied_at),
     hasImage: !!str(row && row.image_data_url),
+    /* 70차 — 출처 태그([자동수집]) · 후보 추출 결과 */
+    source: str(row && row.source) || 'user',
+    collector: str(row && row.collector),
+    hasPayload: false,
   };
+  const summary = reqCandidateSummary(row && row.payload);
+  if (summary) {
+    out.hasPayload = true;
+    out.candidate = summary;
+  }
   if (withImage) out.imageDataUrl = str(row && row.image_data_url);
+  if (withPayload) out.payload = reqCandidatePayload(row && row.payload);
   return out;
+}
+
+/* 후보 payload(JSON 글자 또는 객체) → 객체. 읽을 수 없으면 null. */
+function reqCandidatePayload(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed = JSON.parse(String(raw));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/* 목록용 요약 — 전체 payload 대신 미리보기 몇 줄만 싣는다(행이 커지지 않게) */
+function reqCandidateSummary(raw) {
+  const payload = reqCandidatePayload(raw);
+  if (!payload) return null;
+  const events = Array.isArray(payload.events) ? payload.events : [];
+  const perfs = Array.isArray(payload.performances) ? payload.performances : [];
+  const days = new Set();
+  for (const p of perfs) if (str(p && p.date)) days.add(str(p.date));
+  return {
+    extractor: str(payload.extractor),
+    extractedAt: str(payload.extractedAt),
+    events: events.length,
+    performances: perfs.length,
+    perfDays: days.size,
+    eventPreview: events.slice(0, 5).map((e) => ({
+      title: str(e && e.title).slice(0, 60),
+      dateStart: str(e && e.dateStart),
+      dateEnd: str(e && e.dateEnd),
+    })),
+    perfPreview: perfs.slice(0, 8).map((p) => ({ date: str(p && p.date), time: str(p && p.time) })),
+  };
 }
 
 /* 요청 내용과 공지 링크의 내용이 같은 사안인지 — 글자·비전이 아니라 **글 판단** 한 번.
@@ -2596,30 +2811,43 @@ async function handleRequestsList(request, env, origin, url) {
     return json({ ok: false, code: 'invalid', message: '상태 값을 확인해 주세요.' }, 400, origin, env);
   }
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || REQ_LIST_DEFAULT, 1), REQ_LIST_MAX);
+  /* 70차 — `source=auto` 면 자동 수집 후보만, `source=user` 면 사용자 제보만 */
+  const rawSource = str(url.searchParams.get('source'));
+  const source = REQ_SOURCES.includes(rawSource) ? rawSource : '';
   try {
     let rows = [];
     try {
       const placeholders = wanted.map((_, i) => `?${i + 1}`).join(', ');
-      rows = await reqDbAll(
-        env,
-        `SELECT id, category, show_id, show_title, notice_url, image_data_url, memo, status, review_reason, created_at, updated_at, approved_by, applied_at
-           FROM update_requests WHERE status IN (${placeholders}) ORDER BY created_at DESC LIMIT ${limit}`,
-        wanted,
-      );
+      const params = wanted.slice();
+      let sql = `SELECT id, category, show_id, show_title, notice_url, image_data_url, memo, status, review_reason,
+                        created_at, updated_at, approved_by, applied_at, payload, source, collector
+                   FROM update_requests WHERE status IN (${placeholders})`;
+      if (source) {
+        params.push(source);
+        sql += ` AND IFNULL(source, 'user') = ?${params.length}`;
+      }
+      sql += ` ORDER BY created_at DESC LIMIT ${limit}`;
+      rows = await reqDbAll(env, sql, params);
     } catch (err) {
-      if (!/no such table/i.test(str(err && err.message))) throw err;
+      if (!/no such table|no such column/i.test(str(err && err.message))) throw err;
       await reqDbEnsure(env);
       rows = [];
     }
     let counts = {};
+    let autoPending = 0;
     try {
-      const grouped = await reqDbAll(env, 'SELECT status, COUNT(*) AS n FROM update_requests GROUP BY status');
-      counts = grouped.reduce((acc, r) => ({ ...acc, [str(r.status)]: Number(r.n) || 0 }), {});
+      const grouped = await reqDbAll(env, 'SELECT status, IFNULL(source, ?1) AS src, COUNT(*) AS n FROM update_requests GROUP BY status, src', ['user']);
+      counts = grouped.reduce((acc, r) => ({ ...acc, [str(r.status)]: (Number(acc[str(r.status)]) || 0) + (Number(r.n) || 0) }), {});
+      autoPending = grouped
+        .filter((r) => str(r.src) === 'auto' && (str(r.status) === 'pending' || str(r.status) === 'needs_review'))
+        .reduce((n, r) => n + (Number(r.n) || 0), 0);
     } catch (_) { counts = {}; }
     return json({
       ok: true,
       statuses: wanted,
+      source,
       counts,
+      autoPending,
       total: rows.length,
       items: rows.map((r) => reqRowView(r)),
       version: VERSION,
@@ -2640,7 +2868,7 @@ async function handleRequestsItem(request, env, origin, url) {
   try {
     const rows = await reqDbAll(env, 'SELECT * FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
     if (!rows.length) return json({ ok: false, code: 'not-found', message: '그 요청을 찾지 못했어요.' }, 404, origin, env);
-    return json({ ok: true, item: reqRowView(rows[0], { withImage: true }), version: VERSION }, 200, origin, env);
+    return json({ ok: true, item: reqRowView(rows[0], { withImage: true, withPayload: true }), version: VERSION }, 200, origin, env);
   } catch (err) {
     console.error('[requests/item]', str(err && err.message));
     return json({ ok: false, code: 'server', message: '요청을 읽지 못했어요.' }, 500, origin, env);
@@ -2667,9 +2895,24 @@ async function handleRequestsDecide(request, env, origin) {
   if (!next) return json({ ok: false, code: 'invalid', message: '처리 값은 approve · reject · applied 중 하나예요.' }, 400, origin, env);
   const now = new Date().toISOString();
   try {
-    const rows = await reqDbAll(env, 'SELECT status FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
+    const rows = await reqDbAll(env, 'SELECT * FROM update_requests WHERE id = ?1 LIMIT 1', [id]);
     if (!rows.length) return json({ ok: false, code: 'not-found', message: '그 요청을 찾지 못했어요.' }, 404, origin, env);
     const prev = str(rows[0].status);
+    /* 70차 — 자동 수집 후보를 승인하면 **이 서버가 바로** 공용 DB 패치를 커밋한다
+       (관리자는 ✅ 승인 한 번만 누른다). 실패하면 상태를 바꾸지 않는다. */
+    const candidate = reqCandidatePayload(rows[0].payload);
+    let applied = null;
+    if (action === 'approve' && candidate) {
+      applied = await applyCandidateToCatalog(env, rows[0], candidate);
+      if (!applied.ok) {
+        return json({
+          ok: false,
+          code: applied.code || 'apply-failed',
+          message: applied.message || '공용 DB 에 반영하지 못했어요.',
+          commits: applied.commits || [],
+        }, applied.status || 502, origin, env);
+      }
+    }
     if (action === 'applied') {
       await reqDbRun(
         env,
@@ -2677,10 +2920,13 @@ async function handleRequestsDecide(request, env, origin) {
         [next, by, now, reason || 'applied', id],
       );
     } else if (action === 'approve') {
+      const appliedNote = applied
+        ? `공용 DB 반영 커밋 ${applied.commits.map((c) => str(c.commitSha).slice(0, 7)).filter(Boolean).join(' · ') || applied.commits.length + '건'}`
+        : '';
       await reqDbRun(
         env,
         'UPDATE update_requests SET status = ?1, approved_by = ?2, updated_at = ?3, review_reason = ?4 WHERE id = ?5',
-        [next, by, now, reason || 'approved', id],
+        [next, by, now, reason || appliedNote || 'approved', id],
       );
     } else {
       await reqDbRun(
@@ -2694,6 +2940,7 @@ async function handleRequestsDecide(request, env, origin) {
       ok: true,
       from: prev,
       item: reqRowView(after[0] || {}),
+      ...(applied ? { applied: { commits: applied.commits } } : {}),
       version: VERSION,
     }, 200, origin, env);
   } catch (err) {
@@ -2747,6 +2994,200 @@ async function handleRequestsExport(request, env, origin, url) {
   }
 }
 
+/* ── 70차 · 자동 수집 후보 → 📋 요청함 ──────────────────────────────
+   자동 수집기나 비서(예하)가 찾은 **신규 이벤트·회차 후보**를 원문 링크·이미지·
+   추출 결과와 함께 `needs_review`(검수 대기)로 넣는다. 공용 DB 는 건드리지 않는다.
+   관리자는 앱의 `📋 요청함 ・ 🤖 자동 후보` 탭에서 원문(링크·이미지)과 추출 결과를
+   나란히 보고 `✅ 승인` 한 번을 누르며, 그 순간 이 서버가
+   `upsert_events` · `upsert_perfs` · `request_approved` 패치를 커밋한다(1~2분 뒤 반영).
+
+     POST /requests/candidate
+       { showId?, showTitle, noticeUrl, imageDataUrl?, periodStart?, periodEnd?,
+         events: [{title,dateStart,dateEnd,timeText,place,desc}],
+         performances: [{date,time,cast:[]}], roles?, castRoles?,
+         collector?: '예하', memo?: '12/17 X 공계 스캔' }
+
+   인증: 관리자 키(X-Admin-Key) 또는 수집기 키(X-Collector-Key = 시크릿 COLLECTOR_KEY)
+   ========================================================================= */
+async function handleRequestCandidate(request, env, origin) {
+  if (!reqDb(env)) return reqDbMissing(origin, env);
+  const who = await reqCollectorWho(request, env);
+  if (!who) {
+    return json({
+      ok: false, code: 'forbidden',
+      message: '후보 등록은 관리자나 수집기(비서)만 할 수 있어요.',
+    }, 403, origin, env);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ ok: false, code: 'invalid', message: '요청 본문이 JSON 이 아니에요.' }, 400, origin, env);
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ ok: false, code: 'invalid', message: '후보 내용이 비어 있어요.' }, 400, origin, env);
+  }
+
+  const noticeRaw = str(body.noticeUrl || body.url);
+  if (!/^https?:\/\//i.test(noticeRaw) || !isSafeUrl(noticeRaw)) {
+    return json({ ok: false, code: 'invalid', message: '원문 공지 주소를 http(s) 주소로 넣어 주세요.' }, 400, origin, env);
+  }
+  const noticeUrl = normNoticeUrl(noticeRaw) || noticeRaw;
+  const showTitle = oneLine(body.showTitle, REQ_TITLE_MAX);
+  const showId = oneLine(body.showId, REQ_ID_MAX);
+  if (!showTitle && !showId) {
+    return json({ ok: false, code: 'invalid', message: '어느 작품의 후보인지(작품명·작품 ID)를 넣어 주세요.' }, 400, origin, env);
+  }
+  const periodStart = str(body.periodStart);
+  const periodEnd = str(body.periodEnd);
+  const baseYear = Number(periodStart.slice(0, 4)) || new Date().getUTCFullYear();
+  const events = normalizeEvents(body.events, { sourceUrl: noticeUrl, baseYear, periodStart, periodEnd })
+    .map((e) => ({ ...e, url: str(e.url) || noticeUrl }));
+  const performances = normalizePerformances(body.performances, { periodStart, periodEnd, baseYear });
+  if (!events.length && !performances.length) {
+    return json({
+      ok: false, code: 'empty',
+      message: '이벤트도 회차도 없어요. 추출 결과(events · performances)를 하나 이상 넣어 주세요.',
+    }, 400, origin, env);
+  }
+
+  let imageDataUrl = null;
+  if (str(body.imageDataUrl)) {
+    const image = dataUrlToImage(body.imageDataUrl);
+    if (!image) {
+      return json({ ok: false, code: 'invalid', message: '원문 이미지는 JPEG · PNG · WebP 사진만 올릴 수 있어요.' }, 400, origin, env);
+    }
+    imageDataUrl = `data:${image.mime};base64,${image.b64}`;
+    if (imageDataUrl.length > REQ_MAX_IMAGE) {
+      return json({ ok: false, code: 'invalid', message: '원문 이미지가 너무 커요. 1000px 정도로 줄여 주세요.' }, 400, origin, env);
+    }
+  }
+
+  const collector = oneLine(body.collector, 40) || (who === 'admin' ? '관리자' : '자동수집');
+  const memo = oneLine(body.memo, 200);
+  const category = events.length ? 'event_update' : 'perf_add';
+  const payload = {
+    events,
+    performances,
+    roles: Array.isArray(body.roles) ? body.roles.map((r) => str(r)).filter(Boolean).slice(0, 30) : [],
+    castRoles: body.castRoles && typeof body.castRoles === 'object' ? body.castRoles : {},
+    extractor: collector,
+    extractedAt: oneLine(body.extractedAt, 40) || new Date().toISOString(),
+    noticeUrl,
+    periodStart,
+    periodEnd,
+  };
+  const payloadText = JSON.stringify(payload);
+  if (payloadText.length > REQ_MAX_PAYLOAD) {
+    return json({
+      ok: false, code: 'too-large',
+      message: `추출 결과가 너무 커요(${Math.round(payloadText.length / 1024)}KB). 작품 하나 분량(회차 300건 이내)만 보내 주세요.`,
+    }, 413, origin, env);
+  }
+  const fingerprint = await sha256Hex(['candidate', reqTitleKey(showTitle) || showId, noticeUrl, payloadText].join('\n'));
+  const now = new Date().toISOString();
+
+  try {
+    /* 같은 원문·같은 작품의 후보가 이미 검수 대기·승인 상태면 한 건만 남긴다 */
+    const dup = await reqDbAll(
+      env,
+      `SELECT id, status FROM update_requests
+        WHERE status IN ('pending','needs_review','approved')
+          AND (fingerprint = ?1 OR (notice_url = ?2 AND IFNULL(show_id, '') = ?3 AND IFNULL(show_title, '') = ?4))
+        LIMIT 1`,
+      [fingerprint, noticeUrl, showId, showTitle],
+    );
+    if (dup.length) {
+      return json({
+        ok: false, code: 'duplicate',
+        message: '같은 원문·같은 작품의 후보가 이미 요청함에 있어요.',
+        id: str(dup[0].id), status: str(dup[0].status),
+      }, 409, origin, env);
+    }
+
+    const id = `req_${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    const review = `자동수집 후보 · 이벤트 ${events.length}건 · 회차 ${performances.length}건`;
+    const insert = async () => reqDbRun(
+      env,
+      `INSERT INTO update_requests
+        (id, category, show_id, show_title, notice_url, image_data_url, memo, fingerprint, status, review_reason, created_at, updated_at, payload, source, collector)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`,
+      [id, category, showId, showTitle, noticeUrl, imageDataUrl, memo || null, fingerprint, 'needs_review', review, now, now, payloadText, 'auto', collector],
+    );
+    try {
+      await insert();
+    } catch (err) {
+      /* 새 D1 에 표·칸이 아직 없으면 만들어 한 번 더 */
+      if (!/no such table|no such column/i.test(str(err && err.message))) throw err;
+      await reqDbEnsure(env);
+      await insert();
+    }
+
+    return json({
+      ok: true,
+      id,
+      status: 'needs_review',
+      category,
+      source: 'auto',
+      collector,
+      counts: { events: events.length, performances: performances.length },
+      message: '요청함에 검수 대기 후보로 올렸어요. 관리자가 원문을 보고 ✅ 승인하면 공용 DB 에 반영됩니다.',
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    console.error('[requests/candidate]', str(err && err.message));
+    if (err && err.message === 'no-db') return reqDbMissing(origin, env);
+    return json({ ok: false, code: 'server', message: '후보를 요청함에 올리지 못했어요.' }, 500, origin, env);
+  }
+}
+
+/* 후보 승인 → 공용 DB 패치 커밋. 하나라도 실패하면 승인 상태를 바꾸지 않는다. */
+async function applyCandidateToCatalog(env, row, payload) {
+  if (!ghToken(env)) {
+    return {
+      ok: false, code: 'github-not-configured', status: 503,
+      message: '중계 서버에 GitHub 연결이 없어 공용 DB 에 반영하지 못했어요. (승인하지 않았어요)',
+    };
+  }
+  const events = Array.isArray(payload.events) ? payload.events : [];
+  const performances = Array.isArray(payload.performances) ? payload.performances : [];
+  const ops = [];
+  if (events.length) ops.push({ op: 'upsert_events', payload: events });
+  if (performances.length) ops.push({ op: 'upsert_perfs', payload: performances });
+  ops.push({
+    op: 'request_approved',
+    payload: {
+      requestId: str(row.id),
+      category: str(row.category),
+      showTitle: str(row.show_title),
+      noticeUrl: str(row.notice_url),
+      memo: str(row.memo),
+      approvedAt: new Date().toISOString(),
+      source: 'auto',
+    },
+  });
+  const commits = [];
+  for (const o of ops) {
+    try {
+      const wrote = await commitCatalogPatch(env, {
+        op: o.op,
+        showId: row.show_id,
+        showTitle: row.show_title,
+        payload: o.payload,
+        requestId: row.id,
+        source: 'auto',
+      });
+      commits.push({ op: o.op, path: wrote.path, commitSha: wrote.commitSha });
+    } catch (err) {
+      return {
+        ok: false, code: 'github-failed', status: 502, commits,
+        message: `공용 DB 에 올리지 못했어요: ${str(err && err.message) || 'GitHub 오류'}`, 
+      };
+    }
+  }
+  return { ok: true, commits };
+}
+
 /* ── 68차 — 관리자 모드 편집 → 공용 DB(`catalog/shows.json`) 자동 반영 ────
    관리자 모드(🔑)에서 작품 정보·이벤트·회차를 고치면 앱이 **바뀐 부분만** 여기로 보낸다.
 
@@ -2767,6 +3208,69 @@ function patchRand(n = 6) {
   const bytes = new Uint8Array(n);
   crypto.getRandomValues(bytes);
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, n);
+}
+
+/* 70차 — 패치 한 건을 저장소에 커밋한다.
+   `POST /admin/catalog-patch`(관리자 편집)와 요청함 승인(`POST /requests/decide`)이
+   같은 함수를 쓴다. 성공하면 { path, commitSha }, 실패하면 err.githubStatus 를 단 오류. */
+async function commitCatalogPatch(env, input) {
+  const op = str(input && input.op);
+  if (!PATCH_OPS.includes(op)) {
+    const bad = new Error(`알 수 없는 작업이에요: ${op || '(없음)'}`);
+    bad.status = 400;
+    throw bad;
+  }
+  const showTitle = oneLine(input && input.showTitle, 200);
+  const showSlug = oneLine(input && input.showSlug, 80);
+  if (!showTitle && !showSlug) {
+    const bad = new Error('작품명이 없어요.');
+    bad.status = 400;
+    throw bad;
+  }
+  const payload = input && input.payload != null ? input.payload : null;
+  const patch = {
+    app: 'yeonmyu-board-v2',
+    kind: 'admin-catalog-patch',
+    schemaVersion: 1,
+    createdAt: new Date().toISOString(),
+    op,
+    showId: oneLine(input && input.showId, 80),
+    showSlug,
+    showTitle,
+    payload,
+    ...(input && input.requestId ? { requestId: oneLine(input.requestId, 80) } : {}),
+    ...(input && input.source ? { source: oneLine(input.source, 20) } : {}),
+  };
+  const text = `${JSON.stringify(patch, null, 2)}\n`;
+  if (text.length > PATCH_MAX_CHARS) {
+    const big = new Error(`보낼 내용이 너무 커요(${Math.round(text.length / 1024)}KB).`);
+    big.status = 413;
+    throw big;
+  }
+  /* 같은 초에 두 번 와도 파일이 겹치지 않게 랜덤 꼬리를 붙인다 */
+  const base = `${PATCH_DIR}/${utcStamp()}-${patchRand(6)}`;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const filePath = attempt === 0 ? `${base}.json` : `${base}-${attempt}.json`;
+    try {
+      const res = await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`, {
+        method: 'PUT',
+        body: {
+          message: `🌐 ${showTitle || showSlug} ${op} — 관리자 모드 자동 반영`,
+          content: encodeBase64Utf8(text),
+          branch: 'main',
+        },
+      });
+      const commitSha = str(res && res.commit && res.commit.sha);
+      return { path: filePath, commitSha };
+    } catch (err) {
+      lastErr = err;
+      /* 같은 이름의 파일이 이미 있으면(409·422) 새 이름으로 한 번 더 */
+      if (!(err && (err.githubStatus === 409 || err.githubStatus === 422))) break;
+    }
+  }
+  console.error('[catalog-patch]', op, str(lastErr && lastErr.message));
+  throw lastErr || new Error('GitHub 오류');
 }
 
 async function handleAdminCatalogPatch(request, env, origin) {
@@ -2814,50 +3318,31 @@ async function handleAdminCatalogPatch(request, env, origin) {
     showTitle,
     payload,
   };
-  const text = `${JSON.stringify(patch, null, 2)}\n`;
-  if (text.length > PATCH_MAX_CHARS) {
+  try {
+    const wrote = await commitCatalogPatch(env, { op, showId: body.showId, showSlug, showTitle, payload });
+    const commitSha = wrote.commitSha;
+    return json({
+      ok: true,
+      path: wrote.path,
+      commitSha,
+      commitUrl: commitSha ? `https://github.com/${GH_OWNER}/${GH_REPO}/commit/${commitSha}` : '',
+      message: '공용 DB 반영을 시작했어요 (약 1~2분 내 전체 적용).',
+      version: VERSION,
+    }, 200, origin, env);
+  } catch (err) {
+    if (err && err.status === 413) {
+      return json({
+        ok: false,
+        code: 'too-large',
+        message: `보낼 내용이 너무 커요(${Math.round(JSON.stringify(patch).length / 1024)}KB). 작품 하나 분량만 보낼 수 있어요.`,
+      }, 413, origin, env);
+    }
     return json({
       ok: false,
-      code: 'too-large',
-      message: `보낼 내용이 너무 커요(${Math.round(text.length / 1024)}KB). 작품 하나 분량만 보낼 수 있어요.`,
-    }, 413, origin, env);
+      code: 'github-failed',
+      message: `공용 DB 에 올리지 못했어요: ${str(err && err.message) || 'GitHub 오류'}`,
+    }, 502, origin, env);
   }
-
-  /* 같은 초에 두 번 와도 파일이 겹치지 않게 랜덤 꼬리를 붙인다 */
-  const base = `${PATCH_DIR}/${utcStamp()}-${patchRand(6)}`;
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const filePath = attempt === 0 ? `${base}.json` : `${base}-${attempt}.json`;
-    try {
-      const res = await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`, {
-        method: 'PUT',
-        body: {
-          message: `🌐 ${showTitle || showSlug} ${op} — 관리자 모드 자동 반영`,
-          content: encodeBase64Utf8(text),
-          branch: 'main',
-        },
-      });
-      const commitSha = str(res && res.commit && res.commit.sha);
-      return json({
-        ok: true,
-        path: filePath,
-        commitSha,
-        commitUrl: commitSha ? `https://github.com/${GH_OWNER}/${GH_REPO}/commit/${commitSha}` : '',
-        message: '공용 DB 반영을 시작했어요 (약 1~2분 내 전체 적용).',
-        version: VERSION,
-      }, 200, origin, env);
-    } catch (err) {
-      lastErr = err;
-      /* 같은 이름의 파일이 이미 있으면(409·422) 새 이름으로 한 번 더 */
-      if (!(err && (err.githubStatus === 409 || err.githubStatus === 422))) break;
-    }
-  }
-  console.error('[admin/catalog-patch]', op, str(lastErr && lastErr.message));
-  return json({
-    ok: false,
-    code: 'github-failed',
-    message: `공용 DB 에 올리지 못했어요: ${str(lastErr && lastErr.message) || 'GitHub 오류'}`,
-  }, 502, origin, env);
 }
 
 async function handleAnalyze(request, env) {
@@ -2881,6 +3366,8 @@ async function handleAnalyze(request, env) {
   const periodEnd = str(body.periodEnd);
   const castNames = Array.isArray(body.castNames) ? body.castNames.map(str).filter(Boolean).slice(0, 60) : [];
   const baseYear = Number(periodStart.slice(0, 4)) || new Date().getUTCFullYear();
+  /* 70차 — 앱이 `mode: 'cast-table'` 로 직접 부를 수 있고, 아니면 글·출연진 목록으로 고른다 */
+  let visionMode = pickVisionMode({ text: str(body.text), castNames, table: str(body.mode) === 'cast-table' || body.table === true });
 
   let rawText = str(body.text).slice(0, MAX_TEXT);
   let images = [];               // [{ url }] — 화면에 보여 줄 원본 주소
@@ -3026,6 +3513,30 @@ async function handleAnalyze(request, env) {
   let visionModel = '';
   let visionError = '';         // 58차 — 판독 실패 이유(사용자에게 정확히 알려 준다)
   let visionText = '';          // 55차 — 이미지에서 읽은 공지 줄(앱이 날짜·회차를 다시 맞춘다)
+  /* 판독 결과를 응답 상태에 합친다 — 첫 시도·표 모드 재시도가 같은 규칙을 쓴다 */
+  const absorbVision = (got) => {
+    if (!got) return;
+    visionUsed = true;
+    if (str(got.model)) visionModel = str(got.model);
+    if (str(got.mode)) visionMode = str(got.mode);
+    const data = got.data || {};
+    /* 55차 — 이미지에서 읽은 공지 줄 — 앱이 날짜·회차를 글자 파서로 한 번 더 맞춘다 */
+    if (str(data.noticeText)) visionText = str(data.noticeText).slice(0, 4000);
+    if (str(data.noticeShowTitle) && !titleLooksSameNotice(data.noticeShowTitle, showTitle)) {
+      warnings.push(`공지에 다른 작품 이름이 보여요: ${str(data.noticeShowTitle).slice(0, 60)}`);
+    }
+    const evMerge = mergeEventLists(events, normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats));
+    events = evMerge.list;
+    const perfMerge = mergePerformanceLists(performances, normalizePerformances(data.performances, { periodStart, periodEnd, baseYear }, dedupeStats));
+    performances = perfMerge.list;
+    /* 31차 — 비전이 읽은 배역표 */
+    const visionRoles = normalizeRoles(data.roles, data.castRoles, castNames);
+    if (visionRoles.roles.length) roleData = mergeRoleData(roleData, visionRoles);
+    for (const w of Array.isArray(data.warnings) ? data.warnings.slice(0, 6) : []) {
+      const line = str(w);
+      if (line) warnings.push(line.slice(0, 200));
+    }
+  };
   if (visionAvailable && visionImages.length) {
     try {
       /* 55차 보완 — Gemini 가 잠깐 느리거나 붐벼 첫 시도가 끊기면 한 번 더(전체 45초를 넘기지 않게).
@@ -3041,30 +3552,15 @@ async function handleAnalyze(request, env) {
             castNames,
             text: rawText,
             images: visionImages,
+            mode: visionMode,
           });
         } catch (err) {
           const retryable = /aborted|timeout|429|50\d/i.test(str(err && err.message));
           if (!retryable || attempt === 1 || Date.now() - visionStarted > 60000) throw err;
         }
       }
-      visionUsed = true;
-      visionModel = got.model;
-      const data = got.data || {};
-      /* 55차 — 이미지에서 읽은 공지 줄 — 앱이 날짜·회차를 글자 파서로 한 번 더 맞춘다 */
-      if (str(data.noticeText)) visionText = str(data.noticeText).slice(0, 4000);
-      if (str(data.noticeShowTitle) && !titleLooksSameNotice(data.noticeShowTitle, showTitle)) {
-        warnings.push(`공지에 다른 작품 이름이 보여요: ${str(data.noticeShowTitle).slice(0, 60)}`);
-      }
-      events = normalizeEvents(data.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats);
-      performances = normalizePerformances(data.performances, { periodStart, periodEnd, baseYear }, dedupeStats);
-      /* 31차 — 비전이 읽은 배역표 */
-      const visionRoles = normalizeRoles(data.roles, data.castRoles, castNames);
-      if (visionRoles.roles.length) roleData = mergeRoleData(roleData, visionRoles);
-      for (const w of Array.isArray(data.warnings) ? data.warnings.slice(0, 6) : []) {
-        const line = str(w);
-        if (line) warnings.push(line.slice(0, 200));
-      }
-      notes.push(`이미지 ${visionImages.length}장을 Gemini(${visionModel})로 읽었어요.`);
+      absorbVision(got);
+      notes.push(`이미지 ${visionImages.length}장을 Gemini(${visionModel})로 읽었어요${visionMode === 'cast-table' ? ' · 회차표 모드' : ''}.`);
     } catch (err) {
       visionError = str(err && err.message) || '알 수 없는 오류';
       warnings.push(`이미지 글자 읽기가 실패했어요(${visionError}). 링크·글자만으로 찾았어요.`);
@@ -3111,6 +3607,24 @@ async function handleAnalyze(request, env) {
   if ((!performances.length || !events.length) && visionText) {
     absorbText(visionText, '이미지에서 읽은 글자');
   }
+  /* 70차 — 배너 모드로 읽었는데 회차가 하나도 없고 글에 표 단서(캐스팅·날짜+요일 여러 개)가
+     보이면 **회차표 모드로 한 번 더** 읽는다(표 사진만 올린 〈두 번째 아이〉 같은 경우). */
+  if (visionUsed && visionMode !== 'cast-table' && !performances.length
+      && visionAvailable && visionImages.length && !visionError && Date.now() - analyzeStarted < 95000) {
+    const tableHint = `${rawText}\n${visionText}`;
+    const datedHints = (tableHint.match(/\d{1,2}\s*[./]\s*\d{1,2}\s*\(?[일월화수목금토]/g) || []).length;
+    if (TABLE_WORDS.test(tableHint) || datedHints >= 3) {
+      try {
+        const again = await visionExtract(env, {
+          showTitle, periodStart, periodEnd, castNames, text: rawText, images: visionImages, mode: 'cast-table',
+        });
+        absorbVision(again);
+        notes.push('회차표 모드로 한 번 더 읽었어요.');
+      } catch (err) {
+        warnings.push(`회차표로 다시 읽지 못했어요(${str(err && err.message) || '오류'}).`);
+      }
+    }
+  }
   if (!performances.length && !events.length && visionAvailable && visionImages.length && visionUsed && !visionError && Date.now() - analyzeStarted < 90000) {
     try {
       const tr = await transcribeImages(env, { showTitle, images: visionImages });
@@ -3152,6 +3666,7 @@ async function handleAnalyze(request, env) {
       images,
       visionAvailable,
       visionUsed,
+      visionMode,
       visionText,
       notes,
       warnings: uniqueWarnings,
@@ -3181,6 +3696,8 @@ async function handleAnalyze(request, env) {
     visionAvailable,
     visionUsed,
     visionModel,
+    /* 70차 — 어떤 판독 모드였는지(표·배너) */
+    visionMode,
     /* 58차 — 판독이 실패한 이유를 응답에도 남긴다(문의·디버깅용) */
     ...(visionError ? { visionError } : {}),
     visionText,
@@ -3215,6 +3732,7 @@ export default {
           'POST /friends/rotate': '공유 코드 재발급',
           'POST /contribute-seatmap': '좌석배치도 제보 → GitHub PR',
           'POST /requests/submit': '이벤트 업데이트 요청 접수',
+          'POST /requests/candidate': '자동 수집 후보 등록 (수집기·관리자)',
           'GET /requests/list': '요청함 (관리자)',
           'POST /requests/decide': '요청 승인·반려 (관리자)',
         },
@@ -3258,6 +3776,7 @@ export default {
       }
       try {
         if (request.method === 'POST' && path === '/requests/submit') return await handleRequestsSubmit(request, env, origin);
+        if (request.method === 'POST' && path === '/requests/candidate') return await handleRequestCandidate(request, env, origin);
         if (request.method === 'GET' && path === '/requests/list') return await handleRequestsList(request, env, origin, url);
         if (request.method === 'GET' && path === '/requests/item') return await handleRequestsItem(request, env, origin, url);
         if (request.method === 'GET' && path === '/requests/export') return await handleRequestsExport(request, env, origin, url);
@@ -3296,4 +3815,19 @@ export default {
     }
     return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
   },
+};
+
+/* 70차 — 단위 시험(test/notice-parse-unit.html)이 쓰는 내부 함수.
+   앱 동작에는 쓰지 않는다. */
+export const __test = {
+  parseTextNotice,
+  dateHits,
+  pickDateYear,
+  isTicketNoticeLine,
+  pickVisionMode,
+  visionPromptTable,
+  reqCandidateSummary,
+  reqCandidatePayload,
+  normalizeEvents,
+  normalizePerformances,
 };
