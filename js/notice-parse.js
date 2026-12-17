@@ -820,6 +820,116 @@ export function parseCastSchedule(raw, opts = {}) {
   return { rows: out, warnings, unmatched: unmatchedAll, roles: roleData.roles, castRoles: roleData.castRoles };
 }
 
+/* ── 58차 — 공지 글 → 선택 목록에 올릴 이벤트·회차 ────────────────────
+   ✨ 공지 자동 찾기의 2번(개별 공지)에서 **중계 서버 없이**(또는 서버 판독이
+   비었을 때) 앱이 직접 만든다. 카톡·포스터형 공지는
+     `진행 공연 12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00`
+   처럼 **한 줄에 날짜별 회차**가 나열되는 경우가 많다. 그 줄은 날짜마다 붙은
+   시각만 그 날짜로 묶고, 이벤트 이름 줄에는 가장 가까운 기간을 붙인다.
+   확실하지 않은 값은 만들지 않고 warnings 로 넘긴다(사용자가 보고 고른다).
+   @param {string} raw 공지 글(붙여넣은 글·OCR 글·이미지에서 옮긴 글)
+   @param {{baseYear?:number, periodStart?:string, periodEnd?:string, castNames?:string[]}} opts
+   @returns {{events:Array, performances:Array, warnings:string[]}}
+*/
+export function parseNoticeRows(raw, opts = {}) {
+  const lines = cleanLines(raw);
+  const text = lines.join('\n');
+  const warnings = [];
+  const baseYear = Number(String(opts.periodStart || '').slice(0, 4)) || new Date().getFullYear();
+  const ctx = { ...opts, baseYear };
+  const periodStart = String(opts.periodStart || '');
+  const periodEnd = String(opts.periodEnd || '');
+  const inPeriod = (iso) => !iso || !(periodStart && periodEnd) || (iso >= periodStart && iso <= periodEnd);
+
+  /* ① 한 줄에 날짜 + 그날의 회차 시각이 나열된 줄 */
+  const performances = [];
+  const seenPerf = new Set();
+  const slotDates = [];
+  for (const group of scanDateSlotGroups(text)) {
+    const iso = resolveDate(group.token, ctx);
+    if (!iso || !inPeriod(iso)) continue;
+    if (!slotDates.includes(iso)) slotDates.push(iso);
+    for (const t of group.times) {
+      const key = `${iso}|${t.text}`;
+      if (seenPerf.has(key)) continue;
+      seenPerf.add(key);
+      performances.push({ date: iso, time: t.text, cast: [] });
+    }
+  }
+
+  /* ② 표·캐스팅표 꼴 줄(한 줄에 날짜 하나 + 시각) — ①에서 못 잡은 날짜만 */
+  const table = parseCastSchedule(text, { ...ctx, castNames: opts.castNames });
+  for (const row of table.rows || []) {
+    if (!row || !row.date || !row.time) continue;
+    if (slotDates.includes(row.date)) continue;
+    if (!inPeriod(row.date)) continue;
+    const key = `${row.date}|${row.time}`;
+    if (seenPerf.has(key)) continue;
+    seenPerf.add(key);
+    performances.push({ date: row.date, time: row.time, cast: Array.isArray(row.cast) ? row.cast : [] });
+  }
+  performances.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+
+  /* ③ 이벤트 이름 줄 — 줄마다 가장 가까운 기간(날짜 범위)을 붙인다 */
+  const ranges = [];
+  lines.forEach((line, i) => {
+    const tokens = scanDateTokens(line);
+    if (tokens.length >= 2) {
+      const from = resolveDate(tokens[0], ctx);
+      const to = resolveDate(tokens[tokens.length - 1], ctx);
+      if (from) ranges.push({ at: i, start: from, end: to && to > from ? to : '' });
+    } else if (tokens.length === 1 && /[~∼〜]|부터|까지|기간/.test(line)) {
+      const iso = resolveDate(tokens[0], ctx);
+      if (iso) ranges.push({ at: i, start: iso, end: '' });
+    }
+  });
+  const nearestRange = (at) => {
+    let best = null;
+    for (const r of ranges) {
+      const gap = Math.abs(r.at - at);
+      if (gap > 10) continue;
+      if (!best || gap < best.gap) best = { ...r, gap };
+    }
+    return best;
+  };
+
+  const events = [];
+  const seenEvent = new Set();
+  lines.forEach((line, i) => {
+    const src = String(line || '');
+    if (!src || /^https?:\/\//i.test(src)) return;
+    if (/^[·•▪‣◦]\s*/.test(src)) return;                       // 목록 항목은 이벤트 이름이 아니다
+    if (/(습니다|합니다|됩니다|입니다|해요|드립니다|있습니다|주세요|바랍니다)\s*[.!]?$/.test(src)) return;  // 설명 문장
+    if (GREETING.test(src.replace(OCR_LABEL_SEP, ''))) return;
+    if (!EVENT_WORDS.test(src)) return;
+    const title = tidyTitle(src);
+    if (!title || title.length < 2) return;
+    if (/^(기간|장소|일시|대상|내용|문의|주최|주관)/.test(title)) return;
+    const tokens = scanDateTokens(src);
+    const own = tokens.length ? { start: resolveDate(tokens[0], ctx), end: '' } : nearestRange(i);
+    if (!own || !own.start) return;
+    if (!inPeriod(own.start)) return;
+    const key = `${own.start}|${title}`;
+    if (seenEvent.has(key)) return;
+    seenEvent.add(key);
+    const times = scanTimeTokens(src).map((t) => fmtTime(t.h, t.min));
+    events.push({
+      title,
+      dateStart: own.start,
+      dateEnd: own.end && own.end > own.start ? own.end : '',
+      timeText: times.length ? times.join(', ') : '',
+      place: '',
+      desc: '',
+      url: '',
+      confidence: 'low',
+    });
+  });
+
+  if (!performances.length) warnings.push('글에서 날짜·시간이 함께 있는 회차를 찾지 못했어요.');
+  if (!events.length) warnings.push('글에서 이벤트 이름을 찾지 못했어요.');
+  return { events: events.slice(0, 30), performances: performances.slice(0, 60), warnings };
+}
+
 /* ── 이 공지가 이 작품 것인지 검증 (17차 수정) ──────────────────────
    공지 링크·붙여넣기 글·OCR 글은 **다른 작품의 공지**일 수 있다. 예전에는
    확인 없이 그대로 폼에 채워 엉뚱한 작품에 이벤트가 붙었다. 여기서는 글자와

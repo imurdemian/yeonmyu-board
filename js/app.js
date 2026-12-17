@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
-import { parseEventNoticeText, parseCastSchedule, parseCastRoles, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
+import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 
 /* ── 작은 도우미 ──────────────────────────────────────────────────── */
@@ -2152,7 +2152,11 @@ function openShowSheet(showId, { backTo = null } = {}) {
     : '';
   const linksText = (Array.isArray(show.officialLinks) ? show.officialLinks : [])
     .map((l) => `${l.label || ''}|${l.url || ''}`.replace(/^\|/, '')).join('\n');
-  const posterUrl = show.poster ? trackUrl(URL.createObjectURL(show.poster)) : '';
+  /* 58차 — 공용 DB(카탈로그) 포스터(`posterUrl` 경로)도 미리보기로 보여 준다.
+     예전에는 Blob(`show.poster`)만 보길래, 이미 포스터가 있는 공용 DB 작품도
+     빈 `포스터 등록` 박스로 보였다. */
+  const catalogPoster = (!show.poster && show.posterUrl) ? show.posterUrl : '';
+  const posterUrl = show.poster ? trackUrl(URL.createObjectURL(show.poster)) : catalogPoster;
 
   const back = () => {
     closeModal();
@@ -2171,8 +2175,11 @@ function openShowSheet(showId, { backTo = null } = {}) {
               ${posterUrl ? `<img src="${posterUrl}" alt="포스터 미리보기">` : '<span aria-hidden="true">🖼️</span><span>포스터<br>등록</span>'}
             </label>
             <div class="field" style="gap:6px">
-              <p class="field-hint" style="margin:0">세로 포스터를 올리면 달력 칸 배경과 관극 카드에 그대로 보여요. 포스터가 없으면 작품명 배지로 표시돼요.</p>
-              ${posterUrl ? '<button type="button" class="btn ghost sm" data-act="posterdel">포스터 지우기</button>' : ''}
+              <p class="field-hint" style="margin:0">${catalogPoster ? '<b>공용 DB 포스터</b>를 보여 주고 있어요. ' : ''}세로 포스터를 올리면 달력 칸 배경과 관극 카드에 그대로 보여요. 포스터가 없으면 작품명 배지로 표시돼요.</p>
+              <div class="poster-btns">
+                ${posterUrl ? '<button type="button" class="btn soft sm" data-act="posterpick">포스터 변경</button>' : ''}
+                ${show.poster ? '<button type="button" class="btn ghost sm" data-act="posterdel">포스터 지우기</button>' : ''}
+              </div>
             </div>
           </div>
           <input type="file" id="posterFile" accept="image/*">
@@ -2267,28 +2274,39 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
     onMount: ({ bodyEl, footEl }) => {
       let poster = show.poster || null;
       const tile = $('.poster-pick', bodyEl);
+      const posterBtns = $('.poster-btns', bodyEl);
+      const posterInput = $('#posterFile', bodyEl);
+      /* 58차 — 포스터 타일·버튼을 한 곳에서 다시 그린다.
+         · 내가 올린 포스터(Blob) → 그 이미지 + [포스터 변경]·[포스터 지우기]
+         · 공용 DB 포스터(경로)   → 그 이미지 + [포스터 변경]
+         · 둘 다 없을 때만 빈 `포스터 등록` 박스 */
       const redrawTile = () => {
         if (poster) {
           const url = trackUrl(URL.createObjectURL(poster));
           tile.innerHTML = `<img src="${url}" alt="포스터 미리보기">`;
           tile.dataset.preview = url;
-          if (!bodyEl.querySelector('[data-act="posterdel"]')) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn ghost sm';
-            btn.dataset.act = 'posterdel';
-            btn.textContent = '포스터 지우기';
-            tile.closest('.poster-row').lastElementChild.appendChild(btn);
-            wirePosterDel();
-          }
+        } else if (catalogPoster) {
+          if (tile.dataset.preview) { try { URL.revokeObjectURL(tile.dataset.preview); } catch (_) { /* noop */ } }
+          delete tile.dataset.preview;
+          tile.innerHTML = `<img src="${catalogPoster}" alt="포스터 미리보기">`;
         } else {
-          if (tile.dataset.preview) URL.revokeObjectURL(tile.dataset.preview);
+          if (tile.dataset.preview) { try { URL.revokeObjectURL(tile.dataset.preview); } catch (_) { /* noop */ } }
+          delete tile.dataset.preview;
           tile.innerHTML = '<span aria-hidden="true">🖼️</span><span>포스터<br>등록</span>';
-          const del = bodyEl.querySelector('[data-act="posterdel"]');
-          if (del) del.remove();
+        }
+        tile.setAttribute('aria-label', `포스터 ${(poster || catalogPoster) ? '바꾸기' : '등록'}`);
+        if (posterBtns) {
+          posterBtns.innerHTML = (poster || catalogPoster)
+            ? '<button type="button" class="btn soft sm" data-act="posterpick">포스터 변경</button>'
+              + (poster ? '<button type="button" class="btn ghost sm" data-act="posterdel">포스터 지우기</button>' : '')
+            : '';
+          const pick = posterBtns.querySelector('[data-act="posterpick"]');
+          if (pick) pick.addEventListener('click', () => { if (posterInput) posterInput.click(); });
+          const del = posterBtns.querySelector('[data-act="posterdel"]');
+          if (del) del.addEventListener('click', () => { poster = null; redrawTile(); });
         }
       };
-      const posterInput = $('#posterFile', bodyEl);
+
       posterInput.addEventListener('change', async () => {
         const blob = await readFileAsBlob(posterInput, { maxW: 1000, quality: 0.86, maxBytes: 1100000 });
         if (!blob) return;
@@ -2296,18 +2314,17 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
         redrawTile();
       });
 
-      function wirePosterDel() {
-        const del = bodyEl.querySelector('[data-act="posterdel"]');
-        if (!del || del.dataset.wired) return;
-        del.dataset.wired = '1';
-        del.addEventListener('click', () => { poster = null; redrawTile(); });
-      }
-      wirePosterDel();
+      /* 처음 그릴 때도 버튼을 붙인다(포스터가 이미 있는 작품이면 [포스터 변경]) */
+      redrawTile();
 
       /* ── 56차 — 💺 좌석배치도 이미지 등록 ─────────────────────────
          올린 이미지는 여기에 모아 두었다가 아래 **저장**을 누를 때 작품 정보와
          함께 `userSeatMaps` 로 저장한다(새 작품 등록이면 id 가 생길 때 함께). */
       let userMaps = rawUserSeatMapsOf(show).map((m) => ({ ...m }));
+      /* 58차 — 공용 DB(카탈로그) 좌석배치도도 **실제 썸네일**로 함께 보여 준다.
+         예전에는 `공용 DB 좌석배치도 1장` 텍스트만 있고 그 아래 `아직 직접 등록한
+         좌석배치도가 없어요.` 가 크게 떠서, 이미 등록된 배치도를 없다고 오해했다. */
+      const officialMaps = officialSeatMapsOf(show);
       const smrList = $('#smrList', bodyEl);
       const smrKind = $('#smrKind', bodyEl);
       const smrLabel = $('#smrLabel', bodyEl);
@@ -2324,11 +2341,23 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
       };
       const redrawUserMaps = () => {
         if (!smrList) return;
-        if (!userMaps.length) {
-          smrList.innerHTML = '<p class="smr-empty">아직 직접 등록한 좌석배치도가 없어요.</p>';
+        /* 공용 DB·내 등록 **둘 다 0장**일 때만 안내 문구 */
+        if (!userMaps.length && !officialMaps.length) {
+          smrList.innerHTML = '<p class="smr-empty">아직 등록된 좌석배치도가 없어요. 아래에서 공식 배치도를 올려 두면 바로 열 수 있어요.</p>';
           return;
         }
-        smrList.innerHTML = userMaps.map((m, i) => {
+        const officialHtml = officialMaps.map((m, i) => {
+          const label = String(m.label || '').trim() || seatMapKindLabel(m.kind);
+          const sub = [seatMapKindLabel(m.kind), m.vendor, m.grades].filter(Boolean).join(' · ');
+          return `<div class="smr-item is-official">
+            <button type="button" class="smr-thumb" data-smr-official="${i}" title="크게 보기" aria-label="${esc(label)} 크게 보기">
+              ${m.src ? `<img src="${esc(m.src)}" alt="${esc(label)} 미리보기" loading="lazy" decoding="async">` : '<span aria-hidden="true">💺</span>'}
+            </button>
+            <div class="smr-meta"><b>${esc(label)}</b><small>${esc(sub)}</small></div>
+            <span class="smr-badge">공용 DB</span>
+          </div>`;
+        }).join('');
+        const userHtml = userMaps.map((m, i) => {
           const url = seatMapUrlFor(m);
           const label = String(m.label || '').trim() || seatMapKindLabel(m.kind);
           const when = m.createdAt ? fmtDateDot(m.createdAt) : '';
@@ -2344,10 +2373,17 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
             <button type="button" class="btn ghost sm" data-smr-del="${i}">삭제</button>
           </div>`;
         }).join('');
+        smrList.innerHTML = officialHtml + userHtml;
       };
       redrawUserMaps();
       if (smrList) {
         smrList.addEventListener('click', (ev) => {
+          const off = ev.target.closest('[data-smr-official]');
+          if (off) {
+            const m = officialMaps[Number(off.dataset.smrOfficial)];
+            if (m && m.src) openLightbox(m.src, { label: String(m.label || '').trim() || seatMapKindLabel(m.kind) });
+            return;
+          }
           const open = ev.target.closest('[data-smr-open]');
           if (open) {
             const m = userMaps[Number(open.dataset.smrOpen)];
@@ -7747,7 +7783,9 @@ function openWorkerSetupGuide(show) {
 /* ── 공지 자동 찾기 모달 ─────────────────────────────────────────── */
 function openAutoNotice(show) {
   if (!show) return;
-  if (!workerUrlNow()) { openWorkerSetupGuide(show); return; }
+  /* 58차 — 중계 서버가 없어도 2번(개별 공지 글·캡처)은 기기에서 직접 읽는다.
+     예전에는 서버 안내만 띄우고 끝나서 아무것도 못 했다. */
+  const hasWorker = !!workerUrlNow();
 
   /* 31차 — 드롭다운에도 정식 예매처만 (숨긴 예매 링크는 공지 읽기 대상으로도 고를 수 없게) */
   const links = officialLinksOf(show).filter(isVisibleOfficialLink);
@@ -7769,6 +7807,7 @@ function openAutoNotice(show) {
     wide: true,
     body: `
       <p class="set-note"><b>${esc(show.title)}</b>의 공지를 읽어 <b>회차·이벤트</b>를 찾아요. <b>1번</b>은 공식 계정·홈페이지를, <b>2번</b>은 넣은 공지 하나만 읽어요. 다른 공연 공지·기간 밖 항목은 등록 전에 자동으로 막습니다.</p>
+      ${hasWorker ? '' : '<p class="ai-note warn an-noworker">중계 서버가 아직 설정되지 않았어요 — <b>2번</b>의 공지 글·캡처는 이 기기에서 직접 읽고, <b>1번</b>(공식 계정 스캔)만 서버가 필요해요. <button type="button" class="btn ghost sm" data-an="setworker">⚙️ 중계 서버 설정</button></p>'}
       <div class="an-box" data-an="sec1">
         <div class="an-box-head">
           <span class="an-no">1</span>
@@ -7791,13 +7830,13 @@ function openAutoNotice(show) {
         </div>
         <div class="an-actions">
           <button type="button" class="btn ghost sm" data-an="linkonly" hidden>🔗 연결만 저장</button>
-          <button type="button" class="btn soft sm" data-an="scan">🔍 공식 계정 스캔</button>
+          <button type="button" class="btn soft sm" data-an="scan"${hasWorker ? '' : ' disabled title="중계 서버를 설정하면 공식 계정을 스캔할 수 있어요"'}>🔍 공식 계정 스캔</button>
         </div>
       </div>
       <div class="an-box is-direct" data-an="sec2">
         <div class="an-box-head">
           <span class="an-no">2</span>
-          <span class="an-box-title"><b>개별 공지 링크 · 사진 · 글만 읽기</b><small>여기 넣은 것만 읽어요 — 1번의 공식 계정은 보내지 않아요</small></span>
+          <span class="an-box-title"><b>개별 공지 링크 · 사진 · 글만 읽기</b><small>여기 넣은 것만 읽어요 — 1번의 공식 계정은 보내지 않아요${hasWorker ? '' : ' · 기기에서 직접 읽기'}</small></span>
         </div>
         <div class="form" id="anFormDirect">
           <div class="field">
@@ -7833,6 +7872,7 @@ function openAutoNotice(show) {
       const pickEl = $('#anPick', bodyEl);
       const directWarnEl = $('[data-an="directWarn"]', bodyEl);
       let pickedImage = '';   // data URL (공지 캡처)
+      let pickedBlob = null;  // 58차 — 중계 서버 없이 OCR 로 읽을 때 쓰는 원본 Blob
       let rows = [];          // { idx, kind, item, check, dup, blocked, checked }
       let rawText = '';
       let sourceUrl = '';
@@ -8027,34 +8067,17 @@ function openAutoNotice(show) {
         syncSave();
       };
 
-      const applyResult = (data, { noticeUrl, text }) => {
-        rawText = String(data.rawText || text || '').trim();
-        sourceUrl = String(data.sourceUrl || noticeUrl || '').trim();
-        const notes = Array.isArray(data.notes) ? data.notes.filter(Boolean) : [];
-        const warnings = Array.isArray(data.warnings) ? data.warnings.filter(Boolean) : [];
-        rows = [];
-
-        if (!data.ok) {
-          setAiStatus(parts.status, 'fail', [data.error || '공지에서 회차·이벤트를 찾지 못했어요.', data.hint || ''].filter(Boolean).join(' '));
-          parts.extra.innerHTML = [
-            notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : '',
-            warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : '',
-          ].join('');
-          syncSave();
-          return;
-        }
-
+      /* 58차 — 읽은 이벤트·회차를 목록으로 그리는 부분(중계 서버 결과·앱 직접 파싱 모두 여기로 모인다) */
+      const applyParsed = ({ events: rawEvents = [], perfs: rawPerfs = [], notes = [], warnings = [], merged: extraMerged = 0 }) => {
         /* 27차 — 응답 안 중복을 먼저 1건으로 합친 뒤, 달력에 이미 있는 것과 대조한다 */
-        const evDedupe = dedupeNoticeEvents(Array.isArray(data.events) ? data.events : []);
-        const pfDedupe = dedupeNoticePerformances(Array.isArray(data.performances) ? data.performances : []);
+        const evDedupe = dedupeNoticeEvents(Array.isArray(rawEvents) ? rawEvents : []);
+        const pfDedupe = dedupeNoticePerformances(Array.isArray(rawPerfs) ? rawPerfs : []);
         const events = evDedupe.list;
         const perfs = pfDedupe.list;
-        const merged = evDedupe.merged + pfDedupe.merged + (Number(data.deduped) || 0);
+        const merged = evDedupe.merged + pfDedupe.merged + (Number(extraMerged) || 0);
         const existingPerf = new Map((Array.isArray(show.performances) ? show.performances : [])
           .map((p) => [`${p.date}|${normTime(p.time)}`, p]));
         const existingEvents = Array.isArray(show.events) ? show.events : [];
-        /* 31차 — 이 공지에서 읽은 배역·배우 */
-        roleSuggest = rolesFromNoticeData(data, rawText, showNow());
 
         for (const ev of events) rows.push({ kind: 'event', item: ev });
         for (const p of perfs) rows.push({ kind: 'perf', item: p });
@@ -8083,6 +8106,63 @@ function openAutoNotice(show) {
         if (rows.length) {
           try { parts.extra.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
         }
+      };
+
+      /* 58차 — 앱이 직접 글자로 읽기(중계 서버가 비었거나, 서버 판독이 빈손일 때).
+         성공하면 목록을 그리고 true — 실패하면 false 로 실패 화면을 남긴다. */
+      const localRowsFrom = (text, why) => {
+        const src = String(text || '').trim();
+        if (!src) return false;
+        const cur = showNow();
+        const parsed = parseNoticeRows(src, {
+          baseYear: Number(String(cur.periodStart || '').slice(0, 4)) || undefined,
+          periodStart: cur.periodStart || '',
+          periodEnd: cur.periodEnd || '',
+          castNames: showCastNames(cur),
+        });
+        if (!parsed.events.length && !parsed.performances.length) return false;
+        roleSuggest = rolesFromNoticeData({ events: parsed.events, performances: parsed.performances }, src, cur);
+        applyParsed({ events: parsed.events, perfs: parsed.performances, notes: [why], warnings: parsed.warnings, merged: 0 });
+        return true;
+      };
+
+      const applyResult = (data, { noticeUrl, text, retry = null }) => {
+        /* 58차 — 이미지로만 읽었을 때도 `visionText` 를 읽은 글자로 둔다(작품 이름·기간 검증에 쓰인다) */
+        rawText = String(data.rawText || data.visionText || text || '').trim();
+        sourceUrl = String(data.sourceUrl || noticeUrl || '').trim();
+        const notes = Array.isArray(data.notes) ? data.notes.filter(Boolean) : [];
+        const warnings = Array.isArray(data.warnings) ? data.warnings.filter(Boolean) : [];
+        rows = [];
+
+        if (!data.ok) {
+          /* 58차 — 중계 서버가 "못 찾았다"고 해도 **이미지에서 옮긴 글**이 와 있으면
+             앱이 그 글자로 직접 회차·이벤트를 다시 맞춘다(판독 JSON 이 비거나 잘린 경우). */
+          const fromImage = String(data.visionText || '').trim();
+          if (fromImage && localRowsFrom(fromImage, '중계 서버 판독이 비어, 이미지에서 읽은 글자로 다시 찾았어요.')) return;
+          if (!fromImage && String(data.rawText || '').trim() && localRowsFrom(data.rawText, '읽어 온 글자로 회차·이벤트를 다시 찾았어요.')) return;
+          setAiStatus(parts.status, 'fail', [data.error || '공지에서 회차·이벤트를 찾지 못했어요.', data.hint || ''].filter(Boolean).join(' '));
+          parts.extra.innerHTML = [
+            notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : '',
+            warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : '',
+            retry ? '<button type="button" class="btn soft sm an-retry" data-an="retry">🔁 다시 읽기</button>' : '',
+          ].join('');
+          const retryBtn = parts.extra.querySelector('[data-an="retry"]');
+          if (retryBtn && retry) {
+            retryBtn.addEventListener('click', () => { retryBtn.disabled = true; retry(); });
+          }
+          syncSave();
+          return;
+        }
+
+        /* 31차 — 이 공지에서 읽은 배역·배우 */
+        roleSuggest = rolesFromNoticeData(data, rawText, showNow());
+        applyParsed({
+          events: data.events,
+          perfs: data.performances,
+          notes,
+          warnings,
+          merged: Number(data.deduped) || 0,
+        });
       };
 
       const failRun = (err) => {
@@ -8122,6 +8202,9 @@ function openAutoNotice(show) {
         try {
           const data = await workerFetch(workerUrlNow(), {
             method: 'POST',
+            /* 58차 — 공지·캐스팅표 이미지 판독은 Gemini 가 붐볐 때 1분을 넘기기도 한다.
+               기본 90초에서 끊기지 않게 이 모달만 오래 기다린다(판독 재시도 포함). */
+            timeout: 150000,
             payload: {
               mode: profileHandle ? 'scan-profile' : 'analyze',
               showTitle: show.title || '',
@@ -8134,7 +8217,7 @@ function openAutoNotice(show) {
               castNames: showCastNames(show),
             },
           });
-          applyResult(data, { noticeUrl, text: '' });
+          applyResult(data, { noticeUrl, text: '', retry: runScan });
         } catch (err) {
           failRun(err);
         } finally {
@@ -8164,10 +8247,41 @@ function openAutoNotice(show) {
         busy = true;
         rows = [];
         renderRows();
-        setAiStatus(parts.status, 'loading', `⏳ 넣은 공지만 읽는 중…${pickedImage ? ' 이미지가 있어 10초쯤 걸릴 수 있어요.' : ''}`);
+        setAiStatus(parts.status, 'loading', `⏳ 넣은 공지만 읽는 중…${pickedImage ? ' 사진 판독은 20~60초 걸릴 수 있어요(느릴 때는 1분 넘게).' : ''}`);
         try {
+          /* 58차 — 중계 서버가 없으면 **기기에서 직접** 읽는다.
+             공지 글은 그대로, 사진은 OCR.space(무료 개인 키)로 글자를 옮긴 뒤
+             앱의 글자 파서(parseNoticeRows)로 회차·이벤트를 맞춘다. */
+          if (!hasWorker) {
+            let source = text;
+            if (!source && pickedBlob) {
+              const key = await ocrKeyForImport();
+              if (!key) {
+                setAiStatus(parts.status, 'fail', '중계 서버가 없어 사진은 OCR 키로 읽어야 해요. ⚙️ 설정에서 무료 OCR 키를 넣거나, 공지 글을 복사해 붙여넣어 주세요.');
+                return;
+              }
+              setAiStatus(parts.status, 'loading', '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.');
+              source = String(await ocrSpaceParse(pickedBlob, key) || '').trim();
+            }
+            if (!source) {
+              setAiStatus(parts.status, 'fail', noticeUrl
+                ? '중계 서버가 없어 링크는 읽지 못해요. 공지 글을 붙여넣거나 공지 캡처를 넣어 주세요.'
+                : '2번에는 개별 공지 캡처·공지 글 중 하나는 넣어 주세요.');
+              return;
+            }
+            rawText = source;
+            sourceUrl = noticeUrl;
+            if (!localRowsFrom(source, '중계 서버 없이 기기에서 글자로 읽었어요.')) {
+              setAiStatus(parts.status, 'fail', '공지 글에서 회차·이벤트를 찾지 못했어요. 날짜·시간이 적힌 부분을 그대로 붙여넣어 주세요.');
+              parts.extra.innerHTML = '<button type="button" class="btn soft sm an-retry" data-an="retry">🔁 다시 읽기</button>';
+              const again = parts.extra.querySelector('[data-an="retry"]');
+              if (again) again.addEventListener('click', () => { again.disabled = true; runDirect(); });
+            }
+            return;
+          }
           const data = await workerFetch(workerUrlNow(), {
             method: 'POST',
+            timeout: 150000,   // 58차 — 이미지 판독은 느릴 때가 있어 이 모달만 150초까지 기다린다
             payload: {
               mode: 'analyze',
               showTitle: cur.title || '',
@@ -8180,7 +8294,7 @@ function openAutoNotice(show) {
               castNames: showCastNames(cur),
             },
           });
-          applyResult(data, { noticeUrl, text });
+          applyResult(data, { noticeUrl, text, retry: runDirect });
         } catch (err) {
           failRun(err);
         } finally {
@@ -8191,12 +8305,20 @@ function openAutoNotice(show) {
       bodyEl.querySelector('[data-an="image"]').addEventListener('click', async () => {
         const blob = await pickImageFile(NOTICE_IMAGE_OPTS);
         if (!blob) return;
+        pickedBlob = blob;
         pickedImage = await blobDataUrl(blob);
         setThumb();
         if (pickedImage) setAiStatus(parts.status, 'done', '공지 캡처를 넣었어요. 사진만 읽으려면 2번의 [📄 이 공지만 읽기]를 눌러 주세요.');
       });
       bodyEl.querySelector('[data-an="scan"]').addEventListener('click', runScan);
       bodyEl.querySelector('[data-an="direct"]').addEventListener('click', runDirect);
+      const setWorkerBtn = bodyEl.querySelector('[data-an="setworker"]');
+      if (setWorkerBtn) {
+        setWorkerBtn.addEventListener('click', () => {
+          closeModal();
+          openWorkerSetupGuide(show);
+        });
+      }
       if (directEl) {
         directEl.addEventListener('input', syncDirectWarn);
         syncDirectWarn();

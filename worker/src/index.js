@@ -26,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.7.0';
+const VERSION = '2.7.1';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -594,10 +594,42 @@ function dateHits(line, baseYear) {
       if (!iso) continue;
       if (seen.some((s) => s.start <= m.index && m.index < s.end)) continue;
       seen.push({ start: m.index, end: m.index + m[0].length });
-      out.push({ iso, at: m.index });
+      /* 58차 — 날짜 토큰의 끝 위치도 남긴다(한 줄에 날짜·시각이 나열된 공지를 날짜별로 쪼갤 때 쓴다) */
+      out.push({ iso, at: m.index, end: m.index + m[0].length });
     }
   }
   return out.sort((a, b) => a.at - b.at);
+}
+
+/* 58차 — 한 줄에 날짜와 그날의 회차 시각이 나열된 공지
+   `진행 공연 12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00`
+   에서 **날짜마다 뒤에 붙은 시각**만 묶는다. 날짜 토큰과 다음 날짜 토큰 사이만
+   보므로 다른 줄의 숫자(`공연 시작 1시간 전~`)가 섞이지 않는다.
+   앱(js/notice-parse.js `scanDateSlotGroups`)과 같은 규칙이다. */
+function dateSlotGroups(text, baseYear) {
+  const groups = [];
+  for (const line of String(text || '').split('\n')) {
+    const hits = dateHits(line, baseYear);
+    if (!hits.length) continue;
+    for (let i = 0; i < hits.length; i += 1) {
+      const hit = hits[i];
+      const next = hits[i + 1];
+      const seg = line.slice(hit.end == null ? hit.at : hit.end, next ? next.at : line.length);
+      /* 문장이 이어지면(`…습니다. 15:00`) 회차 목록이 아니다 — 마침표 뒤는 뺀다 */
+      const stop = seg.search(/[.。]\s/);
+      const body = stop > 0 ? seg.slice(0, stop) : seg;
+      const times = [];
+      for (const t of timeHits(body)) if (!times.includes(t)) times.push(t);
+      if (!times.length) continue;
+      const prev = groups.find((g) => g.iso === hit.iso);
+      if (prev) {
+        for (const t of times) if (!prev.times.includes(t)) prev.times.push(t);
+        continue;
+      }
+      groups.push({ iso: hit.iso, times });
+    }
+  }
+  return groups.sort((a, b) => a.iso.localeCompare(b.iso));
 }
 
 function timeHits(line) {
@@ -824,7 +856,9 @@ export function parseTextNotice(raw, opts = {}) {
     let best = null;
     for (const r of ranges) {
       const gap = Math.abs(r.at - at);
-      if (gap > 6) continue;
+      /* 58차 — 포스터처럼 이벤트 이름과 날짜 줄 사이에 설명 줄이 여러 개 끼는 공지를 위해
+         6줄 → 10줄까지 본다(가장 가까운 기간을 고르는 규칙은 그대로). */
+      if (gap > 10) continue;
       if (!best || gap < best.gap) best = { ...r, gap };
     }
     return best;
@@ -842,6 +876,24 @@ export function parseTextNotice(raw, opts = {}) {
     const dates = dateHits(line, baseYear);
     const times = timeHits(line);
     if (dates.length && times.length && !/기간|장소|대상|문의|유의/.test(line)) {
+      /* 58차 — 한 줄에 `12.24(목) 20:00, 12.25(금) 15:00, 19:00, 12.26(토) 15:00` 처럼
+         날짜가 둘 이상이면 **날짜마다 뒤에 붙은 시각만** 그 날짜에 넣는다.
+         (예전에는 모든 시각을 첫 날짜에 몰아 넣어 12.24 에 15:00·19:00 까지 생겼다) */
+      if (dates.length >= 2) {
+        const groups = dateSlotGroups(line, baseYear);
+        let added = 0;
+        for (const group of groups) {
+          if (periodStart && periodEnd && (group.iso < periodStart || group.iso > periodEnd)) continue;
+          for (const time of group.times.slice(0, 6)) {
+            const key = `${group.iso}|${time}`;
+            if (seenPerf.has(key)) continue;
+            seenPerf.add(key);
+            performances.push({ date: group.iso, time, cast: [] });
+            added += 1;
+          }
+        }
+        if (added) continue;
+      }
       const iso = dates[0].iso;
       for (const time of times.slice(0, 4)) {
         const key = `${iso}|${time}`;
@@ -856,6 +908,10 @@ export function parseTextNotice(raw, opts = {}) {
       continue;
     }
     if (!EVENT_WORDS.test(line)) continue;
+    /* 58차 — 목록 항목(`· 당일 캐스트 … 3명`)과 **설명 문장**(`… 가능합니다.`)은
+       이벤트 이름이 아니다. 포스터를 글로 옮긴 공지에서 쓸모없는 이벤트가 쏙 나왔다. */
+    if (/^[·•▪‣◦-]\s*/.test(line)) continue;
+    if (/(습니다|합니다|됩니다|입니다|해요|드립니다|있습니다|주세요|바랍니다)\s*[.!]?$/.test(line)) continue;
     if (/^(안녕하세요|안녕하십니까|관객\s*여러분|고객\s*여러분|공지\s*드립니다|알려\s*드립니다|다음과\s*같이)/.test(line.replace(/^\[[^\]]{0,20}\]\s*/, ''))) continue;
     const range = dates.length >= 2
       ? { start: dates[0].iso, end: dates[dates.length - 1].iso }
@@ -930,6 +986,7 @@ function visionPrompt({ showTitle, periodStart, periodEnd, castNames }) {
     '- roles: 표에 **배역(역할) 칸**이 보이면 배역 이름을 표에 나온 순서대로 배열로 적어라. 배역 칸이 없으면 [].',
     '- castRoles: { "배역명": ["배우1", "배우2"] } — 배역별 배우. 표에 없는 배우는 넣지 마라. 배역 칸이 없으면 {}.',
     '- events: 이벤트·혜택·공지. title, dateStart/dateEnd(YYYY-MM-DD), timeText, place, desc(조건·대상 요약 100자 이내).',
+    '- events 의 title 은 이미지에 적힌 이벤트 **제목을 그대로** 옮겨라. 여러 이벤트를 한 문장으로 합치거나 문장으로 지어 내지 마라.',
     '- timeText 는 **날짜별 회차 시각을 그대로** 적어라 — `12.24 20:00, 12.25 15:00, 19:00, 12.26 15:00` 처럼. 여러 시각을 `20:00~15:00` 으로 뭉개지 마라.',
     '- noticeShowTitle: 공지 이미지 안에 적힌 작품 이름(있으면).',
     '- noticeText: 이미지에서 읽은 **핵심 줄을 그대로 옮긴 글**(최대 600자). 진행 공연·기간·시간 줄은 날짜와 시각을 바꾸지 말고 그대로 옮겨라(앱이 이 글로 날짜·회차를 다시 맞춘다).',
@@ -997,7 +1054,9 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
   }
   const body = {
     contents: [{ role: 'user', parts }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4096 },
+    /* 58차 — noticeText(600자)·회차·이벤트·배역까지 담으면 4096 토큰으로는 JSON 이
+       중간에 잘려 판독 전체가 버려졌다. 여유를 두 배로 둔다. */
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 },
     safetySettings: [],
   };
   const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
@@ -1007,6 +1066,9 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
     /* 모델을 갈아타다 Cloudflare 요청 한도를 넘기지 않게 — 70초를 넘기면 다음 후보는 건너뛴다 */
     if (Date.now() - started > 70000) break;
     try {
+      /* 58차 시도 후 복구 — `thinking` 을 끄면 응답은 빨라지지만 포스터형 공지의
+         회차 줄(`진행 공연 12.24(목) 20:00, …`)을 건너뛰는 일이 있었다. 판독 품질을
+         위해 생각 설정은 건드리지 않는다. */
       const got = await callGemini(env, model, body);
       if (got && typeof got === 'object') return { data: got, model };
       last = new Error('Gemini 응답을 JSON 으로 읽지 못했어요.');
@@ -1018,6 +1080,52 @@ async function visionExtract(env, { showTitle, periodStart, periodEnd, castNames
     }
   }
   throw last || new Error('Gemini 호출에 실패했어요.');
+}
+
+/* 58차 — 이미지의 **글자만** 그대로 옮겨 오는 두 번째 판독.
+   구조화 JSON(events·performances)이 비었거나 잘렸을 때, 글자만 받아
+   `parseTextNotice` 로 회차·이벤트를 다시 맞춘다. 한 단계 더 두어
+   포스터형 공지(`진행 공연 12.24(목) 20:00, …`)가 판독 편차로 사라지지 않게 한다. */
+function transcribePrompt({ showTitle }) {
+  return [
+    '너는 한국 공연(뮤지컬·연극) 공지 이미지의 **글자를 그대로 옮기는** 도우미다.',
+    showTitle ? `작품: ${showTitle}` : '',
+    '이미지에 보이는 글자를 위에서 아래로, 줄 단위로 그대로 옮겨라.',
+    '요약·설명·추측을 넣지 말고, 날짜·시각·요일·숫자는 절대 바꾸지 마라.',
+    '읽을 수 없는 부분은 [판독불가] 로 적어라.',
+    '',
+    '아래 JSON 만 출력해라(설명·마크다운 없이):',
+    '{"text":""}',
+  ].filter(Boolean).join('\n');
+}
+
+async function transcribeImages(env, { showTitle, images }) {
+  const parts = [{ text: transcribePrompt({ showTitle }) }];
+  for (const img of (images || []).slice(0, MAX_IMAGES)) {
+    parts.push({ inline_data: { mime_type: img.mime, data: img.b64 } });
+  }
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048 },
+    safetySettings: [],
+  };
+  const models = str(env && env.GEMINI_MODEL) ? [str(env.GEMINI_MODEL)] : DEFAULT_MODELS;
+  const started = Date.now();
+  let last = null;
+  for (const model of models) {
+    if (Date.now() - started > 60000) break;
+    try {
+      const got = await callGemini(env, model, body);
+      const text = str(got && (got.text || got.noticeText));
+      if (text) return { text, model };
+      last = new Error('글자를 옮긴 결과가 비어 있어요.');
+    } catch (err) {
+      last = err;
+      if (err && (err.status === 404 || err.status === 429 || err.status >= 500 || /not found/i.test(str(err.message)))) continue;
+      break;
+    }
+  }
+  throw last || new Error('이미지 글자를 옮기지 못했어요.');
 }
 
 /* ── 결과 다듬기 ───────────────────────────────────────────────────── */
@@ -2045,6 +2153,7 @@ async function handleContributeSeatmap(request, env) {
 
 async function handleAnalyze(request, env) {
   const origin = request.headers.get('Origin') || '';
+  const analyzeStarted = Date.now();   // 58차 — 판독 재시도를 포함한 전체 시간 상한을 재는 기준
   let body;
   try {
     body = await request.json();
@@ -2206,6 +2315,7 @@ async function handleAnalyze(request, env) {
   const dedupeStats = { merged: 0 };   // 27차 — 한 응답 안에서 1건으로 합친 수
   let visionUsed = false;
   let visionModel = '';
+  let visionError = '';         // 58차 — 판독 실패 이유(사용자에게 정확히 알려 준다)
   let visionText = '';          // 55차 — 이미지에서 읽은 공지 줄(앱이 날짜·회차를 다시 맞춘다)
   if (visionAvailable && visionImages.length) {
     try {
@@ -2247,7 +2357,8 @@ async function handleAnalyze(request, env) {
       }
       notes.push(`이미지 ${visionImages.length}장을 Gemini(${visionModel})로 읽었어요.`);
     } catch (err) {
-      warnings.push(`이미지 글자 읽기가 실패했어요(${str(err && err.message) || '알 수 없는 오류'}). 링크·글자만으로 찾았어요.`);
+      visionError = str(err && err.message) || '알 수 없는 오류';
+      warnings.push(`이미지 글자 읽기가 실패했어요(${visionError}). 링크·글자만으로 찾았어요.`);
     }
   } else if (images.length && !visionAvailable) {
     warnings.push('이미지 속 글자는 이 서버에서 읽지 못해요(서버에 GEMINI_API_KEY 가 없어요). 링크 본문 글자만 읽었어요.');
@@ -2257,24 +2368,52 @@ async function handleAnalyze(request, env) {
 
   /* ④ 글자 파서 — 비전 결과와 **합친다**. 같은 회차·이벤트는 1건만 남긴다(27차) */
   let deduped = 0;
-  if (rawText) {
-    const parsed = parseTextNotice(rawText, { periodStart, periodEnd, castNames });
+  const absorbText = (text, why) => {
+    const src = str(text);
+    if (!src) return 0;
+    const parsed = parseTextNotice(src, { periodStart, periodEnd, castNames });
+    let added = 0;
     if (parsed.roles && parsed.roles.length) roleData = mergeRoleData(roleData, { roles: parsed.roles, castRoles: parsed.castRoles });
     if (parsed.performances.length) {
       const textPerfs = normalizePerformances(parsed.performances, { periodStart, periodEnd, baseYear }, dedupeStats);
       const m = mergePerformanceLists(performances, textPerfs);
       performances = m.list;
       deduped += m.merged;
-      if (m.added) notes.push('공지 글자에서 회차를 더 찾았어요.');
+      added += m.added;
+      if (m.added) notes.push(`${why}로 회차를 더 찾았어요.`);
     }
     if (parsed.events.length) {
       const textEvents = normalizeEvents(parsed.events, { sourceUrl, baseYear, periodStart, periodEnd }, dedupeStats);
       const m = mergeEventLists(events, textEvents);
       events = m.list;
       deduped += m.merged;
-      if (m.added) notes.push('공지 글자에서 이벤트를 더 찾았어요.');
+      added += m.added;
+      if (m.added) notes.push(`${why}로 이벤트를 더 찾았어요.`);
     }
     if (!visionUsed) for (const w of parsed.warnings) warnings.push(w);
+    return added;
+  };
+  if (rawText) absorbText(rawText, '공지 글자');
+
+  /* 58차 — 이미지 판독이 흔들려도 회차를 잃지 않게 두 단계 더 본다.
+     ① 비전이 옮겨 둔 **글자**(noticeText)로 글자 파서를 한 번 더 돌린다.
+        포스터형 공지는 `진행 공연 12.24(목) 20:00, …` 한 줄로 회차가 다 적혀 있다.
+     ② 그래도 비면, 이미지를 **글자만 옮겨 달라**고 한 번 더 요청한다(JSON 이 잘렸거나 빈 경우). */
+  if ((!performances.length || !events.length) && visionText) {
+    absorbText(visionText, '이미지에서 읽은 글자');
+  }
+  if (!performances.length && !events.length && visionAvailable && visionImages.length && visionUsed && !visionError && Date.now() - analyzeStarted < 90000) {
+    try {
+      const tr = await transcribeImages(env, { showTitle, images: visionImages });
+      if (str(tr.text)) {
+        visionText = str(tr.text).slice(0, 4000);
+        visionModel = visionModel || tr.model;
+        notes.push(`이미지 글자를 글로 옮겨 다시 읽었어요(${tr.model}).`);
+        absorbText(visionText, '이미지 글자');
+      }
+    } catch (err) {
+      warnings.push(`이미지 글자를 글로 옮겨 읽지도 못했어요(${str(err && err.message) || '오류'}).`);
+    }
   }
 
   deduped += dedupeStats.merged;
@@ -2283,13 +2422,17 @@ async function handleAnalyze(request, env) {
   for (const w of warnings) if (w && !uniqueWarnings.includes(w)) uniqueWarnings.push(w);
 
   if (!events.length && !performances.length) {
+    /* 58차 — 이미지 판독 자체가 실패한 경우와 '공지에 시간표가 없는 경우'를 구분한다 */
+    const onlyVisionFailed = !!(visionError && !visionText && !rawText);
     return json({
       ok: false,
       /* 계정 스캔이었으면 "몇 개를 살폈는데 못 찾았다"까지 알려 준다 */
       error: profileInfo
         ? `X 계정(@${profileInfo.handle})의 최근 글 ${profileInfo.scanned}개 중 ${profileInfo.matched}개를 읽었지만 회차·이벤트를 찾지 못했어요.`
-        : '공지에서 회차·이벤트를 찾지 못했어요.',
-      reason: profileInfo ? 'x-profile-nothing' : 'nothing',
+        : (onlyVisionFailed
+          ? `올려 주신 이미지의 글자를 읽지 못했어요(잠시 실패: ${visionError}). 같은 이미지로 한 번 더 시도해 주세요.`
+          : '공지에서 회차·이벤트를 찾지 못했어요.'),
+      reason: profileInfo ? 'x-profile-nothing' : (onlyVisionFailed ? 'vision-failed' : 'nothing'),
       sourceUrl,
       rawText: rawText.slice(0, 4000),
       images,
@@ -2301,7 +2444,9 @@ async function handleAnalyze(request, env) {
       ...(profileInfo ? { profile: profileInfo } : {}),
       hint: profileInfo
         ? '회차·캐스팅표가 실린 개별 트윗 링크를 넣거나, 공지 캡처를 올려 주세요.'
-        : '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.',
+        : (onlyVisionFailed
+          ? '잠시 뒤 [🔁 다시 읽기]를 눌러 주세요. 계속 실패하면 이미지를 조금 잘라 올리거나 공지 글을 붙여넣어 주세요.'
+          : '공지에 날짜·시간표가 있는지 확인하거나, 캐스팅표 부분만 잘라 올려 주세요.'),
     }, 200, origin, env);
   }
 

@@ -3391,6 +3391,24 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   .smr-thumb { width: 46px; height: 46px; }
 }
 
+/* ── 58차 — 공용 DB 좌석배치도 카드 · 포스터 변경 · 공지 다시 읽기 ─────── */
+.smr-item.is-official {
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+}
+.smr-badge {
+  align-self: flex-start; padding: 3px 7px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+  color: var(--accent-ink); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.smr-official + .smr-list { margin-top: 2px; }
+.poster-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.poster-btns:empty { display: none; }
+.an-retry { margin-top: 8px; }
+.an-noworker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.an-noworker .btn { margin-left: auto; }
+
 /* =========================================================================
    56차 — 친구 관극 일정 공유·비교 (👥 친구 일정)
    내 일정(포스터 카드·시간 칩)과 섞이지 않게, 친구 일정은 **색 점·점선 카드**로
