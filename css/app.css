@@ -2103,7 +2103,11 @@ span.rv-star { cursor: default; }
 .sp-monthrow .sp-monthnav { flex: 0 0 auto; }
 .sp-monthrow .sp-nav-actions {
   flex: 1 1 auto; min-width: 0; justify-content: flex-end;
-  flex-wrap: nowrap; gap: 5px;
+  /* 63차 — 관리자 모드에서 버튼이 4개(＋ 이벤트 직접 등록 · ✨ 공지 자동 찾기 ·
+     ＋ 회차 등록 · 🧹 중복 정리)가 되면 390px 한 줄에 다 들어가지 않아
+     왼쪽 버튼이 화면 밖으로 밀려 잘렸다. 버튼 낱말은 여전히 쪼개지 않고
+     (`white-space: nowrap`), 줄만 둘로 접히게 한다. */
+  flex-wrap: wrap; row-gap: 5px; gap: 5px;
 }
 .sp-monthrow .sp-nav-actions .btn.sm {
   flex: 0 0 auto; padding: 6px 9px; font-size: 11.5px; gap: 3px;

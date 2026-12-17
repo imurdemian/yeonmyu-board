@@ -5016,16 +5016,18 @@ function spEventsHTML(show) {
         <button type="button" class="sp-month-label" data-act="thismonth" title="이번 달로">${y}년 ${m + 1}월</button>
         <button type="button" class="icon-btn sm" data-mnav="1" aria-label="다음 달">›</button>
       </div>
-      <div class="sp-ev-actions sp-nav-actions">
-      ${/* 61차 — `＋ 이벤트 직접 등록` 은 관리자 모드에서만 보인다(사용자 모드 DOM 에는 없다).
-           핸들러 case 'addevent' → openEventForm() 은 지우지 않고 남겨 두었다. */ ''}
-      ${EVENT_MANUAL_UI && adminMode ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
-      ${/* 26차 수정 — 2단계: 중계 서버가 공식 공지를 읽어 회차·이벤트를 찾아 준다 */ ''}
+      ${/* 63차 — 공용 이벤트·회차를 채우고 고치는 버튼은 전부 관리자 모드 전용이다.
+           `＋ 이벤트 직접 등록`(61차) · `✨ 공지 자동 찾기` · `＋ 회차 등록` · `🧹 중복 정리` 를
+           모두 `adminMode` 로 감싸고, 사용자 모드에서는 버튼 줄 자체를 그리지 않는다
+           (DOM 에도 없다). 핸들러 case 'addevent' · 'autonotice' · 'addperf' · 'dedupe' 는
+           지우지 않고 그대로 살아 있다. */ ''}
+      ${adminMode ? `<div class="sp-ev-actions sp-nav-actions">
+      ${EVENT_MANUAL_UI ? `<button type="button" class="btn soft sm" data-act="addevent">＋ 이벤트 직접 등록</button>` : ''}
       <button type="button" class="btn primary sm" data-act="autonotice">✨ 공지 자동 찾기</button>
       <button type="button" class="btn ghost sm" data-act="addperf">＋ 회차 등록</button>
       ${/* 28차 수정 — 이미 쌓인 중복 이벤트를 한 번에 합친다(중복 0건이면 버튼 없음) */ ''}
       ${dupCount ? `<button type="button" class="btn danger-soft sm" data-act="dedupe" aria-label="중복 이벤트 ${dupCount}건 정리">🧹 중복 정리 (${dupCount})</button>` : ''}
-      </div>
+      </div>` : ''}
     </div>
     ${missingBannerHTML(show)}
     <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
@@ -5035,7 +5037,7 @@ function spEventsHTML(show) {
     ${/* 19차 수정 — 등록된 이벤트 목록은 화면에서 뺐다(이벤트는 자동 수집·공지로 채우는 쪽이 안전).
          spEventListHTML() 함수와 data-event-edit 수정 핸들러는 지우지 않고 남겨 두었다.
          다시 보이려면 다음 줄 주석을 풀면 된다. spEventListHTML(show, events) */ ''}
-    ${!events.length && !perfCount ? '<p class="sp-empty">이 작품에는 아직 이벤트도 회차도 없어요. 위의 버튼으로 채워 주세요.</p>' : ''}
+    ${!events.length && !perfCount ? `<p class="sp-empty">이 작품에는 아직 이벤트도 회차도 없어요.${adminMode ? ' 위의 버튼으로 채워 주세요.' : ''}</p>` : ''}
   </section>`;
 }
 
@@ -5101,7 +5103,7 @@ function spCastHTML(show) {
     return `
     <section class="sp-sec">
       <div class="sp-sec-head"><h4>🎭 출연진 · 페어 필터</h4></div>
-      <p class="sp-empty">아직 출연진 정보가 없어요. ${adminMode ? '✏️ 작품 정보에서 출연진을 넣거나 ' : ''}<b>＋ 회차 직접 등록</b>으로 채워 주세요.</p>
+      <p class="sp-empty">아직 출연진 정보가 없어요.${adminMode ? ' ✏️ 작품 정보에서 출연진을 넣거나 <b>＋ 회차 직접 등록</b>으로 채워 주세요.' : ''}</p>
     </section>`;
   }
   const sel = state.showPage.cast;
@@ -5206,8 +5208,10 @@ function openShowDateSheet(show, iso) {
   openModal({
     title: `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`,
     body,
-    foot: `<button type="button" class="btn ghost" data-ds-close>닫기</button>
-      <button type="button" class="btn soft" data-ds-addperf>＋ 회차 등록</button>`,
+    /* 63차 — `＋ 회차 등록` 은 공용 회차를 새로 넣는 버튼이라 관리자 모드에서만 그린다.
+       사용자 모드 날짜 상세에는 `닫기` 만 남고, 회차 카드 안의 `＋ 관람 예정 등록`
+       (= 내 관극 기록) 은 그대로 둔다. */
+    foot: `<button type="button" class="btn ghost" data-ds-close>닫기</button>${adminMode ? '\n      <button type="button" class="btn soft" data-ds-addperf>＋ 회차 등록</button>' : ''}`,
     onMount: ({ bodyEl, footEl }) => {
       const onBodyClick = (ev) => {
         const edit = ev.target.closest('[data-ds-edit]');
@@ -5258,7 +5262,9 @@ function openShowDateSheet(show, iso) {
       };
       bodyEl.addEventListener('click', onBodyClick);
       footEl.querySelector('[data-ds-close]').addEventListener('click', () => closeModal());
-      footEl.querySelector('[data-ds-addperf]').addEventListener('click', () => { closeModal(); openPerformanceForm({ show }); });
+      /* 63차 — 사용자 모드에는 이 버튼이 없으므로 null 을 확인하고 붙인다 */
+      const addPerfBtn = footEl.querySelector('[data-ds-addperf]');
+      if (addPerfBtn) addPerfBtn.addEventListener('click', () => { closeModal(); openPerformanceForm({ show }); });
       /* 20차 수정 보완 — `openModal()` 은 `els.modalBody` 의 **innerHTML 만** 비우고 그 요소의
          리스너는 남긴다. 정리하지 않으면 날짜 시트를 열 때마다 bodyEl 클릭 리스너가 하나씩 쌓여
          `＋ 관람 예정 등록` 한 번에 같은 관극 기록이 두 건 이상 저장된다(7차 수정부터 있던 버그).
