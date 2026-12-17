@@ -45,9 +45,23 @@ npx wrangler@latest deploy
     브랜치 + 이미지(`catalog/seatmaps/`) + 검수용 제보 JSON(`catalog/seatmap-requests/`) + PR 을 만듭니다.
   · `shows.json` 은 워커가 고치지 않습니다 — 저장소 Actions 가 PR 브랜치에서 반영합니다.
   · 오리진 확인 · `kind`(vendor/grade/vendor-grade) · `mimeType`(JPEG/PNG/WebP) · 이미지 2MB(base64)/1.5MB(원본) 상한 · 출처 링크는 http(s)만 · 작품명 필수.
+- `POST /admin/catalog-patch` (68차) — 관리자 모드 편집 내용을 공용 DB 패치 파일로 커밋
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, DELETE, OPTIONS`).
 
-## 2.8.0 (65차) — 📮 이벤트 업데이트 요청 (D1 `yeonmyu-requests`)
+## 2.9.0 (68차) — 관리자 모드 편집 → 공용 DB 자동 반영
+
+앱이 관리자 모드에서 작품 정보·이벤트·회차를 고칠 때 부르는 창구입니다.
+
+| 경로 | 누가 | 하는 일 |
+| --- | --- | --- |
+| `POST /admin/catalog-patch` | 관리자(`X-Admin-Key`) | 바뀐 부분을 `catalog/patches/{시각}-{랜덤}.json` 으로 `main` 에 커밋 |
+
+- 본문: `{ op, showId, showSlug, showTitle, payload }` — `op` 는 `upsert_show`·`upsert_events`·`delete_event`·`upsert_perfs`·`delete_perf`·`request_approved` 여섯 가지.
+- 답: `{ ok: true, path, commitSha, commitUrl, message }` — 앱은 `공용 DB 반영을 시작했어요 (약 1~2분 내 전체 적용)` 토스트를 띄웁니다.
+- `X-Admin-Key` 의 SHA-256 이 `ADMIN_KEY_HASH` 와 다르면 `403`, 본문이 240KB 를 넘으면 `413`, GitHub 쓰기가 막히면 `502`.
+- 워커는 `shows.json`(4.3MB) 을 **절대 건드리지 않습니다** — 합치는 일은 저장소 Actions `.github/workflows/apply-admin-patch.yml` → `scripts/apply-admin-patches.mjs` 가 합니다.
+
+
 
 앱의 `📮 업데이트 요청`(달력 위) · `📮 이벤트 업데이트 요청`(공연정보) 이 부르는 창구입니다.
 
@@ -67,6 +81,7 @@ npx wrangler@latest deploy
 - **저장**: `show_register`·`event_update`·`perf_add` 는 `pending`, `other` 는 판단이 분명할 때만 `pending` 아니면 `needs_review`.
 - **안내 문구**: 세 분류 `정보 제공 감사합니다! 요청하신 내용은 매일 오전 6시, 오후 6시, 자정에 순차적으로 검토·반영됩니다.` · 기타 `정보 제공 감사합니다! 기타 요청은 내용 확인 후 반영 여부가 결정되며, 확인에 충분한 시간이 소요될 수 있습니다.`
 - `/health` 에 `hasRequestsDb` 추가, `version` `2.8.0`.
+- `version` `2.9.0`(68차) — `/admin/catalog-patch` 추가.
 - 표는 `worker/schema-requests.sql`(`update_requests`). 표가 없으면 첫 요청 때 스스로 만듭니다.
 
 ```bash

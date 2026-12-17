@@ -161,7 +161,7 @@ function onBrandTap() {
   openAdminKeyModal();
 }
 
-function openAdminKeyModal(next) {
+function openAdminKeyModal(next, onCancel) {
   openModal({
     title: '🔑 열쇠',
     body: `
@@ -214,14 +214,108 @@ function openAdminKeyModal(next) {
         }
       };
       okBtn.addEventListener('click', submit);
-      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', () => {
+        closeModal();
+        if (typeof onCancel === 'function') onCancel();
+      });
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } });
     },
   });
 }
 
-const TRANSFER_KINDS = { out: '양도', in: '양수', share: '나눔' };
-const TRANSFER_FILTERS = [['all', '전체'], ['out', '양도'], ['in', '양수'], ['share', '나눔']];
+/* ══ 68차 — 관리자 편집 → 공용 DB(`catalog/shows.json`) 자동 반영 ═════════
+   관리자 모드(🔑)에서 작품 정보·이벤트·회차를 저장·삭제하면
+     ① 이 기기(IndexedDB)에 먼저 저장해 화면에 바로 보이게 하고,
+     ② 곧바로 중계 서버 `POST /admin/catalog-patch` 로 **바뀐 부분만** 보낸다.
+   서버는 그 내용을 `catalog/patches/*.json` 으로 저장소에 커밋하고, 저장소 Actions
+   (`apply-admin-patch.yml`)가 1~2분 안에 `catalog/shows.json` 에 합쳐 배포한다.
+   그래서 다음에 앱을 새로 고쳐 공용 DB 를 받으면 수정한 내용이 모든 사용자에게 보인다.
+   · 사용자 모드에서는 이 통신을 하지 않는다.
+   · 열쇠 원문(`adminKeyRaw`)은 새로고침하면 사라진다 — 그때만 한 번 더 묻는다.
+   ========================================================================= */
+const CATALOG_PATCH_TIMEOUT = 25000;
+let adminKeyWaiter = null;
+
+/* 열쇠 원문이 메모리에 없으면 한 번만 묻는다(동시에 여러 번 불러도 창은 하나) */
+function askAdminKeyOnce() {
+  if (adminKeyRaw) return Promise.resolve(adminKeyRaw);
+  if (adminKeyWaiter) return adminKeyWaiter;
+  adminKeyWaiter = new Promise((resolve) => {
+    const done = (value) => { adminKeyWaiter = null; resolve(value); };
+    openAdminKeyModal(() => done(adminKeyRaw || ''), () => done(''));
+  });
+  return adminKeyWaiter;
+}
+
+/* 작품 정보 패치에 담을 공식 정보 — 개인 기록(예매·좌석·금액·후기)은 절대 담지 않는다 */
+function catalogShowPayloadOf(show) {
+  const cast = showCastNames(show);
+  return {
+    title: String(show.title || '').trim(),
+    subtitle: String(show.subtitle || '').trim(),
+    shortTitle: String(show.shortTitle || '').trim(),
+    aliases: (Array.isArray(show.aliases) ? show.aliases : []).map(String),
+    venue: String(show.venue || '').trim(),
+    venueId: String(show.venueId || ''),
+    periodStart: String(show.periodStart || ''),
+    periodEnd: String(show.periodEnd || ''),
+    runtimeMin: Number(show.runtimeMin) > 0 ? Number(show.runtimeMin) : null,
+    runtimeText: String(show.runtimeText || ''),
+    officialLinks: (Array.isArray(show.officialLinks) ? show.officialLinks : [])
+      .filter((l) => l && l.url)
+      .map((l) => ({ label: String(l.label || l.url), kind: String(l.kind || 'link'), url: String(l.url) })),
+    roles: (Array.isArray(show.roles) ? show.roles : []).map(String),
+    cast,
+    /* 배역표는 **저장된 값**만 보낸다(회차 캐스팅에서 추정한 값은 보내지 않는다) */
+    ...(show.castRoles && typeof show.castRoles === 'object' && Object.keys(show.castRoles).length
+      ? { castRoles: show.castRoles } : {}),
+    actorBirthYear: show.actorBirthYear && typeof show.actorBirthYear === 'object' ? show.actorBirthYear : {},
+    castGenders: show.castGenders && typeof show.castGenders === 'object' ? show.castGenders : {},
+    castNote: String(show.castNote || ''),
+    season: String(show.season || ''),
+    schedule: show.schedule && typeof show.schedule === 'object' ? show.schedule : null,
+  };
+}
+
+/* 서버로 보내기 — 성공·실패를 토스트로만 알리고 앱 화면은 막지 않는다.
+   `target` 은 `{ id, catalogSlug, title }` 모양이면 된다(로컬 작품·요청함 항목 모두). */
+async function sendCatalogPatch(op, target, payload, { quiet = false } = {}) {
+  if (!adminMode) return null;      // 사용자 모드에서는 공용 DB 를 건드리지 않는다
+  const show = target || {};
+  const body = {
+    op,
+    showId: String(show.id || ''),
+    showSlug: String(show.catalogSlug || ''),
+    showTitle: String(show.title || ''),
+    payload,
+  };
+  try {
+    const key = await askAdminKeyOnce();
+    if (!key) {
+      if (!quiet) toast('공용 DB 반영은 열쇠가 없어 건너뛰었어요.', '🔑');
+      return null;
+    }
+    const res = await requestsFetch('/admin/catalog-patch', {
+      method: 'POST',
+      admin: true,
+      payload: body,
+      timeout: CATALOG_PATCH_TIMEOUT,
+    });
+    if (res.ok && res.data && res.data.ok) {
+      if (!quiet) toast('공용 DB 반영을 시작했어요 (약 1~2분 내 전체 적용)', '🌐');
+      return res.data;
+    }
+    const msg = (res.data && (res.data.message || res.data.error)) || `공용 DB 반영을 시작하지 못했어요 (HTTP ${res.status}).`;
+    if (!quiet) toast(msg, '⚠️');
+    return null;
+  } catch (err) {
+    console.warn('[catalog-patch]', err);
+    if (!quiet) toast((err && err.message) || '공용 DB 반영을 시작하지 못했어요.', '⚠️');
+    return null;
+  }
+}
+
+const TRANSFER_KINDS = { out: '양도', in: '양수', share: '나눔' };const TRANSFER_FILTERS = [['all', '전체'], ['out', '양도'], ['in', '양수'], ['share', '나눔']];
 
 /* 양도·양수에 나눔이 함께 붙은 기록은 `양도 · 나눔`처럼 한 이름으로 보여 준다.
    예전에 저장한 단독 `share` 기록은 그대로 `나눔`으로 읽는다. */
@@ -2690,6 +2784,8 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
           await loadAll();
           renderAll();
           closeModal();
+          /* 68차 — 관리자 모드면 직접 고친 작품 정보를 공용 DB 에도 반영한다 */
+          if (adminMode) sendCatalogPatch('upsert_show', row, catalogShowPayloadOf(row));
           if (prResults.length) showSeatMapPrResult(prResults, backTo);
           else toast('공연 정보를 저장했어요.', '🎭');
           if (backTo && !prResults.length) openDetail(backTo);
@@ -8779,6 +8875,8 @@ function openEventForm({ show, event = null, returnDate = '' }) {
           await loadAll();
           renderAll();
           closeModal();
+          /* 68차 — 공용 DB 에서도 이 이벤트를 지운다 */
+          if (adminMode) sendCatalogPatch('delete_event', next, { eventId: String(event.id || ''), title: String(event.title || '') });
           toast('이벤트를 지웠어요.', '🗑️');
           backToDate();
         });
@@ -8833,6 +8931,8 @@ function openEventForm({ show, event = null, returnDate = '' }) {
           await loadAll();
           renderAll();
           closeModal();
+          /* 68차 — 등록·수정한 이벤트를 공용 DB 에도 반영한다 */
+          if (adminMode) sendCatalogPatch('upsert_events', next, [row]);
           toast(event ? '이벤트를 고쳤어요.' : '이벤트를 등록했어요.', '🎉');
           backToDate();
         } catch (err) {
@@ -8876,6 +8976,8 @@ function openPerformanceForm({ show, perf = null }) {
           await loadAll();
           renderAll();
           closeModal();
+          /* 68차 — 공용 DB 에서도 이 회차를 지운다 */
+          if (adminMode) sendCatalogPatch('delete_perf', show, { performances: [{ date: perf.date, time: normTime(perf.time) }] });
           toast('회차를 지웠어요.', '🗑️');
         });
       }
@@ -8900,6 +9002,8 @@ function openPerformanceForm({ show, perf = null }) {
           await loadAll();
           renderAll();
           closeModal();
+          /* 68차 — 등록·수정한 회차를 공용 DB 에도 반영한다 */
+          if (adminMode) sendCatalogPatch('upsert_perfs', show, [nextRow]);
           toast(perf ? '회차를 고쳤어요.' : '회차를 등록했어요.', '🗓️');
         } catch (err) {
           console.error(err);
@@ -9369,6 +9473,7 @@ function openRequestInbox() {
     onMount: ({ bodyEl, footEl }) => {
       const listEl = $('#reqInboxList', bodyEl);
       const noteEl = $('#reqInboxNote', bodyEl);
+      const itemById = new Map();   // 68차 — 승인할 때 작품명·공지 주소를 쓰려고 들고 있다
 
       const load = async () => {
         listEl.innerHTML = '<p class="sp-hint">불러오는 중…</p>';
@@ -9383,6 +9488,8 @@ function openRequestInbox() {
           const counts = data.counts || {};
           noteEl.textContent = `대기 ${counts.pending || 0} · 승인필요 ${counts.needs_review || 0} · 승인 ${counts.approved || 0} · 반영완료 ${counts.applied || 0} · 반려 ${counts.rejected || 0}`;
           const items = Array.isArray(data.items) ? data.items : [];
+          itemById.clear();
+          for (const it of items) itemById.set(String(it.id), it);
           if (!items.length) {
             listEl.innerHTML = '<p class="sp-empty">이 상태의 요청이 없어요.</p>';
             return;
@@ -9405,6 +9512,7 @@ function openRequestInbox() {
               </div>
               <div class="req-item-ops">
                 ${canDecide ? `<button type="button" class="btn soft sm" data-reqdecide="approve" data-reqid="${esc(it.id)}">✅ 승인</button>` : ''}
+                ${it.status === 'approved' ? `<button type="button" class="btn soft sm" data-reqdecide="applied" data-reqid="${esc(it.id)}">✔️ 반영완료</button>` : ''}
                 ${it.status !== 'rejected' && it.status !== 'applied' ? `<button type="button" class="btn ghost sm" data-reqdecide="reject" data-reqid="${esc(it.id)}">❌ 반려</button>` : ''}
                 <button type="button" class="btn ghost sm req-del" data-reqdel="${esc(it.id)}">🗑️ 지우기</button>
               </div>
@@ -9428,6 +9536,23 @@ function openRequestInbox() {
             return;
           }
           toast(action === 'approve' ? '승인했어요.' : (action === 'reject' ? '반려했어요.' : '반영완료로 표시했어요.'), action === 'reject' ? '❌' : '✅');
+          /* 68차 — 승인한 요청을 공용 DB 반영 대기열(패치)로 이어 붙인다.
+             승인한 공지 주소가 `catalog/shows.json` 의 그 작품 `notices` 에 남아
+             같은 공지를 다시 제보해도 중복으로 걸린다. (이벤트·회차 내용 반영은
+             기존 정기 반영이 처리하고, 다 되면 `✔️ 반영완료`로 표시한다) */
+          if (action === 'approve') {
+            const item = itemById.get(String(id));
+            if (item && item.noticeUrl) {
+              sendCatalogPatch('request_approved', { id: item.showId, title: item.showTitle }, {
+                requestId: item.id,
+                category: item.category,
+                showTitle: item.showTitle,
+                noticeUrl: item.noticeUrl,
+                memo: item.memo,
+                approvedAt: new Date().toISOString(),
+              });
+            }
+          }
           load();
         } catch (err) {
           console.error(err);

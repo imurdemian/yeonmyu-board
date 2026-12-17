@@ -26,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.8.0';
+const VERSION = '2.9.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -2747,6 +2747,119 @@ async function handleRequestsExport(request, env, origin, url) {
   }
 }
 
+/* ── 68차 — 관리자 모드 편집 → 공용 DB(`catalog/shows.json`) 자동 반영 ────
+   관리자 모드(🔑)에서 작품 정보·이벤트·회차를 고치면 앱이 **바뀐 부분만** 여기로 보낸다.
+
+   이 엔드포인트가 하는 일은 **딱 하나** — 그 내용을 작은 패치 파일
+   `catalog/patches/{시각}-{랜덤}.json` 으로 저장소 `main` 에 커밋하는 것.
+   `shows.json`(4.3MB) 은 워커가 건드리지 않는다(무료 플랜 CPU 10ms 한도 → 1102).
+   저장소 Actions `.github/workflows/apply-admin-patch.yml` 이 그 푸시를 보고
+   `scripts/apply-admin-patches.mjs` 로 shows.json 에 합친 뒤 패치 파일을 지우고 커밋한다
+   (1~2분 안에 GitHub Pages 로 배포).
+
+   관리자 전용 — `X-Admin-Key` 의 SHA-256 이 시크릿 `ADMIN_KEY_HASH` 와 같아야 한다.
+   ========================================================================= */
+const PATCH_OPS = ['upsert_show', 'upsert_events', 'delete_event', 'upsert_perfs', 'delete_perf', 'request_approved'];
+const PATCH_MAX_CHARS = 240000;   // 패치 JSON 글자 수 상한(작품 1편 정보 + 이벤트·회차 몇십 건)
+const PATCH_DIR = 'catalog/patches';
+
+function patchRand(n = 6) {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, n);
+}
+
+async function handleAdminCatalogPatch(request, env, origin) {
+  if (!(await reqAdminOk(request, env))) {
+    return json({ ok: false, code: 'forbidden', message: '관리자만 쓸 수 있어요.' }, 403, origin, env);
+  }
+  if (!ghToken(env)) {
+    return json({
+      ok: false,
+      code: 'github-not-configured',
+      message: '중계 서버에 GitHub 연결이 없어 공용 DB 에 올릴 수 없어요.',
+    }, 503, origin, env);
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ ok: false, code: 'invalid', message: '요청 본문이 JSON 이 아니에요.' }, 400, origin, env);
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ ok: false, code: 'invalid', message: '요청 본문이 비어 있어요.' }, 400, origin, env);
+  }
+  const op = str(body.op);
+  if (!PATCH_OPS.includes(op)) {
+    return json({ ok: false, code: 'invalid', message: `알 수 없는 작업이에요: ${op || '(없음)'}` }, 400, origin, env);
+  }
+  const showTitle = oneLine(body.showTitle, 200);
+  const showSlug = oneLine(body.showSlug, 80);
+  if (!showTitle && !showSlug) {
+    return json({ ok: false, code: 'invalid', message: '작품명이 없어요.' }, 400, origin, env);
+  }
+  const payload = body.payload == null ? null : body.payload;
+  if (payload != null && typeof payload !== 'object') {
+    return json({ ok: false, code: 'invalid', message: '바뀐 내용(payload)의 형식이 올바르지 않아요.' }, 400, origin, env);
+  }
+
+  const patch = {
+    app: 'yeonmyu-board-v2',
+    kind: 'admin-catalog-patch',
+    schemaVersion: 1,
+    createdAt: new Date().toISOString(),
+    op,
+    showId: oneLine(body.showId, 80),
+    showSlug,
+    showTitle,
+    payload,
+  };
+  const text = `${JSON.stringify(patch, null, 2)}\n`;
+  if (text.length > PATCH_MAX_CHARS) {
+    return json({
+      ok: false,
+      code: 'too-large',
+      message: `보낼 내용이 너무 커요(${Math.round(text.length / 1024)}KB). 작품 하나 분량만 보낼 수 있어요.`,
+    }, 413, origin, env);
+  }
+
+  /* 같은 초에 두 번 와도 파일이 겹치지 않게 랜덤 꼬리를 붙인다 */
+  const base = `${PATCH_DIR}/${utcStamp()}-${patchRand(6)}`;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const filePath = attempt === 0 ? `${base}.json` : `${base}-${attempt}.json`;
+    try {
+      const res = await ghCall(env, `/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`, {
+        method: 'PUT',
+        body: {
+          message: `🌐 ${showTitle || showSlug} ${op} — 관리자 모드 자동 반영`,
+          content: encodeBase64Utf8(text),
+          branch: 'main',
+        },
+      });
+      const commitSha = str(res && res.commit && res.commit.sha);
+      return json({
+        ok: true,
+        path: filePath,
+        commitSha,
+        commitUrl: commitSha ? `https://github.com/${GH_OWNER}/${GH_REPO}/commit/${commitSha}` : '',
+        message: '공용 DB 반영을 시작했어요 (약 1~2분 내 전체 적용).',
+        version: VERSION,
+      }, 200, origin, env);
+    } catch (err) {
+      lastErr = err;
+      /* 같은 이름의 파일이 이미 있으면(409·422) 새 이름으로 한 번 더 */
+      if (!(err && (err.githubStatus === 409 || err.githubStatus === 422))) break;
+    }
+  }
+  console.error('[admin/catalog-patch]', op, str(lastErr && lastErr.message));
+  return json({
+    ok: false,
+    code: 'github-failed',
+    message: `공용 DB 에 올리지 못했어요: ${str(lastErr && lastErr.message) || 'GitHub 오류'}`,
+  }, 502, origin, env);
+}
+
 async function handleAnalyze(request, env) {
   const origin = request.headers.get('Origin') || '';
   const analyzeStarted = Date.now();   // 58차 — 판독 재시도를 포함한 전체 시간 상한을 재는 기준
@@ -3154,6 +3267,21 @@ export default {
       } catch (err) {
         console.error('[requests]', str(err && err.message));
         return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
+      }
+    }
+    /* 68차 — 관리자 모드 편집 내용을 공용 DB 패치로 커밋 (관리자 전용) */
+    if (path === '/admin/catalog-patch') {
+      if (!originAllowed(origin, env)) {
+        return json({ ok: false, code: 'forbidden', message: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
+      }
+      if (request.method !== 'POST') {
+        return json({ ok: false, code: 'invalid', message: 'POST 로 보내 주세요.' }, 405, origin, env);
+      }
+      try {
+        return await handleAdminCatalogPatch(request, env, origin);
+      } catch (err) {
+        console.error('[admin/catalog-patch]', str(err && err.message));
+        return json({ ok: false, code: 'server', message: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
       }
     }
     if (request.method === 'POST' && path === '/analyze') {
