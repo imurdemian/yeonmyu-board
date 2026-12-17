@@ -4704,6 +4704,16 @@ function eventSessionBadge(ev) {
   return `~${h(spec.endTime)}`;
 }
 
+/* 59차 — 이벤트 수정 폼의 `대상 회차` 안내 문구.
+   `boundary` 는 첫날/마지막 날 회차 경계(`startTime`/`endTime`)로 걸린 이벤트의 배지 글자. */
+function eventScopeHint(scope, boundary) {
+  if (scope === 'matinee') return `${SESSION_MATINEE_BEFORE_HOUR}시 전 낮 공연에만 걸려요.`;
+  if (scope === 'evening') return `${SESSION_MATINEE_BEFORE_HOUR}시 이후 밤 공연에만 걸려요.`;
+  if (scope === 'times') return '적은 시각의 회차에만 걸려요. 쉼표로 여럿 적을 수 있어요.';
+  if (boundary) return `지금은 회차 경계(${boundary})로 걸려 있어요. 그대로 두면 유지되고, 다른 칸을 고르면 풀려요.`;
+  return '그 기간의 모든 회차에 걸쳐요.';
+}
+
 /* 이 회차에 이 이벤트가 걸리는가 — 회차 한정이 아니면 항상 true
    `startTime`/`endTime` 은 첫날/마지막 날의 경계 회차를 뜻한다
    (예: `12/25 18:30 공연부터 12/27 14:00 공연까지`) */
@@ -5049,9 +5059,10 @@ function openShowDateSheet(show, iso) {
         ${ev.desc ? `<p class="ds-desc">${esc(ev.desc)}</p>` : ''}
         <div class="ds-ops">
           ${ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : ''}
-          ${/* 20차 수정 — 날짜 상세 시트의 이벤트 `✏️ 수정` 버튼 숨김.
-               data-ds-edit 클릭 핸들러와 openEventForm() 은 그대로 남겨 두었다. */ ''}
-          ${EVENT_MANUAL_UI ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}">✏️ 수정</button>` : ''}
+          ${/* 59차 — 날짜 상세 시트에서도 이벤트를 고칠 수 있게 `✏️ 수정` 을 항상 보인다.
+               (20차에 숨겼던 버튼을 되살림. 이미지로만 먼저 등록한 이벤트에 나중에
+                공지 링크를 붙이거나 기간·대상 회차를 고치는 길을 열어 둔다.) */ ''}
+          <button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>
           ${/* 28차 수정 — 자동 정리로 걸러지지 않은 이상한 항목은 여기서 1탭으로 지운다(확인 창 뒤 삭제) */ ''}
           <button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>
         </div>
@@ -5098,7 +5109,8 @@ function openShowDateSheet(show, iso) {
         const edit = ev.target.closest('[data-ds-edit]');
         if (edit) {
           const found = (show.events || []).find((e) => e.id === edit.dataset.dsEdit);
-          if (found) { closeModal(); openEventForm({ show, event: found }); }
+          /* 59차 — 저장·삭제 뒤 이 날짜의 상세 시트로 되돌아온다 */
+          if (found) { closeModal(); openEventForm({ show, event: found, returnDate: iso }); }
           return;
         }
         /* 28차 수정 — 이 이벤트만 지운다(확인 창을 거친다). 내 관극 기록은 건드리지 않는다. */
@@ -8464,8 +8476,21 @@ function datesBetween(from, to) {
   return out;
 }
 
-function openEventForm({ show, event = null }) {
-  const ev = event || { title: '', dateStart: todayISO(), dateEnd: '', timeText: '', place: show.venue || '', desc: '', url: '' };
+/* 59차 — 이벤트 등록·수정 폼.
+   수정 모드에서는 제목·시작/종료일·**대상 회차(전체·낮공·밤공·특정 시각)**·메모·공지 링크를
+   고칠 수 있고, 손대지 않은 칸(`times`·`session`·`startTime`·`endTime` 등)은 원래 값을
+   그대로 들고 간다(공용 DB에서 온 회차 한정 정보를 잃지 않게).
+   `returnDate` 를 주면 저장·삭제 뒤 그 날짜의 날짜 상세 시트를 다시 연다. */
+function openEventForm({ show, event = null, returnDate = '' }) {
+  const base = event && typeof event === 'object' ? { ...event } : null;
+  const ev = base || { title: '', dateStart: todayISO(), dateEnd: '', timeText: '', place: show.venue || '', desc: '', url: '' };
+  /* 원문 링크는 `url` 이 정본. 옛 칸(`link`·`sourceUrl`)이 있으면 읽기만 같이 한다 */
+  const linkOf = String(ev.url || ev.link || ev.sourceUrl || '').trim();
+  const spec = eventSessionOf(ev);
+  const initScope = !spec ? 'all' : (spec.times.length ? 'times' : (spec.session || 'all'));
+  const scopeList = [['all', '전체'], ['matinee', '☀️ 낮공'], ['evening', '🌙 밤공']];
+  if (spec && spec.times.length) scopeList.push(['times', `⏰ ${spec.times.map((t) => `${Number(String(t).slice(0, 2))}시`).join('·')}`]);
+  const boundaryBadge = spec && !spec.times.length && !spec.session ? eventSessionBadge(ev) : '';
   openModal({
     title: event ? '✏️ 이벤트 수정' : '＋ 이벤트 직접 등록',
     body: `
@@ -8480,16 +8505,59 @@ function openEventForm({ show, event = null }) {
           <div class="field"><label for="eFrom">시작일 <span aria-hidden="true" style="color:var(--danger)">*</span></label><input type="date" id="eFrom" value="${esc(ev.dateStart || '')}"></div>
           <div class="field"><label for="eTo">종료일 <span class="field-hint" style="display:inline;font-weight:500">(하루면 비워 두세요)</span></label><input type="date" id="eTo" value="${esc(ev.dateEnd && ev.dateEnd !== ev.dateStart ? ev.dateEnd : '')}"></div>
         </div>
+        <div class="field">
+          <label>대상 회차 <span class="field-hint" style="display:inline;font-weight:500">(기간 전체면 「전체」 그대로)</span></label>
+          <div class="filter-row" id="eScope" role="group" aria-label="대상 회차">
+            ${scopeList.map(([key, label]) => `<button type="button" class="filter-chip" data-scope="${key}" aria-selected="${key === initScope ? 'true' : 'false'}">${label}</button>`).join('')}
+          </div>
+          <p class="field-hint" id="eScopeHint">${esc(eventScopeHint(initScope, boundaryBadge))}</p>
+        </div>
+        <div class="field" id="eTimesWrap"${initScope === 'times' ? '' : ' hidden'}>
+          <label for="eTimes">특정 시각</label>
+          <input type="text" id="eTimes" value="${esc(spec && spec.times.length ? spec.times.join(', ') : '')}" placeholder="예: 18:00, 20:00">
+          <p class="field-hint">쉼표로 시각을 여럿 적을 수 있어요.</p>
+        </div>
         <div class="field"><label for="eWhen">시간·안내 문구</label><input type="text" id="eWhen" value="${esc(ev.timeText || '')}" placeholder="예: 12/15~12/20 · 18:00~"></div>
         <div class="field"><label for="ePlace">장소</label><input type="text" id="ePlace" value="${esc(ev.place || '')}" placeholder="예: 대학로 TOM 1관"><p class="field-hint ai-place-hint" id="ePlaceHint" hidden>공지에 적힌 장소·예매처예요. 작품 공연장과 다르면 그대로 두세요.</p></div>
         <div class="field"><label for="eDesc">설명</label><textarea id="eDesc" rows="2" placeholder="혜택·조건을 적어 두세요">${esc(ev.desc || '')}</textarea></div>
-        <div class="field"><label for="eUrl">공식 원문 링크</label><input type="url" id="eUrl" inputmode="url" value="${esc(ev.url || '')}" placeholder="https://x.com/…"><p class="field-hint">비워 두면 카드에 <b>원문 링크 없음</b>으로 표시돼요.</p></div>
+        <div class="field"><label for="eUrl">공식 원문 링크</label><input type="url" id="eUrl" inputmode="url" value="${esc(linkOf)}" placeholder="https://x.com/…"><p class="field-hint">비워 두면 카드에 <b>원문 링크 없음</b>으로 표시돼요. 링크를 넣으면 달력 띠를 눌렀을 때 바로 열려요.</p></div>
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
       + (event ? '<button type="button" class="btn danger-soft" data-act="del">삭제</button>' : '')
       + '<button type="button" class="btn primary" data-act="save">저장</button>',
     onMount: ({ bodyEl, footEl }) => {
       if (!event) bindNoticeImport({ bodyEl, show });
+      /* 59차 — 저장·삭제 뒤 돌아갈 곳(날짜 상세 시트) */
+      const backToDate = () => {
+        if (!returnDate) return;
+        const fresh = showById(show.id);
+        if (!fresh) return;
+        if (!state.showPage || els.showPage.hidden) return;
+        renderShowPage();
+        openShowDateSheet(fresh, returnDate);
+      };
+      /* 59차 — 대상 회차 칩. 한 번이라도 고르면 `scopeTouched` 가 서고, 그때만
+         `times`·`session`·`startTime`·`endTime` 을 새 선택으로 바꾼다. 건드리지 않으면
+         공용 DB 에서 온 회차 한정 정보를 그대로 두고 저장한다. */
+      let scope = initScope;
+      let scopeTouched = false;
+      const scopeRow = $('#eScope', bodyEl);
+      const timesWrap = $('#eTimesWrap', bodyEl);
+      const scopeHintEl = $('#eScopeHint', bodyEl);
+      const syncScope = () => {
+        scopeRow.querySelectorAll('[data-scope]').forEach((b) => {
+          b.setAttribute('aria-selected', b.dataset.scope === scope ? 'true' : 'false');
+        });
+        if (timesWrap) timesWrap.hidden = scope !== 'times';
+        if (scopeHintEl) scopeHintEl.textContent = eventScopeHint(scope, boundaryBadge);
+      };
+      if (scopeRow) scopeRow.addEventListener('click', (e2) => {
+        const b = e2.target.closest('[data-scope]');
+        if (!b) return;
+        scope = b.dataset.scope;
+        scopeTouched = true;
+        syncScope();
+      });
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       const delBtn = footEl.querySelector('[data-act="del"]');
       if (delBtn) {
@@ -8500,6 +8568,7 @@ function openEventForm({ show, event = null }) {
           renderAll();
           closeModal();
           toast('이벤트를 지웠어요.', '🗑️');
+          backToDate();
         });
       }
       footEl.querySelector('[data-act="save"]').addEventListener('click', async (evt) => {
@@ -8513,6 +8582,7 @@ function openEventForm({ show, event = null }) {
         if (url && !/^https?:\/\//i.test(url)) { toast('원문 링크는 https://로 시작해야 해요.', '🔗'); return; }
         const dates = datesBetween(from, to || from);
         const row = {
+          ...(base || {}),
           id: (event && event.id) || newId('evt'),
           title,
           place: ($('#ePlace', bodyEl).value || '').trim(),
@@ -8522,9 +8592,26 @@ function openEventForm({ show, event = null }) {
           dates,
           dateStart: dates[0] || from,
           dateEnd: dates[dates.length - 1] || from,
-          source: event && event.source === 'catalog' ? 'catalog' : 'user',
+          source: event && event.source ? event.source : 'user',
           edited: true,
         };
+        /* 원래 `link`·`sourceUrl` 칸을 같이 쓰던 이벤트는 값이 어긋나지 않게 맞춘다 */
+        if (base && Object.prototype.hasOwnProperty.call(base, 'link')) row.link = url;
+        if (base && Object.prototype.hasOwnProperty.call(base, 'sourceUrl')) row.sourceUrl = url;
+        if (scopeTouched) {
+          delete row.times;
+          delete row.session;
+          delete row.startTime;
+          delete row.endTime;
+          if (scope === 'times') {
+            const times = ($('#eTimes', bodyEl).value || '').split(/[,\s]+/).map((t) => normTime(t))
+              .filter((t) => /^\d{2}:\d{2}$/.test(t));
+            if (!times.length) { toast('시각을 18:00 처럼 적어 주세요.', '🕗'); return; }
+            row.times = times;
+          } else if (scope === 'matinee' || scope === 'evening') {
+            row.session = scope;
+          }
+        }
         const events = (show.events || []).filter((e) => e.id !== row.id).concat(row);
         const next = { ...show, events, updatedAt: new Date().toISOString() };
         const btn = evt.currentTarget;
@@ -8535,6 +8622,7 @@ function openEventForm({ show, event = null }) {
           renderAll();
           closeModal();
           toast(event ? '이벤트를 고쳤어요.' : '이벤트를 등록했어요.', '🎉');
+          backToDate();
         } catch (err) {
           console.error(err);
           toast('저장하지 못했어요.', '⚠️');
