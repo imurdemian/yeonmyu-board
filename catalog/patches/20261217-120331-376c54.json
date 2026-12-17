@@ -1,0 +1,27 @@
+{
+  "app": "yeonmyu-board-v2",
+  "kind": "admin-catalog-patch",
+  "schemaVersion": 1,
+  "createdAt": "2026-12-17T12:03:31.038Z",
+  "op": "upsert_events",
+  "showId": "show_cat_wilsam",
+  "showSlug": "wilsam",
+  "showTitle": "윌리엄과 윌리엄의 윌리엄들",
+  "payload": [
+    {
+      "id": "evt_mxrigdb9u855d",
+      "title": "68차 자동 반영 시험 이벤트",
+      "place": "대학로 TOM 1관",
+      "timeText": "12/20",
+      "desc": "68차 공용 DB 자동 반영 시험용 — 확인 뒤 지웁니다",
+      "url": "",
+      "dates": [
+        "2026-12-20"
+      ],
+      "dateStart": "2026-12-20",
+      "dateEnd": "2026-12-20",
+      "source": "user",
+      "edited": true
+    }
+  ]
+}
