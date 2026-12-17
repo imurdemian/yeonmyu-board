@@ -41,8 +41,10 @@
       <button type="button" class="icon-btn" id="btnFriends" aria-label="친구 일정" title="친구 일정">
         <span aria-hidden="true">👥</span>
       </button>
-      <!-- 61차 — 백업(💾) 칩 자리에 열쇠(🔑) 칩. 사용자 모드에서는 그냥 열쇠 버튼으로만 보인다. -->
-      <button type="button" class="icon-btn key-btn" id="btnAdmin" aria-label="열쇠" title="열쇠" aria-pressed="false">
+      <!-- 61차 — 백업(💾) 칩 자리에 열쇠(🔑) 칩.
+           67차 — 사용자 모드에서는 이 칩을 화면에 그리지 않는다(관리자 모드 ON 일 때만 빨간 칩으로 나타남).
+           켜는 길은 전용 링크(`#admin=…`) 또는 로고 5번 두드리기 → 열쇠 입력 창. -->
+      <button type="button" class="icon-btn key-btn" id="btnAdmin" aria-label="열쇠" title="열쇠" aria-pressed="false" hidden>
         <span aria-hidden="true">🔑</span>
       </button>
       <button type="button" class="icon-btn" id="btnSettings" aria-label="설정" title="설정">
@@ -230,7 +232,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 4단계 · 66차 수정</span>
+    <span>연뮤 정산판 v2 · 4단계 · 67차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>

@@ -34,8 +34,12 @@ const STATUS_ORDER = ['planned', 'booked', 'transfer'];
 const EVENT_MANUAL_UI = true;
 
 /* ── 61차 — 관리자 모드(🔑) ────────────────────────────────────────
-   헤더의 열쇠 칩을 누르고 관리자 키를 넣으면 켜진다. 상태는 이 기기의
-   localStorage(`ymv2.admin`)에만 남아 새로고침해도 유지된다.
+   켜는 길은 세 가지다.
+   ① 67차 — 전용 링크 `#admin={키}`(보조 `?admin={키}`)로 앱을 열면 자동으로 켜진다.
+   ② 67차 — 상단 로고(`.brand`)를 짧은 시간에 5번 두드리면 열리는 열쇠 입력 창에 키를 넣는다.
+   ③ 67차 — 켜져 있을 때 우측 상단 빨간 🔑 칩을 누르면 꺼진다.
+   상태는 이 기기의 localStorage(`ymv2.admin`)에만 남아 새로고침해도 유지되고,
+   **사용자 모드에서는 🔑 칩 자체를 화면에 그리지 않는다**.
    평문 키는 코드에 넣지 않는다 — 넣은 문자열의 SHA-256 해시만 비교한다. */
 const ADMIN_HASH = 'a6f82931b2a9128b902cf0ae1f629b2ba353c3dbcc6804cc273e3997c235215b';
 const ADMIN_LS_KEY = 'ymv2.admin';
@@ -61,6 +65,9 @@ function applyAdminMode(on) {
   } catch (_) { /* 저장이 막힌 브라우저 */ }
   const chip = $('#btnAdmin');
   if (chip) {
+    /* 67차 — 사용자 모드(관리자 모드 OFF)에서는 열쇠 칩을 화면에서 없앤다.
+       일반 접속 화면에는 🎭 · 👥 · ⚙️ 만 보이고, 관리자 모드 ON 일 때만 빨간 🔑 칩이 나타난다. */
+    chip.hidden = !adminMode;
     chip.classList.toggle('is-on', adminMode);
     chip.setAttribute('aria-pressed', adminMode ? 'true' : 'false');
     /* 사용자 모드에서는 ‘관리자’라는 말을 화면·보조기기에 드러내지 않는다 */
@@ -78,13 +85,79 @@ function applyAdminMode(on) {
   if (state.showPage && els.showPage && !els.showPage.hidden) renderShowPage({ keepScroll: true });
 }
 
-/* 열쇠 칩을 눌렀을 때 — 켜져 있으면 바로 끄고, 꺼져 있으면 키 입력 창을 연다 */
+/* 열쇠 칩을 눌렀을 때 — 켜져 있으면 바로 끄고, 꺼져 있으면 키 입력 창을 연다
+   (67차 — 사용자 모드에서는 칩이 화면에 없으므로 실제로는 '끄기' 만 쓰인다) */
 function onAdminChipClick() {
   if (adminMode) {
     applyAdminMode(false);
     toast('관리자 모드를 껐어요.', '🔒');
     return;
   }
+  openAdminKeyModal();
+}
+
+/* ── 67차 — 전용 관리자 링크(`#admin={키}` · 보조 `?admin={키}`) ──────────
+   주소에 실린 키를 읽어 SHA-256 해시로 대조하고, 맞으면 관리자 모드를 자동으로 켠 뒤
+   주소창의 키는 바로 지운다(history.replaceState). 틀린 키는 조용히 버리고 일반 사용자 모드를 유지한다. */
+function readAdminKeyFromUrl() {
+  let key = '';
+  try {
+    const params = new URLSearchParams(location.search || '');
+    if (params.has('admin')) key = params.get('admin') || '';
+  } catch (_) { /* noop */ }
+  if (!key) {
+    const hash = String(location.hash || '');
+    if (hash.startsWith('#admin=')) key = hash.slice('#admin='.length);
+  }
+  if (!key) return '';
+  try { key = decodeURIComponent(key); } catch (_) { /* 인코딩이 깨진 값은 그대로 본다 */ }
+  return String(key).trim();
+}
+
+/* 주소창에서 열쇠를 지운다 — 맞든 틀리든 남겨 두지 않는다(화면 캡처·기록에 남지 않게) */
+function clearAdminFromUrl() {
+  try {
+    const url = new URL(location.href);
+    let dirty = false;
+    if (url.searchParams.has('admin')) { url.searchParams.delete('admin'); dirty = true; }
+    let hash = url.hash;
+    if (hash.startsWith('#admin=')) { hash = ''; dirty = true; }
+    if (dirty) history.replaceState(null, '', `${url.pathname}${url.search}${hash}`);
+  } catch (_) { /* noop */ }
+}
+
+async function applyAdminHash() {
+  const raw = readAdminKeyFromUrl();
+  if (!raw) return;
+  if (window.crypto && crypto.subtle) {
+    try {
+      const hex = await sha256Hex(raw);
+      if (hex === ADMIN_HASH) {
+        adminKeyRaw = raw;   // 요청함 API 에만 쓴다(저장하지 않음)
+        applyAdminMode(true);
+        toast('관리자 모드를 켰어요.', '🔑');
+      }
+      /* 해시가 다르면 아무 말도 하지 않는다 — 사용자 모드 그대로 */
+    } catch (err) {
+      console.warn('[admin]', err);
+    }
+  }
+  clearAdminFromUrl();
+}
+
+/* ── 67차 — 숨은 재진입 경로(백업) ─────────────────────────────────
+   홈 화면에 일반 주소로 설치해 둔 상태에서 관리자 모드를 다시 켜야 할 때를 위해,
+   상단 로고/제목(`.brand`)을 짧은 시간에 5번 두드리면 기존 🔑 입력 창을 연다.
+   일반 사용자는 이 경로를 모르고, 화면에도 아무 표시가 없다. */
+const BRAND_TAP_NEEDED = 5;
+const BRAND_TAP_WINDOW_MS = 3000;
+let brandTapTimes = [];
+function onBrandTap() {
+  const now = Date.now();
+  brandTapTimes = brandTapTimes.filter((t) => now - t <= BRAND_TAP_WINDOW_MS);
+  brandTapTimes.push(now);
+  if (brandTapTimes.length < BRAND_TAP_NEEDED) return;
+  brandTapTimes = [];
   openAdminKeyModal();
 }
 
@@ -11389,8 +11462,11 @@ function bindEvents() {
   $('#btnNextMonth').addEventListener('click', () => shiftMonth(1));
   $('#btnThisMonth').addEventListener('click', gotoThisMonth);
   $('#btnSettings').addEventListener('click', () => openSettings());
-  /* 61차 — 백업(💾) 칩은 없애고 그 자리에 열쇠(🔑) 칩. 설정은 ⚙️ 에서 연다. */
+  /* 61차 — 백업(💾) 칩은 없애고 그 자리에 열쇠(🔑) 칩. 설정은 ⚙️ 에서 연다.
+     67차 — 사용자 모드에서는 이 칩이 숨는다. 숨은 재진입 경로는 로고 5번 두드리기(아래). */
   $('#btnAdmin').addEventListener('click', onAdminChipClick);
+  const brandEl = $('.brand');
+  if (brandEl) brandEl.addEventListener('click', onBrandTap);
   $('#btnFriends').addEventListener('click', openFriendsSheet);
   /* 56차 — 친구 일정 모달의 버튼·색 선택은 `els.modalBody` 에 한 번만 붙인다.
      (모달을 열 때마다 붙이면 같은 클릭이 두 번 처리된다) */
@@ -11601,6 +11677,8 @@ async function init() {
     toast('이 브라우저에서는 저장소를 열지 못했어요. 시크릿 모드인지 확인해 주세요.', '⚠️');
   }
   bindEvents();
+  /* 67차 — 전용 링크(`#admin=…`)로 열렸으면 관리자 모드를 자동으로 켜고 주소의 열쇠를 지운다 */
+  await applyAdminHash();
   /* 61차 — 이 기기에 저장된 관리자 모드 상태를 화면(열쇠 칩·✏️ 버튼)에 반영한다 */
   applyAdminMode(adminMode);
   watchVisualViewport();
