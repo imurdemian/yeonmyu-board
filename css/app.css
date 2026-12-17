@@ -252,13 +252,15 @@ code {
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn.sm { width: 34px; height: 34px; font-size: 15px; }
 
-/* 61차 — 열쇠(🔑) 칩. 관리자 모드가 켜져 있을 때만 색으로 구분된다(사용자 모드에서는 그냥 열쇠 버튼). */
+/* 61차 — 열쇠(🔑) 칩. 관리자 모드가 켜져 있을 때만 색으로 구분된다(사용자 모드에서는 그냥 열쇠 버튼).
+   62차 — 켜졌을 때 바탕을 뚜렷한 빨강으로 바꾼다(파란/연한 강조 테두리 대신).
+   꺼져 있으면 위 `.icon-btn` 의 기본 흰 칩 바탕 그대로다. */
 .icon-btn.key-btn.is-on {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-sm);
+  background: #dc2626;
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #dc2626 30%, transparent), var(--shadow-sm);
 }
-.icon-btn.key-btn.is-on:hover { background: var(--accent-soft-2); }
+.icon-btn.key-btn.is-on:hover { background: #b91c1c; border-color: #991b1b; }
 
 /* ── 탭 바 (모바일: 하단 고정 / 넓은 화면: 상단 인라인) ─────────────── */
 .tabbar {

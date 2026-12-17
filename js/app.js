@@ -5156,17 +5156,20 @@ function openShowDateSheet(show, iso) {
     const to = ev.dateEnd || (ev.dates || []).slice(-1)[0] || from;
     const span = from && to && from !== to ? `${fmtDateDot(from)} ~ ${fmtDateDot(to)}` : fmtDateDot(from);
     const meta = [ev.place, ev.timeText].filter(Boolean).join(' · ');
+    /* 61차 — 수정 버튼은 관리자 모드에서만, 62차 — 삭제 버튼도 관리자 모드에서만 그린다
+       (사용자 모드 DOM 에는 ✏️ 수정·🗑️ 삭제 둘 다 없다). 둘 다 없어 빈 `.ds-ops` 만 남으면
+       flex gap 만큼 아래가 벌어지므로, 내용이 있을 때만 감싼다. */
+    const ops = [
+      ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : '',
+      adminMode ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>` : '',
+      /* 28차 수정 — 자동 정리로 걸러지지 않은 이상한 항목은 여기서 1탭으로 지운다(확인 창 뒤 삭제) */
+      adminMode ? `<button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>` : '',
+    ].filter(Boolean).join('');
     return `<div class="ds-ev" style="--bar-c:${colorOf(ev.id)}">
         <div class="ds-ev-top"><b>${esc(ev.title)}</b><span class="ds-when">${esc(span)}</span></div>
         ${meta ? `<p class="ds-meta">${esc(meta)}</p>` : ''}
         ${ev.desc ? `<p class="ds-desc">${esc(ev.desc)}</p>` : ''}
-        <div class="ds-ops">
-          ${ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : ''}
-          ${/* 61차 — 이 편집 버튼은 관리자 모드에서만 그린다(사용자 모드 DOM 에는 없다). */ ''}
-          ${adminMode ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>` : ''}
-          ${/* 28차 수정 — 자동 정리로 걸러지지 않은 이상한 항목은 여기서 1탭으로 지운다(확인 창 뒤 삭제) */ ''}
-          <button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>
-        </div>
+        ${ops ? `<div class="ds-ops">${ops}</div>` : ''}
       </div>`;
   }).join('');
 
