@@ -452,7 +452,12 @@ function main() {
 
   for (const item of applied) fs.unlinkSync(path.join(PATCH_DIR, item.name));
   console.log(`처리한 패치 파일 ${applied.length}개를 지웠습니다.`);
-  if (failed.length) process.exitCode = 2;
+  /* 실패한 패치는 `catalog/patch-errors/` 에 남기고 **여기서 멈추지 않는다** —
+     여기서 0 아닌 값으로 끝나면 워크플로의 커밋 단계가 통째로 건너뛰져,
+     같이 들어온 정상 패치까지 반영되지 않는다. */
+  if (failed.length) {
+    console.log(`⚠ 일부 패치를 적용하지 못했습니다(${failed.length}건) — catalog/patch-errors/ 확인`);
+  }
 }
 
 main();
