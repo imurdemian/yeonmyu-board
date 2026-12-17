@@ -898,7 +898,7 @@ export function parseNoticeRows(raw, opts = {}) {
   lines.forEach((line, i) => {
     const src = String(line || '');
     if (!src || /^https?:\/\//i.test(src)) return;
-    if (/^[·•▪‣◦]\s*/.test(src)) return;                       // 목록 항목은 이벤트 이름이 아니다
+    if (/^[·•▪‣◦✓✔☑]\s*/.test(src)) return;                       // 목록·체크 항목은 이벤트 이름이 아니다
     if (/(습니다|합니다|됩니다|입니다|해요|드립니다|있습니다|주세요|바랍니다)\s*[.!]?$/.test(src)) return;  // 설명 문장
     if (GREETING.test(src.replace(OCR_LABEL_SEP, ''))) return;
     if (!EVENT_WORDS.test(src)) return;

@@ -26,7 +26,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.7.3';
+const VERSION = '2.7.4';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -910,7 +910,7 @@ export function parseTextNotice(raw, opts = {}) {
     if (!EVENT_WORDS.test(line)) continue;
     /* 58차 — 목록 항목(`· 당일 캐스트 … 3명`)과 **설명 문장**(`… 가능합니다.`)은
        이벤트 이름이 아니다. 포스터를 글로 옮긴 공지에서 쓸모없는 이벤트가 쏙 나왔다. */
-    if (/^[·•▪‣◦-]\s*/.test(line)) continue;
+    if (/^[·•▪‣◦✓✔☑-]\s*/.test(line)) continue;
     if (/(습니다|합니다|됩니다|입니다|해요|드립니다|있습니다|주세요|바랍니다)\s*[.!]?$/.test(line)) continue;
     if (/^(안녕하세요|안녕하십니까|관객\s*여러분|고객\s*여러분|공지\s*드립니다|알려\s*드립니다|다음과\s*같이)/.test(line.replace(/^\[[^\]]{0,20}\]\s*/, ''))) continue;
     const range = dates.length >= 2
