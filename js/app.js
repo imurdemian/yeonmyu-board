@@ -9010,10 +9010,12 @@ async function requestImageDataUrl(file) {
   });
 }
 
-function fmtReqTime( iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(iso || ''));
-  if (!m) return String(iso || '');
-  return `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}`;
+/* 요청 시각은 서버가 ISO(UTC)로 준다 — 이 기기의 시간대(한국)로 바꿔 보여 준다 */
+function fmtReqTime(iso) {
+  const d = new Date(String(iso || ''));
+  if (Number.isNaN(d.getTime())) return String(iso || '');
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 /* ── 📮 요청 모달 ─────────────────────────────────────────────────── */
