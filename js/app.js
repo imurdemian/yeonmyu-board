@@ -5510,6 +5510,15 @@ async function registerPlanned(show, perf) {
 
 /* ── 작품 목록(공연정보 목록 시트) ──────────────────────────────── */
 function openShowList() {
+  /* 66차 — 등록 버튼을 모드에 따라 나눈다.
+     사용자 모드(기본): `＋ 공연 직접 등록` 을 감추고 `📮 공연 등록 요청` 만 보인다
+       (공용 DB 에 없는 공연은 요청으로 받아 관리자가 채운다).
+     관리자 모드(🔑): 지금까지처럼 직접 등록한다. */
+  const footHTML = adminMode
+    ? '<button type="button" class="btn ghost" data-act="addshow">＋ 공연 직접 등록</button>'
+      + '<button type="button" class="btn primary" data-act="close">닫기</button>'
+    : '<button type="button" class="btn ghost" data-act="registerreq">📮 공연 등록 요청</button>'
+      + '<button type="button" class="btn primary" data-act="close">닫기</button>';
   openModal({
     title: '🎭 공연정보',
     body: `
@@ -5519,8 +5528,7 @@ function openShowList() {
       </div>
       <p class="field-hint" id="catalogNote"></p>
       <div class="sl-list" id="slList"></div>`,
-    foot: '<button type="button" class="btn ghost" data-act="addshow">＋ 공연 직접 등록</button>'
-      + '<button type="button" class="btn primary" data-act="close">닫기</button>',
+    foot: footHTML,
     onMount: ({ bodyEl, footEl }) => {
       const search = $('#showSearch', bodyEl);
       search.addEventListener('input', () => {
@@ -5538,7 +5546,14 @@ function openShowList() {
           openShowPage(id, {});
         }
       });
-      footEl.querySelector('[data-act="addshow"]').addEventListener('click', () => openShowSheet('', {}));
+      const addBtn = footEl.querySelector('[data-act="addshow"]');
+      if (addBtn) addBtn.addEventListener('click', () => openShowSheet('', {}));
+      const reqRegisterBtn = footEl.querySelector('[data-act="registerreq"]');
+      if (reqRegisterBtn) {
+        reqRegisterBtn.addEventListener('click', () => {
+          openUpdateRequestSheet(null, { category: 'show_register' });
+        });
+      }
       footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
       renderShowListInto(bodyEl);
     },
@@ -5587,7 +5602,7 @@ function renderShowListInto(bodyEl) {
         + (rows.length > shown.length
           ? `<p class="sl-hint">검색 결과 ${rows.length.toLocaleString('ko-KR')}편 중 ${shown.length}편만 보여요<small>작품명을 더 정확히 적어 보세요</small></p>`
           : '')
-      : '<p class="sp-empty">찾는 작품이 없어요. <b>＋ 공연 직접 등록</b>으로 추가할 수 있어요.</p>';
+      : `<p class="sp-empty">찾는 작품이 없어요. ${adminMode ? '<b>＋ 공연 직접 등록</b>' : '<b>📮 공연 등록 요청</b>'}으로 추가할 수 있어요.</p>`;
   } else if (rows.length) {
     /* 검색어가 없을 때는 공용 카탈로그 2천여 편을 깔지 않는다 — 내 기록이 있는 작품만 몇 개 */
     list.innerHTML = `<p class="sl-section">🎟️ 내 관극 작품</p>${rows.map(rowHTML).join('')}`
@@ -9019,9 +9034,12 @@ function fmtReqTime(iso) {
 }
 
 /* ── 📮 요청 모달 ─────────────────────────────────────────────────── */
-function openUpdateRequestSheet(show) {
+function openUpdateRequestSheet(show, opts = {}) {
   const presetShow = show && show.id ? show : null;
-  let category = 'event_update';
+  /* 66차 — 부른 곳에 따라 시작 분류를 고를 수 있다(공연정보 목록의 `📮 공연 등록 요청` → show_register).
+     기본값은 지금까지처럼 `event_update`. */
+  const startCat = opts && REQ_CATS.some((c) => c.key === opts.category) ? opts.category : 'event_update';
+  let category = startCat;
   let image = null;   // { dataUrl, name }
 
   const titleList = state.shows.map((s) => String(s.title || '').trim()).filter(Boolean);
@@ -11352,9 +11370,8 @@ function bindPanelActions() {
 /* ── 이벤트 연결 ──────────────────────────────────────────────────── */
 function bindEvents() {
   $('#btnAdd').addEventListener('click', openAddChooser);
-  /* 65차 — 📮 이벤트 업데이트 요청(누구나) · 📋 요청함(관리자 모드에서만 보임) */
-  const reqBtn = $('#btnUpdateRequest');
-  if (reqBtn) reqBtn.addEventListener('click', () => openUpdateRequestSheet(null));
+  /* 66차 — 달력 위 `📮 업데이트 요청` 버튼은 없앴다(요청 창구는 공연정보 화면).
+     📋 요청함은 관리자 모드에서만 보인다. */
   const inboxBtn = $('#btnRequestInbox');
   if (inboxBtn) {
     inboxBtn.hidden = !adminMode;
