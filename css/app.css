@@ -1833,6 +1833,13 @@ span.rv-star { cursor: default; }
 }
 .sb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .sb-actions .btn { flex: 1 1 auto; }
+/* 76차 — `📋 복사`가 붙어 버튼이 늘어도 좁은 화면에서는 두 칸씩 고르게 놓는다.
+   버튼이 홀수 개면 마지막(`삭제`)은 한 줄을 채운다. */
+@media (max-width: 559px) {
+  .sb-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .sb-actions .btn { width: 100%; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+  .sb-actions .btn:nth-child(odd):last-child { grid-column: 1 / -1; }
+}
 
 /* 75차 — 작품별 도장판 묶음 · `＋ 도장판 추가` · 회차 배정 */
 .stamp-group { display: flex; flex-direction: column; gap: 9px; }

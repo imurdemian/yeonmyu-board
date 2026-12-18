@@ -4396,6 +4396,50 @@ function boardStamps(boardId) {
   return boardSlotsFor(boardId).filter((s) => s.rec).length;
 }
 
+/* 76차 — 도장판 빈 판 복사.
+   같은 작품의 기존 도장판 이름과 겹치지 않게 `이름 (2)`, `이름 (3)` …으로 붙인다.
+   (이미 `이름 (2)`인 판을 복사하면 `이름 (3)` — 꼬리 번호는 하나만 쓴다) */
+function nextBoardCopyTitle(board) {
+  const boards = board.showId
+    ? stampBoardsForShow(board.showId)
+    : state.stamps.filter((b) => !b.showId && String(b.showTitle || '') === String(board.showTitle || ''));
+  const raw = String(board.title || board.showTitle || '도장판').trim() || '도장판';
+  const root = raw.replace(/\s*\(\d+\)\s*$/, '').trim() || raw;
+  const used = new Set(boards.map((b) => String(b.title || '').trim()));
+  let n = 2;
+  while (used.has(`${root} (${n})`)) n += 1;
+  return `${root} (${n})`;
+}
+
+async function copyBoardEmpty(board) {
+  if (!board) return null;
+  const now = new Date().toISOString();
+  const milestones = Array.isArray(board.milestones)
+    ? board.milestones.map((m) => ({
+      at: Number(m.at) || 1,
+      label: String(m.label || ''),
+      count: Math.max(1, Number(m.count) || 1),
+    }))
+    : [];
+  const row = {
+    id: newId('stamp'),
+    showId: board.showId || '',
+    showTitle: board.showTitle || '',
+    title: nextBoardCopyTitle(board),
+    slots: Math.max(1, Number(board.slots) || DEFAULT_SLOTS),
+    milestones,
+    used: [],
+    usedCount: {},
+    skip: [],
+    assigned: [],
+    image: board.image || null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await db.put('stamps', row);
+  return row;
+}
+
 /* 55차 보완 — 이 도장판에서 그 회차 혜택을 몇 개 받았는지(0~count).
    예전 자료(`used: [3,7]`)는 "받음"만 있어서 그 회차 수량을 다 받은 것으로 본다. */
 function msUsedCount(board, at, total) {
@@ -4518,6 +4562,7 @@ function renderStampsPanel() {
           ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
           ${multi ? `<button type="button" class="btn ghost sm" data-board-assign="${esc(board.showId)}">🔀 회차 배정</button>` : ''}
           <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
+          <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
           <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
           <button type="button" class="btn danger-soft sm" data-board-del="${esc(board.id)}">삭제</button>
         </div>
@@ -11904,6 +11949,24 @@ function bindPanelActions() {
       const card = ev.target.closest('[data-board-card]');
       if (card) {
         if (card.dataset.boardCard) openDetail(card.dataset.boardCard);
+        return;
+      }
+      const copy = ev.target.closest('[data-board-copy]');
+      if (copy) {
+        const board = state.stamps.find((b) => b.id === copy.dataset.boardCopy);
+        if (!board) return;
+        copy.disabled = true;
+        try {
+          const row = await copyBoardEmpty(board);
+          await loadAll();
+          renderAll();
+          toast('도장판을 복사했어요.', '📋');
+          focusBoard(row.id);
+        } catch (err) {
+          console.error(err);
+          toast('도장판을 복사하지 못했어요.', '⚠️');
+          copy.disabled = false;
+        }
         return;
       }
       const edit = ev.target.closest('[data-board-edit]');
