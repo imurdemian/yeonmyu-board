@@ -2358,6 +2358,18 @@ function openDetail(id) {
   const detailMeta = `${detailYearTag ? `<span class="rc-year">${esc(detailYearTag)}</span>` : ''}${
     detailSeason ? `<span class="rc-season" title="시즌 표기">${esc(detailSeason)}</span>` : ''}`;
 
+  /* 77차 — 관극 카드 상단 당일 이벤트 간략 칩. 원문 링크가 있으면 새 탭으로 연다. */
+  const detailEvents = eventsForRecordOnDate(rec, show);
+  const detailEventsHTML = detailEvents.length
+    ? `<div class="detail-events" aria-label="이 날 이벤트">${detailEvents.map((ev) => {
+        const evUrl = eventLinkOf(ev);
+        const inner = `<span class="dev-ico" aria-hidden="true">🎉</span><span class="dev-title">${esc(ev.title)}</span>${evUrl ? '<span class="dev-arrow" aria-hidden="true">↗</span>' : ''}`;
+        return evUrl
+          ? `<a class="detail-ev is-link" href="${esc(evUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(ev.title)} · 공식 공지 원문 열기">${inner}</a>`
+          : `<span class="detail-ev" title="${esc(ev.title)}">${inner}</span>`;
+      }).join('')}</div>`
+    : '';
+
   const castBlock = castUrl
     ? `<button type="button" class="cast-box" data-zoom="${castUrl}" aria-label="캐스팅 보드 크게 보기">
          <img src="${castUrl}" alt="${esc(rec.showTitle)} 캐스팅 보드">
@@ -2380,6 +2392,7 @@ function openDetail(id) {
           <div class="rc-top"><span class="badge ${st.cls}">${st.label}</span>${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}${detailRuntimeChip}</div>
           <div class="detail-title"><span class="detail-title-name">${esc(rec.showTitle)}</span>${detailMeta}</div>
           <div class="detail-meta">${esc(fmtDateLong(rec.date))}${rec.venue ? ` · ${esc(rec.venue)}` : ''}</div>
+          ${detailEventsHTML}
         </div>
       </div>
 
@@ -5264,9 +5277,12 @@ function spHeroHTML(show) {
      ② SNS 칩 앞의 `SNS` 머리글은 뺐다 — `X @계정`·`IG @계정` 만 봐도 SNS 임이 드러난다. */
   const bookingAnchor = ({ link: l, label }) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || label)}">${esc(label)} ↗</a>`;
   const snsAnchor = (l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || 'SNS')}">${esc(shortSnsLinkLabel(l) || 'SNS')} ↗</a>`;
+  /* 77차 — SNS가 2개 이상이면 예매처 버튼처럼 2열 그리드로 한 줄에 나란히 놓는다.
+     1개면 그대로 작은 칩 하나, 3개 이상이면 2개씩 줄바꿈. */
+  const snsClass = snsLinks.length >= 2 ? 'sp-sns-links two-col' : 'sp-sns-links';
   const linksHTML = bookingItems.length === 1 && snsLinks.length === 1
     ? `<div class="sp-links one-line">${bookingAnchor(bookingItems[0])}${snsAnchor(snsLinks[0])}</div>`
-    : `${bookingItems.length ? `<div class="${linksClass}">${bookingItems.map(bookingAnchor).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}${snsLinks.length ? `<div class="sp-sns-links">${snsLinks.map(snsAnchor).join('')}</div>` : ''}`;
+    : `${bookingItems.length ? `<div class="${linksClass}">${bookingItems.map(bookingAnchor).join('')}</div>` : `<p class="sp-hint">${linksHint}</p>`}${snsLinks.length ? `<div class="${snsClass}">${snsLinks.map(snsAnchor).join('')}</div>` : ''}`;
   return `
   <section class="sp-hero">
     <div class="sp-poster">
@@ -5423,6 +5439,34 @@ function eventScopeHint(scope, boundary) {
   if (scope === 'times') return '적은 시각의 회차에만 걸려요. 쉼표로 여럿 적을 수 있어요.';
   if (boundary) return `지금은 회차 경계(${boundary})로 걸려 있어요. 그대로 두면 유지되고, 다른 칸을 고르면 풀려요.`;
   return '그 기간의 모든 회차에 걸쳐요.';
+}
+
+/* 77차 — 관극 카드 상단에 그날의 이벤트를 간략 칩으로 보여 주기 위한 도우미.
+   ① 이벤트의 `dates`에 날짜가 있거나, `dates` 없이 `dateStart`~`dateEnd` 범위가 그 날을 덮으면 당일 이벤트.
+   ② 그날 회차 시각이 걸린 이벤트(`times`·`session`·`startTime`/`endTime`)는 그 회차에 해당할 때만.
+   ③ 시각 구분이 없는 전일(종일) 이벤트는 그날 모든 회차에 해당한다. */
+function eventLinkOf(ev) {
+  return String((ev && (ev.url || ev.sourceUrl || ev.link)) || '').trim();
+}
+
+function eventOccursOnDate(ev, iso) {
+  if (!ev || !iso) return false;
+  const dates = (Array.isArray(ev.dates) ? ev.dates : []).map(String).filter(Boolean);
+  if (dates.includes(iso)) return true;
+  if (!dates.length) {
+    const from = String(ev.dateStart || '').trim();
+    const to = String(ev.dateEnd || from).trim();
+    if (from && iso >= from && iso <= (to || from)) return true;
+  }
+  return false;
+}
+
+function eventsForRecordOnDate(rec, show) {
+  if (!rec || !rec.date) return [];
+  const src = show || showFor(rec);
+  const events = Array.isArray(src && src.events) ? src.events : [];
+  const perf = { date: rec.date, time: rec.time || '' };
+  return events.filter((ev) => ev && ev.title && eventOccursOnDate(ev, rec.date) && eventAppliesToPerf(ev, perf));
 }
 
 /* 이 회차에 이 이벤트가 걸리는가 — 회차 한정이 아니면 항상 true
