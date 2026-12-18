@@ -7202,16 +7202,24 @@ function shortSnsLinkLabel(link) {
 }
 
 /* 예매처·공홈 버튼 목록. 같은 이름이 한 작품에 두 번 나오면(예: `국립극단 예매` +
-   `국립극단 공식 홈페이지`) 뒤엣것을 `공홈`·상품 번호로 구분해 준다. */
+   `국립극단 공식 홈페이지`) 뒤엣것을 `공홈`·상품 번호로 구분해 준다.
+   73차 — 같은 주소가 두 번 들어 있으면(예: `수컴퍼니 공식 홈페이지` 중복) 한 번만 보여 주고,
+   이미 `… 공홈` 인 이름 뒤에 `공홈` 을 또 붙이지 않는다(`수컴퍼니 공홈 공홈` 방지). */
 function bookingLinkItems(links) {
   const used = new Set();
-  return (links || []).map((l) => {
+  const seenUrls = new Set();
+  return (links || []).filter((l) => {
+    const key = String((l && l.url) || '').trim().toLowerCase();
+    if (!key || seenUrls.has(key)) return false;
+    seenUrls.add(key);
+    return true;
+  }).map((l) => {
     let label = shortOfficialLinkLabel(l);
     if (used.has(label)) {
       const isSite = String(l.kind || '').toLowerCase() === 'site';
       const code = (String(l.url || '').match(/(?:product\/|bizes\/|idx=|id=|GoodsCode=|p_idx=|playNum=|\/)(\d{4,})/i) || [])[1] || '';
-      const alt = isSite ? `${label} 공홈` : (code ? `${label} ${code}` : label);
-      if (!used.has(alt)) label = alt;
+      const alt = isSite ? (label.endsWith(' 공홈') ? label : `${label} 공홈`) : (code ? `${label} ${code}` : label);
+      if (alt !== label && !used.has(alt)) label = alt;
     }
     used.add(label);
     return { link: l, label };
