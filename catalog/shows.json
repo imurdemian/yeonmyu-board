@@ -52698,6 +52698,16 @@
      "label": "IG @yohangza1997",
      "kind": "sns",
      "url": "https://www.instagram.com/yohangza1997/"
+    },
+    {
+     "label": "네이버 예약",
+     "kind": "ticket",
+     "url": "https://booking.naver.com/booking/12/bizes/1482149/items/8210310"
+    },
+    {
+     "label": "IG @theatre_nomad",
+     "kind": "sns",
+     "url": "https://www.instagram.com/theatre_nomad/"
     }
    ],
    "roles": [],
