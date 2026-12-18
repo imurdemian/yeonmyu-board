@@ -66393,6 +66393,11 @@
      "label": "수컴퍼니 공식 홈페이지",
      "kind": "site",
      "url": "http://www.su-company.com/43"
+    },
+    {
+     "label": "수컴퍼니 공식 홈페이지",
+     "kind": "site",
+     "url": "http://www.su-company.com/43"
     }
    ],
    "roles": [
@@ -67368,53 +67373,53 @@
      "id": "ev-yp-sns20",
      "title": "SNS 팔로우 20% 할인",
      "place": "현장 확인",
-     "timeText": "개막일부터 상시",
+     "timeText": "개막일부터 상시 (9/16~11/29)",
      "desc": "㈜수컴퍼니 X·인스타그램(@sucompany_art) 팔로우 화면 확인 · 본인 1매",
      "url": "https://m.ticket.yes24.com/Notice/18559",
      "dates": [
       "2026-09-16"
      ],
      "dateStart": "2026-09-16",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-16"
     },
     {
      "id": "ev-yp-replay30",
      "title": "재관람 할인 30%",
      "place": "MD 부스",
-     "timeText": "개막일부터 상시",
+     "timeText": "개막일부터 상시 (9/16~11/29)",
      "desc": "〈연의 편지〉 실물 유료 티켓 지참 · 본인 1매 · 재관람 증빙은 날인 후 재사용 불가",
      "url": "https://m.ticket.yes24.com/Notice/18559",
      "dates": [
       "2026-09-16"
      ],
      "dateStart": "2026-09-16",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-16"
     },
     {
      "id": "ev-yp-sucompany25",
      "title": "수컴퍼니 제작작 관람 할인 25%",
      "place": "현장 확인",
-     "timeText": "개막일부터 상시",
+     "timeText": "개막일부터 상시 (9/16~11/29)",
      "desc": "러브레터·비기닝·노인의 꿈·내 엄마의 장례식: 더 쇼·오이디푸스 유료 티켓 지참 · 본인 1매",
      "url": "https://m.ticket.yes24.com/Notice/18559",
      "dates": [
       "2026-09-16"
      ],
      "dateStart": "2026-09-16",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-16"
     },
     {
      "id": "ev-yp-student",
      "title": "학생·가족·수험생·복지 할인",
      "place": "현장 확인",
-     "timeText": "개막일부터 상시",
+     "timeText": "개막일부터 상시 (9/16~11/29)",
      "desc": "S석 학생 30%(2008~2017년생) · 가족 2매 이상 35% · 2027 수험생 50% · 장애인·국가유공자 50% · 중복 할인 불가",
      "url": "https://nol.yanolja.com/ticket/products/26011553",
      "dates": [
       "2026-09-16"
      ],
      "dateStart": "2026-09-16",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-16"
     },
     {
      "id": "ev-yp-stamp",
@@ -67427,7 +67432,7 @@
       "2026-09-19"
      ],
      "dateStart": "2026-09-19",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-19"
     },
     {
      "id": "ev-yp-nolday",
@@ -67456,7 +67461,7 @@
       "2026-09-16"
      ],
      "dateStart": "2026-09-16",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-16"
     },
     {
      "id": "ev-yp-ticket",
@@ -67469,7 +67474,7 @@
       "2026-09-16"
      ],
      "dateStart": "2026-09-16",
-     "dateEnd": "2026-11-29"
+     "dateEnd": "2026-09-16"
     },
     {
      "id": "ev-yp-ost",
