@@ -103952,24 +103952,102 @@
         {
           "date": "2026-11-07",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "한정호",
+            "나은선"
+          ],
+          "badge": "첫공"
         },
         {
           "date": "2026-11-07",
           "time": "18:00",
-          "cast": []
+          "cast": [
+            "한정호",
+            "나은선"
+          ]
         },
         {
           "date": "2026-11-08",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "한정호",
+            "나은선"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-304641-student",
+          "title": "학생 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 본인만",
+          "desc": "학생 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014966",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014966",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        },
+        {
+          "id": "ev-304641-disabled",
+          "title": "장애인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 동반 3인 포함(총 4인)",
+          "desc": "장애인 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014966",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014966",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        },
+        {
+          "id": "ev-304641-veteran",
+          "title": "국가유공자 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 동반 3인 포함(총 4인)",
+          "desc": "국가유공자 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014966",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014966",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        },
+        {
+          "id": "ev-304641-artist",
+          "title": "예술인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 본인만",
+          "desc": "예술인 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014966",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014966",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        }
+      ],
       "kopisId": "PF304641",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-28T15:00:00+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": null,
+      "actorPhotos": {
+        "한정호": "./assets/actors/show-pf304641-01.webp",
+        "나은선": "./assets/actors/show-pf304641-02.webp"
+      },
+      "castNote": "출연진은 NOL 공식 상세 및 KOPIS 등록값(한정호·나은선)과 일치합니다. 공식 상세·포스터에 배역명이 없어 roles·castRoles는 비워 두었고, 회차별 캐스팅 구분이 없어 전 회차 2명 동일 캐스트로 기재했습니다. 회차는 NOL 공식 회차 목록(11/7 15:00·18:00, 11/8 15:00, 총 3회)과 일치합니다. 작 박지선 / 연출 이영은 / 극단 김장하는날입니다. 배우칩은 NOL 공식 상세 프로필 컷에서 2명 신규 등록했습니다(기존 한정호·나은선 칩과 얼굴을 대조했으나 모두 동명이인으로 달라 재사용하지 않았습니다). NOL 할인(학생·장애인·국가유공자·예술인 각 15,000원 50%)을 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf304190",
@@ -104126,10 +104204,12 @@
           "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26014920"
         }
       ],
-      "roles": [],
+      "roles": [
+        "레이디 맥베스",
+        "맥베스"
+      ],
       "cast": [
         "이상희",
-        "엄현수",
         "박현숙"
       ],
       "schedule": null,
@@ -104137,24 +104217,109 @@
         {
           "date": "2026-11-07",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "이상희",
+            "박현숙"
+          ],
+          "badge": "첫공"
         },
         {
           "date": "2026-11-07",
           "time": "18:00",
-          "cast": []
+          "cast": [
+            "이상희",
+            "박현숙"
+          ]
         },
         {
           "date": "2026-11-08",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "이상희",
+            "박현숙"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-303713-student",
+          "title": "학생 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 본인만",
+          "desc": "학생 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014920",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014920",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        },
+        {
+          "id": "ev-303713-disabled",
+          "title": "장애인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 동반 3인 포함(총 4인)",
+          "desc": "장애인 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014920",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014920",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        },
+        {
+          "id": "ev-303713-veteran",
+          "title": "국가유공자 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 동반 3인 포함(총 4인)",
+          "desc": "국가유공자 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014920",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014920",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        },
+        {
+          "id": "ev-303713-artist",
+          "title": "예술인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/7~11/8) · 본인만",
+          "desc": "예술인 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014920",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014920",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08"
+        }
+      ],
       "kopisId": "PF303713",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-19T15:00:00+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": {
+        "레이디 맥베스": [
+          "이상희"
+        ],
+        "맥베스": [
+          "박현숙"
+        ]
+      },
+      "actorPhotos": {
+        "이상희": "./assets/actors/show-pf303713-01.webp",
+        "박현숙": "./assets/actors/show-pf303713-02.webp"
+      },
+      "castNote": "배역·출연진은 NOL 공식 상세(레이디 맥베스 이상희 / 맥베스 박현숙), 공식 포스터, 공식 상세 작품 소개 기준입니다. KOPIS는 이상희·엄현수·박현숙 3명을 등재하고 있으나 공식 포스터·NOL 상세·보도자료 모두 2인극으로 이상희·박현숙만 확인되어 엄현수는 cast에서 제외하고 여기에 기록합니다. 회차는 NOL 공식 회차 목록(11/7 15:00·18:00, 11/8 15:00, 총 3회)과 일치합니다. 작·연출 이동인, 극단 초인, 주최·주관 2인극 페스티벌 조직위원회입니다. 배우칩은 NOL 공식 상세 프로필 컷에서 2명 신규 등록했습니다(기존 이상희·박현숙 칩과 얼굴을 대조했으나 모두 동명이인으로 달라 재사용하지 않았습니다). NOL 할인(학생·장애인·국가유공자·예술인 각 15,000원 50%)을 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf304156",
@@ -107479,7 +107644,10 @@
           "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26014923"
         }
       ],
-      "roles": [],
+      "roles": [
+        "A",
+        "B"
+      ],
       "cast": [
         "전우성",
         "박무영"
@@ -107489,24 +107657,109 @@
         {
           "date": "2026-11-14",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "전우성",
+            "박무영"
+          ],
+          "badge": "첫공"
         },
         {
           "date": "2026-11-14",
           "time": "18:00",
-          "cast": []
+          "cast": [
+            "전우성",
+            "박무영"
+          ]
         },
         {
           "date": "2026-11-15",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "전우성",
+            "박무영"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-305504-student",
+          "title": "학생 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 본인만",
+          "desc": "학생 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014923",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014923",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        },
+        {
+          "id": "ev-305504-disabled",
+          "title": "장애인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 동반 3인 포함(총 4인)",
+          "desc": "장애인 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014923",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014923",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        },
+        {
+          "id": "ev-305504-veteran",
+          "title": "국가유공자 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 동반 3인 포함(총 4인)",
+          "desc": "국가유공자 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014923",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014923",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        },
+        {
+          "id": "ev-305504-artist",
+          "title": "예술인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 본인만",
+          "desc": "예술인 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014923",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014923",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        }
+      ],
       "kopisId": "PF305504",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-05T15:00:03+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": {
+        "A": [
+          "전우성"
+        ],
+        "B": [
+          "박무영"
+        ]
+      },
+      "actorPhotos": {
+        "전우성": "./assets/actors/show-pf305504-01.webp",
+        "박무영": "./assets/actors/show-pf305504-02.webp"
+      },
+      "castNote": "배역·출연진은 NOL 공식 상세 출연(전우성 A / 박무영 B)과 공식 포스터(\"출연 박무영·전우성\") 기준이며 KOPIS 등록값과 일치합니다. 회차는 NOL 공식 회차 목록(11/14 15:00·18:00, 11/15 15:00, 총 3회)과 일치합니다. 작 Alfian Sa'at / 번역·연출 김남언 / 조명 신예정·홍문화 / 조연출 이다은 / 극단 노닥입니다. 배우칩은 NOL 공식 상세 프로필 컷에서 2명 신규 등록했습니다. NOL 할인(학생·장애인·국가유공자·예술인 각 15,000원 50%)을 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf305001",
@@ -107597,7 +107850,9 @@
           "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26014965"
         }
       ],
-      "roles": [],
+      "roles": [
+        "그녀/머리"
+      ],
       "cast": [
         "신유안",
         "홍경아"
@@ -107607,24 +107862,107 @@
         {
           "date": "2026-11-14",
           "time": "16:30",
-          "cast": []
+          "cast": [
+            "신유안",
+            "홍경아"
+          ],
+          "badge": "첫공"
         },
         {
           "date": "2026-11-14",
           "time": "19:30",
-          "cast": []
+          "cast": [
+            "신유안",
+            "홍경아"
+          ]
         },
         {
           "date": "2026-11-15",
           "time": "16:30",
-          "cast": []
+          "cast": [
+            "신유안",
+            "홍경아"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-304798-student",
+          "title": "학생 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 본인만",
+          "desc": "학생 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014965",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014965",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        },
+        {
+          "id": "ev-304798-disabled",
+          "title": "장애인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 동반 3인 포함(총 4인)",
+          "desc": "장애인 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014965",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014965",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        },
+        {
+          "id": "ev-304798-veteran",
+          "title": "국가유공자 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 동반 3인 포함(총 4인)",
+          "desc": "국가유공자 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014965",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014965",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        },
+        {
+          "id": "ev-304798-artist",
+          "title": "예술인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/14~11/15) · 본인만",
+          "desc": "예술인 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014965",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014965",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15"
+        }
+      ],
       "kopisId": "PF304798",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-29T15:00:00+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": {
+        "그녀/머리": [
+          "신유안",
+          "홍경아"
+        ]
+      },
+      "actorPhotos": {
+        "신유안": "./assets/actors/show-pf304798-01.webp",
+        "홍경아": "./assets/actors/show-pf304798-02.webp"
+      },
+      "castNote": "배역·출연진은 NOL 공식 상세 출연(신유안 그녀/머리, 홍경아 그녀/머리) 기준이며 KOPIS 등록값과 일치합니다. 두 배우가 같은 역할 \"그녀/머리\"를 연기하는 멀티캐스트 구성으로, 공식 상세에 회차별 배정이 없어 전 회차 두 사람을 모두 기재했습니다. 회차는 NOL 공식 회차 목록(11/14 16:30·19:30, 11/15 16:30, 총 3회)과 일치합니다. 원작 정보라 소설 <머리> / 연출 홍경아 / 재구성 신유안·홍경아 / 예술감독 이영석 / 움직임감독 이태건 / 조명 김민재 / 무대감독 김민혜 / 조명·음향오퍼 강민서 / 조명크루 현도원 / 제작 프로젝트팀 꼬리뼈의 상상, 극단 신작로입니다. 배우칩은 NOL 공식 상세 프로필 컷에서 2명 신규 등록했습니다. NOL 할인(학생·장애인·국가유공자·예술인 각 15,000원 50%)을 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf305502",
@@ -108753,14 +109091,106 @@
         {
           "date": "2026-11-17",
           "time": "19:00",
-          "cast": []
+          "cast": [
+            "김재민",
+            "유아름"
+          ],
+          "badge": "첫공"
+        },
+        {
+          "date": "2026-11-18",
+          "time": "19:00",
+          "cast": [
+            "김재민",
+            "유아름"
+          ]
+        },
+        {
+          "date": "2026-11-19",
+          "time": "19:00",
+          "cast": [
+            "김재민",
+            "유아름"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-303734-student",
+          "title": "학생 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 본인만",
+          "desc": "학생 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014996",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014996",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        },
+        {
+          "id": "ev-303734-disabled",
+          "title": "장애인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 동반 3인 포함(총 4인)",
+          "desc": "장애인 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014996",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014996",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        },
+        {
+          "id": "ev-303734-veteran",
+          "title": "국가유공자 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 동반 3인 포함(총 4인)",
+          "desc": "국가유공자 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014996",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014996",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        },
+        {
+          "id": "ev-303734-artist",
+          "title": "예술인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 본인만",
+          "desc": "예술인 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014996",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014996",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        }
+      ],
       "kopisId": "PF303734",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-19T15:00:00+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": null,
+      "actorPhotos": {
+        "김재민": "./assets/actors/show-pf303734-01.webp",
+        "유아름": "./assets/actors/show-pf303734-02.webp"
+      },
+      "castNote": "출연진은 NOL 공식 상세 및 KOPIS 등록값(김재민·유아름)과 일치합니다. 공식 상세·포스터에 배역명이 없어 roles·castRoles는 비워 두었고, 회차별 캐스팅 구분이 없어 전 회차 2명 동일 캐스트로 기재했습니다. 회차는 NOL 공식 회차 목록(11/17~11/19 19:00, 총 3회)과 일치하도록 기존 1회(11/17)를 3회로 보강했습니다. 작·연출 김진만, 극단 앙상블입니다. 배우칩은 NOL 공식 상세 캐스트 컷에서 2명 신규 등록했습니다(기존 김재민 칩 actor-48318과 얼굴을 대조했으나 달라 재사용하지 않았습니다). NOL 할인(학생·장애인·국가유공자·예술인 각 15,000원 50%)을 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf303788",
@@ -108793,14 +109223,106 @@
         {
           "date": "2026-11-17",
           "time": "19:00",
-          "cast": []
+          "cast": [
+            "장진욱",
+            "주인서"
+          ],
+          "badge": "첫공"
+        },
+        {
+          "date": "2026-11-18",
+          "time": "19:00",
+          "cast": [
+            "장진욱",
+            "주인서"
+          ]
+        },
+        {
+          "date": "2026-11-19",
+          "time": "19:00",
+          "cast": [
+            "장진욱",
+            "주인서"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-303788-student",
+          "title": "학생 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 본인만",
+          "desc": "학생 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014993",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014993",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        },
+        {
+          "id": "ev-303788-disabled",
+          "title": "장애인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 동반 3인 포함(총 4인)",
+          "desc": "장애인 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014993",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014993",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        },
+        {
+          "id": "ev-303788-veteran",
+          "title": "국가유공자 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 동반 3인 포함(총 4인)",
+          "desc": "국가유공자 본인 및 동반 3인(총 4인) · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014993",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014993",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        },
+        {
+          "id": "ev-303788-artist",
+          "title": "예술인 할인 50%",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (11/17~11/19) · 본인만",
+          "desc": "예술인 본인만 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26014993",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014993",
+          "dates": [
+            "2026-11-17",
+            "2026-11-18",
+            "2026-11-19"
+          ],
+          "dateStart": "2026-11-17",
+          "dateEnd": "2026-11-19"
+        }
+      ],
       "kopisId": "PF303788",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-19T18:00:00+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": null,
+      "actorPhotos": {
+        "장진욱": "./assets/actors/show-pf303788-01.webp",
+        "주인서": "./assets/actors/show-pf303788-02.webp"
+      },
+      "castNote": "출연진은 NOL 공식 상세 및 KOPIS 등록값(장진욱·주인서)과 일치합니다. 공식 상세·포스터에 배역명이 없어 roles·castRoles는 비워 두었고, 회차별 캐스팅 구분이 없어 전 회차 2명 동일 캐스트로 기재했습니다. 회차는 NOL 공식 회차 목록(11/17~11/19 19:00, 총 3회)과 일치하도록 기존 1회(11/17)를 3회로 보강했습니다. 작·연출 나진환, 극단 피악(PIAC)입니다. NOL 공식 상세의 작품명은 \"연극 <배우를 꿈꾸는 두 무덤지기>\"이나 카탈로그 제목(배우를 꿈꾸는 무덤지기들)은 그대로 두었습니다. 배우칩은 NOL 공식 상세 프로필 컷에서 2명 신규 등록했습니다. NOL 할인(학생·장애인·국가유공자·예술인 각 15,000원 50%)을 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf304228",
@@ -129960,7 +130482,10 @@
           "url": "https://timeticket.co.kr/product/7267"
         }
       ],
-      "roles": [],
+      "roles": [
+        "블랙",
+        "화이트"
+      ],
       "cast": [
         "최성원",
         "박규민"
@@ -129970,14 +130495,67 @@
         {
           "date": "2026-08-05",
           "time": "20:00",
-          "cast": []
+          "cast": [
+            "최성원",
+            "박규민"
+          ],
+          "badge": "첫공"
+        },
+        {
+          "date": "2026-08-06",
+          "time": "20:00",
+          "cast": [
+            "최성원",
+            "박규민"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-296303-early",
+          "title": "조기예매 할인 10,000원",
+          "place": "NOL티켓",
+          "timeText": "7/31까지 예매 시 · 전 회차 (8/5~8/6)",
+          "desc": "2026년 7월 31일까지 예매 시 적용 · 정상가 20,000원 → 10,000원",
+          "url": "https://nol.yanolja.com/ticket/products/26010599",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26010599",
+          "dates": [
+            "2026-08-05",
+            "2026-08-06"
+          ],
+          "dateStart": "2026-08-05",
+          "dateEnd": "2026-08-06"
+        },
+        {
+          "id": "ev-296303-student",
+          "title": "학생 할인 14,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (8/5~8/6) · 본인만",
+          "desc": "중·고·대학생 포함(학생증 및 재학증명서 필참) · 정상가 20,000원 → 14,000원 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26010599",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26010599",
+          "dates": [
+            "2026-08-05",
+            "2026-08-06"
+          ],
+          "dateStart": "2026-08-05",
+          "dateEnd": "2026-08-06"
+        }
+      ],
       "kopisId": "PF296303",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-03T11:48:53+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": {
+        "블랙": [
+          "최성원"
+        ],
+        "화이트": [
+          "박규민"
+        ]
+      },
+      "castNote": "배역·출연진은 NOL 공식 상세 CAST & CHARACTERS(블랙 Black 최성원 / 화이트 White 박규민) 및 공식 포스터 기준이며 KOPIS 등록값과 일치합니다. 회차는 NOL 공식 회차 목록(8/5·8/6 20:00, 총 2회)과 일치하도록 기존 1회에 8/6 20:00을 보강했습니다. NOL 공식 상세 크레딧 기준 작 코맥 매카시 / 연출 남혁준 / 프로듀서 전서현 / 그래픽디자이너 양혜영 / 제작 아리 컴퍼니 / 주최 N뮤즈페스티벌 조직위원회 / 주관 나인진엔터테인먼트입니다. NOL 상세에는 배우 프로필 사진이 없어(체스 말 이미지만 있음) 배우칩은 등록하지 않았습니다. NOL 할인(조기예매 10,000원 ~7/31까지 예매 시 / 학생 14,000원, 정상가 20,000원)을 이벤트로 등록했습니다. 공식 포스터에는 \"N뮤즈페스티벌 #8\" 표기가 있어 KOPIS 제목의 \"#8 겟팅 아웃\"과 번호가 겹칩니다(제목은 그대로 두었습니다)."
     },
     {
       "id": "show_cat_k-pf296885",
@@ -131521,26 +132099,131 @@
           "url": "https://timeticket.co.kr/product/7266"
         }
       ],
-      "roles": [],
-      "cast": [],
+      "roles": [
+        "알린",
+        "알리",
+        "루비",
+        "칼",
+        "베니",
+        "교도관/의사"
+      ],
+      "cast": [
+        "이채연",
+        "박수연",
+        "이소리",
+        "김영준",
+        "김무정",
+        "이귀우"
+      ],
       "schedule": null,
       "performances": [
         {
           "date": "2026-08-08",
           "time": "20:00",
-          "cast": []
+          "cast": [
+            "이채연",
+            "박수연",
+            "이소리",
+            "김영준",
+            "김무정",
+            "이귀우"
+          ],
+          "badge": "첫공"
         },
         {
           "date": "2026-08-09",
           "time": "20:00",
-          "cast": []
+          "cast": [
+            "이채연",
+            "박수연",
+            "이소리",
+            "김영준",
+            "김무정",
+            "이귀우"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-296348-early",
+          "title": "조기예매 할인 10,000원",
+          "place": "NOL티켓",
+          "timeText": "7/31까지 예매 시 · 전 회차 (8/8~8/9)",
+          "desc": "2026년 7월 31일까지 예매 시 적용(타임티켓 공지: 7/22~7/31) · 정상가 20,000원 → 10,000원",
+          "url": "https://nol.yanolja.com/ticket/products/26010606",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26010606",
+          "dates": [
+            "2026-08-08",
+            "2026-08-09"
+          ],
+          "dateStart": "2026-08-08",
+          "dateEnd": "2026-08-09"
+        },
+        {
+          "id": "ev-296348-artist",
+          "title": "예술인패스 할인 14,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (8/8~8/9) · 본인만",
+          "desc": "예술인패스 소지자 · 정상가 20,000원 → 14,000원 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26010606",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26010606",
+          "dates": [
+            "2026-08-08",
+            "2026-08-09"
+          ],
+          "dateStart": "2026-08-08",
+          "dateEnd": "2026-08-09"
+        },
+        {
+          "id": "ev-296348-student",
+          "title": "학생 할인 14,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (8/8~8/9) · 본인만",
+          "desc": "초·중·고·대학생 포함 · 정상가 20,000원 → 14,000원 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26010606",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26010606",
+          "dates": [
+            "2026-08-08",
+            "2026-08-09"
+          ],
+          "dateStart": "2026-08-08",
+          "dateEnd": "2026-08-09"
+        }
+      ],
       "kopisId": "PF296348",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-31T11:08:43+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": {
+        "알린": [
+          "이채연"
+        ],
+        "알리": [
+          "박수연"
+        ],
+        "루비": [
+          "이소리"
+        ],
+        "칼": [
+          "김영준"
+        ],
+        "베니": [
+          "김무정"
+        ],
+        "교도관/의사": [
+          "이귀우"
+        ]
+      },
+      "actorPhotos": {
+        "이채연": "./assets/actors/show-pf296348-01.webp",
+        "박수연": "./assets/actors/show-pf296348-02.webp",
+        "이소리": "./assets/actors/show-pf296348-03.webp",
+        "김영준": "./assets/actors/show-pf296348-04.webp",
+        "김무정": "./assets/actors/show-pf296348-05.webp",
+        "이귀우": "./assets/actors/show-pf296348-06.webp"
+      },
+      "castNote": "출연진·배역은 제작사 아리컴퍼니 공식 X(@ARRi_theatre) CAST 공지(2026-07-27) 및 인물소개 이미지(알린 이채연 / 알리 박수연 / 루비 이소리 / 칼 김영준 / 베니 김무정 / 교도관·의사 이귀우) 기준입니다. KOPIS·NOL 상세에는 출연진이 등록되어 있지 않아(제작진 남혁준·전서현·양혜영만 확인) 제작사 공식 X로 보강했습니다. 회차는 NOL 공식 회차 목록(8/8·8/9 20:00, 총 2회)과 일치하며 전 회차 6명 동일 캐스트입니다. 배우칩은 공식 X CAST 이미지에서 6명 모두 신규 등록했습니다(기존 김영준·이귀우 칩과 얼굴을 대조했으나 동명이인으로 달라 재사용하지 않았습니다). NOL 할인(조기예매 10,000원 ~7/31까지 예매 시 / 예술인패스 14,000원 / 학생 14,000원, 정상가 20,000원)을 이벤트로 등록했습니다. 제작사 공식 게시물에는 \"리딩극 <겟팅 아웃>\"으로 표기되어 있습니다."
     },
     {
       "id": "show_cat_k-pf296932",
@@ -197229,37 +197912,139 @@
       ],
       "roles": [],
       "cast": [
-        "김선구",
-        "조희지",
-        "김지수",
         "김민정",
+        "김선구",
+        "김지수",
+        "김태훈",
         "김한솔",
         "박사랑",
-        "김태훈"
+        "조희지"
       ],
       "schedule": null,
       "performances": [
         {
           "date": "2026-07-02",
           "time": "20:00",
-          "cast": []
+          "cast": [
+            "김민정",
+            "김선구",
+            "김지수",
+            "김태훈",
+            "김한솔",
+            "박사랑",
+            "조희지"
+          ],
+          "badge": "첫공"
+        },
+        {
+          "date": "2026-07-03",
+          "time": "20:00",
+          "cast": [
+            "김민정",
+            "김선구",
+            "김지수",
+            "김태훈",
+            "김한솔",
+            "박사랑",
+            "조희지"
+          ]
         },
         {
           "date": "2026-07-04",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "김민정",
+            "김선구",
+            "김지수",
+            "김태훈",
+            "김한솔",
+            "박사랑",
+            "조희지"
+          ]
         },
         {
           "date": "2026-07-04",
           "time": "19:00",
-          "cast": []
+          "cast": [
+            "김민정",
+            "김선구",
+            "김지수",
+            "김태훈",
+            "김한솔",
+            "박사랑",
+            "조희지"
+          ]
+        },
+        {
+          "date": "2026-07-05",
+          "time": "15:00",
+          "cast": [
+            "김민정",
+            "김선구",
+            "김지수",
+            "김태훈",
+            "김한솔",
+            "박사랑",
+            "조희지"
+          ]
+        },
+        {
+          "date": "2026-07-05",
+          "time": "19:00",
+          "cast": [
+            "김민정",
+            "김선구",
+            "김지수",
+            "김태훈",
+            "김한솔",
+            "박사랑",
+            "조희지"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-293871-sns",
+          "title": "도토리 도르리 SNS 팔로우 할인 15,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (7/2~7/5) · 팔로우 대상",
+          "desc": "극단 도토리 도르리 SNS(@project.dotol_doruri) 팔로우 대상 · 정상가 20,000원 → 15,000원 · 현장에서 티켓 수령 시 증빙자료 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26008638",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26008638",
+          "dates": [
+            "2026-07-02",
+            "2026-07-03",
+            "2026-07-04",
+            "2026-07-05"
+          ],
+          "dateStart": "2026-07-02",
+          "dateEnd": "2026-07-05"
+        },
+        {
+          "id": "ev-293871-group",
+          "title": "단체 할인 10,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (7/2~7/5) · 5인 이상 단체",
+          "desc": "5인 이상 단체 예매 시 적용 · 정상가 20,000원 → 10,000원 · 현장에서 티켓 수령 시 증빙자료 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26008638",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26008638",
+          "dates": [
+            "2026-07-02",
+            "2026-07-03",
+            "2026-07-04",
+            "2026-07-05"
+          ],
+          "dateStart": "2026-07-02",
+          "dateEnd": "2026-07-05"
+        }
+      ],
       "kopisId": "PF293871",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-02T15:01:27+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": null,
+      "castNote": "출연진은 KOPIS 등록 출연진과 NOL 공식 포스터 하단 크레딧(김민정·김선구·김지수·김태훈·김한솔·박사랑·조희지, 7명)이 일치합니다. 배역명은 KOPIS·NOL 상세·공식 포스터 어디에도 공개되지 않아 roles·castRoles는 비워 두었습니다. 회차는 NOL 공식 회차 목록(7/2~7/3 20:00, 7/4~7/5 15:00·19:00, 총 6회)과 일치하도록 기존 3회를 6회로 보강했습니다. 공식 포스터 기준 원작 김사랑 / 각색·연출 김민정 / 음악 이홍균 / 무대 이서진 / 조명 김범수 / 음향오퍼 송민경 / 진행 이인호 / 제작 극단 도토리 도르리 / 주최 N뮤즈페스티벌 조직위원회 / 주관 나인진엔터테인먼트입니다. NOL 상세에는 할인 안내 이미지만 있고 출연진 프로필 사진이 없어 배우칩은 등록하지 않았습니다(공식 인스타그램 @project.dotol_doruri는 로그인 벽으로 확인하지 못했습니다). NOL 할인 정보(도토리 도르리 SNS 팔로우 할인 15,000원 / 5인 이상 단체 할인 10,000원, 정상가 20,000원)를 이벤트로 등록했습니다."
     },
     {
       "id": "show_cat_k-pf292515",
@@ -204408,41 +205193,151 @@
           "url": "http://playticket.co.kr/nav/detail.html?idx=4438"
         }
       ],
-      "roles": [],
+      "roles": [
+        "혜미",
+        "어린선미",
+        "선미",
+        "히어로"
+      ],
       "cast": [
-        "안준형",
+        "정인정",
         "신혜선",
         "김원희",
-        "정인정"
+        "안준형"
       ],
       "schedule": null,
       "performances": [
         {
           "date": "2026-07-23",
           "time": "20:00",
-          "cast": []
+          "cast": [
+            "정인정",
+            "신혜선",
+            "김원희",
+            "안준형"
+          ],
+          "badge": "첫공"
+        },
+        {
+          "date": "2026-07-24",
+          "time": "20:00",
+          "cast": [
+            "정인정",
+            "신혜선",
+            "김원희",
+            "안준형"
+          ]
         },
         {
           "date": "2026-07-25",
           "time": "15:00",
-          "cast": []
+          "cast": [
+            "정인정",
+            "신혜선",
+            "김원희",
+            "안준형"
+          ]
         },
         {
           "date": "2026-07-25",
           "time": "19:00",
-          "cast": []
+          "cast": [
+            "정인정",
+            "신혜선",
+            "김원희",
+            "안준형"
+          ]
         },
         {
           "date": "2026-07-26",
           "time": "17:00",
-          "cast": []
+          "cast": [
+            "정인정",
+            "신혜선",
+            "김원희",
+            "안준형"
+          ],
+          "badge": "막공"
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "id": "ev-295466-acquaintance",
+          "title": "지인 할인 20,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (7/23~7/26) · 1인 1매",
+          "desc": "배우·스텝 가족 혹은 지인 · 정상가 30,000원 → 20,000원 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26009318",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26009318",
+          "dates": [
+            "2026-07-23",
+            "2026-07-24",
+            "2026-07-25",
+            "2026-07-26"
+          ],
+          "dateStart": "2026-07-23",
+          "dateEnd": "2026-07-26"
+        },
+        {
+          "id": "ev-295466-artist",
+          "title": "예술인 할인 20,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (7/23~7/26) · 1인 1매",
+          "desc": "예술인패스 지참 · 정상가 30,000원 → 20,000원 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26009318",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26009318",
+          "dates": [
+            "2026-07-23",
+            "2026-07-24",
+            "2026-07-25",
+            "2026-07-26"
+          ],
+          "dateStart": "2026-07-23",
+          "dateEnd": "2026-07-26"
+        },
+        {
+          "id": "ev-295466-student",
+          "title": "대학생 할인 15,000원",
+          "place": "NOL티켓",
+          "timeText": "전 회차 (7/23~7/26) · 본인만",
+          "desc": "대학생 본인만(학생증 필참) · 정상가 30,000원 → 15,000원 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+          "url": "https://nol.yanolja.com/ticket/products/26009318",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26009318",
+          "dates": [
+            "2026-07-23",
+            "2026-07-24",
+            "2026-07-25",
+            "2026-07-26"
+          ],
+          "dateStart": "2026-07-23",
+          "dateEnd": "2026-07-26"
+        }
+      ],
       "kopisId": "PF295466",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-27T11:41:42+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-18T23:27:11.000Z",
+      "castRoles": {
+        "혜미": [
+          "정인정"
+        ],
+        "어린선미": [
+          "신혜선"
+        ],
+        "선미": [
+          "김원희"
+        ],
+        "히어로": [
+          "안준형"
+        ]
+      },
+      "actorPhotos": {
+        "정인정": "./assets/actors/show-pf295466-01.webp",
+        "신혜선": "./assets/actors/show-pf295466-02.webp",
+        "김원희": "./assets/actors/show-pf295466-03.webp",
+        "안준형": "./assets/actors/show-pf295466-04.webp"
+      },
+      "castNote": "배역·출연진은 NOL 공식 상세 CAST & CHARACTERS(혜미 정인정 / 어린선미 신혜선 / 선미 김원희 / 히어로 안준형)와 공식 포스터 기준이며 KOPIS 등록값과 일치합니다. 회차는 NOL 공식 회차 목록(7/23~7/24 20:00, 7/25 15:00·19:00, 7/26 17:00, 총 5회)과 일치하도록 기존 4회에 7/24 20:00을 보강했습니다. 공식 상세 기준 제작 정:지 / 주최 N뮤즈페스티벌 추진위원회 / 주관 나인진엔터테인먼트 / 조연출 김선영 / 드라마투르그 서영학, 관람연령 만 18세 이상, 러닝타임 65분입니다. NOL 할인(지인 20,000원 / 예술인 20,000원 / 대학생 15,000원, 정상가 30,000원)을 이벤트로 등록했습니다. 배우칩은 NOL 공식 상세 캐스트 컷에서 4명 모두 신규 등록했습니다(기존 신혜선 칩 actor-53560과 얼굴을 대조했으나 달라 재사용하지 않았습니다). 공식 포스터에는 \"N뮤즈페스티벌 #6\" 표기가 있어 KOPIS 제목의 번호 표기와 다릅니다(제목은 그대로 두었습니다)."
     },
     {
       "id": "show_cat_k-pf294158",
