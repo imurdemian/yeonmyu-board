@@ -1834,6 +1834,52 @@ span.rv-star { cursor: default; }
 .sb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .sb-actions .btn { flex: 1 1 auto; }
 
+/* 75차 — 작품별 도장판 묶음 · `＋ 도장판 추가` · 회차 배정 */
+.stamp-group { display: flex; flex-direction: column; gap: 9px; }
+.sg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 0; }
+.sg-head > div { min-width: 0; }
+.sg-name {
+  font-size: 13px; font-weight: 800; letter-spacing: -0.02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sg-count { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--text-sub); }
+.sg-head .btn { flex: 0 0 auto; }
+.ba-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+.ba-pill {
+  font-size: 11.5px; font-weight: 700; color: var(--text-sub);
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 9px;
+}
+.ba-pill b { color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.ba-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ba-row {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 9px 10px; border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface);
+}
+.ba-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ba-date { font-size: 12.5px; font-weight: 800; }
+.ba-sub { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ba-pick {
+  width: 100%; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 8px 30px 8px 10px; border-radius: 10px;
+  border: 1px solid var(--border-strong); background-color: var(--surface-2); color: var(--text);
+}
+/* 관극 카드의 도장판 적립 칸 — 도장판이 여러 장일 때 */
+.db-row { gap: 8px; margin-bottom: 4px; }
+.db-row .db-name {
+  flex: 0 0 auto; max-width: 48%;
+  font-size: 11.5px; font-weight: 800; color: var(--text-sub);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.db-row.on .db-name { color: var(--accent-ink); }
+.db-pick { margin-top: 8px; }
+.db-pick select {
+  width: 100%; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 9px 30px 9px 10px; border-radius: 10px;
+  border: 1px solid var(--border-strong); background-color: var(--surface-2); color: var(--text);
+}
+
 /* 도장판 편집: 혜택 구간 행 */
 .ms-edit { display: flex; flex-direction: column; gap: 6px; }
 .ms-edit-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px; align-items: center; }
@@ -2826,22 +2872,7 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .section-head h2 { white-space: nowrap; }
 .section-head .pill { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* ── 55차 — 도장판 모달의 재관람 공지 자동 채우기 ─────────────────── */
-.sb-ai {
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 10px; margin: 0 0 4px;
-  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-.sb-ai .sb-ai-image {
-  padding: 12px 14px; font-size: 13.5px; border-radius: 12px; letter-spacing: -0.01em;
-}
-.sb-ai .ai-lead { margin: 0; }
-.sb-ai .ai-box { background: var(--surface); }
-.sb-ai .ai-status, .sb-ai .ai-hint { margin: 0; }
-.sb-ai .ai-hint { display: block; font-size: 11px; line-height: 1.5; color: var(--text-sub); }
-.sb-ai .ai-hint b { color: var(--text); font-weight: 800; }
-.sb-ai .ai-hint a { color: var(--accent-ink); font-weight: 700; }
+/* ── 55차 — 도장판 모달의 재관람 공지 자동 채우기 (75차에 걷어냄) ── */
 
 /* ── 공지·캐스팅표 가져오기 · 공용 DB 제보 (10차 수정) ─────────────── */
 .ai-box {
