@@ -51151,14 +51151,73 @@
     {
      "date": "2026-12-16",
      "time": "20:00",
-     "cast": []
+     "cast": [
+      "김동순",
+      "박영남",
+      "양신우",
+      "박현서",
+      "나은채",
+      "강이준"
+     ],
+     "badge": "첫공"
     }
    ],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-dck-relay",
+     "title": "릴레이 관람 할인 33%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (12/16)",
+     "desc": "페스티벌 2회차 이상 관람자 · 페스티벌 유료 티켓 또는 예약내역 제시 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26016701",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26016701",
+     "dates": [
+      "2026-12-16"
+     ],
+     "dateStart": "2026-12-16",
+     "dateEnd": "2026-12-16"
+    },
+    {
+     "id": "ev-dck-artist",
+     "title": "예술인 할인 33%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (12/16)",
+     "desc": "예술인패스 소지자 본인만 · 예술인패스 지참 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26016701",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26016701",
+     "dates": [
+      "2026-12-16"
+     ],
+     "dateStart": "2026-12-16",
+     "dateEnd": "2026-12-16"
+    },
+    {
+     "id": "ev-dck-disabled",
+     "title": "장애인·국가유공자 할인 33%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (12/16)",
+     "desc": "장애인·국가유공자 본인만 · 장애인증·국가유공자증 지참 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26016701",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26016701",
+     "dates": [
+      "2026-12-16"
+     ],
+     "dateStart": "2026-12-16",
+     "dateEnd": "2026-12-16"
+    }
+   ],
    "kopisId": "PF307381",
    "kopisState": "공연예정",
    "kopisUpdatedAt": "2026-11-25T15:00:03+09:00",
-   "updatedAt": "2026-12-14T19:02:38.987Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "김동순": "./assets/actors/show-pf307381-01.webp",
+    "박영남": "./assets/actors/show-pf307381-02.webp",
+    "양신우": "./assets/actors/show-pf307381-03.webp",
+    "박현서": "./assets/actors/show-pf307381-04.webp",
+    "나은채": "./assets/actors/show-pf307381-05.webp",
+    "강이준": "./assets/actors/show-pf307381-06.webp"
+   }
   },
   {
    "id": "show_cat_k-pf306845",
@@ -128297,7 +128356,12 @@
     "옹녀",
     "애살이",
     "변사또",
-    "안선비"
+    "안선비",
+    "소날두",
+    "천하대장군",
+    "지하여장군",
+    "노승",
+    "작가"
    ],
    "cast": [
     "이상우",
@@ -128306,36 +128370,102 @@
     "서유경",
     "김지수",
     "이범준",
-    "박호성"
+    "박호성",
+    "이희승",
+    "김민희",
+    "이윤주",
+    "엄준용",
+    "서희호"
    ],
    "schedule": null,
    "performances": [
     {
      "date": "2026-10-24",
      "time": "16:00",
-     "cast": []
+     "cast": [
+      "이상우",
+      "이연우",
+      "김지수",
+      "이범준",
+      "박호성",
+      "이희승",
+      "김민희",
+      "이윤주",
+      "엄준용",
+      "서희호"
+     ],
+     "badge": "첫공"
     },
     {
      "date": "2026-10-24",
      "time": "19:00",
-     "cast": []
+     "cast": [
+      "이상우",
+      "이수미",
+      "서유경",
+      "이범준",
+      "박호성",
+      "이희승",
+      "김민희",
+      "이윤주",
+      "엄준용",
+      "서희호"
+     ]
     },
     {
      "date": "2026-10-25",
      "time": "15:00",
-     "cast": []
+     "cast": [
+      "이상우",
+      "이수미",
+      "김지수",
+      "이범준",
+      "박호성",
+      "이희승",
+      "김민희",
+      "이윤주",
+      "엄준용",
+      "서희호"
+     ]
     },
     {
      "date": "2026-10-25",
      "time": "18:00",
-     "cast": []
+     "cast": [
+      "이상우",
+      "이연우",
+      "서유경",
+      "이범준",
+      "박호성",
+      "이희승",
+      "김민희",
+      "이윤주",
+      "엄준용",
+      "서희호"
+     ],
+     "badge": "막공"
     }
    ],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-nnb-artpass",
+     "title": "예술인패스 할인 10,000원",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (10/24~10/25)",
+     "desc": "예술인패스 소지자 10,000원 할인 · 현장에서 티켓 수령 시 증빙서류 확인(미지참 시 차액 지불)",
+     "url": "https://nol.yanolja.com/ticket/products/26014061",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26014061",
+     "dates": [
+      "2026-10-24"
+     ],
+     "dateStart": "2026-10-24",
+     "dateEnd": "2026-10-24"
+    }
+   ],
    "kopisId": "PF302304",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-10-02T15:00:00+09:00",
-   "updatedAt": "2026-12-15T21:26:35.000Z",
+   "updatedAt": "2026-12-18T15:16:57.000Z",
    "castRoles": {
     "강쇠": [
      "이상우"
@@ -128353,6 +128483,21 @@
     ],
     "안선비": [
      "박호성"
+    ],
+    "소날두": [
+     "이희승"
+    ],
+    "천하대장군": [
+     "김민희"
+    ],
+    "지하여장군": [
+     "이윤주"
+    ],
+    "노승": [
+     "엄준용"
+    ],
+    "작가": [
+     "서희호"
     ]
    },
    "actorPhotos": {
@@ -128362,7 +128507,11 @@
     "김지수": "./assets/actors/actor-57095.webp",
     "이범준": "./assets/actors/actor-55185.webp",
     "박호성": "./assets/actors/actor-57918.webp",
-    "이상우": "./assets/actors/actor-57919.webp"
+    "이상우": "./assets/actors/actor-57919.webp",
+    "이희승": "./assets/actors/actor-57355.webp",
+    "김민희": "./assets/actors/actor-57008.webp",
+    "이윤주": "./assets/actors/actor-57921.webp",
+    "엄준용": "./assets/actors/actor-57649.webp"
    }
   },
   {
@@ -140107,14 +140256,24 @@
     {
      "date": "2026-04-25",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "김봉석",
+      "이경열",
+      "김성연"
+     ],
+     "badge": "첫공"
     }
    ],
    "events": [],
    "kopisId": "PF289838",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-04-21T15:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "김봉석": "./assets/actors/show-pf289838-01.webp",
+    "이경열": "./assets/actors/show-pf289838-02.webp",
+    "김성연": "./assets/actors/show-pf289838-03.webp"
+   }
   },
   {
    "id": "show_cat_k-pf288238",
@@ -148455,14 +148614,25 @@
     {
      "date": "2026-05-23",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "이호연",
+      "남상우",
+      "이승협",
+      "김성연"
+     ],
+     "badge": "첫공"
     }
    ],
    "events": [],
    "kopisId": "PF291933",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-05-21T15:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "남상우": "./assets/actors/show-pf291933-01.webp",
+    "이승협": "./assets/actors/show-pf291933-02.webp",
+    "김성연": "./assets/actors/show-pf291933-03.webp"
+   }
   },
   {
    "id": "show_cat_k-pf289063",
@@ -154778,7 +154948,12 @@
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26007633"
     }
    ],
-   "roles": [],
+   "roles": [
+    "여자",
+    "남자",
+    "소녀",
+    "음악"
+   ],
    "cast": [
     "이지민",
     "신승현",
@@ -154786,41 +154961,195 @@
     "우민정",
     "남궁설",
     "박해인",
-    "이산"
+    "이산",
+    "조민주"
    ],
    "schedule": null,
    "performances": [
     {
      "date": "2026-06-18",
      "time": "19:30",
-     "cast": []
+     "cast": [
+      "이지민",
+      "신승현",
+      "김리원",
+      "우민정",
+      "남궁설",
+      "박해인",
+      "이산",
+      "조민주"
+     ],
+     "badge": "첫공"
     },
     {
      "date": "2026-06-19",
      "time": "19:30",
-     "cast": []
+     "cast": [
+      "이지민",
+      "신승현",
+      "김리원",
+      "우민정",
+      "남궁설",
+      "박해인",
+      "이산",
+      "조민주"
+     ]
     },
     {
      "date": "2026-06-20",
      "time": "15:00",
-     "cast": []
+     "cast": [
+      "이지민",
+      "신승현",
+      "김리원",
+      "우민정",
+      "남궁설",
+      "박해인",
+      "이산",
+      "조민주"
+     ]
     },
     {
      "date": "2026-06-20",
      "time": "19:30",
-     "cast": []
+     "cast": [
+      "이지민",
+      "신승현",
+      "김리원",
+      "우민정",
+      "남궁설",
+      "박해인",
+      "이산",
+      "조민주"
+     ]
     },
     {
      "date": "2026-06-21",
      "time": "15:00",
-     "cast": []
+     "cast": [
+      "이지민",
+      "신승현",
+      "김리원",
+      "우민정",
+      "남궁설",
+      "박해인",
+      "이산",
+      "조민주"
+     ],
+     "badge": "막공"
     }
    ],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-ktd-early",
+     "title": "얼리버드 할인 20%",
+     "place": "NOL티켓",
+     "timeText": "5/29 14:00 ~ 6/5 기간 내 예매 시",
+     "desc": "05.29~06.05 기간 내 구매 시 적용 (예매 오픈 5/29 14:00) · 타 할인과 중복 적용 불가 · 증빙자료 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26007633",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26007633",
+     "dates": [
+      "2026-05-29",
+      "2026-05-30",
+      "2026-05-31",
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-03",
+      "2026-06-04",
+      "2026-06-05"
+     ],
+     "dateStart": "2026-05-29",
+     "dateEnd": "2026-06-05"
+    },
+    {
+     "id": "ev-ktd-pair",
+     "title": "우리가 기다리던 건가? (2인 할인 15%)",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (6/18~6/21)",
+     "desc": "2인 예매 및 관람 시 15% 할인 · 타 할인과 중복 적용 불가 · 증빙자료 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26007633",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26007633",
+     "dates": [
+      "2026-06-18"
+     ],
+     "dateStart": "2026-06-18",
+     "dateEnd": "2026-06-18"
+    },
+    {
+     "id": "ev-ktd-revisit",
+     "title": "또 만났네 (재관람 할인 10%)",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (6/18~6/21)",
+     "desc": "극단 선언 작품(당연한 살인자의 전말, 살점: 잃어버리고 배우는, 기다림: attendez) 관람 내역서나 실물 티켓 소지자에 한함 · 재관람 할인 도장이 날인된 티켓 재사용 불가 · 증빙 미지참 시 정가 대비 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26007633",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26007633",
+     "dates": [
+      "2026-06-18"
+     ],
+     "dateStart": "2026-06-18",
+     "dateEnd": "2026-06-18"
+    },
+    {
+     "id": "ev-ktd-teen",
+     "title": "청소년 할인 10%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (6/18~6/21)",
+     "desc": "청소년(2008년~2013년 출생자) 본인만 적용 · 실 관람자의 증빙서류에 명시된 출생년도 기준 · 티켓 수령 시 할인 대상자의 출생년도가 명시된 신분증(학생증·여권·건강보험증·주민등록등본·주민등록증 등) 필수 지참",
+     "url": "https://nol.yanolja.com/ticket/products/26007633",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26007633",
+     "dates": [
+      "2026-06-18"
+     ],
+     "dateStart": "2026-06-18",
+     "dateEnd": "2026-06-18"
+    },
+    {
+     "id": "ev-ktd-sns",
+     "title": "SNS 팔로우 할인 10%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (6/18~6/21)",
+     "desc": "극단 선언 인스타그램(@team.seoneon) 팔로우 시 할인 · 티켓 수령 시 팔로우 확인 · 증빙자료 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/26007633",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/26007633",
+     "dates": [
+      "2026-06-18"
+     ],
+     "dateStart": "2026-06-18",
+     "dateEnd": "2026-06-18"
+    }
+   ],
    "kopisId": "PF292703",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-06-01T18:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "castRoles": {
+    "여자": [
+     "이지민"
+    ],
+    "남자": [
+     "신승현"
+    ],
+    "소녀": [
+     "김리원",
+     "우민정"
+    ],
+    "음악": [
+     "남궁설",
+     "박해인",
+     "이산",
+     "조민주"
+    ]
+   },
+   "actorPhotos": {
+    "이지민": "./assets/actors/show-pf292703-01.webp",
+    "신승현": "./assets/actors/show-pf292703-02.webp",
+    "김리원": "./assets/actors/show-pf292703-03.webp",
+    "우민정": "./assets/actors/show-pf292703-04.webp",
+    "남궁설": "./assets/actors/show-pf292703-05.webp",
+    "박해인": "./assets/actors/show-pf292703-06.webp",
+    "이산": "./assets/actors/show-pf292703-07.webp",
+    "조민주": "./assets/actors/show-pf292703-08.webp"
+   }
   },
   {
    "id": "show_cat_k-pf290609",
@@ -175514,14 +175843,24 @@
     {
      "date": "2026-01-31",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "조성진",
+      "이태건",
+      "김성연"
+     ],
+     "badge": "첫공"
     }
    ],
    "events": [],
    "kopisId": "PF283277",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-01-15T15:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "조성진": "./assets/actors/show-pf283277-01.webp",
+    "이태건": "./assets/actors/show-pf283277-02.webp",
+    "김성연": "./assets/actors/show-pf283277-03.webp"
+   }
   },
   {
    "id": "show_cat_k-pf282564",
@@ -178919,14 +179258,114 @@
     {
      "date": "2026-02-21",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "김성녀"
+     ],
+     "badge": "첫공"
     }
    ],
-   "events": [],
+   "events": [
+    {
+     "id": "ev-dnw-early",
+     "title": "조기예매 할인 30%",
+     "place": "NOL티켓",
+     "timeText": "12/24 15:00 ~ 1/16 예매 시",
+     "desc": "2026년 1월 16일 이내 예매자 한정 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/25018196",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/25018196",
+     "dates": [
+      "2025-12-24",
+      "2025-12-25",
+      "2025-12-26",
+      "2025-12-27",
+      "2025-12-28",
+      "2025-12-29",
+      "2025-12-30",
+      "2025-12-31",
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-04",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-07",
+      "2026-01-08",
+      "2026-01-09",
+      "2026-01-10",
+      "2026-01-11",
+      "2026-01-12",
+      "2026-01-13",
+      "2026-01-14",
+      "2026-01-15",
+      "2026-01-16"
+     ],
+     "dateStart": "2025-12-24",
+     "dateEnd": "2026-01-16"
+    },
+    {
+     "id": "ev-dnw-gwanak",
+     "title": "관악구민 할인 20%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (2/21)",
+     "desc": "관악구 거주자·관내 재직 및 학생 포함 · 증빙자료(신분증·사원증·학생증 등) 지참 · 1인 4매 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/25018196",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/25018196",
+     "dates": [
+      "2026-02-21"
+     ],
+     "dateStart": "2026-02-21",
+     "dateEnd": "2026-02-21"
+    },
+    {
+     "id": "ev-dnw-senior",
+     "title": "경로우대 할인 50%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (2/21)",
+     "desc": "65세 이상(1961년 이전 출생자) · 본인 포함 4매 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/25018196",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/25018196",
+     "dates": [
+      "2026-02-21"
+     ],
+     "dateStart": "2026-02-21",
+     "dateEnd": "2026-02-21"
+    },
+    {
+     "id": "ev-dnw-veteran",
+     "title": "국가유공자 할인 50%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (2/21)",
+     "desc": "국가보훈등록증 지참 · 본인 포함 4매 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/25018196",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/25018196",
+     "dates": [
+      "2026-02-21"
+     ],
+     "dateStart": "2026-02-21",
+     "dateEnd": "2026-02-21"
+    },
+    {
+     "id": "ev-dnw-disabled",
+     "title": "장애인(1~6등급) 할인 50%",
+     "place": "NOL티켓",
+     "timeText": "개막일부터 상시 (2/21)",
+     "desc": "장애인 복지카드 지참 · 본인 포함 4매 · 중복 할인 불가 · 증빙 미지참 시 현장 차액 지불",
+     "url": "https://nol.yanolja.com/ticket/products/25018196",
+     "sourceUrl": "https://nol.yanolja.com/ticket/products/25018196",
+     "dates": [
+      "2026-02-21"
+     ],
+     "dateStart": "2026-02-21",
+     "dateEnd": "2026-02-21"
+    }
+   ],
    "kopisId": "PF282255",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2025-12-26T18:00:03+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "김성녀": "./assets/actors/show-pf282255-01.webp"
+   }
   },
   {
    "id": "show_cat_k-pf284465",
@@ -180697,7 +181136,14 @@
      "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26001440"
     }
    ],
-   "roles": [],
+   "roles": [
+    "DJ",
+    "PD",
+    "엔지니어",
+    "작가",
+    "의문의 남자",
+    "초대 손님"
+   ],
    "cast": [
     "박지윤",
     "하태선",
@@ -180711,14 +181157,63 @@
     {
      "date": "2026-02-28",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "박지윤",
+      "하태선",
+      "장영근",
+      "김솔인",
+      "최호석",
+      "김소호"
+     ],
+     "badge": "첫공"
+    },
+    {
+     "date": "2026-03-01",
+     "time": "17:00",
+     "cast": [
+      "박지윤",
+      "하태선",
+      "장영근",
+      "김솔인",
+      "최호석",
+      "김소호"
+     ],
+     "badge": "막공"
     }
    ],
    "events": [],
    "kopisId": "PF284850",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-02-10T15:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "castRoles": {
+    "DJ": [
+     "박지윤"
+    ],
+    "PD": [
+     "하태선"
+    ],
+    "엔지니어": [
+     "장영근"
+    ],
+    "작가": [
+     "김솔인"
+    ],
+    "의문의 남자": [
+     "최호석"
+    ],
+    "초대 손님": [
+     "김소호"
+    ]
+   },
+   "actorPhotos": {
+    "박지윤": "./assets/actors/show-pf284850-01.webp",
+    "하태선": "./assets/actors/show-pf284850-02.webp",
+    "장영근": "./assets/actors/show-pf284850-03.webp",
+    "김솔인": "./assets/actors/show-pf284850-04.webp",
+    "최호석": "./assets/actors/show-pf284850-05.webp",
+    "김소호": "./assets/actors/show-pf284850-06.webp"
+   }
   },
   {
    "id": "show_cat_k-pf285333",
@@ -180752,14 +181247,24 @@
     {
      "date": "2026-02-28",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "강지수",
+      "양미숙",
+      "김성연"
+     ],
+     "badge": "첫공"
     }
    ],
    "events": [],
    "kopisId": "PF285333",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-02-19T15:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "강지수": "./assets/actors/show-pf285333-01.webp",
+    "양미숙": "./assets/actors/show-pf285333-02.webp",
+    "김성연": "./assets/actors/show-pf285333-03.webp"
+   }
   },
   {
    "id": "show_cat_k-pf285047",
@@ -186197,14 +186702,28 @@
     {
      "date": "2026-03-28",
      "time": "17:00",
-     "cast": []
+     "cast": [
+      "김세진",
+      "박이정화",
+      "김성연",
+      "민채연",
+      "김시언"
+     ],
+     "badge": "첫공"
     }
    ],
    "events": [],
    "kopisId": "PF287464",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-03-19T15:00:04+09:00",
-   "updatedAt": "2026-12-15T21:20:38.000Z"
+   "updatedAt": "2026-12-18T15:16:57.000Z",
+   "actorPhotos": {
+    "김세진": "./assets/actors/show-pf287464-01.webp",
+    "박이정화": "./assets/actors/show-pf287464-02.webp",
+    "김성연": "./assets/actors/show-pf287464-03.webp",
+    "민채연": "./assets/actors/show-pf287464-04.webp",
+    "김시언": "./assets/actors/show-pf287464-05.webp"
+   }
   },
   {
    "id": "show_cat_k-pf286589",
