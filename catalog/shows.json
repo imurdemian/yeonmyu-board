@@ -68396,7 +68396,7 @@
    "kopisId": "PF298163",
    "kopisState": "공연완료",
    "kopisUpdatedAt": "2026-11-26T17:47:05+09:00",
-   "updatedAt": "2026-12-18T06:10:00.000Z",
+   "updatedAt": "2026-12-18T06:30:00.000Z",
    "castRoles": {
     "이소리": [
      "전혜주",
@@ -68420,18 +68420,18 @@
     ]
    },
    "actorPhotos": {
-    "전혜주": "./assets/actors/actor-44523.webp",
-    "이아진": "./assets/actors/actor-3967.webp",
-    "김단이": "./assets/actors/actor-47864.webp",
-    "정욱진": "./assets/actors/actor-28470.webp",
-    "이진우": "./assets/actors/wilsam-10.webp",
-    "류찬열": "./assets/actors/broken-03.webp",
-    "이동수": "./assets/actors/actor-45360.webp",
-    "김준식": "./assets/actors/broken-05.webp",
-    "박상혁": "./assets/actors/wilsam-08.webp",
-    "이주찬": "./assets/actors/actor-57446.webp",
-    "정백선": "./assets/actors/actor-51318.webp",
-    "최기정": "./assets/actors/actor-53525.webp"
+    "전혜주": "./assets/actors/show-pf298163-01.webp",
+    "이아진": "./assets/actors/show-pf298163-02.webp",
+    "김단이": "./assets/actors/show-pf298163-03.webp",
+    "정욱진": "./assets/actors/show-pf298163-04.webp",
+    "이진우": "./assets/actors/show-pf298163-05.webp",
+    "류찬열": "./assets/actors/show-pf298163-06.webp",
+    "이동수": "./assets/actors/show-pf298163-07.webp",
+    "김준식": "./assets/actors/show-pf298163-08.webp",
+    "박상혁": "./assets/actors/show-pf298163-09.webp",
+    "이주찬": "./assets/actors/show-pf298163-11.webp",
+    "정백선": "./assets/actors/show-pf298163-10.webp",
+    "최기정": "./assets/actors/show-pf298163-12.webp"
    }
   },
   {
