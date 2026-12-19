@@ -122099,7 +122099,20 @@
       "kopisId": "PF298355",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:12:30+09:00",
-      "updatedAt": "2026-11-26T18:12:30+09:00"
+      "updatedAt": "2026-11-26T18:12:30+09:00",
+      "seatMapImages": [
+        {
+          "id": "karamazov-grade",
+          "label": "등급별 좌석배치도 (SEATING CHART)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 휠체어석",
+          "src": "./catalog/seatmaps/karamazov-grade.jpg",
+          "sourceUrl": "https://x.com/nepcontents/status/2085643720322593125",
+          "sourceLabel": "네버엔딩플레이 공식 X · 프리뷰 티켓오픈 안내 (2026-08-07)",
+          "note": "더 서울라이티움 G층 전용관. A·B·C블록."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298032",
@@ -125271,7 +125284,31 @@
         "지현준": "./assets/actors/actor-1967.webp",
         "신재희": "./assets/actors/actor-32741.webp",
         "신현준": "./assets/actors/actor-57693.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "gone-tomorrow-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · OP석 · R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/gone-tomorrow-grade.jpg",
+          "sourceUrl": "https://x.com/page1company/status/2084187559048200220",
+          "sourceLabel": "PAGE1 공식 X · 1차 티켓오픈 좌석배치도 (2026-08-03)",
+          "note": "홍익대 대학로 아트센터 대극장. OP구역·A~C구역 1층·2층. 일부 사이드 좌석은 판매보류 후 추후 오픈 예정."
+        },
+        {
+          "id": "gone-tomorrow-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "티켓링크 · 예스24 · NOL티켓",
+          "grades": "",
+          "src": "./catalog/seatmaps/gone-tomorrow-vendor.jpg",
+          "sourceUrl": "https://x.com/page1company/status/2084187559048200220",
+          "sourceLabel": "PAGE1 공식 X · 1차 티켓오픈 좌석배치도 (2026-08-03)",
+          "note": "홍익대 대학로 아트센터 대극장. 예매처별 좌석 구분, 일부 사이드 좌석은 판매보류."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf299291",
@@ -161014,7 +161051,31 @@
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-18T15:25:34+09:00",
       "updatedAt": "2026-08-18T15:25:34+09:00",
-      "venueId": "cube"
+      "venueId": "cube",
+      "seatMapImages": [
+        {
+          "id": "thedays-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · R석 · S석 · A석 · OP구역",
+          "src": "./catalog/seatmaps/thedays-seat-1f.jpg",
+          "sourceUrl": "http://www.d3art.co.kr/oart/OAFRDcube.droafr?goTo=acting2",
+          "sourceLabel": "디큐브 링크아트센터 공식 홈페이지 · 좌석배치도",
+          "note": "디큐브씨어터 1층 A~C구역·OP구역, 1~20열. 공연장 공식 시설 좌석배치도(등급 표시 없음)."
+        },
+        {
+          "id": "thedays-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "2층 A~C구역",
+          "src": "./catalog/seatmaps/thedays-seat-2f.jpg",
+          "sourceUrl": "http://www.d3art.co.kr/oart/OAFRDcube.droafr?goTo=acting2",
+          "sourceLabel": "디큐브 링크아트센터 공식 홈페이지 · 좌석배치도",
+          "note": "디큐브씨어터 2층 A~C구역, 1~12열."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf291013",
@@ -168973,7 +169034,42 @@
       "kopisId": "PF294045",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-11T17:21:06+09:00",
-      "updatedAt": "2026-08-11T17:21:06+09:00"
+      "updatedAt": "2026-08-11T17:21:06+09:00",
+      "seatMapImages": [
+        {
+          "id": "gallmae-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/gallmae-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "gallmae-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/gallmae-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "gallmae-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/gallmae-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf295450",
@@ -170532,7 +170628,20 @@
         "박준영": "./assets/actors/show-pf295524-20.webp",
         "서해빈": "./assets/actors/show-pf295524-21.webp",
         "서영민": "./assets/actors/show-pf295524-22.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "gorae-seatmap",
+          "label": "좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "가·나·다구역 · 휠체어석",
+          "src": "./catalog/seatmaps/gorae-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26009638",
+          "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 이미지",
+          "note": "KT&G 상상마당 대치아트홀. 가·나·다 3구역 1~13열, 좌석 등급 색 구분과 휠체어석 포함. NOL 상세의 공연 안내 이미지에서 좌석배치도 부분만 잘라 저장."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf294176",
@@ -186323,7 +186432,20 @@
       "kopisId": "PF295984",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T17:07:47+09:00",
-      "updatedAt": "2026-10-13T17:07:47+09:00"
+      "updatedAt": "2026-10-13T17:07:47+09:00",
+      "seatMapImages": [
+        {
+          "id": "ongong-seatmap",
+          "label": "달오름극장 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 장애인 선예매석 · 미판매석",
+          "src": "./catalog/seatmaps/ongong-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26010000",
+          "sourceLabel": "NOL티켓 상품 상세 · 좌석 운영 안내",
+          "note": "국립극장 달오름극장 1~2층 좌석배치도(A~M열 / A~F열). 일부 좌석 사전 마감 가능."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298025",
@@ -194678,7 +194800,42 @@
       "kopisId": "PF298964",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T17:01:10+09:00",
-      "updatedAt": "2026-10-13T17:01:10+09:00"
+      "updatedAt": "2026-10-13T17:01:10+09:00",
+      "seatMapImages": [
+        {
+          "id": "oedipus-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/oedipus-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "oedipus-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/oedipus-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "oedipus-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/oedipus-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf299471",
@@ -206560,7 +206717,31 @@
         "임규형": "./assets/actors/actor-46002.webp",
         "김준수": "./assets/actors/actor-18920.webp",
         "김성철": "./assets/actors/actor-35304.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "deathnote-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · R석 · S석 · A석 · 휠체어석 · 사석",
+          "src": "./catalog/seatmaps/deathnote-grade.jpg",
+          "sourceUrl": "https://x.com/od_musical/status/1960145243401261319",
+          "sourceLabel": "오디컴퍼니 공식 X · PREVIEW/1ST TICKET OPEN 좌석배치도 (2025-08-26)",
+          "note": "디큐브 링크아트센터. A~C구역 1층 1~20열·2층 1~12열. 일부 좌석 판매보류 후 추가 오픈 가능."
+        },
+        {
+          "id": "deathnote-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "NOL티켓 · 티켓링크",
+          "grades": "휠체어석 · 사석 포함",
+          "src": "./catalog/seatmaps/deathnote-vendor.jpg",
+          "sourceUrl": "https://x.com/od_musical/status/1960145243401261319",
+          "sourceLabel": "오디컴퍼니 공식 X · PREVIEW/1ST TICKET OPEN 좌석배치도 (2025-08-26)",
+          "note": "디큐브 링크아트센터. 예매처별 좌석 구분(NOL티켓·티켓링크)."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf277907",
@@ -208085,7 +208266,20 @@
         "강병훈": "./assets/actors/actor-54680.webp",
         "성민재": "./assets/actors/actor-49545.webp",
         "조영화": "./assets/actors/actor-51165.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "geulja-vendor",
+          "label": "예매처별 좌석배치도 (SEAT PLAN)",
+          "kind": "vendor",
+          "vendor": "티켓링크 · NOL티켓",
+          "grades": "미판매석 포함",
+          "src": "./catalog/seatmaps/geulja-vendor.jpg",
+          "sourceUrl": "https://x.com/doublek_ent/status/2018565899205439589",
+          "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 (2026-02-03)",
+          "note": "링크아트센터드림 4관. A~L열, 예매처별 좌석 구분·미판매석. 일부 좌석 리허설 후 추가 오픈 가능."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf283930",
@@ -211902,7 +212096,31 @@
         "박정원": "./assets/actors/actor-31483.webp",
         "손유동": "./assets/actors/actor-37034.webp",
         "변희상": "./assets/actors/actor-35005.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "aprilfools-grade",
+          "label": "등급별 좌석 운영 안내",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/aprilfools-grade.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2018912400213451152",
+          "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2026-02-04)",
+          "note": "예스24 스테이지 2관. 1층 A~L열 / 2층 M~O열. 일부 좌석 판매보류."
+        },
+        {
+          "id": "aprilfools-vendor",
+          "label": "예매처별 좌석 운영 안내",
+          "kind": "vendor",
+          "vendor": "예스24티켓 · NOL티켓 · 쇼노트",
+          "grades": "판매보류석 포함",
+          "src": "./catalog/seatmaps/aprilfools-vendor.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2018912400213451152",
+          "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2026-02-04)",
+          "note": "예스24 스테이지 2관. 예매처별 좌석 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285820",
@@ -215433,7 +215651,20 @@
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-02T16:22:27+09:00",
       "updatedAt": "2026-07-02T16:22:27+09:00",
-      "venueId": "shart"
+      "venueId": "shart",
+      "seatMapImages": [
+        {
+          "id": "pen-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/pen-grade.jpg",
+          "sourceUrl": "https://x.com/andyoucompany/status/2026522665411117065",
+          "sourceLabel": "앤유컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-02-25)",
+          "note": "SH아트홀. A~E구역 1층·2층. 판매보류석 포함."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf288443",
@@ -215629,7 +215860,20 @@
       "kopisId": "PF287476",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-17T18:33:39+09:00",
-      "updatedAt": "2026-11-17T18:33:39+09:00"
+      "updatedAt": "2026-11-17T18:33:39+09:00",
+      "seatMapImages": [
+        {
+          "id": "jangryesik-seatmap",
+          "label": "좌석배치도 (SEAT GUIDE)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석(구역별 좌석배치) · 시야제한석 · 휠체어석",
+          "src": "./catalog/seatmaps/jangryesik-seatmap.jpg",
+          "sourceUrl": "https://www.lgart.com/product/performance/252958",
+          "sourceLabel": "LG아트센터 공식 홈페이지 · 좌석배치도",
+          "note": "LG아트센터 서울 U+ 스테이지. A~D구역 1층·2층 SEAT GUIDE."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285149",
@@ -217605,7 +217849,42 @@
         "홍선우": "./assets/actors/actor-30797.webp",
         "김서아": "./assets/actors/actor-40200.webp",
         "정환": "./assets/actors/actor-32526.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "eomeoni-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/eomeoni-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "eomeoni-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/eomeoni-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "eomeoni-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/eomeoni-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf287408",
@@ -226035,7 +226314,20 @@
       "kopisId": "PF289266",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-13T18:00:04+09:00",
-      "updatedAt": "2026-04-13T18:00:04+09:00"
+      "updatedAt": "2026-04-13T18:00:04+09:00",
+      "seatMapImages": [
+        {
+          "id": "naibyeol-grade",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "티켓링크",
+          "grades": "R석 · 판매보류석",
+          "src": "./catalog/seatmaps/naibyeol-grade.jpg",
+          "sourceUrl": "https://x.com/MUSEatOfficial/status/2041082248003473590",
+          "sourceLabel": "MUSEat 공식 X · 프리뷰 티켓오픈 (2026-04-06)",
+          "note": "대학로 스카이씨어터 2관. 1구역(중앙)·2구역(좌)·3구역(우), A~I열."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf289083",
@@ -232038,7 +232330,20 @@
         "조성하": "./assets/actors/actor-2143.webp",
         "김승대": "./assets/actors/actor-3396.webp",
         "기주봉": "./assets/actors/actor-11692.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "banya-seatmap",
+          "label": "국립극장 해오름극장 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · R석 · S석 · A석 · 휠체어석 · 시야제한석",
+          "src": "./catalog/seatmaps/banya-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/25016687",
+          "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 안내",
+          "note": "국립극장 해오름극장 1~3층 좌석배치도(A~E구역, BOX석). NOL 상품 상세 이미지."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf290070",
@@ -234466,7 +234771,20 @@
       "kopisId": "PF279325",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-02T17:48:41+09:00",
-      "updatedAt": "2026-07-02T17:48:41+09:00"
+      "updatedAt": "2026-07-02T17:48:41+09:00",
+      "seatMapImages": [
+        {
+          "id": "dangsin-seatmap",
+          "label": "달오름극장 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 장애인 선예매석 · 미판매석",
+          "src": "./catalog/seatmaps/dangsin-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/25016227",
+          "sourceLabel": "NOL티켓 상품 상세 · 좌석 운영 안내",
+          "note": "국립극장 달오름극장 1~2층 좌석배치도(A~M열 / A~F열). 일부 좌석 사전 마감 가능."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf290335",
@@ -243454,7 +243772,42 @@
       "kopisId": "PF291327",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-03T18:06:19+09:00",
-      "updatedAt": "2026-07-03T18:06:19+09:00"
+      "updatedAt": "2026-07-03T18:06:19+09:00",
+      "seatMapImages": [
+        {
+          "id": "sasaseo-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/sasaseo-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "sasaseo-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/sasaseo-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "sasaseo-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/sasaseo-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf293208",
@@ -259269,7 +259622,31 @@
         "신주협": "./assets/actors/actor-41873.webp",
         "조풍래": "./assets/actors/actor-33256.webp",
         "류제윤": "./assets/actors/actor-7615.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "nanjangi-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · A석 · 판매보류석",
+          "src": "./catalog/seatmaps/nanjangi-grade.jpg",
+          "sourceUrl": "https://x.com/companyrang/status/1967816433544597956",
+          "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2025-09-16)",
+          "note": "플러스씨어터(구 컬처스페이스 엔유). 1층·2층 등급별 배치도."
+        },
+        {
+          "id": "nanjangi-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "NOL티켓 · 예스24 · 네이버예약",
+          "grades": "",
+          "src": "./catalog/seatmaps/nanjangi-vendor.jpg",
+          "sourceUrl": "https://x.com/companyrang/status/1967816433544597956",
+          "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2025-09-16)",
+          "note": "플러스씨어터. 예매처별 좌석 구분, 일부 좌석 판매보류."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf274663",
@@ -264494,7 +264871,20 @@
         "이상희": "./assets/actors/actor-55692.webp",
         "안소희": "./assets/actors/actor-53701.webp",
         "김소혜": "./assets/actors/actor-56470.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "geuttaedo-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "일반석 · 판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/geuttaedo-seatmap.jpg",
+          "sourceUrl": "https://x.com/theater_ganda/status/1983764396699701627",
+          "sourceLabel": "공연배달서비스 간다 공식 X · 1차 티켓오픈 안내 (2025-10-30)",
+          "note": "NOL 서경스퀘어 스콘2관. A(4석)·B(13석)·C(4석)구역 1층."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf276168",
@@ -266311,7 +266701,20 @@
         "송옥숙": "./assets/actors/actor-2850.webp",
         "정재은": "./assets/actors/actor-1743.webp",
         "송영재": "./assets/actors/actor-7105.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "dresser-grade",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 휠체어석",
+          "src": "./catalog/seatmaps/dresser-grade.jpg",
+          "sourceUrl": "https://x.com/ninestory9/status/1987747546358583378",
+          "sourceLabel": "나인스토리 공식 X · 국립극장 좌석배치도 안내 (2025-11-10)",
+          "note": "국립극장 달오름극장. 1층 A~M열, 2층 A~F열·BOX1/BOX2."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf279790",
@@ -267801,7 +268204,20 @@
       "kopisId": "PF280583",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-17T13:08:53+09:00",
-      "updatedAt": "2026-11-17T13:08:53+09:00"
+      "updatedAt": "2026-11-17T13:08:53+09:00",
+      "seatMapImages": [
+        {
+          "id": "noin-seatmap",
+          "label": "좌석배치도 (SEAT GUIDE)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 미판매석",
+          "src": "./catalog/seatmaps/noin-seatmap.jpg",
+          "sourceUrl": "https://x.com/sucompany_art/status/1992412787805434290",
+          "sourceLabel": "(주)수컴퍼니 공식 X · 좌석배치도&할인 정보 안내 (2025-11-23)",
+          "note": "LG아트센터 서울 U+ 스테이지. 1F A~Q열(A~N 전체 + O~Q 일부), BL/BR(발코니) 포함."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf282550",
@@ -271269,7 +271685,20 @@
         "정광수": "./assets/actors/actor-56705.webp",
         "강효정": "./assets/actors/actor-56706.webp",
         "강정묵": "./assets/actors/actor-56032.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "geumseong-seatmap",
+          "label": "좌석배치도 (객석 운영 안내)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/geumseong-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/25018440",
+          "sourceLabel": "NOL티켓 상품 상세 · 공연 공지 이미지",
+          "note": "국립정동극장 세실. A열(1~64번)·B열(1~106번)·C열(1~64번). 판매보류석·휠체어석 포함."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf281792",
@@ -271727,7 +272156,42 @@
       "kopisId": "PF282294",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-29T14:27:27+09:00",
-      "updatedAt": "2026-04-29T14:27:27+09:00"
+      "updatedAt": "2026-04-29T14:27:27+09:00",
+      "seatMapImages": [
+        {
+          "id": "settop-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/settop-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "settop-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/settop-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "settop-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/settop-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf282899",
@@ -276158,7 +276622,20 @@
       "kopisId": "PF283607",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-21T15:00:04+09:00",
-      "updatedAt": "2026-01-21T15:00:04+09:00"
+      "updatedAt": "2026-01-21T15:00:04+09:00",
+      "seatMapImages": [
+        {
+          "id": "nalgae-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 (가~사열)",
+          "src": "./catalog/seatmaps/nalgae-seatmap.jpg",
+          "sourceUrl": "https://x.com/drama_sibang/status/2008435792860115193",
+          "sourceLabel": "극단 시방 공식 X · 할인 정보 및 예매 안내 (2026-01-06)",
+          "note": "대학로 브이씨어터. 가~사열, 2블록·출입구 포함 좌석배치도."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf283553",
@@ -283321,7 +283798,42 @@
         "이강민": "./assets/actors/actor-44500.webp",
         "이원희": "./assets/actors/actor-34195.webp",
         "이창현": "./assets/actors/actor-37293.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "sammaek-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/sammaek-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "sammaek-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/sammaek-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "sammaek-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/sammaek-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285670",
