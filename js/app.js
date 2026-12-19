@@ -6441,13 +6441,13 @@ function spHeroHTML(show) {
   const layout = layoutForVenue(show.venue, show.venueId);
   /* 47차 — 작품에 수집된 공식(예매처·등급별) 좌석배치도가 있으면 그쪽을 먼저 보여 준다.
      51차 — 페이지 안 카드 대신 **팝업**으로 띄운다(칩을 누르면 바로 열린다).
-     56차 — 내가 직접 등록한 배치도도 같은 칩으로 열린다(공식이 없으면 칩 이름도 바뀐다). */
+     56차 — 내가 직접 등록한 배치도도 같은 칩으로 열린다.
+     106차 — 공식이든 내가 올린 것이든 버튼 문구는 `💺 좌석배치도` 로 통일한다.
+     (`.내 좌석배치도.` 라고 하면 내가 올렸다고 표시되는 것처럼 보여 어색하다는 피드백) */
   const officialMaps = officialSeatMapsOf(show);
   const userMaps = rawUserSeatMapsOf(show);
   const seatChip = (officialMaps.length || userMaps.length)
-    ? (officialMaps.length
-      ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="이 작품의 공식·내 등록 좌석배치도를 팝업으로 봅니다">💺 공식 좌석배치도</button>`
-      : `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="내가 등록한 좌석배치도를 팝업으로 봅니다">💺 내 좌석배치도</button>`)
+    ? `<button type="button" class="sp-venue-chip is-official" data-venue-map="1" title="좌석배치도를 팝업으로 봅니다">💺 좌석배치도</button>`
     : layout
     ? `<button type="button" class="sp-venue-chip" data-venue-map="1" title="이 극장의 공용 좌석배치도를 크게 봅니다">💺 ${esc(layout.name)} 좌석배치도</button>`
     : '';

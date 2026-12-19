@@ -4786,7 +4786,20 @@
         "유태율": "./assets/actors/shining-04.webp",
         "이한솔": "./assets/actors/shining-05.webp",
         "최호승": "./assets/actors/shining-06.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "shining-vendor-grade",
+          "label": "예매처·등급별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24",
+          "grades": "R석 · S석",
+          "src": "./catalog/seatmaps/shining-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/newpro_shining/status/2118214238372348375",
+          "sourceLabel": "뮤지컬 샤이닝 공식 X · 1차 티켓오픈 (2026-11-05)",
+          "note": "대학로 TOM 2관. B구역(좌)·C구역(중앙)·D구역(우). 티켓링크 R석(빨강)·S석(초록), 예스24 R석(보라)·S석(파랑)."
+        }
+      ]
     },
     {
       "id": "show_cat_surewheel",
