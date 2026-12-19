@@ -120449,7 +120449,20 @@
         "이한솔": "./assets/actors/actor-41277.webp",
         "강병훈": "./assets/actors/actor-54680.webp",
         "김도현": "./assets/actors/actor-45345.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "widerstand-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 휠체어석 · 판매보류석",
+          "src": "./catalog/seatmaps/widerstand-grade.jpg",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2066385401292709956",
+          "sourceLabel": "라이브러리컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-06-15)",
+          "note": "링크아트센터드림 드림1관. 1층 A~M열, 2층 A~G열. 판매보류석은 추후 오픈될 수 있음."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf294822",
@@ -123729,7 +123742,20 @@
       "kopisId": "PF298497",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:18:35+09:00",
-      "updatedAt": "2026-11-26T18:18:35+09:00"
+      "updatedAt": "2026-11-26T18:18:35+09:00",
+      "seatMapImages": [
+        {
+          "id": "sachanmi2-vendor-grade",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "R석 · S석 · A석",
+          "src": "./catalog/seatmaps/sachanmi2-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/NeoGloomyday/status/2085546649267646666",
+          "sourceLabel": "뮤지컬 사의찬미 공식 X · 2ND STAGE 1차 티켓 오픈 안내 (2026-08-07)",
+          "note": "링크아트센터 페이코홀. A~S열 3블록, 예매처(티켓링크/예스24티켓)·등급(R석/S석/A석)별 좌석 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298171",
@@ -124708,7 +124734,31 @@
         "최호승": "./assets/actors/actor-23999.webp",
         "황민수": "./assets/actors/actor-38360.webp",
         "이종석": "./assets/actors/actor-45668.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "socrates-presale",
+          "label": "선예매 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "예스24티켓",
+          "grades": "R석 · S석 · A석",
+          "src": "./catalog/seatmaps/socrates-presale.jpg",
+          "sourceUrl": "https://x.com/HJCULTURE/status/2074731669500887541",
+          "sourceLabel": "HJ컬쳐 공식 X · 변경된 좌석배치도 안내 (2026-07-08)",
+          "note": "NOL 서경스퀘어 스콘1관. 1F 1~13열·2F 14~19열(CONTROL ROOM), 0열 좌석은 운영되지 않음. 선예매는 예스24 단독으로 일반 예매와 좌석 구분이 다름. 선예매 기간 종료 후 남은 좌석은 모두 일반예매 좌석으로 전환."
+        },
+        {
+          "id": "socrates-vendor-grade",
+          "label": "일반 예매 좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "YES24티켓 · NOL티켓",
+          "grades": "R석 · S석 · A석 · 미판매석 · 휠체어석",
+          "src": "./catalog/seatmaps/socrates-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/HJCULTURE/status/2074731669500887541",
+          "sourceLabel": "HJ컬쳐 공식 X · 변경된 좌석배치도 안내 (2026-07-08)",
+          "note": "NOL 서경스퀘어 스콘1관. 1F 1~13열·2F 14~19열, 예매처(YES24티켓/NOL티켓)와 등급(R석/S석/A석)별 좌석 구분, 미판매석·휠체어석 표시. 0열 좌석은 운영되지 않음."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298385",
@@ -126716,7 +126766,20 @@
       "kopisId": "PF298593",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:19:58+09:00",
-      "updatedAt": "2026-11-26T18:19:58+09:00"
+      "updatedAt": "2026-11-26T18:19:58+09:00",
+      "seatMapImages": [
+        {
+          "id": "anarchist-vendor-grade",
+          "label": "좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/anarchist-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/mbz_anarchist/status/2104451472125743220",
+          "sourceLabel": "2026 아나키스트 공식 X · 3차 티켓오픈 안내 (2026-09-28)",
+          "note": "예스24아트원 1관(B2F 1층·B1F 2층). A~M열/N~Q열, 예매처(티켓링크/예스24티켓)·등급(R석/S석)별 좌석 구분, 판매보류석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298596",
@@ -129246,7 +129309,20 @@
         "정연": "./assets/actors/actor-10607.webp",
         "정운선": "./assets/actors/actor-10239.webp",
         "이지숙": "./assets/actors/actor-8055.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "seom-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매석/미판매석",
+          "src": "./catalog/seatmaps/seom-seatmap.jpg",
+          "sourceUrl": "https://x.com/jd_theater/status/2088075712096067812",
+          "sourceLabel": "국립정동극장 공식 X · 1차 티켓 오픈 안내 (2026-08-14)",
+          "note": "국립정동극장. A~F구역 1~13열, 판매석(파랑)·미판매석(회색) 표시. OP석(D·E·F열 전석) 및 A열 1~7번, B열 1~8번, C열 1~7번은 무대보다 낮은 좌석구역이자 객석 간 단차 없음."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298289",
@@ -129378,7 +129454,20 @@
       "kopisId": "PF298289",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T16:18:19+09:00",
-      "updatedAt": "2026-11-26T16:18:19+09:00"
+      "updatedAt": "2026-11-26T16:18:19+09:00",
+      "seatMapImages": [
+        {
+          "id": "starcrossed-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 미판매석",
+          "src": "./catalog/seatmaps/starcrossed-grade.jpg",
+          "sourceUrl": "https://x.com/heavenmania_/status/2101590673183133757",
+          "sourceLabel": "해븐마니아 공식 X · 2차 티켓 오픈 안내 (2026-09-20)",
+          "note": "예스24아트원 2관. 1F A~J열·2F K~M열, R석·S석, 미판매석(회색) 표시. 1차 티켓 오픈(2026-08-07) 이후 판매보류석 일부가 판매석으로 전환된 2차 기준 좌석배치도."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf297794",
@@ -130747,7 +130836,20 @@
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-15T15:00:00+09:00",
       "updatedAt": "2026-09-15T15:00:00+09:00",
-      "venueId": "yegreen"
+      "venueId": "yegreen",
+      "seatMapImages": [
+        {
+          "id": "desertrain-grade",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매보류석",
+          "src": "./catalog/seatmaps/desertrain-grade.jpg",
+          "sourceUrl": "https://x.com/seoreun_company/status/2097544818440499389",
+          "sourceLabel": "공연제작사 서른 공식 X · 티켓오픈 안내 (2026-09-09)",
+          "note": "예그린씨어터. A·B구역 1~8열(1~11번/1~10번) 및 뒤쪽 좌석. 판매보류석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf301651",
@@ -162209,7 +162311,31 @@
         "기세중": "./assets/actors/actor-34789.webp",
         "정휘": "./assets/actors/actor-33104.webp",
         "강병훈": "./assets/actors/actor-54680.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "sidereus-grade",
+          "label": "Seat Map (등급별)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 시야제한석 · 판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/sidereus-grade.jpg",
+          "sourceUrl": "https://x.com/companyrang/status/2048629039112585712",
+          "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2026-04-27)",
+          "note": "플러스씨어터. 1층·2층 등급별 좌석배치도. 시야제한석·판매보류석·휠체어석 표시."
+        },
+        {
+          "id": "sidereus-vendor",
+          "label": "Seat Map (예매처별)",
+          "kind": "vendor",
+          "vendor": "NOL티켓 · 예스24티켓",
+          "grades": "판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/sidereus-vendor.jpg",
+          "sourceUrl": "https://x.com/companyrang/status/2048629039112585712",
+          "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2026-04-27)",
+          "note": "플러스씨어터. 1층·2층 예매처(NOL티켓/예스24티켓)별 좌석 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf291364",
@@ -165997,7 +166123,31 @@
         "박선영": "./assets/actors/actor-47774.webp",
         "양지원": "./assets/actors/actor-32898.webp",
         "서영택": "./assets/actors/actor-53985.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "stravinsky-grade",
+          "label": "등급별 SEATING MAP",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/stravinsky-grade.jpg",
+          "sourceUrl": "https://x.com/showplay/status/2072908248219553971",
+          "sourceLabel": "쇼플레이 공식 X · 3차 티켓 오픈 (2026-07-03)",
+          "note": "예스24아트원 2관. 1층 가~J열, 2층 K~M열, CONTROL BOOTH. *해당 좌석 배치는 현장 상황에 따라 예고 없이 변동될 수 있습니다."
+        },
+        {
+          "id": "stravinsky-vendor",
+          "label": "예매처별 SEATING MAP",
+          "kind": "vendor",
+          "vendor": "YES24티켓 · NOL티켓",
+          "grades": "판매보류석",
+          "src": "./catalog/seatmaps/stravinsky-vendor.jpg",
+          "sourceUrl": "https://x.com/showplay/status/2072908248219553971",
+          "sourceLabel": "쇼플레이 공식 X · 3차 티켓 오픈 (2026-07-03)",
+          "note": "예스24아트원 2관. 1층·2층 예매처(YES24티켓/NOL티켓)별 좌석 구분과 판매보류석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf290422",
@@ -171347,7 +171497,20 @@
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-30T15:00:02+09:00",
       "updatedAt": "2026-06-30T15:00:02+09:00",
-      "venueId": "yegreen"
+      "venueId": "yegreen",
+      "seatMapImages": [
+        {
+          "id": "collarbone-grade",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 (1~9열)",
+          "src": "./catalog/seatmaps/collarbone-grade.jpg",
+          "sourceUrl": "https://x.com/tank_of_fire/status/2069298953724875175",
+          "sourceLabel": "극단 불의전차 공식 X · 1차 티켓 예매 안내 (2026-06-23)",
+          "note": "예그린씨어터. 1~7열 2블록(1~11번/1~10번), 8~9열."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf296215",
@@ -208982,7 +209145,20 @@
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-21T18:00:04+09:00",
       "updatedAt": "2026-01-21T18:00:04+09:00",
-      "venueId": "yegreen"
+      "venueId": "yegreen",
+      "seatMapImages": [
+        {
+          "id": "stone-grade",
+          "label": "좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매보류석",
+          "src": "./catalog/seatmaps/stone-grade.jpg",
+          "sourceUrl": "https://x.com/MJ_Starfish/status/2010939872958431674",
+          "sourceLabel": "엠제이스타피시 공식 X · PREVIEW TICKET OPEN (2026-01-13)",
+          "note": "예그린씨어터. A·B구역 1~8열(1~11번/1~10번), 9~10열. 판매보류석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf281317",
@@ -209314,7 +209490,20 @@
         "정새별": "./assets/actors/actor-32973.webp",
         "전성민": "./assets/actors/actor-12097.webp",
         "김지혜": "./assets/actors/actor-36540.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "ppangya-vendor-grade",
+          "label": "좌석배치도",
+          "kind": "vendor-grade",
+          "vendor": "NOL티켓 · 티켓링크",
+          "grades": "R석 · S석 · 휠체어석 · 사석",
+          "src": "./catalog/seatmaps/ppangya-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2010970348351865274",
+          "sourceLabel": "쇼노트 공식 X · 1차 티켓오픈 안내 (2026-01-13)",
+          "note": "두산아트센터 연강홀. 3블록, 예매처(NOL티켓/티켓링크)·등급(R석/S석)별 좌석 구분, 휠체어석·사석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf284771",
@@ -212310,7 +212499,20 @@
       "kopisId": "PF284888",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-01T15:45:19+09:00",
-      "updatedAt": "2026-06-01T15:45:19+09:00"
+      "updatedAt": "2026-06-01T15:45:19+09:00",
+      "seatMapImages": [
+        {
+          "id": "beastie-vendor-grade",
+          "label": "SEATING MAP",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "R석 · S석",
+          "src": "./catalog/seatmaps/beastie-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2018587710353768869",
+          "sourceLabel": "뮤지컬 비스티 공식 X · 1차 티켓오픈 안내 (2026-02-03)",
+          "note": "링크아트센터 벅스홀. A~O열 3블록, 예매처(티켓링크/예스24티켓)·등급(R석/S석)별 좌석 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf284688",
@@ -215635,7 +215837,20 @@
         "박건형": "./assets/actors/actor-4019.webp",
         "김재범": "./assets/actors/actor-4016.webp",
         "조풍래": "./assets/actors/actor-33256.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "art-vendor-grade",
+          "label": "SEAT PLAN",
+          "kind": "vendor-grade",
+          "vendor": "예스24티켓 · 티켓링크 · NOL티켓",
+          "grades": "R석 · S석 · 휠체어석",
+          "src": "./catalog/seatmaps/art-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/doublek_ent/status/2026884933793550387",
+          "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓 오픈 안내 (2026-02-26)",
+          "note": "예스24스테이지 1관. 1층 A~N열·2층 O~T열, 예매처(예스24티켓/티켓링크/NOL티켓)·등급(R석/S석)별 좌석 구분, 휠체어석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285518",
@@ -218175,7 +218390,20 @@
         "최정원": "./assets/actors/actor-3728.webp",
         "전수미": "./assets/actors/actor-3665.webp",
         "조정근": "./assets/actors/actor-275.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "billy-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "NOL티켓 · 신시컴퍼니",
+          "grades": "휠체어석 · 판매보류석",
+          "src": "./catalog/seatmaps/billy-vendor.jpg",
+          "sourceUrl": "https://x.com/i_seensee/status/2016390787332722825",
+          "sourceLabel": "신시컴퍼니 공식 X · 프리뷰 티켓 오픈 D-1 안내 (2026-01-28)",
+          "note": "블루스퀘어 우리은행홀. 1층·2층·3층 예매처(NOL티켓/신시컴퍼니)별 좌석 구분, 휠체어석·판매보류석 표시. 판매보류석은 무대 상황에 따라 추후 오픈될 수 있으며 예매처별 배정은 변동될 수 있음."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf288219",
@@ -219642,7 +219870,20 @@
         "유준상": "./assets/actors/actor-5819.webp",
         "박은태": "./assets/actors/actor-4004.webp",
         "고훈정": "./assets/actors/actor-15870.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "swingdays-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · R석 · S석 · A석 · 휠체어R석 · 휠체어S석 · 판매보류석 · 충무 선예매",
+          "src": "./catalog/seatmaps/swingdays-grade.jpg",
+          "sourceUrl": "https://x.com/m_swingdays/status/2015655823725519030",
+          "sourceLabel": "뮤지컬 스윙 데이즈 공식 X · 좌석배치도 안내 (2026-01-26)",
+          "note": "충무아트센터 대극장. 1F·2F·3F A·B·C구역, 등급별 좌석배치도. 휠체어R석·휠체어S석, 판매보류석, 충무 선예매 좌석 별도 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf288666",
@@ -224318,7 +224559,31 @@
         "차지연": "./assets/actors/actor-4131.webp",
         "박시은": "./assets/actors/actor-56996.webp",
         "김경수": "./assets/actors/actor-6299.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "seopyeonje-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · R석 · OP석 · S석 · A석 · 사석/휠체어석 · 휠체어석",
+          "src": "./catalog/seatmaps/seopyeonje-grade.jpg",
+          "sourceUrl": "https://x.com/page1company/status/2027247796584378791",
+          "sourceLabel": "PAGE1 공식 X · 1차 티켓 오픈 좌석배치도 (2026-02-27)",
+          "note": "광림아트센터 BBCH홀. 1층 A~P열·2층 A~P열. OP석은 출연자의 연기·무대연출을 정면에서 관람할 수 있는 좌석이며, 무대 및 연출에 따라 일부 판매되지 않을 수 있음."
+        },
+        {
+          "id": "seopyeonje-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "NOL티켓 · YES24티켓",
+          "grades": "판매보류석",
+          "src": "./catalog/seatmaps/seopyeonje-vendor.jpg",
+          "sourceUrl": "https://x.com/page1company/status/2027247796584378791",
+          "sourceLabel": "PAGE1 공식 X · 1차 티켓 오픈 좌석배치도 (2026-02-27)",
+          "note": "광림아트센터 BBCH홀. 1층·2층 예매처(NOL티켓/YES24티켓)별 좌석 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf288366",
@@ -228125,7 +228390,20 @@
       "kopisId": "PF287859",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-05T17:02:33+09:00",
-      "updatedAt": "2026-06-05T17:02:33+09:00"
+      "updatedAt": "2026-06-05T17:02:33+09:00",
+      "seatMapImages": [
+        {
+          "id": "navillera-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · A석 · 휴대폰석 · 예술의전당 선예매 좌석 · 장애인석(휠체어)",
+          "src": "./catalog/seatmaps/navillera-grade.jpg",
+          "sourceUrl": "https://x.com/seoulart/status/2034168688044347874",
+          "sourceLabel": "서울예술단 공식 X · 캐스팅스케줄 & 공연정보 안내 (2026-03-18)",
+          "note": "예술의전당 CJ 토월극장. 1층 A~M열·2층 A~J열·3층 A~H열, ORCHESTRA PIT 표시. 휴대폰석·예술의전당 선예매 좌석·장애인석 별도 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf289491",
@@ -230268,7 +230546,20 @@
       "kopisId": "PF289630",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-02T16:21:26+09:00",
-      "updatedAt": "2026-07-02T16:21:26+09:00"
+      "updatedAt": "2026-07-02T16:21:26+09:00",
+      "seatMapImages": [
+        {
+          "id": "outcast-grade",
+          "label": "좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매석/판매보류석",
+          "src": "./catalog/seatmaps/outcast-grade.jpg",
+          "sourceUrl": "https://x.com/MJ_Starfish/status/2062459341576237512",
+          "sourceLabel": "엠제이스타피시 공식 X · 4TH TICKET OPEN (2026-06-04)",
+          "note": "링크아트센터드림 드림2관. A~L열 2블록, 판매석·판매보류석 표시. 2차 티켓 오픈(2026-05-12) 변경 안내로 판매보류석 일부가 판매석으로 전환됨."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf289523",
@@ -242938,7 +243229,20 @@
       "kopisId": "PF290251",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-11T17:19:57+09:00",
-      "updatedAt": "2026-08-11T17:19:57+09:00"
+      "updatedAt": "2026-08-11T17:19:57+09:00",
+      "seatMapImages": [
+        {
+          "id": "shingwa-seatmap",
+          "label": "우리카드홀 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 등급 운영 (1F·2F · OP석·BOX석 · 휠체어석 포함)",
+          "src": "./catalog/seatmaps/shingwa-seatmap.jpg",
+          "sourceUrl": "https://www.noltheater-daehakro.com/venue/facilities?tab=woori-card",
+          "sourceLabel": "NOL 씨어터 대학로 공식 홈페이지 · 공연 시설(우리카드홀)",
+          "note": "NOL 씨어터 대학로 우리카드홀(935석: 1층 618석·2층 317석, 오케스트라 피트석 17석·휠체어석 10석 포함). 1층 1~20열·2층 1~10열, OP석과 좌우 BOX석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용(투명 배경을 흰색으로 합성). 공연별 등급·판매 좌석은 예매 페이지 참고."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf292699",
@@ -248656,7 +248960,20 @@
       "kopisId": "PF293102",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-08T15:00:04+09:00",
-      "updatedAt": "2026-06-08T15:00:04+09:00"
+      "updatedAt": "2026-06-08T15:00:04+09:00",
+      "seatMapImages": [
+        {
+          "id": "blackmaryreturns-grade",
+          "label": "등급별 좌석 운영 안내 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · A석",
+          "src": "./catalog/seatmaps/blackmaryreturns-grade.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2060230853163454697",
+          "sourceLabel": "쇼노트 공식 X · RETURNS DAY 티켓 오픈 안내 (2026-05-29)",
+          "note": "링크아트센터 벅스홀. 리턴즈 데이(2026-06-30~07-01, 3회차)는 <블랙메리포핀스>를 3회 이상 관람한 관객 대상 회차로, 좌석 배치는 본 공연과 같은 등급별 좌석 운영 안내를 사용. 일부 좌석은 주최·제작사, 공연장, 배우 및 소속사 간의 협의에 따라 판매되지 않을 수 있음."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf292797",
@@ -266563,7 +266880,31 @@
       "kopisId": "PF276168",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-03T16:50:14+09:00",
-      "updatedAt": "2026-03-03T16:50:14+09:00"
+      "updatedAt": "2026-03-03T16:50:14+09:00",
+      "seatMapImages": [
+        {
+          "id": "beetlejuice-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "OP석 · VIP석 · R석 · S석 · A석 · 판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/beetlejuice-grade.jpg",
+          "sourceUrl": "https://www.instagram.com/cjenm.musical",
+          "sourceLabel": "CJ ENM MUSICAL 공식 인스타그램 · 1차 티켓오픈 안내 이미지 (2025-10)",
+          "note": "LG아트센터 서울 LG SIGNATURE 홀. 1F·2F·3F 등급별 좌석배치도. 일부 좌석은 판매보류일 수 있음. 공식 X(@PALMTREE_IS)·LG아트센터 공홈·NOL티켓/티켓링크 상품 페이지에 공연 좌석배치도가 없어, 제작사 CJ ENM 공식 인스타그램(@cjenm.musical)의 1차 티켓오픈 공지 이미지를 사용."
+        },
+        {
+          "id": "beetlejuice-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "LG아트센터 서울 · NOL티켓 · 티켓링크",
+          "grades": "판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/beetlejuice-vendor.jpg",
+          "sourceUrl": "https://www.instagram.com/cjenm.musical",
+          "sourceLabel": "CJ ENM MUSICAL 공식 인스타그램 · 1차 티켓오픈 안내 이미지 (2025-10)",
+          "note": "LG아트센터 서울 LG SIGNATURE 홀. 1F·2F·3F 예매처별 좌석 구분(LG아트센터 서울/NOL티켓·티켓링크), 판매보류석·휠체어석 표시. 제작사 CJ ENM 공식 인스타그램(@cjenm.musical) 1차 티켓오픈 공지 이미지."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf281614",
@@ -266776,7 +267117,20 @@
         "송유택": "./assets/actors/actor-23183.webp",
         "강하경": "./assets/actors/actor-56506.webp",
         "윤지우": "./assets/actors/actor-54807.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "sisyphus-vendor-grade",
+          "label": "SEAT PLAN (예매처별 좌석배치도)",
+          "kind": "vendor-grade",
+          "vendor": "예스24티켓 · NOL티켓",
+          "grades": "R석 · S석 · 미판매석",
+          "src": "./catalog/seatmaps/sisyphus-vendor-grade.jpg",
+          "sourceUrl": "https://x.com/orchardmusical/status/2017916245086236719",
+          "sourceLabel": "오차드뮤지컬컴퍼니 공식 X · LAST TICKET OPEN (2026-02-01)",
+          "note": "예스24 스테이지 2관. 1F A~L열·2F M~O열, 예매처(예스24티켓/NOL티켓)·등급(R석/S석)별 좌석 구분, 미판매석 표시. 최종 회차(LAST TICKET OPEN) 기준 좌석배치도."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf277515",
@@ -271838,7 +272192,20 @@
         "김신록": "./assets/actors/actor-20411.webp",
         "김지현": "./assets/actors/actor-1732.webp",
         "윤나무": "./assets/actors/actor-25911.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "jungdong-seatmap",
+          "label": "국립정동극장 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 등급 운영 (A~F구역 · 휠체어석 포함)",
+          "src": "./catalog/seatmaps/jungdong-seatmap.jpg",
+          "sourceUrl": "https://www.jeongdong.or.kr/portal/main/contents.do?menuNo=200011",
+          "sourceLabel": "국립정동극장 공식 홈페이지 · 공간 소개",
+          "note": "국립정동극장. A~F구역(A·B·C구역 1~13열, D·E·F구역 1~3열), B구역 뒤편 휠체어석 2석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도 사용. 공연별 등급·판매 좌석은 예매 페이지 참고."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf282568",
@@ -278427,7 +278794,20 @@
       "kopisId": "PF283573",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-21T15:00:04+09:00",
-      "updatedAt": "2026-01-21T15:00:04+09:00"
+      "updatedAt": "2026-01-21T15:00:04+09:00",
+      "seatMapImages": [
+        {
+          "id": "seogeul-seatmap",
+          "label": "좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 (가·나·다열 / 아·마·바·사열)",
+          "src": "./catalog/seatmaps/seogeul-seatmap.jpg",
+          "sourceUrl": "https://x.com/drama_sibang/status/2008435792860115193",
+          "sourceLabel": "극단 시방 공식 X · 할인 정보 및 예매 안내 (2026-01-06)",
+          "note": "브이씨어터. 무대 앞 가·나·다열과 뒤쪽 아·마·바·사열 3블록, 출입구 위치 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf283068",
