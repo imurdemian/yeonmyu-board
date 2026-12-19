@@ -4786,7 +4786,16 @@
         "유태율": "./assets/actors/shining-04.webp",
         "이한솔": "./assets/actors/shining-05.webp",
         "최호승": "./assets/actors/shining-06.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "shining-seatmap-20261219200458",
+          "label": "예매처별",
+          "kind": "vendor",
+          "src": "./catalog/seatmaps/shining-vendor-20261219-200434.jpg",
+          "sourceLabel": "앱 사용자 제보 (검수 후 반영)"
+        }
+      ]
     },
     {
       "id": "show_cat_surewheel",
