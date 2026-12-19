@@ -17725,7 +17725,20 @@
         "박은주": "./assets/actors/actor-57943.webp",
         "우상민": "./assets/actors/actor-55945.webp",
         "장하다": "./assets/actors/actor-56982.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "inside-me-seatmap",
+          "label": "좌석배치도 (JTN 아트홀 2관)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "일반석 (전석 50,000원 · 등급 구분 없음)",
+          "src": "./catalog/seatmaps/inside-me-seatmap.jpg",
+          "sourceUrl": "https://www.jtnarthall.com/",
+          "sourceLabel": "JTN 아트홀 공식 홈페이지 · 공간안내 2관 좌석배치도",
+          "note": "JTN 아트홀 2관(2층, 210석). 1~12열이 왼쪽 블록 1~10번·오른쪽 블록 11~18번 두 블록으로 나뉜 단층 구조입니다. 맨 뒤 12열 왼쪽은 7~10번 4석만 있고 그 옆은 음향 콘솔(CONSOLE) 자리입니다. 좌석 등급 색 구분은 없으며 전석 50,000원, 휠체어석은 1열 좌석으로 배정됩니다(공식 예매 공지). 출입구는 오른쪽 앞·뒤에 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf234521",
@@ -24459,7 +24472,20 @@
           "DINO",
           "ADAM"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "touchfive-seatmap",
+          "label": "좌석배치도 (SEAT INFO)",
+          "kind": "grade",
+          "vendor": "NOL(놀) · 공연 공식",
+          "grades": "SPECIAL ROOM · VVIP EVENT석 · VIP석 · R석 · BALCONY(STANDING)",
+          "src": "./catalog/seatmaps/touchfive-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/24014659",
+          "sourceLabel": "NOL(놀) 상품 상세 · 터치 파이브 공식 좌석배치도 (SEAT INFO)",
+          "note": "TOUCH FIVE 전용관. 1층은 무대 앞 중앙 블록과 좌·우 블록(각 블록 A~D열·1~6번대)으로 구성되고, 2층은 로비 쪽 SPECIAL ROOM과 BALCONY(STANDING)입니다. SPECIAL ROOM(주황)·VVIP EVENT(분홍)·VIP(청록)·R(보라)·BALCONY STANDING(노랑) 색 구분. 스탠딩존은 좌석번호와 관계없이 현장 선착순 입장이며, SPECIAL ROOM은 1매로 4명까지 입장합니다(공식 예매 안내)."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf252877",
@@ -27237,7 +27263,20 @@
         "김대현": "./assets/actors/actor-56529.webp",
         "한제우": "./assets/actors/actor-55974.webp",
         "이준호": "./assets/actors/actor-46168.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "hunkyshow-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "NOL(놀) · 공연 공식",
+          "grades": "VIP석 · R석",
+          "src": "./catalog/seatmaps/hunkyshow-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/25003978",
+          "sourceLabel": "NOL(놀) 상품 상세 · 헝키쇼 공식 좌석배치도",
+          "note": "스타스테이지. A~F열이 VIP석(주황), G~L열이 R석(초록)이며 A~F열은 가운데 블록과 좌·우 사이드 블록으로 나뉩니다. A열 1번·20번 좌석은 다른 A열 좌석보다 무대와의 공간이 좁다고 안내되어 있고, 이로 인한 관람 당일 변경·환불은 불가합니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf264855",
@@ -27488,7 +27527,20 @@
         "최재이": "./assets/actors/show-pf264855-16.webp",
         "양요한": "./assets/actors/show-pf264855-17.webp",
         "김준기": "./assets/actors/show-pf264855-18.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "wildwild-seatmap",
+          "label": "좌석배치도 (SEATING PLAN)",
+          "kind": "grade",
+          "vendor": "NOL(놀) · 공연 공식",
+          "grades": "WILD EVENT석 · WILD WILD석 · 시야방해석 · WILD석 · R석",
+          "src": "./catalog/seatmaps/wildwild-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/25006677",
+          "sourceLabel": "NOL(놀) 상품 상세 · 와일드 와일드 공식 좌석배치도 (SEATING PLAN)",
+          "note": "명보아트홀 와일드와일드 전용관. 1~5열(WILD WILD석·WILD EVENT석·시야방해석)과 6~9열(WILD석), 10~18열(R석, 16~18열은 좌·우 사이드 블록) 구조입니다. WILD EVENT석(분홍)·WILD WILD석(빨강)·시야방해석(주황)·WILD석(남색)·R석(하늘색) 색 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf267104",
@@ -56093,7 +56145,20 @@
           "조우겸",
           "장윤석"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "seolganghwa-seatmap",
+          "label": "좌석배치도 (SEAT MAP)",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · YES24티켓",
+          "grades": "R석 · S석 · 시야방해석 · 관찰일지석 · 판매보류석",
+          "src": "./catalog/seatmaps/seolganghwa-seatmap.jpg",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/66592",
+          "sourceLabel": "티켓링크 상품 공지사항 · 음악극 〈설강화〉 좌석배치도 (seat1026.jpg)",
+          "note": "큐씨어터. 1층 A~K열(예매처별 R석·S석 배정 — 왼쪽 티켓링크 R석·S석, 오른쪽 YES24 R석·S석, 무대 오른쪽 사이드 블록 포함)과 2층 A열(1~10번)·B열(1~20번)·C열(1~19번). 2층은 티켓링크·YES24 시야방해석과 관찰일지석으로 나뉘며, 일부 판매보류석(회색)이 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf305142",
@@ -70738,7 +70803,20 @@
         "유성우": [
           "윤석원"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "space-seatmap",
+          "label": "좌석배치도 (SEATING PLAN)",
+          "kind": "grade",
+          "vendor": "티켓링크 · 공연 공식",
+          "grades": "전석 동일가 (A블록 · B블록)",
+          "src": "./catalog/seatmaps/space-seatmap.jpg",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/66775",
+          "sourceLabel": "티켓링크 상품 공지사항 · 뮤지컬 〈우주보다 멀고 빛보다 가까운〉 좌석배치도 (space_seat_1103.jpg)",
+          "note": "연우소극장. 무대를 ㄱ자로 둘러싼 두 블록 구조입니다 — A블록은 무대 앞 1~5열(열당 8석, 가운데 통로), B블록은 무대 왼쪽 옆 11열(열당 4석, 무대 쪽부터 1~4번, 가운데 한 열은 1석만 배치). 색·등급 구분이 없는 단일 등급입니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf302015",
@@ -93724,7 +93802,20 @@
       "kopisId": "PF307353",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-24T15:00:03+09:00",
-      "updatedAt": "2026-12-19T01:10:00.000Z"
+      "updatedAt": "2026-12-19T01:10:00.000Z",
+      "seatMapImages": [
+        {
+          "id": "xia-vol9-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "NOL(놀) · 공연 공식",
+          "grades": "VIP석 · R석 · 휠체어석 (전 좌석 지정석)",
+          "src": "./catalog/seatmaps/xia-vol9-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26016270",
+          "sourceLabel": "NOL(놀) 상품 상세 · 2026 XIA Musical Concert with Orchestra Vol.9 좌석배치도",
+          "note": "올림픽공원 티켓링크 라이브 아레나(핸드볼경기장). 무대 앞 FLOOR A·B·C구역과 1층 1~15번, 2층 F1~F3·30~43번 구역으로 구성됩니다. VIP석(노랑)·R석(분홍, 4·31·32번 구역)·휠체어석(초록) 색 구분이며 CONSOLE·SKY 구역은 별도입니다. 전 좌석 지정석으로, Floor 구역은 단차 없는 평지에 의자를 설치하고 그 외 구역은 계단식 좌석입니다. 3·30구역 일부는 시야제한석(154,000원)으로 추가 오픈했습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf307874",
