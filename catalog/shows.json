@@ -9456,7 +9456,20 @@
         "한비": "./assets/actors/mahagoni-13.webp",
         "최민경": "./assets/actors/mahagoni-14.webp",
         "박민주": "./assets/actors/mahagoni-15.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "mahagoni-seatmap",
+          "label": "좌석배치도 (SEATING MAP)",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "R석 · S석 · A석",
+          "src": "./catalog/seatmaps/mahagoni-seatmap.jpg",
+          "sourceUrl": "https://x.com/m_mahagonny/status/2100851762018337144",
+          "sourceLabel": "뮤지컬 마하고니 공식 X · 1차 티켓 오픈 안내 (2026-09-18)",
+          "note": "링크아트센터 페이코홀. A~S열 좌·중·우 3블록(좌 1~6번·중 5~18번·우 17~26번). 티켓링크 R석(빨강)·S석(분홍)·A석(연노랑), 예스24티켓 R석(파랑)·S석(청록)·A석(초록). R석 77,000원 · S석 66,000원 · A석 55,000원. B열 좌측에는 W(휠체어) 표시 좌석이 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf185428",
@@ -47607,7 +47620,20 @@
         "임예진": "./assets/actors/show-pf301308-07.webp",
         "전민지": "./assets/actors/show-pf301308-08.webp",
         "이채원": "./assets/actors/show-pf301308-09.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "heartbit-seatmap",
+          "label": "좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "티켓링크",
+          "grades": "전석 동일가 (66,000원) · 판매보류석",
+          "src": "./catalog/seatmaps/heartbit-seatmap.jpg",
+          "sourceUrl": "https://x.com/nangman_b20/status/2107350224129970192",
+          "sourceLabel": "낭만바리케이트 공식 X · 2차 티켓 오픈 상세 안내 (2026-10-06)",
+          "note": "링크아트센터드림 드림3관. A~D열 좌 1~10번·우 11~20번, E~G열 좌 1~7번·우 8~17번, H~K열 좌 1~9번·우 10~19번(K열은 우측 18번까지). 전석 66,000원 · 티켓링크 단독. 진한 색 판매보류석은 추후 오픈될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf302270",
@@ -50490,7 +50516,31 @@
           "문수빈",
           "공성민"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "posh-grade",
+          "label": "등급별 좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "일반석 · 시야제한석 · 판매보류석",
+          "src": "./catalog/seatmaps/posh-grade.jpg",
+          "sourceUrl": "https://x.com/doublek_ent/status/2106007289257984423",
+          "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 안내 (2026-10-02)",
+          "note": "더굿씨어터. A구역(좌)·B구역(하단 중앙)·C구역(우) 3구역, 번호 1~145번. 일반석(보라)·시야제한석(청보라)·판매보류석(진회색). 각 구역 2열은 앞좌석과 단차가 없어 앞자리 관객에 의해 일부 시야가 방해될 수 있습니다."
+        },
+        {
+          "id": "posh-vendor",
+          "label": "예매처별 좌석배치도 (SEAT PLAN)",
+          "kind": "vendor",
+          "vendor": "예스24티켓 · 티켓링크",
+          "grades": "예매처별 좌석 구분",
+          "src": "./catalog/seatmaps/posh-vendor.jpg",
+          "sourceUrl": "https://x.com/doublek_ent/status/2106007289257984423",
+          "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 안내 (2026-10-02)",
+          "note": "예매처별 배정 좌석. YES24(금색)·티켓링크(초록). A구역(좌)·B구역(하단 중앙)·C구역(우) 3구역, 번호 1~145번."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf301565",
@@ -50917,7 +50967,20 @@
           "조민호",
           "신수빈"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "fated-seatmap",
+          "label": "좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "티켓링크",
+          "grades": "R석 · 미판매석",
+          "src": "./catalog/seatmaps/fated-seatmap.jpg",
+          "sourceUrl": "https://x.com/Knowerscompany/status/2100087555480011232",
+          "sourceLabel": "뮤지컬 페이티드 공식 X · 1차 티켓 오픈 안내 (2026-09-16)",
+          "note": "링크아트센터드림 드림2관. A~L열 좌·우 2블록(A~D열 1~10번/11~20번, E~K열 1~9번/10~19번, L열 1~7번 단일 블록). 전석 R석 66,000원, 밝은 색은 미판매석입니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf303036",
@@ -51178,7 +51241,20 @@
       "actorPhotos": {
         "최수종": "./assets/actors/actor-41099.webp",
         "하희라": "./assets/actors/actor-6738.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "loveletter-seatmap",
+          "label": "좌석배치도 (Seat Guide)",
+          "kind": "grade",
+          "vendor": "NOL",
+          "grades": "VIP석 · R석 · S석 · 판매보류석 · 휠체어석",
+          "src": "./catalog/seatmaps/loveletter-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014165",
+          "sourceLabel": "NOL 티켓 상품 상세 공지 이미지 (2026-12-20 확인)",
+          "note": "KT&G 상상마당 대치아트홀. 좌·중·우 3블록 1~13열(각 열 1~19번대). VIP석(하늘색)·R석(주황)·S석(초록)·판매보류석(진회색)·휠체어석(흰색). NOL 단독 판매."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf294534",
@@ -66667,7 +66743,20 @@
         "김동빈": "./assets/actors/actor-58135.webp",
         "임지은": "./assets/actors/actor-57542.webp"
       },
-      "castNote": "회차별 캐스팅: 티켓링크 66923 캐스팅 스케줄(2026-12-14 갱신) · 12/14 공식 캐스팅 변경 공지 반영(12/15 20:00 플레이어2 김소진→정우림, 12/17 20:00 정우림→김소진, 12/30 16:00·20:00 플레이어1 김솔→양정현, 12/31 19:30·22:20 양정현→김솔) · 출처 https://x.com/Midnight_M2017/status/2132309616398893558"
+      "castNote": "회차별 캐스팅: 티켓링크 66923 캐스팅 스케줄(2026-12-14 갱신) · 12/14 공식 캐스팅 변경 공지 반영(12/15 20:00 플레이어2 김소진→정우림, 12/17 20:00 정우림→김소진, 12/30 16:00·20:00 플레이어1 김솔→양정현, 12/31 19:30·22:20 양정현→김솔) · 출처 https://x.com/Midnight_M2017/status/2132309616398893558",
+      "seatMapImages": [
+        {
+          "id": "midnight-seatmap",
+          "label": "좌석배치도 (SEAT GUIDE · 예매처별)",
+          "kind": "vendor",
+          "vendor": "예스24티켓 · 티켓링크",
+          "grades": "전석 동일가 (70,000원)",
+          "src": "./catalog/seatmaps/midnight-seatmap.jpg",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2127281478803365903",
+          "sourceLabel": "뮤지컬 미드나잇 공식 X · 3차 티켓 오픈 안내 (2026-11-30)",
+          "note": "NOL 유니플렉스 3관. 1층 1~14열(2~14열 각 1~18번대, 1열은 좌우 4석씩). 예스24티켓(하늘색)·티켓링크(파랑) 색 구분. 전석 70,000원."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf304705",
@@ -73879,7 +73968,20 @@
           "남민우",
           "최정우"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "shoot-the-crow-seatmap",
+          "label": "좌석배치도 (SEATING MAP)",
+          "kind": "vendor-grade",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "VIP석 · R석 · S석",
+          "src": "./catalog/seatmaps/shoot-the-crow-seatmap.jpg",
+          "sourceUrl": "https://x.com/ShootTheCrow_KR/status/2118209480215425253",
+          "sourceLabel": "연극 슛 더 크로우 공식 X · 1차 티켓 오픈 안내 (2026-11-05)",
+          "note": "링크아트센터 벅스홀. A~O열 3블록(A~M열 좌·중·우 3블록, N·O열 2블록). 티켓링크 VIP석(주황)·R석(연주황)·S석(노랑), 예스24티켓 VIP석(짙은 청록)·R석(초록)·S석(연두). VIP석 77,000원 · R석 66,000원 · S석 55,000원. B열 우측에 휠체어석 표시가 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf304551",
@@ -96103,7 +96205,31 @@
           "유소리",
           "박소은"
         ]
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "heartsep-grade",
+          "label": "등급별 좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/heartsep-grade.jpg",
+          "sourceUrl": "https://x.com/gleam__company/status/2129818185478348880",
+          "sourceLabel": "글림컴퍼니 공식 X · 2차 티켓 오픈 (2026-12-07)",
+          "note": "예스24아트원 2관. 1F 가~J열(R석, 1~22번, I·J열 중앙 CONTROL BOOTH), 2F K~M열(S석, 1~23번). 판매보류석(회색)은 추후 무대 상황에 따라 추가 오픈될 수 있습니다."
+        },
+        {
+          "id": "heartsep-vendor",
+          "label": "예매처별 좌석배치도 (SEAT PLAN)",
+          "kind": "vendor",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "예매처별 좌석 구분",
+          "src": "./catalog/seatmaps/heartsep-vendor.jpg",
+          "sourceUrl": "https://x.com/gleam__company/status/2129818185478348880",
+          "sourceLabel": "글림컴퍼니 공식 X · 2차 티켓 오픈 (2026-12-07)",
+          "note": "예매처별 배정 좌석. 티켓링크(주황)·예스24티켓(초록)·판매보류석(회색). 1F 가~J열·2F K~M열."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf307289",
