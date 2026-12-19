@@ -4338,21 +4338,24 @@ function boardSlotsFor(boardId) {
 
 /* 지난 실예매 회차 — 이 작품의 도장판들이 찍는 대상.
    94차 — 다른 기기와 병합돼 showId가 달라진 기록도 같은 정규화 작품명이면 포함한다. */
-function bookedPastRecords(showId) {
-  if (!showId) return [];
-  const show = showById(showId);
-  const wantNorm = show ? cat.normalizeTitle(show.title) : '';
+function bookedPastRecords(showId, titleHint = '') {
+  if (!showId && !titleHint) return [];
+  const show = showId ? showById(showId) : null;
+  const wantTitle = (show && show.title) || String(titleHint || '');
+  const wantNorm = wantTitle ? cat.normalizeTitle(wantTitle) : '';
+  const wantLoose = wantTitle ? cat.looseTitle(wantTitle) : '';
   return state.records
     .filter((r) => {
       if (r.status !== 'booked' || !isShowTimeReached(r)) return false;
-      if (recordShowId(r) === showId) return true;
-      if (!show) return false;
+      if (showId && recordShowId(r) === showId) return true;
       const title = String(r.showTitle || '').trim();
-      if (!title) return false;
-      const hit = cat.matchShowByTitle([show], title);
-      if (hit && hit.id === show.id) return true;
+      if (!title || !wantTitle) return false;
+      if (show) {
+        const hit = cat.matchShowByTitle([show], title);
+        if (hit && hit.id === show.id) return true;
+      }
       if (wantNorm && cat.normalizeTitle(title) === wantNorm) return true;
-      return false;
+      return Boolean(wantLoose && cat.looseTitle(title) === wantLoose);
     })
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
 }
@@ -4418,7 +4421,7 @@ function computeStampPlan() {
   for (const [showId, list] of byShow) {
     const boards = list.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
       || String(a.id).localeCompare(String(b.id)));
-    const pool = bookedPastRecords(showId);
+    const pool = bookedPastRecords(showId, boards[0] ? boards[0].showTitle : '');
     const slotMap = new Map();
     const unitsByBoard = new Map();
     const remaining = new Map();
@@ -4855,7 +4858,7 @@ function stampManageListHTML(showId) {
   if (!boards.length) return '';
   const labels = boardDisplayLabels(boards);
   const plan = computeStampPlan();
-  const pool = bookedPastRecords(showId);
+  const pool = bookedPastRecords(showId, boards[0] ? boards[0].showTitle : '');
   if (!pool.length) {
     return '<p class="field-hint">아직 관람이 끝난 실예매 회차가 없어요. 관람이 끝난 회차는 자동으로 찍혀요.</p>';
   }
