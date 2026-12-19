@@ -682,6 +682,8 @@ async function loadAll() {
   state.shows = shows.sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'));
   state.stamps = stamps;
   state.settings = settings;
+  /* 94차 — 도장판 칸 계산 결과는 state 가 바뀔 때마다 다시 계산한다 */
+  stampPlanCache = null;
   /* 56차 — 내 일정이 바뀌었을 수 있으니 공유 중이면 5초 뒤 한 번 올린다 */
   scheduleFriendsUpload();
 }
@@ -2114,6 +2116,9 @@ async function saveRecord(formEl) {
     createdAt: existing ? existing.createdAt : now,
     updatedAt: now,
   };
+  /* 94차 — 좌석이 바뀌어도 기존 좌석별 적립 설정(적립 수·제외·도장판)을 잃지 않게 맞춰 둔다 */
+  const remappedEntries = remapStampEntriesForSeats(existing, seatItems);
+  if (remappedEntries !== undefined) record.stampEntries = remappedEntries;
 
   try {
     const show = await ensureShowForTitle(title, { venue: record.venue });
@@ -2489,31 +2494,21 @@ function openDetail(id) {
         if (add) pickPhoto(add.dataset.photoAdd);
       };
       bodyEl.addEventListener('click', onBodyClick);
-      /* 75차 — 도장판이 2장 이상일 때 이 회차를 어느 도장판에 찍을지 고르는 드롭다운 */
-      const boardBox = $('#detailBoardBox', bodyEl);
-      const onBoardChange = async (ev) => {
-        const sel = ev.target.closest('[data-detail-board]');
-        if (!sel || !sel.value) return;
-        sel.disabled = true;
-        try {
-          const changed = await setRecordBoard(rec.id, sel.value);
+      /* 94차 — 관극 카드의 좌석별 적립 컨트롤 (적립/제외 · 적립 수 · 도장판 · 이어 적립) */
+      const stopStampBind = bindStampManage(bodyEl, {
+        onChange: async () => {
           renderAll();
-          if (boardBox) boardBox.innerHTML = detailBoardBoxHTML(rec, showRefId);
-          if (changed) {
-            const label = boardDisplayLabels(stampBoardsForShow(showRefId)).get(sel.value) || '도장판';
-            toast(`이 회차를 ‘${label}’에 적립했어요.`, '🎟️');
+          const box = $('#detailBoardBox', bodyEl);
+          if (box) {
+            const freshRec = state.records.find((r) => r.id === rec.id) || rec;
+            box.innerHTML = detailBoardBoxHTML(freshRec, showRefId);
           }
-        } catch (err) {
-          console.error(err);
-          toast('도장판 배정을 저장하지 못했어요.', '⚠️');
-          sel.disabled = false;
-        }
-      };
-      bodyEl.addEventListener('change', onBoardChange);
+        },
+      });
       /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
       modalCleanup = () => {
         bodyEl.removeEventListener('click', onBodyClick);
-        bodyEl.removeEventListener('change', onBoardChange);
+        stopStampBind();
       };
       ['receipt', 'seat'].forEach((key) => {
         const input = fileInputOf(key);
@@ -2544,11 +2539,12 @@ function openDetail(id) {
           confirmLabel: '삭제',
           danger: true,
           onConfirm: async () => {
-            await db.remove('records', rec.id);
+            /* 94차 — 삭제한 일정의 도장판 배정·좌석별 설정을 같은 예매번호의 남은 일정으로 승계한다 */
+            const { successor } = await deleteRecordWithStampSuccession(rec);
             await loadAll();
             closeModal();
             renderAll();
-            toast('기록을 지웠어요.', '🗑️');
+            toast(successor ? '도장판 적립을 같은 예매번호의 남은 일정으로 옮겼어요' : '기록을 지웠어요.', successor ? '🎟️' : '🗑️');
           },
         });
       });
@@ -4257,75 +4253,107 @@ function skipOcrTutorial() {
 }
 
 /* ── 도장판 ───────────────────────────────────────────────────────── */
+/* 94차 — 도장판 적립 규칙
+   · board.slotRule = 'show'(기본) | 'day' | 'none'
+       'show' 같은 회차(날짜+시간)는 기본 1개만 자동 적립
+       'day'  같은 날짜는 기본 1개만 자동 적립
+       'none' 제한 없음
+   · record.stampEntries = 좌석마다 [{ seat, mode:'auto'|'stamp'|'exclude', count, boardId, carry:[] }]
+       mode 'auto'    기본(규칙을 따름)
+       mode 'stamp'   사용자가 적립을 켠 좌석(규칙 예외)
+       mode 'exclude' 제외(교환·나눔·미적립)
+       count          1~20 (2=더블·3=트리플·4=쿼드 …)
+       boardId        주 도장판('' = 자동)
+       carry          주 도장판이 모자랄 때 이어 적립할 도장판 id 목록
+   · 빈 칸 부족으로 남는 도장은 기존 다른 도장판에 자동으로 붓지 않고
+     ‘이월 대기’로 둔 뒤, 새 도장판을 발급(copyBoardEmpty)하거나 사용자가 고른 기존 도장판으로 이어 적립한다.
+   · 기존 데이터 호환: board.assigned(회차→도장판) · board.skip(자동 제외)은 그대로 읽는다. */
+
+const STAMP_RULES = ['show', 'day', 'none'];
+let stampPlanCache = null;
+
+function stampRuleOf(board) {
+  const r = board && board.slotRule;
+  return STAMP_RULES.includes(r) ? r : 'show';
+}
+
+function stampRuleLabel(rule) {
+  return rule === 'day' ? '같은 날짜 1개' : rule === 'none' ? '제한 없음' : '같은 회차 1개';
+}
+
+function stampWhenKey(rec) {
+  const t = String((rec && rec.time) || '').trim();
+  return `${String((rec && rec.date) || '')}|${/^\d{1,2}:\d{2}/.test(t) ? t.slice(0, 5).padStart(5, '0') : t}`;
+}
+
+function stampSeatsOf(rec) {
+  const items = seatItemsOf(rec);
+  if (items.length) {
+    return items.map((it, i) => ({ idx: i, seat: String(it.seat || '').trim() || `좌석 ${i + 1}` }));
+  }
+  return [{ idx: 0, seat: String((rec && rec.seat) || '').trim() || '좌석 1' }];
+}
+
+function normalizeStampEntry(raw, seatText) {
+  const e = raw && typeof raw === 'object' ? raw : {};
+  let mode = e.mode;
+  if (mode !== 'stamp' && mode !== 'exclude' && mode !== 'auto') {
+    mode = e.skip === true || e.excluded === true ? 'exclude' : 'auto';
+  }
+  return {
+    seat: String(e.seat != null ? e.seat : (seatText || '')).trim(),
+    mode,
+    count: Math.max(1, Math.min(20, Math.round(Number(e.count) || 1))),
+    boardId: typeof e.boardId === 'string' ? e.boardId : '',
+    carry: Array.isArray(e.carry) ? [...new Set(e.carry.filter((x) => typeof x === 'string' && x))] : [],
+  };
+}
+
+function stampEntriesOf(rec) {
+  const seats = stampSeatsOf(rec);
+  const raw = Array.isArray(rec && rec.stampEntries) ? rec.stampEntries : [];
+  return seats.map((s, i) => normalizeStampEntry(raw[i], s.seat));
+}
+
+/* 좌석이 바뀐 기록을 저장할 때 예전 좌석별 설정을 새 좌석 순서에 맞춘다 */
+function remapStampEntriesForSeats(existing, seatItems) {
+  const old = Array.isArray(existing && existing.stampEntries) ? existing.stampEntries : null;
+  if (!old || !old.length) return undefined;
+  const list = Array.isArray(seatItems) && seatItems.length ? seatItems : [{ seat: '' }];
+  const seats = list.map((it, i) => String((it && it.seat) || '').trim() || `좌석 ${i + 1}`);
+  const usedOld = new Set();
+  return seats.map((seat, i) => {
+    const key = db.normSeatKey(seat);
+    let j = old.findIndex((e, k) => !usedOld.has(k) && e && db.normSeatKey(e.seat) === key);
+    if (j < 0 && i < old.length && !usedOld.has(i)) j = i;
+    if (j >= 0) { usedOld.add(j); return { ...normalizeStampEntry(old[j], seat), seat }; }
+    return null;
+  });
+}
+
 function boardSlotsFor(boardId) {
   const map = allBoardSlots();
   return map.get(boardId) || [];
 }
 
-/* 작품 하나의 도장판들을 만든 순서대로 이어 붙여, 지난 실예매 회차를 순서대로 찍는다.
-   75차 — 한 작품에 도장판이 2장 이상이면 회차마다 어느 도장판에 적립할지 고를 수 있다.
-   `board.assigned` 에 적어 둔 회차가 그 도장판에 먼저 들어가고(회차 순), 나머지 회차는
-   예전처럼 만든 순서대로 빈 칸이 있는 도장판에 자동으로 찍힌다. */
-function allBoardSlots() {
-  const out = new Map();
-  const byShow = new Map();
-  for (const b of state.stamps) {
-    if (!byShow.has(b.showId)) byShow.set(b.showId, []);
-    byShow.get(b.showId).push(b);
-  }
-  for (const [showId, list] of byShow) {
-    const boards = list.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
-      || String(a.id).localeCompare(String(b.id)));
-    const pool = bookedPastRecords(showId);
-    const poolById = new Map(pool.map((r) => [r.id, r]));
-    const whenOf = (r) => `${r.date}${r.time || ''}`;
-    const totalOf = (board) => Math.max(1, Number(board.slots) || DEFAULT_SLOTS);
-    const skipOf = (board) => (Array.isArray(board.skip) ? board.skip : []);
-    const chosen = new Map(boards.map((b) => [b.id, []]));
-    const taken = new Set();
-
-    /* ① 사용자가 이 도장판에 적립하라고 고른 회차 (회차 순 · 칸이 넘치면 나머지는 ②로) */
-    for (const board of boards) {
-      const skip = new Set(skipOf(board));
-      const cap = totalOf(board);
-      const ids = [...new Set(Array.isArray(board.assigned) ? board.assigned : [])]
-        .filter((id) => poolById.has(id) && !skip.has(id) && !taken.has(id))
-        .sort((a, b) => whenOf(poolById.get(a)).localeCompare(whenOf(poolById.get(b)))
-          || String(a).localeCompare(String(b)));
-      for (const id of ids) {
-        if (chosen.get(board.id).length >= cap) break;
-        chosen.get(board.id).push(id);
-        taken.add(id);
-      }
-    }
-    /* ② 나머지 회차는 예전처럼 만든 순서대로, 빈 칸이 있고 제외하지 않은 도장판에 */
-    for (const rec of pool) {
-      if (taken.has(rec.id)) continue;
-      for (const board of boards) {
-        if (chosen.get(board.id).length >= totalOf(board)) continue;
-        if (skipOf(board).includes(rec.id)) continue;
-        chosen.get(board.id).push(rec.id);
-        taken.add(rec.id);
-        break;
-      }
-    }
-    /* ③ 도장판마다 회차 순으로 1번 칸부터 채운다 */
-    for (const board of boards) {
-      const total = totalOf(board);
-      const recs = chosen.get(board.id).map((id) => poolById.get(id))
-        .sort((a, b) => whenOf(a).localeCompare(whenOf(b)) || String(a.id).localeCompare(String(b.id)));
-      const slots = [];
-      for (let n = 1; n <= total; n += 1) slots.push({ n, rec: recs[n - 1] || null });
-      out.set(board.id, slots);
-    }
-  }
-  return out;
-}
-
+/* 지난 실예매 회차 — 이 작품의 도장판들이 찍는 대상.
+   94차 — 다른 기기와 병합돼 showId가 달라진 기록도 같은 정규화 작품명이면 포함한다. */
 function bookedPastRecords(showId) {
   if (!showId) return [];
+  const show = showById(showId);
+  const wantNorm = show ? cat.normalizeTitle(show.title) : '';
   return state.records
-    .filter((r) => recordShowId(r) === showId && r.status === 'booked' && isShowTimeReached(r))
+    .filter((r) => {
+      if (r.status !== 'booked' || !isShowTimeReached(r)) return false;
+      if (recordShowId(r) === showId) return true;
+      if (!show) return false;
+      const title = String(r.showTitle || '').trim();
+      if (!title) return false;
+      const hit = cat.matchShowByTitle([show], title);
+      if (hit && hit.id === show.id) return true;
+      if (wantNorm && cat.normalizeTitle(title) === wantNorm) return true;
+      return false;
+    })
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
 }
 
@@ -4370,39 +4398,196 @@ function currentBoardForRecord(recordId) {
   return boards.find((b) => (slotsMap.get(b.id) || []).some((s) => s.rec && s.rec.id === recordId)) || null;
 }
 
-/* 75차 — 회차 하나를 고른 도장판에 적립하도록 적어 둔다. 다른 도장판의 배정에서 빼고,
-   그 도장판의 `자동 적립 제외(skip)`에 있으면 푼다. */
-async function setRecordBoard(recordId, boardId) {
-  const rec = state.records.find((r) => r.id === recordId);
-  if (!rec) return false;
-  const boards = stampBoardsForShow(recordShowId(rec));
-  if (!boards.some((b) => b.id === boardId)) return false;
-  const now = new Date().toISOString();
-  let changed = false;
-  for (const b of boards) {
-    const assigned = Array.isArray(b.assigned) ? b.assigned : [];
-    const has = assigned.includes(recordId);
-    if (b.id === boardId) {
-      const skip = Array.isArray(b.skip) ? b.skip : [];
-      const needsSkipFix = skip.includes(recordId);
-      if (has && !needsSkipFix) continue;
-      const next = {
-        ...b,
-        assigned: has ? assigned : [...assigned, recordId],
-        skip: needsSkipFix ? skip.filter((id) => id !== recordId) : skip,
-        updatedAt: now,
+/* ── 도장판 칸 계산 ─────────────────────────────────────────────────
+   한 작품(showId)의 도장판들에 지난 실예매 회차를 어떻게 찍을지 한 번에 계산한다.
+   돌려주는 값
+     · slotsByBoard : boardId → [{ n, rec, seatIdx, seat, part, partTotal }]
+     · statusByRec  : recordId → { seats:[{ idx, seat, mode, count, placed, state, reason, boardIds }], carryPending }
+   state가 바뀔 때마다 loadAll()이 stampPlanCache 를 비운다. */
+function computeStampPlan() {
+  if (stampPlanCache) return stampPlanCache;
+  const out = new Map();
+  const statusByRec = new Map();
+  const byShow = new Map();
+  for (const b of state.stamps) {
+    if (!b || !b.id) continue;
+    const key = b.showId || '';
+    if (!byShow.has(key)) byShow.set(key, []);
+    byShow.get(key).push(b);
+  }
+  for (const [showId, list] of byShow) {
+    const boards = list.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      || String(a.id).localeCompare(String(b.id)));
+    const pool = bookedPastRecords(showId);
+    const slotMap = new Map();
+    const unitsByBoard = new Map();
+    const remaining = new Map();
+    for (const b of boards) {
+      const total = Math.max(1, Number(b.slots) || DEFAULT_SLOTS);
+      const slots = [];
+      for (let n = 1; n <= total; n += 1) slots.push({ n, rec: null, seatIdx: null, seat: '', part: 0, partTotal: 0 });
+      slotMap.set(b.id, slots);
+      unitsByBoard.set(b.id, []);
+      remaining.set(b.id, total);
+    }
+    const boardById = new Map(boards.map((b) => [b.id, b]));
+    const autoKeyShow = new Set();
+    const autoKeyDay = new Set();
+    const unitsInOrder = [];   // 회차 순서대로: 레코드 → 좌석 → 도장 번호(part)
+
+    for (const rec of pool) {
+      const seats = stampSeatsOf(rec);
+      const entries = stampEntriesOf(rec);
+      const st = {
+        recId: rec.id,
+        seats: seats.map((s, i) => ({
+          idx: i, seat: s.seat, mode: entries[i].mode, count: 1, placed: 0,
+          state: 'pending', reason: '', boardIds: [],
+        })),
+        carryPending: 0,
       };
-      await db.put('stamps', next);
-      state.stamps = state.stamps.map((x) => (x.id === next.id ? next : x));
-      changed = true;
-    } else if (has) {
-      const next = { ...b, assigned: assigned.filter((id) => id !== recordId), updatedAt: now };
-      await db.put('stamps', next);
-      state.stamps = state.stamps.map((x) => (x.id === next.id ? next : x));
-      changed = true;
+      statusByRec.set(rec.id, st);
+      /* 옛 데이터 — board.assigned 에 이 회차가 있으면 첫 좌석을 그 도장판에 지정한 것으로 읽는다 */
+      let legacyBoard = null;
+      for (const b of boards) {
+        if (Array.isArray(b.assigned) && b.assigned.includes(rec.id)) { legacyBoard = b; break; }
+      }
+      seats.forEach((s, si) => {
+        let e = entries[si];
+        const stSeat = st.seats[si];
+        if (e.mode === 'exclude') { stSeat.state = 'excluded'; stSeat.count = e.count; return; }
+        if (si === 0 && legacyBoard && e.mode === 'auto' && !e.boardId && e.count === 1 && !e.carry.length) {
+          e = { ...e, mode: 'stamp', boardId: legacyBoard.id };
+        }
+        const count = e.mode === 'auto' ? 1 : Math.max(1, Math.min(20, Number(e.count) || 1));
+        stSeat.count = count;
+        const explicit = e.mode === 'stamp' || !!e.boardId || count > 1 || e.carry.length > 0;
+        /* 도장판을 직접 고른 좌석(boardId)만 먼저 자리를 잡는다.
+           이월 대상(carry)만 있는 좌석은 회차 순서대로 빈 칸을 먼저 채운 뒤 남는 도장을 carry 로 보낸다. */
+        const pinned = !!e.boardId;
+        for (let p = 1; p <= count; p += 1) {
+          unitsInOrder.push({ rec, si, seat: s.seat, p, count, entry: e, stSeat, explicit, pinned, done: false });
+        }
+      });
+    }
+
+    const placeUnit = (unit, board, isAuto) => {
+      unitsByBoard.get(board.id).push({
+        rec: unit.rec, seatIdx: unit.si, seat: unit.seat, part: unit.p, partTotal: unit.count,
+      });
+      remaining.set(board.id, remaining.get(board.id) - 1);
+      const stSeat = unit.stSeat;
+      stSeat.placed += 1;
+      if (!stSeat.boardIds.includes(board.id)) stSeat.boardIds.push(board.id);
+      if (isAuto) {
+        autoKeyShow.add(stampWhenKey(unit.rec));
+        autoKeyDay.add(String(unit.rec.date || ''));
+      }
+    };
+
+    /* 도장판을 직접 고른 좌석(예외·이월 대상) — 회차 순서와 상관없이 먼저 자리를 잡는다.
+       (예전의 board.assigned·도장판 선택 드롭다운으로 고른 회차가 다른 회차에 밀리지 않게) */
+    const pinnedPrimary = new Map(); // `${recId}:${seatIdx}` → 주 도장판 id
+    const placeExplicit = (unit) => {
+      const e = unit.entry;
+      const seatKey = `${unit.rec.id}:${unit.si}`;
+      const targets = [];
+      if (e.boardId) {
+        if (boardById.has(e.boardId)) targets.push(e.boardId);
+        for (const id of e.carry) if (boardById.has(id) && !targets.includes(id)) targets.push(id);
+      } else {
+        let primary = pinnedPrimary.get(seatKey);
+        if (!primary) {
+          const first = boards.find((b) => remaining.get(b.id) > 0);
+          if (first) { primary = first.id; pinnedPrimary.set(seatKey, primary); }
+        }
+        if (primary && boardById.has(primary)) targets.push(primary);
+        for (const id of e.carry) if (boardById.has(id) && !targets.includes(id)) targets.push(id);
+      }
+      const target = targets.find((id) => remaining.get(id) > 0);
+      if (target) {
+        placeUnit(unit, boardById.get(target), false);
+        unit.done = true;
+      } else {
+        unit.stSeat.state = 'blocked';
+        unit.stSeat.reason = 'overflow';
+      }
+    };
+
+    /* ① 도장판을 직접 고른 좌석 (boardId·carry) */
+    for (const unit of unitsInOrder) {
+      if (unit.pinned) placeExplicit(unit);
+    }
+
+    /* ② 나머지는 회차 순서대로
+       - 기본(자동)은 만든 순서대로 빈 칸에, 중복 적립 제한(slotRule)을 지키며
+       - 예외로 켜 둔 좌석(count>1·간단 적립 추가)은 회차 순서에 따라 남은 빈 칸만큼 채우고
+         모자란 도장은 이월 대기(overflow)로 둔다 (기존 다른 도장판에 자동으로 붓지 않는다) */
+    for (const unit of unitsInOrder) {
+      if (unit.done || unit.pinned) continue;
+      if (unit.explicit) { placeExplicit(unit); continue; }
+      const rec = unit.rec;
+      const when = stampWhenKey(rec);
+      const day = String(rec.date || '');
+      let sawRule = '';
+      let sawSkip = false;
+      let sawRoom = false;
+      let placedOn = null;
+      for (const b of boards) {
+        if (remaining.get(b.id) <= 0) continue;
+        sawRoom = true;
+        if (Array.isArray(b.skip) && b.skip.includes(rec.id)) { sawSkip = true; continue; }
+        const rule = stampRuleOf(b);
+        if (rule !== 'none') {
+          const conflict = rule === 'day' ? autoKeyDay.has(day) : autoKeyShow.has(when);
+          if (conflict) { if (!sawRule) sawRule = `rule-${rule}`; continue; }
+        }
+        placedOn = b;
+        break;
+      }
+      if (placedOn) {
+        placeUnit(unit, placedOn, true);
+        unit.done = true;
+      } else {
+        unit.stSeat.state = 'blocked';
+        unit.stSeat.reason = sawRule || (sawRoom && sawSkip ? 'skip' : 'full');
+      }
+    }
+
+    /* ③ 좌석별 결과 상태 */
+    for (const st of statusByRec.values()) {
+      for (const s of st.seats) {
+        if (s.state === 'excluded') continue;
+        if (s.placed >= s.count) { s.state = 'stamped'; s.reason = ''; }
+        else if (s.placed > 0) { s.state = 'partial'; }
+        else if (s.state !== 'blocked') { s.state = 'blocked'; if (!s.reason) s.reason = 'full'; }
+        if (s.state === 'partial') st.carryPending += (s.count - s.placed);
+        else if (s.state === 'blocked' && s.reason === 'overflow') st.carryPending += s.count;
+      }
+    }
+
+    /* ④ 도장판마다 회차 순으로 1번 칸부터 채운다 (한 좌석의 분할 도장은 part 순서대로) */
+    for (const b of boards) {
+      const list = unitsByBoard.get(b.id).sort((x, y) =>
+        stampWhenKey(x.rec).localeCompare(stampWhenKey(y.rec))
+        || String(x.rec.date || '').localeCompare(String(y.rec.date || ''))
+        || (x.seatIdx - y.seatIdx)
+        || (x.part - y.part)
+        || String(x.rec.id).localeCompare(String(y.rec.id)));
+      const slots = slotMap.get(b.id);
+      list.forEach((u, i) => {
+        if (i >= slots.length) return;
+        slots[i] = { n: i + 1, rec: u.rec, seatIdx: u.seatIdx, seat: u.seat, part: u.part, partTotal: u.partTotal };
+      });
+      out.set(b.id, slots);
     }
   }
-  return changed;
+  stampPlanCache = { slotsByBoard: out, statusByRec };
+  return stampPlanCache;
+}
+
+function allBoardSlots() {
+  return computeStampPlan().slotsByBoard;
 }
 
 function boardStamps(boardId) {
@@ -4440,6 +4625,7 @@ async function copyBoardEmpty(board) {
     showTitle: board.showTitle || '',
     title: nextBoardCopyTitle(board),
     slots: Math.max(1, Number(board.slots) || DEFAULT_SLOTS),
+    slotRule: stampRuleOf(board),
     milestones,
     used: [],
     usedCount: {},
@@ -4481,12 +4667,314 @@ async function saveMilestoneUsed(board, at, next, total) {
   else toast(n ? '혜택 수령 완료로 표시했어요.' : '수령 표시를 풀었어요.', n ? '🎁' : '↩️');
 }
 
+/* ── 좌석별 적립 설정 저장 ────────────────────────────────────────── */
+
+async function patchSeatStamp(recId, seatIdx, patch) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return null;
+  const entries = stampEntriesOf(rec);
+  const cur = entries[seatIdx] || normalizeStampEntry(null, '');
+  const nextEntry = { ...cur, ...patch };
+  nextEntry.count = Math.max(1, Math.min(20, Math.round(Number(nextEntry.count) || 1)));
+  nextEntry.carry = Array.isArray(nextEntry.carry) ? [...new Set(nextEntry.carry.filter(Boolean))] : [];
+  nextEntry.boardId = typeof nextEntry.boardId === 'string' ? nextEntry.boardId : '';
+  nextEntry.mode = nextEntry.mode === 'stamp' || nextEntry.mode === 'exclude' ? nextEntry.mode : 'auto';
+  if (nextEntry.mode === 'exclude') nextEntry.carry = [];
+  entries[seatIdx] = nextEntry;
+  const now = new Date().toISOString();
+  const nextRec = { ...rec, stampEntries: entries, updatedAt: now };
+  await db.put('records', nextRec);
+
+  /* 옛 board.assigned/skip 참조 정리 — 이제 좌석별 stampEntries 가 기준이다 */
+  const boards = stampBoardsForShow(recordShowId(nextRec));
+  for (const b of boards) {
+    let assigned = Array.isArray(b.assigned) ? b.assigned : [];
+    let skip = Array.isArray(b.skip) ? b.skip : [];
+    let changed = false;
+    if (assigned.includes(recId)) { assigned = assigned.filter((id) => id !== recId); changed = true; }
+    if (nextEntry.mode === 'stamp' && skip.includes(recId) && (!nextEntry.boardId || nextEntry.boardId === b.id || nextEntry.carry.includes(b.id))) {
+      skip = skip.filter((id) => id !== recId);
+      changed = true;
+    }
+    if (changed) await db.put('stamps', { ...b, assigned, skip, updatedAt: now });
+  }
+  await loadAll();
+  return nextRec;
+}
+
+/* 빈 칸이 모자라 이월 대기 중인 도장 — 새 도장판을 발급해 이어 적립한다 */
+async function issueCarryBoard(recId, seatIdx) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return null;
+  const entries = stampEntriesOf(rec);
+  const cur = entries[seatIdx] || normalizeStampEntry(null, '');
+  const plan = computeStampPlan();
+  const st = plan.statusByRec.get(recId);
+  const stSeat = st && st.seats[seatIdx];
+  const boards = stampBoardsForShow(recordShowId(rec));
+  if (!boards.length) return null;
+  const sourceId = (stSeat && stSeat.boardIds && stSeat.boardIds[0]) || cur.boardId || boards[0].id;
+  const source = state.stamps.find((b) => b.id === sourceId) || boards[0];
+  const row = await copyBoardEmpty(source);
+  if (!row || !row.id) return null;
+  /* 주 도장판(boardId)은 고정하지 않고 이월 대상(carry)에만 새 도장판을 붙인다.
+     (고정하면 앞선 회차보다 먼저 자리를 잡아 버려 ‘빈 칸만큼 채우고 새 판으로’ 순서가 깨진다) */
+  const carry = [...new Set([...(cur.carry || []), row.id])].filter((id) => id !== cur.boardId);
+  await patchSeatStamp(recId, seatIdx, {
+    carry,
+    mode: cur.mode === 'exclude' ? 'stamp' : cur.mode,
+  });
+  toast('새 도장판을 발급해서 이어 적립했어요.', '🆕');
+  return row;
+}
+
+/* 빈 칸이 모자라 이월 대기 중인 도장 — 사용자가 고른 기존 도장판에 이어 적립한다 */
+async function addCarryBoard(recId, seatIdx, boardId) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return null;
+  const entries = stampEntriesOf(rec);
+  const cur = entries[seatIdx] || normalizeStampEntry(null, '');
+  const boards = stampBoardsForShow(recordShowId(rec));
+  if (!boards.some((b) => b.id === boardId)) return null;
+  /* 이월 대상(carry)에만 붙인다 — 주 도장판은 회차 순서대로 빈 칸에서 자동으로 정해진다 */
+  const carry = [...new Set([...(cur.carry || []), boardId])].filter((id) => id !== cur.boardId);
+  await patchSeatStamp(recId, seatIdx, {
+    carry,
+    mode: cur.mode === 'exclude' ? 'stamp' : cur.mode,
+  });
+  return rec;
+}
+
+/* ── 좌석별 적립 UI ────────────────────────────────────────────────── */
+
+function stampSeatStateInfo(seatState, entry) {
+  if (entry.mode === 'exclude' || seatState.state === 'excluded') return { label: '제외됨', cls: 'off', excluded: true };
+  const count = seatState.count || 1;
+  const placed = seatState.placed || 0;
+  if (seatState.state === 'stamped') return { label: count > 1 ? `적립 중 (${count}개)` : '적립 중', cls: 'on', excluded: false };
+  if (seatState.state === 'partial') return { label: `적립 중 ${placed}/${count} · 남은 도장 ${count - placed}개`, cls: 'wait', excluded: false };
+  if (seatState.state === 'blocked') {
+    if (seatState.reason === 'rule-show') return { label: '미적립 (같은 회차 제한)', cls: 'wait', excluded: false };
+    if (seatState.reason === 'rule-day') return { label: '미적립 (같은 날짜 제한)', cls: 'wait', excluded: false };
+    if (seatState.reason === 'skip') return { label: '제외됨 (자동 적립 제외)', cls: 'off', excluded: false };
+    if (seatState.reason === 'overflow') return { label: `이월 대기 (남은 도장 ${Math.max(0, count - placed)}개)`, cls: 'wait', excluded: false };
+    return { label: '미적립 (도장판 칸 부족)', cls: 'wait', excluded: false };
+  }
+  return { label: '미적립', cls: 'wait', excluded: false };
+}
+
+function stampCountControlHTML(entry) {
+  const c = Math.max(1, Math.min(20, Number(entry.count) || 1));
+  const preset = [1, 2, 3, 4].includes(c);
+  return `<span class="sm-count-wrap">
+    <select class="sm-count" data-sm-count aria-label="적립할 도장 수">
+      <option value="1"${c === 1 ? ' selected' : ''}>1개</option>
+      <option value="2"${c === 2 ? ' selected' : ''}>2개 (더블)</option>
+      <option value="3"${c === 3 ? ' selected' : ''}>3개 (트리플)</option>
+      <option value="4"${c === 4 ? ' selected' : ''}>4개 (쿼드)</option>
+      <option value="custom"${preset ? '' : ' selected'}>직접 입력</option>
+    </select>
+    <input type="number" class="sm-count-custom" data-sm-count-custom min="1" max="20" inputmode="numeric" value="${c}"${preset ? ' hidden' : ''} aria-label="적립할 도장 수 직접 입력">
+  </span>`;
+}
+
+function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labels) {
+  const info = stampSeatStateInfo(seatState, entry);
+  const excluded = info.excluded;
+  const stState = seatState.state || 'pending';
+  const placed = seatState.placed || 0;
+  const count = seatState.count || 1;
+  const blocked = !excluded && (stState === 'blocked' || stState === 'pending');
+  const activeStamp = !excluded && !blocked;
+  const overflowPending = !excluded && stState === 'blocked' && seatState.reason === 'overflow';
+  const fullPending = !excluded && stState === 'blocked' && seatState.reason === 'full';
+  const partialPending = !excluded && stState === 'partial';
+  const pendingCount = partialPending || overflowPending ? Math.max(0, count - placed) : (fullPending ? count : 0);
+  const showPending = pendingCount > 0;
+  const curBoardId = entry.boardId || '';
+  const primaryId = curBoardId || (seatState.boardIds && seatState.boardIds[0]) || '';
+  const carry = entry.carry || [];
+  const otherBoards = boards.filter((b) => b.id !== primaryId && !carry.includes(b.id));
+  const boardPick = boards.length >= 2 ? `<select class="sm-board" data-sm-board aria-label="적립할 도장판">
+      <option value=""${curBoardId ? '' : ' selected'}>자동 (만든 순서대로)</option>
+      ${boards.map((b) => `<option value="${esc(b.id)}"${curBoardId === b.id ? ' selected' : ''}>${esc(labels.get(b.id) || '도장판')}</option>`).join('')}
+    </select>` : '';
+  return `<div class="sm-seat" data-sm-rec="${esc(rec.id)}" data-sm-seat="${seatIdx}">
+    <div class="sm-seat-head">
+      <span class="sm-seat-name">💺 ${esc(seatText)}</span>
+      <span class="sm-state ${info.cls}">${esc(info.label)}</span>
+    </div>
+    <div class="sm-controls">
+      <div class="sm-mode" role="group" aria-label="적립 상태">
+        <button type="button" class="sm-mbtn${activeStamp ? ' on' : ''}" data-sm-mode="stamp" aria-pressed="${activeStamp ? 'true' : 'false'}">${activeStamp ? '적립 중' : '＋ 적립 추가'}</button>
+        <button type="button" class="sm-mbtn${excluded ? ' on' : ''}" data-sm-mode="exclude" aria-pressed="${excluded ? 'true' : 'false'}" title="${excluded ? '다시 누르면 자동으로 되돌려요' : '교환·나눔·미적립으로 제외'}">${excluded ? '제외됨' : '− 제외'}</button>
+      </div>
+      <label class="sm-field"><span class="sm-flabel">적립 수</span>${stampCountControlHTML(entry)}</label>
+      ${boardPick ? `<label class="sm-field"><span class="sm-flabel">도장판</span>${boardPick}</label>` : ''}
+    </div>
+    ${showPending ? `<div class="sm-pending">
+      <span class="sm-pending-note">🎟️ 남은 도장 <b>${pendingCount}개</b></span>
+      <div class="sm-pending-acts">
+        <button type="button" class="btn soft sm" data-sm-carry-new>🆕 새 도장판 발급해서 이어 적립</button>
+        ${otherBoards.length ? `<select class="sm-carry-pick" data-sm-carry-pick aria-label="기존 다른 도장판에 이어 적립">
+          <option value="">기존 다른 도장판 선택…</option>
+          ${otherBoards.map((b) => `<option value="${esc(b.id)}">${esc(labels.get(b.id) || '도장판')}</option>`).join('')}
+        </select>` : ''}
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function stampRecordBlockHTML(rec, { boards, labels, plan, withHeader = false }) {
+  const entries = stampEntriesOf(rec);
+  const seats = stampSeatsOf(rec);
+  const st = plan.statusByRec.get(rec.id);
+  const seatStates = st ? st.seats : seats.map((s, i) => ({
+    idx: i, seat: s.seat, mode: entries[i].mode, count: 1, placed: 0, state: 'pending', reason: '', boardIds: [],
+  }));
+  const pendingTotal = seatStates.reduce((n, s) => n
+    + (s.state === 'partial' ? Math.max(0, (s.count || 1) - s.placed) : 0)
+    + (s.state === 'blocked' && s.reason === 'overflow' ? (s.count || 1) : 0), 0);
+  const rows = seats.map((s, si) => stampSeatRowHTML(rec, si, s.seat, entries[si], seatStates[si], boards, labels)).join('');
+  const header = withHeader
+    ? `<div class="sm-rec-head">
+        <span class="sm-rec-date">${esc(fmtDateLong(rec.date))}${rec.time ? ` ${esc(rec.time)}` : ''}</span>
+        ${rec.bookingNo ? `<span class="sm-rec-sub">예매 ${esc(rec.bookingNo)}</span>` : ''}
+      </div>`
+    : '';
+  return `<div class="sm-rec" data-sm-rec="${esc(rec.id)}">
+    ${header}
+    ${pendingTotal > 0 ? `<div class="sm-pending-badge">🎟️ 남은 도장 ${pendingTotal}개</div>` : ''}
+    <div class="sm-seats">${rows}</div>
+  </div>`;
+}
+
+/* 도장판 회차 관리(수정 모달·🔀 회차 배정 모달) 목록 — 지난 실예매 회차 전부를 좌석별로 */
+function stampManageListHTML(showId) {
+  const boards = stampBoardsForShow(showId);
+  if (!boards.length) return '';
+  const labels = boardDisplayLabels(boards);
+  const plan = computeStampPlan();
+  const pool = bookedPastRecords(showId);
+  if (!pool.length) {
+    return '<p class="field-hint">아직 관람이 끝난 실예매 회차가 없어요. 관람이 끝난 회차는 자동으로 찍혀요.</p>';
+  }
+  return pool.map((r) => stampRecordBlockHTML(r, { boards, labels, plan, withHeader: true })).join('');
+}
+
+/* 좌석별 적립 컨트롤(＋ 적립 추가 / − 제외 / 적립 수 / 도장판 / 이어 적립) 공통 처리.
+   컨트롤을 담은 컨테이너의 innerHTML 을 갈아끼워도 리스너가 유지되도록 컨테이너에 위임한다. */
+function bindStampManage(container, { onChange } = {}) {
+  if (!container) return () => {};
+  const after = async () => { if (typeof onChange === 'function') await onChange(); };
+  const seatOf = (target) => target.closest('[data-sm-seat]');
+  const onClick = async (ev) => {
+    const modeBtn = ev.target.closest('[data-sm-mode]');
+    if (modeBtn) {
+      ev.preventDefault();
+      const seatEl = seatOf(modeBtn);
+      if (!seatEl) return;
+      const recId = seatEl.dataset.smRec;
+      const seatIdx = Number(seatEl.dataset.smSeat);
+      const rec = state.records.find((r) => r.id === recId);
+      if (!rec) return;
+      const cur = stampEntriesOf(rec)[seatIdx] || normalizeStampEntry(null, '');
+      const want = modeBtn.dataset.smMode;
+      let patch;
+      if (want === 'exclude') patch = cur.mode === 'exclude' ? { mode: 'auto', carry: [] } : { mode: 'exclude' };
+      else {
+        if (cur.mode === 'stamp') return;
+        patch = { mode: 'stamp' };
+      }
+      modeBtn.disabled = true;
+      try {
+        await patchSeatStamp(recId, seatIdx, patch);
+        await after();
+      } catch (err) {
+        console.error(err);
+        toast('도장판 적립 설정을 저장하지 못했어요.', '⚠️');
+        modeBtn.disabled = false;
+      }
+      return;
+    }
+    const carryNew = ev.target.closest('[data-sm-carry-new]');
+    if (carryNew) {
+      const seatEl = seatOf(carryNew);
+      if (!seatEl) return;
+      carryNew.disabled = true;
+      try {
+        await issueCarryBoard(seatEl.dataset.smRec, Number(seatEl.dataset.smSeat));
+        await after();
+      } catch (err) {
+        console.error(err);
+        toast('새 도장판을 발급하지 못했어요.', '⚠️');
+        carryNew.disabled = false;
+      }
+    }
+  };
+  const onChangeEv = async (ev) => {
+    const seatEl = seatOf(ev.target);
+    if (!seatEl) return;
+    const recId = seatEl.dataset.smRec;
+    const seatIdx = Number(seatEl.dataset.smSeat);
+    const rec = state.records.find((r) => r.id === recId);
+    if (!rec) return;
+    const cur = stampEntriesOf(rec)[seatIdx] || normalizeStampEntry(null, '');
+    try {
+      const countSel = ev.target.closest('[data-sm-count]');
+      if (countSel) {
+        const custom = seatEl.querySelector('[data-sm-count-custom]');
+        if (custom) custom.hidden = countSel.value !== 'custom';
+        if (countSel.value === 'custom') { if (custom) { try { custom.focus(); } catch (_) { /* noop */ } } return; }
+        const n = Math.max(1, Math.min(20, Number(countSel.value) || 1));
+        await patchSeatStamp(recId, seatIdx, { count: n, mode: 'stamp' });
+        await after();
+        return;
+      }
+      const customInp = ev.target.closest('[data-sm-count-custom]');
+      if (customInp) {
+        const n = Math.max(1, Math.min(20, Math.round(Number(customInp.value) || 1)));
+        customInp.value = String(n);
+        await patchSeatStamp(recId, seatIdx, { count: n, mode: 'stamp' });
+        await after();
+        return;
+      }
+      const boardSel = ev.target.closest('[data-sm-board]');
+      if (boardSel) {
+        const boardId = boardSel.value;
+        const patch = { boardId, carry: [] };
+        if (boardId) patch.mode = 'stamp';
+        await patchSeatStamp(recId, seatIdx, patch);
+        await after();
+        return;
+      }
+      const carryPick = ev.target.closest('[data-sm-carry-pick]');
+      if (carryPick && carryPick.value) {
+        await addCarryBoard(recId, seatIdx, carryPick.value);
+        await after();
+      }
+    } catch (err) {
+      console.error(err);
+      toast('도장판 적립 설정을 저장하지 못했어요.', '⚠️');
+    }
+  };
+  container.addEventListener('click', onClick);
+  container.addEventListener('change', onChangeEv);
+  return () => {
+    container.removeEventListener('click', onClick);
+    container.removeEventListener('change', onChangeEv);
+  };
+}
+
+/* ── 도장판 목록 ───────────────────────────────────────────────────── */
+
 function renderStampsPanel() {
   pruneBoardImageCache();
   const boards = state.stamps.slice().sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
     || String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
     || String(a.id).localeCompare(String(b.id)));
-  const slotsMap = allBoardSlots();
+  const plan = computeStampPlan();
+  const slotsMap = plan.slotsByBoard;
 
   const shows = new Set(boards.map((b) => b.showId));
   let totalStamps = 0;
@@ -4525,10 +5013,14 @@ function renderStampsPanel() {
       const slots = slotsMap.get(board.id) || [];
       const filled = slots.filter((s) => s.rec).length;
       const total = slots.length;
+      const rule = stampRuleOf(board);
       const grid = slots.map((slot) => {
         if (slot.rec) {
-          return `<button type="button" class="stamp-slot on" data-rec="${esc(slot.rec.id)}" title="${esc(fmtDateLong(slot.rec.date))} 관극 카드">
+          const seatLabel = slot.seat ? ` · ${slot.seat}` : '';
+          const partLabel = slot.partTotal > 1 ? ` (${slot.part}/${slot.partTotal})` : '';
+          return `<button type="button" class="stamp-slot on${slot.partTotal > 1 ? ' split' : ''}" data-rec="${esc(slot.rec.id)}" title="${esc(fmtDateLong(slot.rec.date))}${slot.rec.time ? ` ${esc(slot.rec.time)}` : ''}${esc(seatLabel)}${partLabel} 관극 카드">
             <span class="sn">✓</span><span class="sd">${esc(fmtDateDot(slot.rec.date))}</span>
+            ${slot.partTotal > 1 ? `<span class="sp-part">${slot.part}/${slot.partTotal}</span>` : ''}
           </button>`;
         }
         return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
@@ -4565,7 +5057,7 @@ function renderStampsPanel() {
         <div class="sb-head">
           <div>
             <div class="sb-title">🎟️ ${esc(label)}</div>
-            <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''}</div>
+            <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''} · ${esc(stampRuleLabel(rule))}</div>
           </div>
           <span class="sb-count">${filled} / ${total}</span>
         </div>
@@ -4573,7 +5065,7 @@ function renderStampsPanel() {
         ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
         <div class="sb-actions">
           ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
-          ${multi ? `<button type="button" class="btn ghost sm" data-board-assign="${esc(board.showId)}">🔀 회차 배정</button>` : ''}
+          <button type="button" class="btn ghost sm" data-board-assign="${esc(board.showId)}">🔀 회차 배정</button>
           <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
           <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
           <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
@@ -4599,18 +5091,18 @@ function focusBoard(boardId) {
   });
 }
 
-/* 75차 — 관극 카드의 `🎟️ 도장판 적립` 칸.
-   도장판이 2장 이상이면 이 회차를 어느 도장판에 적립할지 고르는 드롭다운을 붙인다. */
+/* ── 관극 카드의 `🎟️ 도장판 적립` 칸 ─────────────────────────────────
+   75차 — 도장판 진행 막대. 94차 — 좌석별로 적립/제외·적립 수·도장판을 바로 바꾼다. */
 function detailBoardBoxHTML(rec, showId) {
   const boards = stampBoardsForShow(showId);
   if (!boards.length) {
     return '<p class="field-hint">이 작품의 도장판을 만들면 지난 회차가 자동으로 찍혀요.</p>';
   }
-  const slotsMap = allBoardSlots();
+  const plan = computeStampPlan();
   const labels = boardDisplayLabels(boards);
   const multi = boards.length >= 2;
   const rows = boards.map((b) => {
-    const slots = slotsMap.get(b.id) || [];
+    const slots = plan.slotsByBoard.get(b.id) || [];
     const filled = slots.filter((s) => s.rec).length;
     const total = slots.length || Math.max(1, Number(b.slots) || DEFAULT_SLOTS);
     const pct = Math.round((filled / Math.max(1, total)) * 100);
@@ -4622,86 +5114,46 @@ function detailBoardBoxHTML(rec, showId) {
   }).join('');
 
   const canStamp = rec.status === 'booked' && isShowTimeReached(rec);
-  let pick = '';
-  if (multi) {
-    if (canStamp) {
-      const cur = boards.find((b) => (slotsMap.get(b.id) || []).some((s) => s.rec && s.rec.id === rec.id));
-      pick = `<div class="field db-pick">
-        <label for="detailBoardPick">이 회차 적립 도장판</label>
-        <select id="detailBoardPick" data-detail-board="${esc(rec.id)}">
-          ${cur ? '' : '<option value="" selected disabled>고르세요</option>'}
-          ${boards.map((b) => `<option value="${esc(b.id)}" ${cur && cur.id === b.id ? 'selected' : ''}>${esc(labels.get(b.id))}</option>`).join('')}
-        </select>
-        <p class="field-hint">한 작품에 도장판이 ${boards.length}장 있어요. 이 회차를 찍을 도장판을 고를 수 있어요.</p>
-      </div>`;
-    } else {
-      pick = `<p class="field-hint">관람이 끝난 실예매 회차만 도장이 찍혀요.${rec.status === 'booked' ? ' 이 회차는 관람 후에 찍혀요.' : ''}</p>`;
-    }
-  } else {
-    pick = `<p class="field-hint">관람이 끝난 실예매 회차가 순서대로 자동 적립돼요.${isShowTimeReached(rec) ? '' : ' 이 회차는 관람 후에 찍혀요.'}</p>`;
+  if (!canStamp) {
+    const msg = rec.status === 'booked'
+      ? '관람이 끝난 실예매 회차만 도장이 찍혀요. 이 회차는 관람 후에 찍혀요.'
+      : '관람이 끝난 실예매 회차만 도장이 찍혀요.';
+    return rows + `<p class="field-hint">${msg}</p>`;
   }
-  return rows + pick;
+  return rows + `<div class="sm-box" id="detailStampBox">${stampRecordBlockHTML(rec, { boards, labels, plan })}</div>`;
 }
 
-/* 75차 — 한 작품에 도장판이 2장 이상일 때 회차마다 어느 도장판에 찍을지 고르는 모달 */
+/* ── 🔀 회차 배정 모달 — 도장판이 1장일 때도 열린다 ─────────────────── */
 function openBoardAssignSheet(showId) {
   const boards = stampBoardsForShow(showId);
   if (!boards.length) return;
   const labels = boardDisplayLabels(boards);
-  let slotsMap = allBoardSlots();
-  const pool = bookedPastRecords(showId);
-
-  const rowsHtml = () => {
-    if (!pool.length) {
-      return '<p class="field-hint">아직 관람이 끝난 실예매 회차가 없어요. 관람이 끝난 회차는 자동으로 찍혀요.</p>';
-    }
-    return pool.map((r) => {
-      const cur = boards.find((b) => (slotsMap.get(b.id) || []).some((s) => s.rec && s.rec.id === r.id));
-      return `<div class="ba-row">
-        <div class="ba-meta">
-          <span class="ba-date">${esc(fmtDateLong(r.date))}${r.time ? ` ${esc(r.time)}` : ''}</span>
-          <span class="ba-sub">${esc(r.seat || '')}</span>
-        </div>
-        <select class="ba-pick" data-assign-rec="${esc(r.id)}" aria-label="${esc(fmtDateLong(r.date))} 회차 적립 도장판">
-          ${cur ? '' : '<option value="" selected disabled>고르세요</option>'}
-          ${boards.map((b) => `<option value="${esc(b.id)}" ${cur && cur.id === b.id ? 'selected' : ''}>${esc(labels.get(b.id))}</option>`).join('')}
-        </select>
-      </div>`;
+  const summaryHtml = () => {
+    const plan = computeStampPlan();
+    return boards.map((b) => {
+      const slots = plan.slotsByBoard.get(b.id) || [];
+      const filled = slots.filter((s) => s.rec).length;
+      return `<span class="ba-pill">${esc(labels.get(b.id))} <b>${filled}/${slots.length}</b> · ${esc(stampRuleLabel(stampRuleOf(b)))}</span>`;
     }).join('');
   };
-  const summaryHtml = () => boards.map((b) => {
-    const slots = slotsMap.get(b.id) || [];
-    const filled = slots.filter((s) => s.rec).length;
-    return `<span class="ba-pill">${esc(labels.get(b.id))} <b>${filled}/${slots.length}</b></span>`;
-  }).join('');
-
   openModal({
-    title: '🔀 회차별 적립 도장판',
+    title: '🔀 회차·좌석별 적립 관리',
     body: `
-      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 회차마다 어느 도장판에 찍을지 골라 주세요. 고르지 않은 회차는 만든 순서대로 자동으로 찍혀요.</p>
+      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 실예매 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍혀요.</p>
       <div class="ba-summary" id="baSummary">${summaryHtml()}</div>
-      <div class="ba-list" id="baList">${rowsHtml()}</div>`,
+      <div class="ba-list" id="baList">${stampManageListHTML(showId)}</div>`,
     foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
       const list = $('#baList', bodyEl);
       const summary = $('#baSummary', bodyEl);
-      list.addEventListener('change', async (ev) => {
-        const sel = ev.target.closest('[data-assign-rec]');
-        if (!sel || !sel.value) return;
-        sel.disabled = true;
-        try {
-          const changed = await setRecordBoard(sel.dataset.assignRec, sel.value);
+      const cleanup = bindStampManage(list, {
+        onChange: async () => {
           renderAll();
-          slotsMap = allBoardSlots();
           summary.innerHTML = summaryHtml();
-          list.innerHTML = rowsHtml();
-          if (changed) toast(`‘${labels.get(sel.value) || '도장판'}’에 적립했어요.`, '🎟️');
-        } catch (err) {
-          console.error(err);
-          toast('도장판 배정을 저장하지 못했어요.', '⚠️');
-          sel.disabled = false;
-        }
+          list.innerHTML = stampManageListHTML(showId);
+        },
       });
+      modalCleanup = cleanup;
       footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
     },
   });
@@ -4709,7 +5161,8 @@ function openBoardAssignSheet(showId) {
 
 /* 75차 — 도장판 만들기/수정 모달. 상단의 `✨ 재관람 공지 이미지로 자동 채우기`,
    `🔗 공지 링크·글 붙여넣기로 채우기` 박스는 걷어냈다. 작품은 `<select>` 대신
-   69차 작품명 자동완성(2글자 이상)이 붙는 검색 입력으로 고른다. */
+   69차 작품명 자동완성(2글자 이상)이 붙는 검색 입력으로 고른다.
+   94차 — 중복 적립 제한(slotRule) · 회차·좌석별 적립 관리(＋ 적립 추가 / − 제외 / 적립 수) 추가. */
 function openBoardSheet({ board = null, presetShowId = null } = {}) {
   const isEdit = !!board;
   const shows = state.shows.slice();
@@ -4722,10 +5175,10 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
   const milestones = Array.isArray(board && board.milestones) && board.milestones.length
     ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || ''), count: Math.max(1, Number(m.count) || 1) }))
     : [{ at: 3, label: '', count: 1 }];
-  const skip = Array.isArray(board && board.skip) ? board.skip.slice() : [];
-  const pool = board ? bookedPastRecords(board.showId) : [];
   const imageUrl = board && board.image ? trackUrl(URL.createObjectURL(board.image)) : '';
-  state.boardDraft = { image: (board && board.image) || null, milestones, skip };
+  const rule = stampRuleOf(board);
+  state.boardDraft = { image: (board && board.image) || null, milestones };
+  const editShowId = board ? (board.showId || '') : '';
 
   const msRowsHTML = (list) => list.map((m, i) => `
     <div class="ms-edit-row" data-ms-row="${i}">
@@ -4756,10 +5209,15 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             <input type="number" id="bSlots" min="1" max="30" inputmode="numeric" value="${board ? Number(board.slots) || DEFAULT_SLOTS : DEFAULT_SLOTS}">
           </div>
           <div class="field">
-            <label>적립 기준</label>
-            <p class="field-hint" style="margin-top:9px">관람이 끝난 <b>실예매</b> 회차가 순서대로 자동 적립돼요.</p>
+            <label for="bSlotRule">중복 적립 제한</label>
+            <select id="bSlotRule" class="field-select">
+              <option value="show"${rule === 'show' ? ' selected' : ''}>같은 회차 1개 (기본)</option>
+              <option value="day"${rule === 'day' ? ' selected' : ''}>같은 날짜 1개</option>
+              <option value="none"${rule === 'none' ? ' selected' : ''}>제한 없음</option>
+            </select>
           </div>
         </div>
+        <p class="field-hint" style="margin-top:-4px">관람이 끝난 <b>실예매</b> 회차가 순서대로 자동 적립돼요. 기본은 같은 회차(날짜+시간)에 도장 <b>1개</b>만 찍혀요.</p>
         <div class="field">
           <label>도장판 이미지 (선택)</label>
           <div class="poster-row">
@@ -4777,24 +5235,18 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           <button type="button" class="btn ghost sm" data-act="msadd">＋ 혜택 구간 추가</button>
           <p class="field-hint">예: 3회 → 40% 할인권 · 수량 2. 회차에 닿으면 카드에서 <b>혜택 수령</b>과 <b>수량(예: 1/2)</b>을 체크할 수 있어요.</p>
         </div>
-        ${isEdit && pool.length ? `
+        ${isEdit ? `
           <div class="field">
-            <label>자동 적립 제외</label>
-            <div class="ms-edit">
-              ${pool.map((r) => `<label class="ms-row">
-                <input type="checkbox" data-skip="${esc(r.id)}" ${skip.includes(r.id) ? 'checked' : ''}>
-                <span class="ms-label">${esc(fmtDateLong(r.date))} ${esc(r.time || '')}</span>
-                <span class="ms-state">${esc(r.seat || '')}</span>
-              </label>`).join('')}
-            </div>
-            <p class="field-hint">이 도장판에서 빼고 싶은 회차를 골라 주세요.</p>
+            <label>회차·좌석별 적립 관리</label>
+            <div class="stamp-manage" id="boardManage">${stampManageListHTML(editShowId)}</div>
+            <p class="field-hint">‘＋ 적립 추가’로 같은 회차 제한을 예외로 찍거나, 제외(교환·나눔)·적립 수·도장판을 좌석마다 바꿀 수 있어요.</p>
           </div>` : ''}
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
       + `<button type="button" class="btn primary" data-act="save">${isEdit ? '수정 저장' : '만들기'}</button>`,
     onMount: ({ bodyEl, footEl }) => {
       const msList = $('#msList', bodyEl);
-      let draft = state.boardDraft;
+      const draft = state.boardDraft;
 
       const redrawMs = () => { msList.innerHTML = msRowsHTML(draft.milestones); wireMs(); };
       const wireMs = () => {
@@ -4820,6 +5272,17 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         draft.milestones.push({ at: draft.milestones.length ? Math.max(...draft.milestones.map((m) => m.at || 0)) + 1 : 3, label: '', count: 1 });
         redrawMs();
       });
+
+      /* 94차 — 회차·좌석별 적립 관리(수정 모달) */
+      const manageEl = $('#boardManage', bodyEl);
+      if (manageEl) {
+        bindStampManage(manageEl, {
+          onChange: async () => {
+            renderAll();
+            manageEl.innerHTML = stampManageListHTML(editShowId);
+          },
+        });
+      }
 
       /* 75차 — 작품 검색 입력: 2글자 이상이면 자동완성 목록, 고르면 그 작품으로 */
       const showInput = $('#bShow', bodyEl);
@@ -4869,15 +5332,6 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         setBoardImage(blob);
       });
 
-      bodyEl.querySelectorAll('[data-skip]').forEach((cb) => {
-        cb.addEventListener('change', () => {
-          const id = cb.dataset.skip;
-          const idx = draft.skip.indexOf(id);
-          if (cb.checked && idx < 0) draft.skip.push(id);
-          if (!cb.checked && idx >= 0) draft.skip.splice(idx, 1);
-        });
-      });
-
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
         const btn = ev.currentTarget;
@@ -4913,27 +5367,32 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             }
           }
           const slots = clamp($('#bSlots', bodyEl).value, 1, 30);
+          const ruleEl = $('#bSlotRule', bodyEl);
+          const slotRule = ruleEl && STAMP_RULES.includes(ruleEl.value) ? ruleEl.value : 'show';
           const milestones = state.boardDraft.milestones
             .filter((m) => m.at >= 1 && m.label)
             .map((m) => ({ at: clamp(m.at, 1, 99), label: m.label, count: clamp(m.count || 1, 1, 20) }));
           const title = ($('#bTitle', bodyEl).value || '').trim() || `${showTitle} 도장판`;
+          /* 94차 — 수정 중에 적립 관리로 바뀐 값(assigned·skip 등)이 있으므로 최신 보드에서 읽는다 */
+          const fresh = isEdit ? (state.stamps.find((b) => b.id === board.id) || board) : null;
 
           const row = {
-            ...(board || {}),
-            id: board ? board.id : newId('stamp'),
+            ...(fresh || {}),
+            id: fresh ? fresh.id : newId('stamp'),
             showId,
             showTitle,
             title,
             slots,
+            slotRule,
             milestones,
-            used: (board && Array.isArray(board.used) ? board.used : []).filter((at) => milestones.some((m) => m.at === Number(at))),
-            usedCount: Object.fromEntries(Object.entries((board && typeof board.usedCount === 'object' && board.usedCount) || {})
+            used: (fresh && Array.isArray(fresh.used) ? fresh.used : []).filter((at) => milestones.some((m) => m.at === Number(at))),
+            usedCount: Object.fromEntries(Object.entries((fresh && typeof fresh.usedCount === 'object' && fresh.usedCount) || {})
               .map(([k, v]) => [Number(k), Number(v)])
               .filter(([at, v]) => v >= 1 && milestones.some((m) => m.at === at))),
-            skip: isEdit ? state.boardDraft.skip : [],
-            assigned: Array.isArray(board && board.assigned) ? board.assigned : [],
+            skip: fresh && Array.isArray(fresh.skip) ? fresh.skip : [],
+            assigned: fresh && Array.isArray(fresh.assigned) ? fresh.assigned : [],
             image: state.boardDraft.image || null,
-            createdAt: board ? board.createdAt : now,
+            createdAt: fresh ? fresh.createdAt : now,
             updatedAt: now,
           };
           await db.put('stamps', row);
@@ -4952,6 +5411,177 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       });
     },
   });
+}
+
+/* ── 94차 — 중복 일정 정리 ─────────────────────────────────────────── */
+function recordStampWeight(rec, refs) {
+  let w = 0;
+  if (refs.assigned.has(rec.id) || refs.skipped.has(rec.id)) w += 4;
+  if (refs.placed.has(rec.id)) w += 2;
+  if (Array.isArray(rec.stampEntries) && rec.stampEntries.some((e) => e && ((e.mode && e.mode !== 'auto') || e.boardId || (Number(e.count) || 1) > 1 || (Array.isArray(e.carry) && e.carry.length)))) w += 2;
+  const rv = rec.review;
+  if (rv && (Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim())) w += 1;
+  if (rec.receiptImage || rec.seatImage || rec.castImage) w += 0.5;
+  return w;
+}
+
+function duplicateRecordGroups() {
+  const map = new Map();
+  for (const r of state.records) {
+    const key = db.recordMergeKey(r);
+    if (!key) continue;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(r);
+  }
+  const groups = [];
+  if (![...map.values()].some((l) => l.length > 1)) return groups;
+  const plan = computeStampPlan();
+  const refs = { assigned: new Set(), skipped: new Set(), placed: new Set() };
+  for (const b of state.stamps) {
+    for (const id of (Array.isArray(b.assigned) ? b.assigned : [])) refs.assigned.add(id);
+    for (const id of (Array.isArray(b.skip) ? b.skip : [])) refs.skipped.add(id);
+  }
+  for (const slots of plan.slotsByBoard.values()) for (const s of slots) if (s.rec) refs.placed.add(s.rec.id);
+  for (const [key, list] of map) {
+    if (list.length <= 1) continue;
+    const sorted = list.slice().sort((a, b) => recordStampWeight(b, refs) - recordStampWeight(a, refs)
+      || String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      || String(a.id).localeCompare(String(b.id)));
+    groups.push({ key, keep: sorted[0], dups: sorted.slice(1) });
+  }
+  return groups;
+}
+
+async function dedupeRecords(groups) {
+  const now = new Date().toISOString();
+  const remap = new Map();
+  let mergedCount = 0;
+  for (const g of groups) {
+    let merged = g.keep;
+    for (const d of g.dups) {
+      merged = db.mergeRecordPair(merged, d);
+      remap.set(d.id, g.keep.id);
+      mergedCount += 1;
+    }
+    merged.id = g.keep.id;
+    merged.showId = g.keep.showId || merged.showId || '';
+    merged.updatedAt = now;
+    await db.put('records', merged);
+  }
+  if (remap.size) {
+    for (const b of state.stamps) {
+      const assigned = Array.isArray(b.assigned) ? b.assigned : [];
+      const skip = Array.isArray(b.skip) ? b.skip : [];
+      if (!assigned.some((id) => remap.has(id)) && !skip.some((id) => remap.has(id))) continue;
+      const mapIds = (list) => [...new Set(list.map((id) => remap.get(id) || id))];
+      await db.put('stamps', { ...b, assigned: mapIds(assigned), skip: mapIds(skip), updatedAt: now });
+    }
+    for (const dupId of remap.keys()) await db.remove('records', dupId);
+  }
+  await loadAll();
+  renderAll();
+  return { merged: mergedCount };
+}
+
+function openDedupeSheet() {
+  const groups = duplicateRecordGroups();
+  const total = groups.reduce((n, g) => n + g.dups.length, 0);
+  const desc = (r) => `${esc(r.showTitle || '')} · ${esc(fmtDateLong(r.date))}${r.time ? ` ${esc(r.time)}` : ''} · ${esc(seatTextOf(r) || r.seat || '좌석 없음')}${r.bookingNo ? ` · 예매 ${esc(r.bookingNo)}` : ''}`;
+  const body = !groups.length
+    ? '<p class="set-note">같은 예매번호·날짜·시간·좌석의 중복 일정이 없어요.</p>'
+    : `<p class="set-note">같은 예매번호·날짜·시간·좌석의 일정이 <b>${groups.length}쌍</b>(<b>${total}건</b> 합치기) 있어요. 도장판 배정이 있는 쪽을 남기고 하나로 합쳐요.</p>
+       <div class="dedupe-list">${groups.map((g) => `<div class="dedupe-group">
+         <div class="dedupe-line keep"><span class="dedupe-tag">유지</span><span>${desc(g.keep)}</span></div>
+         ${g.dups.map((d) => `<div class="dedupe-line dup"><span class="dedupe-tag">합치기</span><span>${desc(d)}</span></div>`).join('')}
+       </div>`).join('')}</div>`;
+  openModal({
+    title: '🧹 중복 일정 정리',
+    body,
+    foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>'
+      + (groups.length ? `<button type="button" class="btn primary" data-act="run">중복 ${total}건 합치기</button>` : ''),
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="close"]').addEventListener('click', () => { closeModal(); openSettings('setBackup'); });
+      const run = footEl.querySelector('[data-act="run"]');
+      if (run) {
+        run.addEventListener('click', async () => {
+          run.disabled = true;
+          try {
+            const res = await dedupeRecords(groups);
+            closeModal();
+            toast(`중복 일정 ${res.merged}건을 정리했어요.`, '🧹');
+            openSettings('setBackup');
+          } catch (err) {
+            console.error(err);
+            toast('중복 일정을 정리하지 못했어요.', '⚠️');
+            run.disabled = false;
+          }
+        });
+      }
+    },
+  });
+}
+
+/* ── 94차 — 일정 삭제 시 도장판 배정 자동 승계 ─────────────────────── */
+function recordSuccessorFor(rec) {
+  if (!rec) return null;
+  const no = db.normBookingNo(rec.bookingNo);
+  if (!no) return null;
+  const cands = state.records.filter((r) => r.id !== rec.id && r.status === 'booked' && db.normBookingNo(r.bookingNo) === no);
+  if (!cands.length) return null;
+  const recSeat = db.normSeatKey(db.recordSeatText(rec));
+  const exact = cands.find((r) => r.date === rec.date && String(r.time || '') === String(rec.time || '') && db.normSeatKey(db.recordSeatText(r)) === recSeat);
+  if (exact) return exact;
+  const sameSlot = cands.find((r) => r.date === rec.date && String(r.time || '') === String(rec.time || ''));
+  return sameSlot || null;
+}
+
+async function deleteRecordWithStampSuccession(rec) {
+  if (!rec) return { successor: null, moved: false };
+  const successor = recordSuccessorFor(rec);
+  const now = new Date().toISOString();
+  const mapId = (id) => (successor && id === rec.id ? successor.id : id);
+
+  for (const b of state.stamps) {
+    const assigned = Array.isArray(b.assigned) ? b.assigned : [];
+    const skip = Array.isArray(b.skip) ? b.skip : [];
+    const hasA = assigned.includes(rec.id);
+    const hasS = skip.includes(rec.id);
+    if (!hasA && !hasS) continue;
+    let nextAssigned = [];
+    let nextSkip = [];
+    if (successor) {
+      nextAssigned = [...new Set(assigned.map(mapId))];
+      nextSkip = [...new Set(skip.map(mapId))];
+    } else {
+      nextAssigned = assigned.filter((id) => id !== rec.id);
+      nextSkip = skip.filter((id) => id !== rec.id);
+    }
+    await db.put('stamps', { ...b, assigned: nextAssigned, skip: nextSkip, updatedAt: now });
+  }
+
+  /* 좌석별 적립 설정도 남은 일정으로 옮긴다 */
+  if (successor && Array.isArray(rec.stampEntries) && rec.stampEntries.length) {
+    const seats = stampSeatsOf(successor);
+    const old = rec.stampEntries;
+    const usedOld = new Set();
+    const mapped = seats.map((s, i) => {
+      const key = db.normSeatKey(s.seat);
+      let j = old.findIndex((e, k) => !usedOld.has(k) && e && db.normSeatKey(e.seat) === key);
+      if (j < 0 && i < old.length && !usedOld.has(i)) j = i;
+      if (j >= 0) { usedOld.add(j); return { ...normalizeStampEntry(old[j], s.seat), seat: s.seat }; }
+      return null;
+    });
+    if (mapped.some(Boolean)) {
+      const nextSucc = { ...successor, stampEntries: mapped, updatedAt: now };
+      if (!nextSucc.showId && rec.showId) nextSucc.showId = rec.showId;
+      await db.put('records', nextSucc);
+    }
+  } else if (successor && !successor.showId && rec.showId) {
+    await db.put('records', { ...successor, showId: rec.showId, updatedAt: now });
+  }
+
+  await db.remove('records', rec.id);
+  return { successor, moved: !!successor };
 }
 
 /* ══ 3단계: 공연정보 페이지 · 공용 카탈로그 ═════════════════════════ */
@@ -10401,9 +11031,11 @@ async function openSettings(focusSection = null) {
           <div class="set-actions">
             <button type="button" class="btn primary sm" id="btnExport">JSON 내보내기</button>
             <button type="button" class="btn ghost sm" id="btnImport">JSON 불러오기</button>
+            <button type="button" class="btn ghost sm" id="btnDedupe">🧹 중복 일정 정리</button>
           </div>
           <input type="file" id="importFile" accept="application/json,.json">
-          <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(파일의 항목만 바꾸고 나머지는 유지)을 고를 수 있어요.</p>
+          <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(같은 예매번호·날짜·시간·좌석의 일정은 하나로 합치고 나머지는 유지)을 고를 수 있어요.</p>
+          <p class="set-note"><b>🧹 중복 일정 정리</b>를 누르면 다른 기기와 병합하며 생긴 같은 일정을 미리 보고 하나로 합쳐요. 도장판 배정이 있는 쪽을 남겨요.</p>
           <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
         </div>
       </section>
@@ -10572,6 +11204,8 @@ async function openSettings(focusSection = null) {
         if (!file) return;
         await startImport(file);
       });
+      const dedupeBtn = $('#btnDedupe', bodyEl);
+      if (dedupeBtn) dedupeBtn.addEventListener('click', () => openDedupeSheet());
 
       $('#btnReset', bodyEl).addEventListener('click', () => {
         const counts = summary.counts;
@@ -10677,11 +11311,16 @@ async function startImport(file) {
         btn.disabled = true;
         btn.textContent = '불러오는 중…';
         try {
-          await db.importPayload(payload, { mode });
+          const res = await db.importPayload(payload, { mode });
           await loadAll();
           renderAll();
           closeModal();
-          toast(`백업을 복원했어요 · 일정 ${counts.records}건`, '📥');
+          const st2 = (res && res._stats) || {};
+          if (mode === 'merge') {
+            toast(`백업을 병합했어요 · 새 일정 ${st2.recordsAdded || 0}건 · 합친 일정 ${st2.recordsMerged || 0}건`, '📥');
+          } else {
+            toast(`백업을 복원했어요 · 일정 ${counts.records}건`, '📥');
+          }
           openSettings('setBackup');
         } catch (err) {
           console.error(err);
@@ -12416,6 +13055,16 @@ window.YMB = {
   loadVenues,
   refreshLatest,
   venuesPath: VENUES_PATH,
+  /* 94차 — 도장판 적립 규칙·좌석별 설정·병합·삭제 승계 (검증용 손잡이) */
+  stampPlan: computeStampPlan,
+  stampEntriesOf,
+  stampSeatsOf,
+  patchSeatStamp,
+  issueCarryBoard,
+  duplicateRecordGroups,
+  dedupeRecords,
+  deleteRecordWithStampSuccession,
+  recordMergeKey: db.recordMergeKey,
 };
 
 init();

@@ -255,31 +255,249 @@ export function countPayload(payload) {
   return counts;
 }
 
+/* ── 94차 — 병합할 때 ‘같은 일정’을 가르는 기준 ───────────────────
+   서로 다른 기기에서 같은 판을 쓰다 보면 같은 예매를 양쪽에 따로 담아
+   내부 id만 다르고 내용은 같은 일정이 생긴다. 그래서 병합할 때는
+   ∘ 예매번호(정규화) + 날짜 + 시간 + 좌석(정규화) 가 모두 같으면 같은 일정,
+   ∘ 예매번호가 비어 있으면 정규화한 작품명 + 날짜 + 시간 + 좌석으로 본다.
+   예매번호가 같아도 좌석이 다르면 다른 일정이므로 지우거나 덮어쓰지 않는다. */
+export function normBookingNo(value) {
+  return String(value == null ? '' : value).replace(/[\s-]/g, '').toUpperCase();
+}
+
+export function recordSeatText(rec) {
+  if (!rec) return '';
+  if (Array.isArray(rec.seatItems) && rec.seatItems.length) {
+    const joined = rec.seatItems.map((it) => String((it && it.seat) || '').trim()).filter(Boolean).join(' · ');
+    if (joined) return joined;
+  }
+  return String(rec.seat || '').trim();
+}
+
+export function normSeatKey(value) {
+  return String(value == null ? '' : value).replace(/\s+/g, '').toLowerCase();
+}
+
+function normTitleForMerge(text) {
+  return String(text || '')
+    .replace(/^(?:뮤지컬|연극)\s+/, '')
+    .replace(/[〈〉《》\[\]『』()（）·ㆍ.,!?~\-–—:;"'“”‘’]/g, ' ')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
+export function recordMergeKey(rec) {
+  if (!rec || typeof rec !== 'object') return '';
+  const date = String(rec.date || '').trim();
+  const time = String(rec.time || '').trim();
+  const seat = normSeatKey(recordSeatText(rec));
+  const no = normBookingNo(rec.bookingNo);
+  if (no) return `bn:${no}|${date}|${time}|${seat}`;
+  const title = normTitleForMerge(rec.showTitle || rec.title || '');
+  if (!date || (!title && !seat)) return '';
+  return `tt:${title}|${date}|${time}|${seat}`;
+}
+
+function isDefaultStampEntry(e) {
+  if (!e || typeof e !== 'object') return true;
+  const count = Math.max(1, Math.round(Number(e.count) || 1));
+  const carry = Array.isArray(e.carry) ? e.carry.filter(Boolean) : [];
+  return (e.mode || 'auto') === 'auto' && !e.boardId && count <= 1 && !carry.length;
+}
+
+/* 좌석별 적립 설정은 이미 적어 둔 쪽(기존)을 우선 보존하고, 기본값인 칸만 상대 것으로 채운다 */
+export function mergeStampEntries(existing, incoming) {
+  if (!Array.isArray(existing) || !existing.length) return Array.isArray(incoming) ? incoming : existing;
+  if (!Array.isArray(incoming) || !incoming.length) return existing;
+  const len = Math.max(existing.length, incoming.length);
+  const out = [];
+  for (let i = 0; i < len; i += 1) {
+    const a = existing[i];
+    const b = incoming[i];
+    if (!a) { if (b) out.push(b); continue; }
+    if (isDefaultStampEntry(a) && b) out.push(b);
+    else out.push(a);
+  }
+  return out;
+}
+
+/* 일정 두 건을 하나로 — keep의 id·showId는 지키고 other의 내용(비어 있지 않은 값)을 덮어쓴다 */
+export function mergeRecordPair(keep, other) {
+  const merged = { ...(keep || {}) };
+  if (other && typeof other === 'object') {
+    for (const [k, v] of Object.entries(other)) {
+      if (k === 'id' || k === 'showId' || k === 'stampEntries' || k === 'createdAt') continue;
+      if (v === undefined || v === null) continue;
+      const cur = merged[k];
+      if (typeof v === 'string' && v === '' && typeof cur === 'string' && cur !== '') continue;
+      if (Array.isArray(v) && v.length === 0 && Array.isArray(cur) && cur.length) continue;
+      if (k === 'updatedAt' && cur && String(cur) > String(v)) continue;
+      merged[k] = v;
+    }
+    if (!merged.showId && other.showId) merged.showId = other.showId;
+    if (!merged.createdAt && other.createdAt) merged.createdAt = other.createdAt;
+    const entries = mergeStampEntries(keep && keep.stampEntries, other && other.stampEntries);
+    if (entries === undefined) delete merged.stampEntries; else merged.stampEntries = entries;
+  }
+  return merged;
+}
+
+function uniqIdList(list) {
+  const out = [];
+  for (const id of Array.isArray(list) ? list : []) if (typeof id === 'string' && id && !out.includes(id)) out.push(id);
+  return out;
+}
+
+/* 같은 도장판 id가 양쪽에 있을 때: 내용은 상대 것을 쓰되 배정·제외·수령 기록은 합친다 */
+function mergeStampBoards(keep, other) {
+  const merged = { ...(keep || {}) };
+  for (const [k, v] of Object.entries(other || {})) {
+    if (k === 'id' || k === 'assigned' || k === 'skip' || k === 'used' || k === 'usedCount' || k === 'createdAt' || k === 'updatedAt') continue;
+    if (v === undefined || v === null) continue;
+    const cur = merged[k];
+    if (typeof v === 'string' && v === '' && typeof cur === 'string' && cur !== '') continue;
+    if (Array.isArray(v) && v.length === 0 && Array.isArray(cur) && cur.length) continue;
+    merged[k] = v;
+  }
+  merged.assigned = uniqIdList([...(keep.assigned || []), ...(other.assigned || [])]);
+  merged.skip = uniqIdList([...(keep.skip || []), ...(other.skip || [])]);
+  const used = Array.from(new Set([...(keep.used || []), ...(other.used || [])].map(Number).filter(Number.isFinite))).sort((a, b) => a - b);
+  merged.used = used;
+  const counts = {};
+  for (const src of [keep.usedCount || {}, other.usedCount || {}]) {
+    for (const [at, v] of Object.entries(src)) counts[at] = Math.max(Number(counts[at]) || 0, Number(v) || 0);
+  }
+  if (Object.keys(counts).length) merged.usedCount = counts;
+  if (!merged.createdAt) merged.createdAt = keep.createdAt || other.createdAt;
+  if (!merged.showId && other.showId) merged.showId = other.showId;
+  return merged;
+}
+
 /**
  * mode = 'replace'  기존 데이터를 모두 지우고 파일 내용으로 교체
- * mode = 'merge'    파일에 든 항목은 덮어쓰고, 파일에 없는 기존 항목은 남김
+ * mode = 'merge'    같은 항목은 합치고(일정은 예매번호+날짜+시간+좌석으로 동일성 판정), 나머지는 남김
+ *                   돌려주는 값: { shows, records, stamps, settings, _stats: { recordsAdded, recordsMerged, stampsAdded, stampsMerged } }
  */
 export async function importPayload(payload, { mode = 'replace' } = {}) {
   validatePayload(payload);
   if (mode === 'replace') await clearAll();
-  const inserted = {};
-  for (const store of STORES) {
-    const rows = (payload.data[store] || []).map(deserializeValue);
-    const db = await openDb();
-    const tx = db.transaction(store, 'readwrite');
-    const os = tx.objectStore(store);
-    for (const row of rows) {
-      if (store === 'settings') {
-        if (row && typeof row.key === 'string') os.put(row);
-      } else if (row && typeof row.id === 'string') {
-        os.put(row);
+  const inserted = { shows: 0, records: 0, stamps: 0, settings: 0 };
+  const stats = { recordsAdded: 0, recordsMerged: 0, stampsAdded: 0, stampsMerged: 0 };
+  const incoming = {};
+  for (const store of STORES) incoming[store] = (payload.data[store] || []).map(deserializeValue);
+  const db = await openDb();
+
+  if (mode !== 'merge') {
+    for (const store of STORES) {
+      const tx = db.transaction(store, 'readwrite');
+      const os = tx.objectStore(store);
+      for (const row of incoming[store]) {
+        if (store === 'settings') {
+          if (row && typeof row.key === 'string') os.put(row);
+        } else if (row && typeof row.id === 'string') {
+          os.put(row);
+        }
+      }
+      await txDone(tx);
+      inserted[store] = incoming[store].length;
+      if (store === 'records') stats.recordsAdded = incoming[store].length;
+      if (store === 'stamps') stats.stampsAdded = incoming[store].length;
+    }
+    return { ...inserted, _stats: stats };
+  }
+
+  /* ── 1) shows — id 기준 덮어쓰기 ─────────────────────────────── */
+  {
+    const tx = db.transaction('shows', 'readwrite');
+    const os = tx.objectStore('shows');
+    for (const row of incoming.shows) if (row && typeof row.id === 'string') os.put(row);
+    await txDone(tx);
+    inserted.shows = incoming.shows.length;
+  }
+
+  /* ── 2) records — 내용이 같은 일정은 하나로 합친다 ─────────────── */
+  const existingRecords = await getAll('records');
+  const existingStamps = await getAll('stamps');
+  const incomingBoards = incoming.stamps.filter((b) => b && typeof b.id === 'string');
+  const remap = new Map();          // 파일 안의 일정 id → 남는 일정 id
+  const byKey = new Map();
+  const byId = new Map();
+  for (const e of existingRecords) {
+    const k = recordMergeKey(e);
+    if (k && !byKey.has(k)) byKey.set(k, e);
+    byId.set(e.id, e);
+  }
+  const toPut = new Map();          // id → 최종 저장할 일정
+  for (const row of incoming.records) {
+    if (!row || typeof row.id !== 'string') continue;
+    const key = recordMergeKey(row);
+    let ex = key && byKey.has(key) ? byKey.get(key) : null;
+    if (!ex && byId.has(row.id)) ex = byId.get(row.id);
+    if (!ex) {
+      const fresh = { ...row };
+      byId.set(fresh.id, fresh);
+      if (key) byKey.set(key, fresh);
+      existingRecords.push(fresh);
+      toPut.set(fresh.id, fresh);
+      stats.recordsAdded += 1;
+      continue;
+    }
+    /* 같은 일정 — 기존 id·showId를 지키고 파일 내용을 합친다 */
+    const merged = mergeRecordPair(ex, row);
+    merged.id = ex.id;
+    merged.showId = ex.showId || row.showId || '';
+    if (row.id !== ex.id) remap.set(row.id, ex.id);
+    const idx = existingRecords.findIndex((x) => x.id === ex.id);
+    if (idx >= 0) existingRecords[idx] = merged; else existingRecords.push(merged);
+    byId.set(merged.id, merged);
+    if (key) byKey.set(key, merged);
+    toPut.set(merged.id, merged);
+    stats.recordsMerged += 1;
+  }
+  {
+    const tx = db.transaction('records', 'readwrite');
+    const os = tx.objectStore('records');
+    for (const row of toPut.values()) os.put(row);
+    await txDone(tx);
+    inserted.records = incoming.records.length;
+  }
+
+  /* ── 3) stamps — 같은 도장판은 합치고, 파일이 가리키는 일정 id는 남는 id로 바꾼다 ── */
+  {
+    const tx = db.transaction('stamps', 'readwrite');
+    const os = tx.objectStore('stamps');
+    const existingBoardById = new Map(existingStamps.map((b) => [b.id, b]));
+    for (const row of incomingBoards) {
+      const mapped = {
+        ...row,
+        assigned: uniqIdList((row.assigned || []).map((id) => remap.get(id) || id)),
+        skip: uniqIdList((row.skip || []).map((id) => remap.get(id) || id)),
+      };
+      const ex = existingBoardById.get(row.id);
+      if (ex) {
+        os.put(mergeStampBoards(ex, mapped));
+        stats.stampsMerged += 1;
+      } else {
+        os.put(mapped);
+        stats.stampsAdded += 1;
       }
     }
     await txDone(tx);
-    inserted[store] = rows.length;
+    inserted.stamps = incomingBoards.length;
   }
-  return inserted;
+
+  /* ── 4) settings — 파일 값으로 덮어쓰기 ───────────────────────── */
+  {
+    const tx = db.transaction('settings', 'readwrite');
+    const os = tx.objectStore('settings');
+    for (const row of incoming.settings) if (row && typeof row.key === 'string') os.put(row);
+    await txDone(tx);
+    inserted.settings = incoming.settings.length;
+  }
+
+  return { ...inserted, _stats: stats };
 }
+
 
 /* ── 저장 현황 ────────────────────────────────────────────────────── */
 
