@@ -5607,9 +5607,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             <label class="poster-pick" for="boardFile" aria-label="도장판 이미지 ${imageUrl ? '바꾸기' : '등록'}">
               ${imageUrl ? `<img src="${imageUrl}" alt="도장판 미리보기">` : '<span aria-hidden="true">🎟️</span><span>이미지<br>등록</span>'}
             </label>
-            <p class="field-hint" style="margin:0">공식 도장판·혜택 안내 이미지를 올려 두면 카드에서 크게 볼 수 있어요.</p>
+            <div class="poster-side">
+              <p class="field-hint" style="margin:0">공식 도장판·혜택 안내 이미지를 올려 두면 카드에서 크게 볼 수 있어요.</p>
+              <button type="button" class="btn soft sm sb-ocr-btn" data-sb="image" id="btnBoardOcr"${(board && board.image) ? '' : ' hidden'}>🔎 이미지로 자동 채우기</button>
+            </div>
           </div>
           <input type="file" id="boardFile" accept="image/*">
+          <p class="ai-status" data-sb="status" id="boardOcrStatus" hidden></p>
         </div>
         <div class="field">
           <label>혜택 구간</label>
@@ -5702,18 +5706,199 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         paintShowHint();
       }
 
+      /* ── 105차 — 도장판 이미지에서 칸 수·혜택 자동 채우기(75차에 걷어낸 기능 복원) ──
+         75차에 지운 별도 상단 박스(#sbAI) 없이, 기존 ‘도장판 이미지’ 첨부 칸에서 바로 이어서 읽는다.
+         · 새 도장판(추가): 이미지를 고르면 자동으로 판독 → 아직 손대지 않은 칸만 채운다.
+         · 수정: 실수로 덮어쓰지 않게 자동으로 돌지 않고 `🔎 이미지로 자동 채우기` 버튼을
+           눌렀을 때만 판독 결과를 폼에 반영한다. (칸 수·혜택만 반영, 이름·작품은 빈 칸만)
+         · 판독 실패·키/중계 서버 미설정이어도 이미지 첨부는 그대로 저장된다. */
+      const sbStatus = $('[data-sb="status"]', bodyEl);
+      const sbBtn = $('[data-sb="image"]', bodyEl);
+      let sbBusy = false;
+      const touched = { slots: false, ms: false };
+      const slotsInput = $('#bSlots', bodyEl);
+      if (slotsInput) slotsInput.addEventListener('input', () => { touched.slots = true; });
+      msList.addEventListener('input', () => { touched.ms = true; });
+      msList.addEventListener('click', (ev) => { if (ev.target.closest('[data-ms-del]')) touched.ms = true; });
+      bodyEl.querySelector('[data-act="msadd"]').addEventListener('click', () => { touched.ms = true; });
+
       const boardInput = $('#boardFile', bodyEl);
       const setBoardImage = (blob) => {
         if (!blob) return;
         draft.image = blob;
         const tile = $('.poster-pick', bodyEl);
         if (tile) tile.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="도장판 미리보기">`;
+        if (sbBtn) sbBtn.hidden = false;
       };
+      const normTitle = (v) => String(v || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, '');
+
+      /* 판독 결과를 폼에 반영 — force=true(버튼으로 직접 실행)면 칸 수·혜택을 덮어쓴다.
+         force=false(이미지 고르자마자 자동)면 사용자가 손대지 않은 칸만 채운다. */
+      const applyStampReading = (data, { force = false } = {}) => {
+        const filled = [];
+        const kept = [];
+        /* 작품 이름 — 비어 있을 때만 */
+        const readShowTitle = String((data && data.showTitle) || '').trim();
+        if (!isEdit && showInput && !(showInput.value || '').trim() && readShowTitle) {
+          showInput.value = readShowTitle;
+          const want = normTitle(readShowTitle);
+          const hit = state.shows.find((s) => normTitle(s.title) === want)
+            || state.shows.find((s) => want && (normTitle(s.title).includes(want) || want.includes(normTitle(s.title))));
+          pickedShowId = hit ? hit.id : '';
+          paintShowHint();
+          filled.push('작품');
+        }
+        /* 도장판 이름 — 비어 있을 때만 */
+        const titleEl = $('#bTitle', bodyEl);
+        const readBoardTitle = String((data && data.boardTitle) || '').trim();
+        if (readBoardTitle && titleEl && !titleEl.value.trim()) {
+          titleEl.value = readBoardTitle.slice(0, 60);
+          filled.push('도장판 이름');
+        }
+        /* 도장 칸 수 */
+        const slotsEl = $('#bSlots', bodyEl);
+        const readSlots = Number(data && data.slots);
+        if (slotsEl && readSlots >= 1) {
+          if (force || !touched.slots) {
+            slotsEl.value = clamp(readSlots, 1, 30);
+            filled.push(`도장 칸 ${clamp(readSlots, 1, 30)}칸`);
+          } else kept.push('도장 칸 수');
+        }
+        /* 혜택 구간 */
+        if (Array.isArray(data && data.milestones) && data.milestones.length) {
+          const rows = data.milestones
+            .map((m) => ({
+              at: clamp(Number(m && m.at) || 0, 1, 30),
+              label: String((m && m.label) || '').trim().slice(0, 40),
+              count: clamp(Number(m && m.count) || 1, 1, 20),
+            }))
+            .filter((m) => m.at >= 1 && m.label)
+            .sort((a, b) => a.at - b.at);
+          if (rows.length) {
+            if (force || !touched.ms) {
+              draft.milestones = rows;
+              redrawMs();
+              filled.push(`혜택 ${rows.length}구간`);
+            } else kept.push('혜택 구간');
+          }
+        }
+        return { filled, kept };
+      };
+
+      /* 중계 서버 없이 기기에 무료 OCR 키만 있을 때 — 글자에서 칸 수·혜택을 간단히 추린다 */
+      const stampFromText = (raw) => {
+        const lines = String(raw || '').split(/\r?\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        const milestones = [];
+        for (const line of lines) {
+          const m = line.match(/(?:^|[^\d])(\d{1,2})\s*(?:회|번째|번|차)\s*[:.)\-]?\s*(.+)$/);
+          if (!m) continue;
+          const at = Number(m[1]);
+          if (!(at >= 1 && at <= 30)) continue;
+          const label = m[2].replace(/^[\s:·.\-]+/, '').replace(/\|+$/g, '').trim().slice(0, 40);
+          if (label.length < 2 || !/[가-힣a-zA-Z%]/.test(label)) continue;
+          /* ‘1회 관람 후 스탬프 1개’ 같은 적립 안내 문장은 혜택이 아니다 */
+          if (/^(관람|적립|스탬프|도장)/.test(label) && !/(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토)/.test(label)) continue;
+          const cm = label.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
+          const count = clamp(cm ? Number(cm[1]) : 1, 1, 20);
+          if (!milestones.some((x) => x.at === at)) milestones.push({ at, label, count });
+        }
+        milestones.sort((a, b) => a.at - b.at);
+        const cm2 = String(raw || '').match(/(?:총|전체)?\s*(\d{1,2})\s*(?:칸|스탬프|도장)/);
+        const lastAt = milestones.length ? milestones[milestones.length - 1].at : 0;
+        const slots = Math.min(30, Math.max(cm2 ? Number(cm2[1]) : 0, lastAt));
+        return { showTitle: '', boardTitle: '', slots, milestones, bonusNote: '' };
+      };
+
+      const runStampOcr = async ({ force = false } = {}) => {
+        if (sbBusy) return;
+        const blob = draft.image;
+        if (!blob) { setAiStatus(sbStatus, 'fail', '먼저 도장판 이미지를 등록해 주세요. 이미지 칸을 누르면 고를 수 있어요.'); return; }
+        sbBusy = true;
+        if (sbBtn) sbBtn.disabled = true;
+        const showTitleForOcr = (() => {
+          if (showInput && (showInput.value || '').trim()) return showInput.value.trim();
+          const picked = pickedShowId ? showById(pickedShowId) : (board && board.showId ? showById(board.showId) : null);
+          return (picked && picked.title) || (board && board.showTitle) || '';
+        })();
+        const report = (data) => {
+          const { filled, kept } = applyStampReading(data, { force });
+          const bits = [filled.length ? `${filled.join(' · ')} 채웠어요` : '채울 값을 찾지 못했어요'];
+          if (kept.length) bits.push(`${kept.join(' · ')}는 이미 적은 값이 있어 그대로 뒀어요`);
+          if (data && data.bonusNote) bits.push(`📌 ${data.bonusNote}`);
+          setAiStatus(sbStatus, filled.length ? 'done' : 'warn',
+            `${bits.join(' · ')} — 화면에서 확인하고 [${isEdit ? '수정 저장' : '만들기'}]를 눌러 주세요.`);
+        };
+        const failFriendly = (msg) => setAiStatus(sbStatus, 'fail', `${msg} 이미지는 그대로 저장돼요.`);
+        try {
+          const worker = workerUrlNow();
+          if (worker) {
+            setAiStatus(sbStatus, 'loading', '⏳ 도장판 이미지에서 칸 수·혜택을 읽는 중… (보통 10~30초, 느리면 1분쯤)');
+            let data = null;
+            try {
+              const imageBase64 = await blobDataUrl(blob);
+              if (!imageBase64) { failFriendly('이미지를 읽지 못했어요. 다른 사진으로 해보세요.'); return; }
+              data = await workerFetch(worker, {
+                method: 'POST',
+                timeout: 150000,
+                payload: { mode: 'stamp-board', showTitle: showTitleForOcr, noticeUrl: '', noticeText: '', imageBase64 },
+              });
+            } catch (err) {
+              console.warn('[stamp-board]', err);
+              const d = err && err.data;
+              if (!(d && d.reason === 'no-vision')) {
+                failFriendly((err && err.message) || '중계 서버에 닿지 못했어요.');
+                return;
+              }
+              data = d;   /* 판독 키가 없는 서버 → 아래 OCR 키로 한 번 더 시도 */
+            }
+            if (data && data.ok) { report(data); return; }
+            if (data && data.reason === 'no-vision') {
+              /* OCR.space 키로 넘어간다 */
+            } else {
+              const msg = [data && data.error, data && data.hint].filter(Boolean).join(' ');
+              failFriendly(msg || '도장판 정보를 찾지 못했어요.');
+              return;
+            }
+          }
+          /* 중계 서버가 없거나 판독 키가 없을 때 — 기기에 저장된 무료 OCR 키로 글자를 읽어 본다 */
+          const key = await ocrKeyNow();
+          if (!key) {
+            setAiStatus(sbStatus, 'fail',
+              '이미지는 그대로 저장돼요. 이미지로 자동 채우기를 쓰려면 ⚙️ 설정에서 ✨ 중계 서버 주소나 무료 OCR 키를 넣어 주세요. 직접 입력도 언제나 돼요.');
+            return;
+          }
+          setAiStatus(sbStatus, 'loading', '⏳ OCR로 도장판 이미지의 글자를 읽는 중…');
+          try {
+            const raw = await ocrSpaceParse(blob, key);
+            const reading = stampFromText(raw);
+            if (!reading.slots && !reading.milestones.length) {
+              failFriendly('이미지에서 도장 칸·혜택을 찾지 못했어요. 직접 입력해 주세요.');
+              return;
+            }
+            report(reading);
+          } catch (err) {
+            console.warn('[stamp-board OCR]', err);
+            failFriendly(ocrErrorMessage(err).replace(/\s*직접 입력해 주세요\.?$/, ''));
+          }
+        } finally {
+          sbBusy = false;
+          if (sbBtn) sbBtn.disabled = false;
+        }
+      };
+
       boardInput.addEventListener('change', async () => {
         const blob = await readFileAsBlob(boardInput, { maxW: 1200, quality: 0.85, maxBytes: 1100000 });
         if (!blob) return;
         setBoardImage(blob);
+        if (!isEdit) {
+          /* 새 도장판 — 이미지를 고르면 바로 읽어 폼을 채운다(사용자가 손댄 칸은 그대로) */
+          await runStampOcr({ force: false });
+        } else {
+          /* 수정 — 기존 값을 실수로 덮지 않도록 버튼을 누를 때만 반영 */
+          setAiStatus(sbStatus, 'warn', '이미지를 등록했어요. [🔎 이미지로 자동 채우기]를 누르면 칸 수·혜택을 읽어 폼에 채워요. (자동으로 덮어쓰지 않아요)');
+        }
       });
+      if (sbBtn) sbBtn.addEventListener('click', () => runStampOcr({ force: true }));
 
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
@@ -6772,6 +6957,57 @@ function spEventListHTML(show, events) {
     </div>`;
 }
 
+/* ── 105차 — 출연진 배우칩 줄 배치 ───────────────────────────────────
+   배역의 배우 수 n 에 따라 한 줄에 놓을 칩 수를 정한다.
+     n = 1 → [1] · n = 2 → [2] · n = 3 → [3] (무조건 한 줄)
+     n >= 4 → 한 줄 최대 3명, 1명짜리 외톨이 줄이 생기지 않게 홀짝 균형:
+       n % 3 === 0 → [3, 3, ...]
+       n % 3 === 2 → [3, ..., 3, 2]
+       n % 3 === 1 → [3, ..., 2, 2]   (예: 4 → [2,2], 7 → [3,2,2], 10 → [3,3,2,2]) */
+function castRowSizes(n) {
+  const total = Math.max(0, Math.floor(Number(n) || 0));
+  if (!total) return [];
+  if (total <= 3) return [total];
+  const q = Math.floor(total / 3);
+  const r = total % 3;
+  if (r === 0) return Array(q).fill(3);
+  if (r === 2) return [...Array(q).fill(3), 2];
+  /* r === 1 — 마지막 4명을 3+1 대신 2+2 로 나눠 외톨이를 없앤다 */
+  return [...Array(q - 1).fill(3), 2, 2];
+}
+
+/* 배역의 배우 목록(표시 순서 그대로)을 castRowSizes 대로 잘라 줄 배열로 만든다 */
+function castRowsFor(names) {
+  const list = Array.isArray(names) ? names : [];
+  const out = [];
+  let i = 0;
+  for (const size of castRowSizes(list.length)) {
+    out.push(list.slice(i, i + size));
+    i += size;
+  }
+  return out;
+}
+
+/* 390px 폭에서 그 줄이 칸을 넘칠 것 같으면 true — 긴 이름(4글자 이상)이 섞인 줄만
+   CSS 가 살짝 더 조이게(`.is-tight`) 한다. 한글 1자 = 1em, 영문/숫자 = 0.6em 로 어림한다. */
+function castNameEm(name) {
+  let em = 0;
+  for (const ch of String(name || '')) {
+    if (/\s/.test(ch)) em += 0.35;
+    else if (/[A-Z]/.test(ch)) em += 0.72;
+    else if (/[\u0000-\u00ff]/.test(ch)) em += 0.6;
+    else em += 1;
+  }
+  return em;
+}
+function castLineIsTight(names) {
+  const list = Array.isArray(names) ? names : [];
+  const em = list.reduce((sum, n) => sum + castNameEm(n), 0);
+  if (list.length >= 3) return em > 9.05;   // 3인 줄 — 3글자 이름 셋(9em)까지가 기본
+  if (list.length === 2) return em > 14.5;  // 2인 줄 — 아주 긴 이름 둘일 때만
+  return false;
+}
+
 function spCastHTML(show) {
   const perf = Array.isArray(show.performances) ? show.performances : [];
   const counts = new Map();
@@ -6792,13 +7028,15 @@ function spCastHTML(show) {
     const face = faceOf(name);
     return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
   };
-  /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓고
-     `남`·`여` 표시를 붙인다. 성별을 모르는 배우는 표시 없이 뒤에 붙는다. */
-  /* 42차 보정 — 성별로 모아 정렬하되 `남`·`여` 글자는 화면에 쓰지 않는다.
-     (같은 배역 안에서 성별끼리 붙여 놓는 것만 유지) */
-  const groupChips = (group) => (group.mixed && group.segments.length
-    ? group.segments.map((seg) => seg.actors.map(chip).join('')).join('')
-    : group.actors.map(chip).join(''));
+  /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓는다.
+     성별을 모르는 배우는 뒤에 붙는다.
+     42차 보정 — 성별로 모아 정렬하되 `남`·`여` 글자는 화면에 쓰지 않는다.
+     (같은 배역 안에서 성별끼리 붙여 놓는 것만 유지)
+     105차 — `group.actors` 가 이미 성별 묶음 순서를 편 순서 그대로라, 그 목록을
+     castRowsFor 로 줄 단위(.sp-cast-line)로 잘라 한 줄씩 렌더링한다. */
+  const groupLines = (group) => castRowsFor(group.actors || []).map((names) =>
+    `<span class="sp-cast-line cols-${names.length}${castLineIsTight(names) ? ' is-tight' : ''}">${names.map(chip).join('')}</span>`
+  ).join('');
   return `
   <section class="sp-sec" id="spCast">
     <div class="sp-sec-head">
@@ -6808,7 +7046,7 @@ function spCastHTML(show) {
     <div class="cast-roles">
       ${groups.map((group) => `<div class="cast-role-row">
         <span class="cast-role-name">${esc(group.role || '출연진')}</span>
-        <span class="sp-chips">${groupChips(group)}</span>
+        <span class="sp-chips">${groupLines(group)}</span>
       </div>`).join('')}
     </div>
     <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
@@ -13542,6 +13780,10 @@ window.YMB = {
   stampPlan: computeStampPlan,
   stampEntriesOf,
   stampSeatsOf,
+  /* 105차 — 배우칩 줄 배치 규칙 (검증용 손잡이) */
+  castRowSizes,
+  castRowsFor,
+  castLineIsTight,
   /* 103차 — 좌석별 양도·나눔·지출 계산 (검증용 손잡이) */
   expenseInfoOf,
   seatItemsOf,
