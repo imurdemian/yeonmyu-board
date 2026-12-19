@@ -1147,7 +1147,7 @@ span.detail-poster {
 .cast-role-row { display: contents; }
 .cast-role-name {
   font-size: 10.5px; font-weight: 800; color: var(--text-sub);
-  padding-top: 7px;
+  padding-top: 14px; /* 104차 — 커진 배우칩(34px 사진) 높이에 맞춰 배역명을 가운데 정렬 */
   min-width: 0; max-width: 68px;
   line-height: 1.25;
   word-break: keep-all;
@@ -1158,12 +1158,12 @@ span.detail-poster {
    자동 열 너비·줄바꿈·모바일 칩 크기는 바뀌지 않는다. */
 .cast-roles .sp-chips { justify-content: center; }
 /* ── 배우별 관람 횟수 ─────────────────────────────────────────── */
-.cast-count-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.cast-count-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .cast-count-chip {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 5px 9px; border-radius: 999px;
   background: var(--surface-2); border: 1px solid var(--border);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .cast-count-chip .ccc-name { font-weight: 800; }
 .cast-count-chip .ccc-role { font-size: 9px; font-weight: 700; color: var(--text-muted); }
@@ -1177,9 +1177,10 @@ span.detail-poster {
 .cast-role-head { display: flex; align-items: baseline; gap: 6px; }
 .cast-role-head .cast-role-name { padding-top: 0; max-width: none; font-size: 10px; }
 .cast-role-n { font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
-.cast-count-chip.has-face { padding-left: 4px; }
+/* 104차 — 배우별 관람 횟수 칩도 얼굴이 잘 보이게 26px 사진으로 키웠다 */
+.cast-count-chip.has-face { padding: 3px 10px 3px 3px; gap: 6px; }
 .cast-count-chip .sp-face {
-  flex: none; width: 18px; height: 18px; border-radius: 50%; object-fit: cover;
+  flex: none; width: 26px; height: 26px; border-radius: 50%; object-fit: cover;
   object-position: center 38%; background: var(--surface-2); display: block;
   border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
 }
@@ -1781,6 +1782,38 @@ span.rv-star { cursor: default; }
 
 /* ── 도장판 탭 ────────────────────────────────────────────────────── */
 .stamp-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 104차 — 도장판 탭 상단 가로 슬라이딩 필터 메뉴 (전체 / 작품별) */
+.stamp-filter-bar {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
+  width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+  overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 4px;
+  margin: 0;
+}
+.stamp-filter-bar::-webkit-scrollbar { display: none; }
+.stamp-filter-bar[hidden] { display: none; }
+.stamp-filter-chip {
+  flex: 0 0 auto; appearance: none; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: 58vw; padding: 7px 12px; border-radius: 999px;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text-sub);
+  font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  scroll-snap-align: start;
+}
+.stamp-filter-chip .sfc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stamp-filter-chip b {
+  flex: 0 0 auto; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+  padding: 1px 6px; border-radius: 999px; background: var(--surface-2); color: var(--text-sub);
+}
+.stamp-filter-chip.is-on,
+.stamp-filter-chip[aria-selected="true"] {
+  border-color: var(--accent); background: var(--accent); color: #fff;
+}
+.stamp-filter-chip.is-on b,
+.stamp-filter-chip[aria-selected="true"] b { background: color-mix(in srgb, #fff 24%, transparent); color: #fff; }
 .stamp-list { display: flex; flex-direction: column; gap: 11px; }
 .stamp-board {
   background: var(--surface);
@@ -2628,14 +2661,16 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 }
 
 /* ── 출연진 · 페어 필터 ─────────────────────────────────────────── */
-.sp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.sp-cast { font-size: 11.5px; padding: 5px 9px; }
-.sp-cast b { font-size: 9.5px; font-weight: 800; opacity: 0.7; margin-left: 2px; }
-/* 31차 — 배우 이름 앞 20px 동그란 프로필 사진 */
-.sp-cast.has-face { padding-left: 4px; gap: 5px; }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-cast { font-size: 12.5px; padding: 6px 11px; }
+.sp-cast b { font-size: 10px; font-weight: 800; opacity: 0.7; margin-left: 2px; }
+/* 31차 — 배우 이름 앞 동그란 프로필 사진
+   104차 — 얼굴이 잘 보이도록 18~20px → 34px 로 키우고, 사진이 테두리에 거의 꽉 차게(3px 여백)
+   해서 뚱뚱해 보이지 않는 44px 높이의 둥근 칩으로 다듬었다. */
+.sp-cast.has-face { padding: 3px 12px 3px 3px; gap: 8px; }
 .sp-cast .sp-face {
   flex: none;
-  width: 20px; height: 20px;
+  width: 34px; height: 34px;
   border-radius: 50%;
   object-fit: cover;
   object-position: center 38%;
@@ -2643,33 +2678,34 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent);
   display: block;
 }
-.sp-cast .sp-cast-name { white-space: nowrap; }
-/* 33차 — 좁은 폭(≤430px)에서 배역당 3명이 한 줄에 들어가도록 칩 간격·크기를 미세 조정 */
+.sp-cast .sp-cast-name { white-space: nowrap; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; }
+/* 33차 — 좁은 폭(≤430px)에서 칩 간격·크기를 미세 조정 */
 @media (max-width: 430px) {
-  .sp-chips { gap: 4px; }
-  .sp-cast { font-size: 11px; padding: 4px 8px; }
-  .sp-cast.has-face { padding-left: 3px; gap: 4px; }
-  .sp-cast .sp-face { width: 18px; height: 18px; }
+  .sp-chips { gap: 5px; }
+  .sp-cast { font-size: 12px; padding: 5px 10px; }
+  .sp-cast.has-face { padding: 3px 11px 3px 3px; gap: 7px; }
+  .sp-cast .sp-face { width: 34px; height: 34px; }
+  .sp-cast .sp-cast-name { font-size: 12.5px; }
 }
-/* 회차 상세 시트의 출연진 — 57차: 시각 바로 아래로 올리고 눈에 띄게 키웠다(26px 사진 + 13.5px 이름) */
+/* 회차 상세 시트의 출연진 — 57차: 시각 바로 아래로 올리고 눈에 띄게 키웠다(104차: 30px 사진 + 14px 이름) */
 .ds-cast { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; }
 .ds-actor {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; gap: 7px;
   white-space: nowrap;
-  font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em;
+  font-size: 14px; font-weight: 700; letter-spacing: -0.01em;
   color: var(--text);
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
   border-radius: 999px;
-  padding: 3px 11px 3px 3px;
+  padding: 3px 12px 3px 3px;
 }
 .ds-actor-fallback {
-  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; background: var(--surface-2);
+  font-size: 15px; background: var(--surface-2);
 }
 .ds-cast .sp-face.sm {
-  width: 26px; height: 26px; border-radius: 50%;
+  width: 30px; height: 30px; border-radius: 50%;
   object-fit: cover; object-position: center 38%;
   background: var(--surface-2);
   border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent);

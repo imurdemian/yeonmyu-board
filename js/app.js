@@ -487,6 +487,7 @@ const els = {
   pngMeta: $('#pngMeta'),
   transferSummary: $('#transferSummary'),
   stampSummary: $('#stampSummary'),
+  stampFilterBar: $('#stampFilterBar'),
   stampsList: $('#stampsList'),
   stampsEmpty: $('#stampsEmpty'),
   transferList: $('#transferList'),
@@ -4461,6 +4462,8 @@ function skipOcrTutorial() {
 
 const STAMP_RULES = ['show', 'none'];
 let stampPlanCache = null;
+/* 104차 — 도장판 탭 상단 가로 슬라이딩 필터: '' = 전체, 그 외 = 작품 묶음 key */
+let stampFilterKey = '';
 
 function stampRuleOf(board) {
   const r = board && board.slotRule;
@@ -5234,6 +5237,44 @@ function bindStampManage(container, { onChange } = {}) {
 
 /* ── 도장판 목록 ───────────────────────────────────────────────────── */
 
+/* 104차 — 도장판의 ‘최근 관람일’.
+   그 도장판에 실제로 적립된 회차 중 가장 최근 date+time,
+   없으면 같은 작품의 가장 최근 실예매/관람일(booked), 그것도 없으면 createdAt 뒤쪽 배치. */
+function boardRecentWatchInfo(board, slots, showId, showTitle) {
+  let latest = '';
+  for (const slot of slots || []) {
+    const rec = slot && slot.rec;
+    if (!rec || !rec.date) continue;
+    const key = `${rec.date} ${rec.time || ''}`.trim();
+    if (key > latest) latest = key;
+  }
+  if (!latest) {
+    for (const r of state.records) {
+      if (!r || !r.date || r.status !== 'booked') continue;
+      if (!recordMatchesShowRef(r, showId, showTitle)) continue;
+      const key = `${r.date} ${r.time || ''}`.trim();
+      if (key > latest) latest = key;
+    }
+  }
+  return {
+    hasDate: !!latest,
+    key: latest,
+    created: String(board.createdAt || ''),
+    id: String(board.id || ''),
+  };
+}
+
+/* 104차 — 최근 관람순 정렬. 관람일 있는 판이 먼저, 빈 판은 뒤쪽(만든 날 내림차순).
+   같은 날이면 최근에 만든(뒤 번호) 판이 위로 온다. */
+function compareStampRecent(a, b) {
+  if (a.hasDate !== b.hasDate) return a.hasDate ? -1 : 1;
+  if (a.hasDate) {
+    const byDate = b.key.localeCompare(a.key);
+    if (byDate) return byDate;
+  }
+  return b.created.localeCompare(a.created) || b.id.localeCompare(a.id);
+}
+
 function renderStampsPanel() {
   pruneBoardImageCache();
   const boards = state.stamps.slice().sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
@@ -5255,7 +5296,13 @@ function renderStampsPanel() {
     : '<span class="stat-pill">아직 만든 도장판이 없어요</span>';
 
   els.stampsEmpty.hidden = boards.length > 0;
-  if (!boards.length) { els.stampsList.innerHTML = ''; return; }
+  if (!boards.length) {
+    stampFilterKey = '';
+    els.stampFilterBar.hidden = true;
+    els.stampFilterBar.innerHTML = '';
+    els.stampsList.innerHTML = '';
+    return;
+  }
 
   /* 75차 — 작품별로 묶는다. 묶음 머리에 그 작품이 미리 골라진 `＋ 도장판 추가` 버튼.
      102차 — showId가 오래되어 어긋난 도장판도 같은 작품 묶음으로 모은다. */
@@ -5266,6 +5313,7 @@ function renderStampsPanel() {
     if (!groupByShow.has(key)) {
       const gShow = showById(key);
       const g = {
+        key,
         showId: (gShow && gShow.id) || '',
         showTitle: (gShow && gShow.title) || board.showTitle || '',
         boards: [],
@@ -5276,85 +5324,127 @@ function renderStampsPanel() {
     groupByShow.get(key).boards.push(board);
   }
 
-  els.stampsList.innerHTML = groups.map((g) => {
-    const inGroup = g.boards.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+  /* 104차 — 만든 순서(번호순) + 표시 이름 + 최근 관람일 계산 */
+  const recentByBoard = new Map();
+  for (const g of groups) {
+    g.boards.sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
       || String(a.id).localeCompare(String(b.id)));
-    const labels = boardDisplayLabels(inGroup);
+    g.labels = boardDisplayLabels(g.boards);
+    for (const b of g.boards) {
+      recentByBoard.set(b.id, boardRecentWatchInfo(b, slotsMap.get(b.id) || [], g.showId, g.showTitle));
+    }
+  }
+
+  /* 104차 — 작품 칩 순서 = 그 작품에서 가장 최근인 도장판 기준(최근 관람순) */
+  const topBoardOf = (g) => g.boards.slice()
+    .sort((a, b) => compareStampRecent(recentByBoard.get(a.id), recentByBoard.get(b.id)))[0];
+  groups.sort((a, b) => compareStampRecent(recentByBoard.get(topBoardOf(a).id), recentByBoard.get(topBoardOf(b).id))
+    || String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko'));
+
+  /* 104차 — 고른 공연이 사라졌으면(삭제로 0장) 자동으로 `전체`로 복귀 */
+  let resetBarScroll = false;
+  if (stampFilterKey && !groups.some((g) => g.key === stampFilterKey)) {
+    stampFilterKey = '';
+    resetBarScroll = true;
+  }
+
+  /* 104차 — 상단 가로 슬라이딩 필터 메뉴: 전체 + 도장판이 있는 작품별 칩 */
+  const prevBarScroll = els.stampFilterBar.scrollLeft;
+  els.stampFilterBar.hidden = false;
+  els.stampFilterBar.innerHTML = [
+    `<button type="button" class="stamp-filter-chip${stampFilterKey ? '' : ' is-on'}" role="tab" aria-selected="${stampFilterKey ? 'false' : 'true'}" data-stamp-filter="" aria-controls="stampsList">전체<b>${boards.length}</b></button>`,
+    ...groups.map((g) => `<button type="button" class="stamp-filter-chip${stampFilterKey === g.key ? ' is-on' : ''}" role="tab" aria-selected="${stampFilterKey === g.key ? 'true' : 'false'}" data-stamp-filter="${esc(g.key)}" aria-controls="stampsList" title="${esc(g.showTitle || '작품')}"><span class="sfc-name">🎭 ${esc(g.showTitle || '작품')}</span><b>${g.boards.length}</b></button>`),
+  ].join('');
+  els.stampFilterBar.scrollLeft = resetBarScroll ? 0 : prevBarScroll;
+
+  const buildCard = (board, g, boardIdx) => {
+    const inGroup = g.boards;
+    const labels = g.labels;
     const multi = inGroup.length >= 2;
     const groupShowId = g.showId;
-    const cards = inGroup.map((board, boardIdx) => {
-      const slots = slotsMap.get(board.id) || [];
-      const filled = slots.filter((s) => s.rec).length;
-      const total = slots.length;
-      const rule = stampRuleOf(board);
-      const grid = slots.map((slot) => {
-        if (slot.rec) {
-          const seatLabel = slot.seat ? ` · ${slot.seat}` : '';
-          const partLabel = slot.partTotal > 1 ? ` (${slot.part}/${slot.partTotal})` : '';
-          return `<button type="button" class="stamp-slot on${slot.partTotal > 1 ? ' split' : ''}" data-rec="${esc(slot.rec.id)}" title="${esc(fmtDateLong(slot.rec.date))}${slot.rec.time ? ` ${esc(slot.rec.time)}` : ''}${esc(seatLabel)}${partLabel} 관극 카드">
-            <span class="sn">✓</span><span class="sd">${esc(fmtDateDot(slot.rec.date))}</span>
-            ${slot.partTotal > 1 ? `<span class="sp-part">${slot.part}/${slot.partTotal}</span>` : ''}
-          </button>`;
-        }
-        return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
+    const slots = slotsMap.get(board.id) || [];
+    const filled = slots.filter((s) => s.rec).length;
+    const total = slots.length;
+    const rule = stampRuleOf(board);
+    const grid = slots.map((slot) => {
+      if (slot.rec) {
+        const seatLabel = slot.seat ? ` · ${slot.seat}` : '';
+        const partLabel = slot.partTotal > 1 ? ` (${slot.part}/${slot.partTotal})` : '';
+        return `<button type="button" class="stamp-slot on${slot.partTotal > 1 ? ' split' : ''}" data-rec="${esc(slot.rec.id)}" title="${esc(fmtDateLong(slot.rec.date))}${slot.rec.time ? ` ${esc(slot.rec.time)}` : ''}${esc(seatLabel)}${partLabel} 관극 카드">
+          <span class="sn">✓</span><span class="sd">${esc(fmtDateDot(slot.rec.date))}</span>
+          ${slot.partTotal > 1 ? `<span class="sp-part">${slot.part}/${slot.partTotal}</span>` : ''}
+        </button>`;
+      }
+      return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
+    }).join('');
+
+    const msList = (board.milestones || []).slice()
+      .sort((a, b) => Number(a.at) - Number(b.at))
+      .map((ms) => {
+        const at = Number(ms.at);
+        const reached = filled >= at;
+        const msTotal = Math.max(1, Number(ms.count) || 1);
+        const got = msUsedCount(board, at, msTotal);
+        const done = got >= msTotal;
+        /* 55차 보완 — 혜택 수령 체크(1개) · 수량 체크(2개 이상) */
+        const control = msTotal > 1
+          ? `<div class="ms-count" role="group" aria-label="${at}회 혜택 수령 수량">
+               <button type="button" class="ms-step" data-ms-dec="${at}" ${got <= 0 ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 줄이기">−</button>
+               <span class="ms-got${done ? ' done' : ''}">${got}/${msTotal}</span>
+               <button type="button" class="ms-step" data-ms-inc="${at}" ${done ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 늘리기">＋</button>
+             </div>`
+          : `<button type="button" class="ms-toggle${done ? ' on' : ''}" data-ms-use="${at}" aria-pressed="${done ? 'true' : 'false'}">${done ? '수령 완료' : '미수령'}</button>`;
+        return `<div class="ms-row${reached ? ' reached' : ''}${done ? ' got' : ''}">
+          <span class="ms-at">${at}회</span>
+          <span class="ms-label">${esc(ms.label || '혜택')}</span>
+          ${control}
+        </div>`;
       }).join('');
 
-      const msList = (board.milestones || []).slice()
-        .sort((a, b) => Number(a.at) - Number(b.at))
-        .map((ms) => {
-          const at = Number(ms.at);
-          const reached = filled >= at;
-          const total = Math.max(1, Number(ms.count) || 1);
-          const got = msUsedCount(board, at, total);
-          const done = got >= total;
-          /* 55차 보완 — 혜택 수령 체크(1개) · 수량 체크(2개 이상) */
-          const control = total > 1
-            ? `<div class="ms-count" role="group" aria-label="${at}회 혜택 수령 수량">
-                 <button type="button" class="ms-step" data-ms-dec="${at}" ${got <= 0 ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 줄이기">−</button>
-                 <span class="ms-got${done ? ' done' : ''}">${got}/${total}</span>
-                 <button type="button" class="ms-step" data-ms-inc="${at}" ${done ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 늘리기">＋</button>
-               </div>`
-            : `<button type="button" class="ms-toggle${done ? ' on' : ''}" data-ms-use="${at}" aria-pressed="${done ? 'true' : 'false'}">${done ? '수령 완료' : '미수령'}</button>`;
-          return `<div class="ms-row${reached ? ' reached' : ''}${done ? ' got' : ''}">
-            <span class="ms-at">${at}회</span>
-            <span class="ms-label">${esc(ms.label || '혜택')}</span>
-            ${control}
-          </div>`;
-        }).join('');
+    const imageUrl = boardImageUrl(board);
+    const latest = slots.slice().reverse().find((s) => s.rec);
+    const label = labels.get(board.id) || board.title || '도장판';
 
-      const imageUrl = boardImageUrl(board);
-      const latest = slots.slice().reverse().find((s) => s.rec);
-      const label = labels.get(board.id) || board.title || '도장판';
+    return `<div class="stamp-board" data-board="${esc(board.id)}">
+      <div class="sb-head">
+        <div>
+          <div class="sb-title">🎟️ ${esc(label)}</div>
+          <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''} · ${esc(stampRuleLabel(rule))}</div>
+        </div>
+        <span class="sb-count">${filled} / ${total}</span>
+      </div>
+      <div class="sb-grid">${grid}</div>
+      ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
+      <div class="sb-actions">
+        ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
+        <button type="button" class="btn ghost sm" data-board-assign="${esc(groupShowId || board.showId)}">🔀 회차 배정</button>
+        <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
+        <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
+        <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
+        <button type="button" class="btn danger-soft sm" data-board-del="${esc(board.id)}">삭제</button>
+      </div>
+    </div>`;
+  };
 
-      return `<div class="stamp-board" data-board="${esc(board.id)}">
-        <div class="sb-head">
-          <div>
-            <div class="sb-title">🎟️ ${esc(label)}</div>
-            <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''} · ${esc(stampRuleLabel(rule))}</div>
-          </div>
-          <span class="sb-count">${filled} / ${total}</span>
-        </div>
-        <div class="sb-grid">${grid}</div>
-        ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
-        <div class="sb-actions">
-          ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
-          <button type="button" class="btn ghost sm" data-board-assign="${esc(groupShowId || board.showId)}">🔀 회차 배정</button>
-          <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
-          <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
-          <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
-          <button type="button" class="btn danger-soft sm" data-board-del="${esc(board.id)}">삭제</button>
-        </div>
-      </div>`;
-    }).join('');
-    return `<div class="stamp-group" data-show-group="${esc(g.showId)}">
+  if (stampFilterKey) {
+    /* 104차 — 특정 공연 칩: 그 작품의 도장판만 + 적립 예정 안내 + `＋ 도장판 추가` 유지 */
+    const g = groups.find((x) => x.key === stampFilterKey);
+    els.stampsList.innerHTML = `<div class="stamp-group" data-show-group="${esc(g.showId)}">
       <div class="sg-head">
-        <div class="sg-name">🎭 ${esc(g.showTitle || '작품')}<span class="sg-count">도장판 ${inGroup.length}장</span></div>
+        <div class="sg-name">🎭 ${esc(g.showTitle || '작품')}<span class="sg-count">도장판 ${g.boards.length}장</span></div>
         ${g.showId ? `<button type="button" class="btn soft sm" data-show-add="${esc(g.showId)}">＋ 도장판 추가</button>` : ''}
       </div>
       ${stampsPendingHTML(g.showId, g.showTitle)}
-      ${cards}
+      ${g.boards.map((b, i) => buildCard(b, g, i)).join('')}
     </div>`;
-  }).join('');
+  } else {
+    /* 104차 — 전체: 작품 묶음 없이 모든 도장판을 최근 관람순으로 나열 */
+    const flat = [];
+    for (const g of groups) for (const b of g.boards) flat.push({ board: b, group: g });
+    flat.sort((a, b) => compareStampRecent(recentByBoard.get(a.board.id), recentByBoard.get(b.board.id))
+      || String(a.group.showTitle || '').localeCompare(String(b.group.showTitle || ''), 'ko'));
+    els.stampsList.innerHTML = flat.map(({ board, group }) => buildCard(board, group, group.boards.indexOf(board))).join('');
+  }
 }
 
 /* 102차 — 도장판 탭 안내: 아직 찍히지 않은 같은 작품의 일정을 보여 준다.
@@ -6700,7 +6790,7 @@ function spCastHTML(show) {
   /* 출생연도는 정렬에만 쓰고 화면에는 표시하지 않는다 */
   const chip = (name) => {
     const face = faceOf(name);
-    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="20" height="20" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
+    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
   };
   /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓고
      `남`·`여` 표시를 붙인다. 성별을 모르는 배우는 표시 없이 뒤에 붙는다. */
@@ -6776,7 +6866,7 @@ function openShowDateSheet(show, iso) {
         <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
           ? (Array.isArray(p.cast) ? p.cast : []).map((n) => {
               const face = actorPhotoOf(show, n);
-              return `<span class="ds-actor">${face ? `<img class="sp-face sm" src="${esc(face)}" alt="" width="26" height="26" loading="lazy" decoding="async">` : '<span class="ds-actor-fallback" aria-hidden="true">🎭</span>'}${esc(n)}</span>`;
+              return `<span class="ds-actor">${face ? `<img class="sp-face sm" src="${esc(face)}" alt="" width="30" height="30" loading="lazy" decoding="async">` : '<span class="ds-actor-fallback" aria-hidden="true">🎭</span>'}${esc(n)}</span>`;
             }).join('')
           : '<span class="ds-cast-none">출연진 미공개</span>'}</p>
         ${tags ? `<p class="ds-evtags">${tags}</p>` : ''}
@@ -12613,7 +12703,7 @@ function renderSeatCast(recs, show = null) {
   const chipOf = (row) => {
     const face = faceOf(row.name);
     return `<span class="cast-count-chip${row.count ? '' : ' is-zero'}${face ? ' has-face' : ''}">${
-      face ? `<img class="sp-face" src="${esc(face)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''
+      face ? `<img class="sp-face" src="${esc(face)}" alt="" width="26" height="26" loading="lazy" decoding="async">` : ''
     }<span class="ccc-name">${esc(row.name)}</span><span class="ccc-n">${row.count}회</span></span>`;
   };
   els.seatCast.innerHTML = `<div class="cast-role-blocks">${blocks.map((block) => {
@@ -13156,6 +13246,17 @@ function bindEvents() {
   const newBoard = () => openBoardSheet({});
   $('#btnNewBoard').addEventListener('click', newBoard);
   $('#btnNewBoardEmpty').addEventListener('click', newBoard);
+
+  /* 104차 — 도장판 탭 상단 가로 슬라이딩 필터 (전체 / 작품별) */
+  els.stampFilterBar.addEventListener('click', (ev) => {
+    const chip = ev.target.closest('[data-stamp-filter]');
+    if (!chip) return;
+    const next = chip.dataset.stampFilter || '';
+    if (next === stampFilterKey) return;
+    stampFilterKey = next;
+    renderStampsPanel();
+    if (!next) els.stampFilterBar.scrollLeft = 0;
+  });
 
   $$('.tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
