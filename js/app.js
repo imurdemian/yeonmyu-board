@@ -4254,9 +4254,8 @@ function skipOcrTutorial() {
 
 /* ── 도장판 ───────────────────────────────────────────────────────── */
 /* 94차 — 도장판 적립 규칙
-   · board.slotRule = 'show'(기본) | 'day' | 'none'
+   · board.slotRule = 'show'(기본) | 'none'  (95차 — 'day'(같은 날짜 1개) 제거, 옛 값은 'show' 로 읽는다)
        'show' 같은 회차(날짜+시간)는 기본 1개만 자동 적립
-       'day'  같은 날짜는 기본 1개만 자동 적립
        'none' 제한 없음
    · record.stampEntries = 좌석마다 [{ seat, mode:'auto'|'stamp'|'exclude', count, boardId, carry:[] }]
        mode 'auto'    기본(규칙을 따름)
@@ -4269,16 +4268,17 @@ function skipOcrTutorial() {
      ‘이월 대기’로 둔 뒤, 새 도장판을 발급(copyBoardEmpty)하거나 사용자가 고른 기존 도장판으로 이어 적립한다.
    · 기존 데이터 호환: board.assigned(회차→도장판) · board.skip(자동 제외)은 그대로 읽는다. */
 
-const STAMP_RULES = ['show', 'day', 'none'];
+const STAMP_RULES = ['show', 'none'];
 let stampPlanCache = null;
 
 function stampRuleOf(board) {
   const r = board && board.slotRule;
-  return STAMP_RULES.includes(r) ? r : 'show';
+  /* 95차 — 옛 저장값 'day' 등 'none' 이 아닌 값은 모두 'show'(같은 회차 1개)로 읽는다 */
+  return r === 'none' ? 'none' : 'show';
 }
 
 function stampRuleLabel(rule) {
-  return rule === 'day' ? '같은 날짜 1개' : rule === 'none' ? '제한 없음' : '같은 회차 1개';
+  return rule === 'none' ? '제한 없음' : '같은 회차 1개';
 }
 
 function stampWhenKey(rec) {
@@ -4435,7 +4435,6 @@ function computeStampPlan() {
     }
     const boardById = new Map(boards.map((b) => [b.id, b]));
     const autoKeyShow = new Set();
-    const autoKeyDay = new Set();
     const unitsInOrder = [];   // 회차 순서대로: 레코드 → 좌석 → 도장 번호(part)
 
     for (const rec of pool) {
@@ -4484,7 +4483,6 @@ function computeStampPlan() {
       if (!stSeat.boardIds.includes(board.id)) stSeat.boardIds.push(board.id);
       if (isAuto) {
         autoKeyShow.add(stampWhenKey(unit.rec));
-        autoKeyDay.add(String(unit.rec.date || ''));
       }
     };
 
@@ -4531,7 +4529,6 @@ function computeStampPlan() {
       if (unit.explicit) { placeExplicit(unit); continue; }
       const rec = unit.rec;
       const when = stampWhenKey(rec);
-      const day = String(rec.date || '');
       let sawRule = '';
       let sawSkip = false;
       let sawRoom = false;
@@ -4542,8 +4539,7 @@ function computeStampPlan() {
         if (Array.isArray(b.skip) && b.skip.includes(rec.id)) { sawSkip = true; continue; }
         const rule = stampRuleOf(b);
         if (rule !== 'none') {
-          const conflict = rule === 'day' ? autoKeyDay.has(day) : autoKeyShow.has(when);
-          if (conflict) { if (!sawRule) sawRule = `rule-${rule}`; continue; }
+          if (autoKeyShow.has(when)) { if (!sawRule) sawRule = 'rule-show'; continue; }
         }
         placedOn = b;
         break;
@@ -4758,7 +4754,6 @@ function stampSeatStateInfo(seatState, entry) {
   if (seatState.state === 'partial') return { label: `적립 중 ${placed}/${count} · 남은 도장 ${count - placed}개`, cls: 'wait', excluded: false };
   if (seatState.state === 'blocked') {
     if (seatState.reason === 'rule-show') return { label: '미적립 (같은 회차 제한)', cls: 'wait', excluded: false };
-    if (seatState.reason === 'rule-day') return { label: '미적립 (같은 날짜 제한)', cls: 'wait', excluded: false };
     if (seatState.reason === 'skip') return { label: '제외됨 (자동 적립 제외)', cls: 'off', excluded: false };
     if (seatState.reason === 'overflow') return { label: `이월 대기 (남은 도장 ${Math.max(0, count - placed)}개)`, cls: 'wait', excluded: false };
     return { label: '미적립 (도장판 칸 부족)', cls: 'wait', excluded: false };
@@ -5165,7 +5160,8 @@ function openBoardAssignSheet(showId) {
 /* 75차 — 도장판 만들기/수정 모달. 상단의 `✨ 재관람 공지 이미지로 자동 채우기`,
    `🔗 공지 링크·글 붙여넣기로 채우기` 박스는 걷어냈다. 작품은 `<select>` 대신
    69차 작품명 자동완성(2글자 이상)이 붙는 검색 입력으로 고른다.
-   94차 — 중복 적립 제한(slotRule) · 회차·좌석별 적립 관리(＋ 적립 추가 / − 제외 / 적립 수) 추가. */
+   94차 — 중복 적립 제한(slotRule) · 회차·좌석별 적립 관리(＋ 적립 추가 / − 제외 / 적립 수) 추가.
+   95차 — 중복 적립 제한에서 ‘같은 날짜 1개’('day') 옵션을 걷어내고 ‘같은 회차 1개’('show')·‘제한 없음’('none')만 둔다. */
 function openBoardSheet({ board = null, presetShowId = null } = {}) {
   const isEdit = !!board;
   const shows = state.shows.slice();
@@ -5215,7 +5211,6 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             <label for="bSlotRule">중복 적립 제한</label>
             <select id="bSlotRule" class="field-select">
               <option value="show"${rule === 'show' ? ' selected' : ''}>같은 회차 1개 (기본)</option>
-              <option value="day"${rule === 'day' ? ' selected' : ''}>같은 날짜 1개</option>
               <option value="none"${rule === 'none' ? ' selected' : ''}>제한 없음</option>
             </select>
           </div>
@@ -5371,7 +5366,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           }
           const slots = clamp($('#bSlots', bodyEl).value, 1, 30);
           const ruleEl = $('#bSlotRule', bodyEl);
-          const slotRule = ruleEl && STAMP_RULES.includes(ruleEl.value) ? ruleEl.value : 'show';
+          const slotRule = ruleEl && ruleEl.value === 'none' ? 'none' : 'show';
           const milestones = state.boardDraft.milestones
             .filter((m) => m.at >= 1 && m.label)
             .map((m) => ({ at: clamp(m.at, 1, 99), label: m.label, count: clamp(m.count || 1, 1, 20) }));
