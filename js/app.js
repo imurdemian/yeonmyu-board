@@ -5992,30 +5992,45 @@ function offerEventCalendar(show) {
 }
 
 /* 이벤트 하나를 달력 위 띠(bar)로 그리기 위해 기간을 낸다.
-   연속된 기간(dateStart~dateEnd)은 한 줄 띠로, 띄엄띄엄한 날짜는 하루씩 띠로. */
-function eventIsContiguous(dates) {
-  const list = (dates || []).map(String).filter(Boolean).sort();
-  if (list.length < 2) return list.length === 1;
-  const a = parseISO(list[0]);
-  const b = parseISO(list[list.length - 1]);
-  if (!a || !b) return false;
-  const span = Math.round((b - a) / 86400000) + 1;
-  return span === new Set(list).size;
-}
-
+   12/19 수정 — `dates` 가 있으면 중복 제거·정렬한 뒤 하루씩 이어지는 날짜끼리
+   연속 구간(run)으로 묶어 구간마다 띠 하나를 만든다.
+   (예전에는 휴관일 한 칸만 빠져도 전체 기간을 하루짜리 띠로 전부 쪼개 버렸다.)
+   예: [12/15..12/20, 12/22..12/27, 12/29..1/3] → 띠 3개.
+   `dates` 가 비어 있으면 dateStart~dateEnd 를 그대로 한 띠로 쓴다. */
 function spEventBars(events) {
   const out = [];
   for (const ev of events) {
-    const dates = (Array.isArray(ev.dates) ? ev.dates : []).map(String).filter(Boolean).sort();
-    const from = ev.dateStart || dates[0] || '';
-    const to = ev.dateEnd || dates[dates.length - 1] || from;
-    if (!from) continue;
-    if (to > from && (!dates.length || eventIsContiguous(dates))) {
-      out.push({ ev, start: from, end: to });
-    } else if (dates.length) {
-      for (const d of dates) out.push({ ev, start: d, end: d });
+    const dates = Array.from(new Set((Array.isArray(ev.dates) ? ev.dates : []).map(String).filter(Boolean))).sort();
+    if (!dates.length) {
+      const from = String(ev.dateStart || '').trim();
+      const to = String(ev.dateEnd || from).trim();
+      if (!from) continue;
+      out.push({ ev, start: from, end: to || from });
+      continue;
+    }
+    const runs = [];
+    for (const d of dates) {
+      const day = parseISO(d);
+      if (!day) continue;
+      const last = runs[runs.length - 1];
+      if (last && Math.round((day - last.lastDay) / 86400000) === 1) {
+        last.end = d;
+        last.lastDay = day;
+      } else {
+        runs.push({ start: d, end: d, lastDay: day });
+      }
+    }
+    if (!runs.length) {
+      const from = String(ev.dateStart || dates[0] || '').trim();
+      if (!from) continue;
+      out.push({ ev, start: from, end: String(ev.dateEnd || from).trim() || from });
+      continue;
+    }
+    if (runs.length === 1) {
+      /* dates 가 한 덩어리면 기존처럼 dateStart~dateEnd(있으면)를 쓴다 */
+      out.push({ ev, start: ev.dateStart || runs[0].start, end: ev.dateEnd || runs[0].end });
     } else {
-      out.push({ ev, start: from, end: to });
+      for (const r of runs) out.push({ ev, start: r.start, end: r.end });
     }
   }
   return out;
@@ -10092,7 +10107,7 @@ function openPerformanceForm({ show, perf = null }) {
         const castNames = ($('#pCast', bodyEl).value || '').split(',').map((n) => n.trim()).filter(Boolean);
         const badge = ($('#pBadge', bodyEl).value || '').trim();
         const oldKey = perf ? `${perf.date}|${normTime(perf.time)}` : '';
-        const nextRow = { date, time, cast: castNames, ...(badge ? { badge } : {}) };
+        const nextRow = { date, time, cast: castNames, ...(badge ? { badge } : {}), edited: true };
         const performances = (show.performances || [])
           .filter((x) => `${x.date}|${normTime(x.time)}` !== oldKey && !(x.date === date && normTime(x.time) === time))
           .concat(nextRow)

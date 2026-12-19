@@ -446,25 +446,43 @@ export function mergeShow(existing, entry) {
   };
   const perfMap = new Map(asArray(show.performances).map((p) => [`${p.date} ${p.time}`, p]));
   const entryKeys = new Set(asArray(entry.performances).map((p) => `${p.date} ${p.time}`));
+  /* 99차 수정 — 회차 병합으로 실제 바뀐 게 있으면 `perfChanged` 를 세워, 회차 수가
+     기존과 같아도 show.performances 를 반드시 다시 대입한다.
+     (예전에는 `perfMap.size !== length` 일 때만 대입해서, 이미 같은 회차 수를 가진 기기에
+      빈 출연진을 채워 넣어도 그 변경이 통째로 버려졌다 — '출연진 미공개' 고착 버그.) */
+  let perfChanged = false;
   for (const p of asArray(entry.performances)) {
     const key = `${p.date} ${p.time}`;
     const prev = perfMap.get(key);
     if (prev) {
       const incoming = asArray(p.cast).slice();
-      if (!incoming.length) continue;
-      if (!asArray(prev.cast).length || staleCast(prev.cast)) {
-        if (JSON.stringify(prev.cast || []) !== JSON.stringify(incoming)) {
-          perfMap.set(key, { ...prev, cast: incoming });
-          changed = true;
-        }
+      const prevCast = asArray(prev.cast);
+      /* 사용자가 직접 고친 회차는 지키되(edited), 잘못된 출연진(stale)은 언제나 바로잡는다 */
+      const userEdited = prev.edited === true || prev.source === 'user';
+      let next = prev;
+      if (incoming.length && (staleCast(prevCast) || (!userEdited && JSON.stringify(prevCast) !== JSON.stringify(incoming)))) {
+        next = { ...next, cast: incoming };
+      }
+      /* 배지도 카탈로그에 값이 있고 다르면 최신 것으로(사용자가 직접 고친 회차는 유지) */
+      const incomingBadge = String(p.badge || '').trim();
+      if (incomingBadge && !userEdited && String(next.badge || '') !== incomingBadge) {
+        next = { ...next, badge: incomingBadge };
+      }
+      if (next !== prev) {
+        perfMap.set(key, next);
+        perfChanged = true;
       }
       continue;
     }
     perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) });
-    changed = true;
+    perfChanged = true;
   }
-  if (changed && perfMap.size !== asArray(show.performances).length) {
-    show.performances = Array.from(perfMap.values()).sort(cmpPerf);
+  if (perfChanged || perfMap.size !== asArray(show.performances).length) {
+    const nextPerfs = Array.from(perfMap.values()).sort(cmpPerf);
+    if (JSON.stringify(nextPerfs) !== JSON.stringify(asArray(show.performances))) {
+      show.performances = nextPerfs;
+      changed = true;
+    }
   }
   /* 32차 — 카탈로그에 없는 회차인데 출연진이 이 작품 배우가 아니면(잘못된 자료) 그 출연진만 지운다 */
   if (trueCast.size) {
