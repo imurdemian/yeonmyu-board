@@ -566,6 +566,10 @@ function watchVisualViewport() {
 }
 
 function openModal({ title, body, foot = '', onMount = null, wide = false, autoFocus = null }) {
+  /* 102차 — 모달을 덮어쓰기 전에 앞 모달이 붙인 리스너를 정리한다.
+     (관극 카드 → `🎫 예매 완료로 전환`처럼 다른 모달 위에 바로 열면 #modalBody 클릭·변경
+      리스너가 쌓여, 도장판 `＋ 적립 추가`·`새 도장판 발급`을 한 번 눌러도 여러 번 실행되던 버그) */
+  if (typeof modalCleanup === 'function') { modalCleanup(); modalCleanup = null; }
   lastFocused = document.activeElement;
   els.modalTitle.textContent = title;
   els.modalBody.innerHTML = body;
@@ -2133,10 +2137,16 @@ async function saveRecord(formEl) {
     }
     renderAll();
     const wasPlanned = existing && existing.status === 'planned';
-    toast(
-      existing ? '일정을 수정했어요.' : '달력에 일정을 담았어요.',
-      wasPlanned && record.status === 'booked' ? '🎫' : existing ? '✏️' : '✅',
-    );
+    if (wasPlanned && record.status === 'booked') {
+      /* 102차 — 일정 수정 폼에서 관람 예정 → 실예매로 바꿔도 같은 도장판 안내를 보여 준다 */
+      const notice = stampConvertNotice(record.id);
+      toast(notice.text, notice.icon);
+    } else {
+      toast(
+        existing ? '일정을 수정했어요.' : '달력에 일정을 담았어요.',
+        existing ? '✏️' : '✅',
+      );
+    }
     /* 처음 담는 작품에 이벤트 달력이 없으면 지금 만들지 묻는다 (모달이 닫힌 뒤에 띄운다)
        61차 — 이벤트를 직접 만드는 길은 관리자 모드에서만 연다. 사용자 모드에서는 묻지 않는다. */
     if (EVENT_MANUAL_UI && adminMode && !existing) {
@@ -2277,7 +2287,8 @@ function openConvertSheet(rec) {
           await loadAll();
           renderAll();
           closeModal();
-          toast('실예매로 전환했어요. 달력에 컬러로 표시돼요.', '🎫');
+          const notice = stampConvertNotice(next.id);
+          toast(notice.text, notice.icon);
           openDetail(next.id);
         } catch (err) {
           console.error(err);
@@ -2354,7 +2365,7 @@ function openDetail(id) {
   const castUrl = rec.castImage ? trackUrl(URL.createObjectURL(rec.castImage)) : '';
 
   const showRefId = show.id || rec.showId || '';
-  const boardList = stampBoardsForShow(showRefId);
+  const boardList = stampBoardsForShow(showRefId, rec.showTitle || '');
   const board = boardList[0] || null;
 
   /* 49차 — 카드 제목 줄에도 공연 연도 `(26-27)` · 시즌 네모칸을 붙인다(관극 카드 목록과 같은 규칙) */
@@ -2570,7 +2581,7 @@ function openDetail(id) {
       bodyEl.querySelector('[data-act="review"]').addEventListener('click', () => openReview(rec.id, rv ? 'view' : 'edit'));
 
       bodyEl.querySelector('[data-act="board"]').addEventListener('click', () => {
-        const nowBoards = stampBoardsForShow(showRefId);
+        const nowBoards = stampBoardsForShow(showRefId, rec.showTitle || '');
         if (nowBoards.length) {
           const cur = currentBoardForRecord(rec.id) || nowBoards[0];
           closeModal();
@@ -4336,40 +4347,106 @@ function boardSlotsFor(boardId) {
   return map.get(boardId) || [];
 }
 
+/* 작품 참조(showId·작품명) 해석 — showId가 오래되어 없어졌으면 작품명(별칭 포함)으로 찾는다.
+   백업 병합·공용 카탈로그 합침 뒤에도 도장판과 관극 기록이 같은 작품으로 묶이게. */
+function showRefOf(showId, titleHint = '') {
+  const byId = showId ? showById(showId) : null;
+  if (byId) return byId;
+  const hint = String(titleHint || '').trim();
+  return hint ? cat.matchShowByTitle(state.shows, hint) : null;
+}
+
+function boardShowKey(board) {
+  if (!board) return '';
+  const resolved = showRefOf(board.showId, board.showTitle || board.title || '');
+  if (resolved) return resolved.id;
+  if (board.showId) return `id:${board.showId}`;
+  return `title:${cat.normalizeTitle(board.showTitle || board.title || '')}`;
+}
+
+/* 이 관극 기록이 그 작품의 것인가 — showId가 달라도 정규화 작품명이 같으면 같은 작품으로 본다 */
+function recordMatchesShowRef(r, showId, titleHint = '') {
+  if (!r) return false;
+  if (showId && recordShowId(r) === showId) return true;
+  const show = showRefOf(showId, titleHint);
+  if (show && recordShowId(r) === show.id) return true;
+  const title = String(r.showTitle || '').trim();
+  const wantTitle = (show && show.title) || String(titleHint || '').trim();
+  if (!title || !wantTitle) return false;
+  if (show) {
+    const hit = cat.matchShowByTitle([show], title);
+    if (hit && hit.id === show.id) return true;
+  }
+  const wantNorm = cat.normalizeTitle(wantTitle);
+  if (wantNorm && cat.normalizeTitle(title) === wantNorm) return true;
+  const wantLoose = cat.looseTitle(wantTitle);
+  return Boolean(wantLoose && cat.looseTitle(title) === wantLoose);
+}
+
 /* 지난 실예매 회차 — 이 작품의 도장판들이 찍는 대상.
-   94차 — 다른 기기와 병합돼 showId가 달라진 기록도 같은 정규화 작품명이면 포함한다. */
+   94차 — 다른 기기와 병합돼 showId가 달라진 기록도 같은 정규화 작품명이면 포함한다.
+   102차 — showId가 사라진 옛 도장판도 작품명(별칭 포함)으로 기록과 잇는다. */
 function bookedPastRecords(showId, titleHint = '') {
   if (!showId && !titleHint) return [];
-  const show = showId ? showById(showId) : null;
-  const wantTitle = (show && show.title) || String(titleHint || '');
-  const wantNorm = wantTitle ? cat.normalizeTitle(wantTitle) : '';
-  const wantLoose = wantTitle ? cat.looseTitle(wantTitle) : '';
   return state.records
-    .filter((r) => {
-      if (r.status !== 'booked' || !isShowTimeReached(r)) return false;
-      if (showId && recordShowId(r) === showId) return true;
-      const title = String(r.showTitle || '').trim();
-      if (!title || !wantTitle) return false;
-      if (show) {
-        const hit = cat.matchShowByTitle([show], title);
-        if (hit && hit.id === show.id) return true;
-      }
-      if (wantNorm && cat.normalizeTitle(title) === wantNorm) return true;
-      return Boolean(wantLoose && cat.looseTitle(title) === wantLoose);
-    })
+    .filter((r) => r.status === 'booked' && isShowTimeReached(r) && recordMatchesShowRef(r, showId, titleHint))
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
 }
 
-/* 한 작품의 도장판들을 만든 순서대로 */
-function stampBoardsForShow(showId) {
-  if (!showId) return [];
-  return state.stamps.filter((b) => b.showId === showId)
+/* 아직 도장이 찍히지 않은 이 작품의 일정 — 도장판 탭의 ‘관람 후 적립 예정 · 관람 예정’ 안내용.
+   booked 인데 관람 시간 전이면 ‘관람 후 적립 예정’, planned 면 ‘관람 예정’이다. */
+function pendingStampRecords(showId, titleHint = '') {
+  const booked = [];
+  const planned = [];
+  if (!showId && !titleHint) return { booked, planned };
+  for (const r of state.records) {
+    if (!r || !r.date || r.status === 'transfer') continue;
+    if (!recordMatchesShowRef(r, showId, titleHint)) continue;
+    if (r.status === 'booked') {
+      if (!isShowTimeReached(r)) booked.push(r);
+    } else if (r.status === 'planned') {
+      planned.push(r);
+    }
+  }
+  const cmp = (a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`);
+  return { booked: booked.sort(cmp), planned: planned.sort(cmp) };
+}
+
+/* 한 작품의 도장판들을 만든 순서대로 — showId가 오래되어 어긋난 도장판도 작품명으로 이어 찾는다 */
+function stampBoardsForShow(showId, titleHint = '') {
+  if (!showId && !titleHint) return [];
+  const want = showRefOf(showId, titleHint);
+  const wantKey = want ? want.id : (showId ? `id:${showId}` : `title:${cat.normalizeTitle(titleHint)}`);
+  return state.stamps.filter((b) => {
+    if (!b) return false;
+    if (showId && b.showId === showId) return true;
+    return boardShowKey(b) === wantKey;
+  })
     .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
       || String(a.id).localeCompare(String(b.id)));
 }
 
-function stampBoardForShow(showId) {
-  return stampBoardsForShow(showId)[0] || null;
+function stampBoardForShow(showId, titleHint = '') {
+  return stampBoardsForShow(showId, titleHint)[0] || null;
+}
+
+/* 실예매 전환 직후 — 도장판에 무슨 일이 일어났는지 토스트로 알려 준다.
+   (지난 회차는 바로 적립 / 아직 관람 전이면 관람 후 적립 예정 / 같은 회차 제한 / 만차) */
+function stampConvertNotice(recId) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return { text: '실예매로 전환했어요. 달력에 컬러로 표시돼요.', icon: '🎫' };
+  const boards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
+  if (!boards.length) return { text: '실예매로 전환했어요. 달력에 컬러로 표시돼요.', icon: '🎫' };
+  const plan = computeStampPlan();
+  const st = plan.statusByRec.get(recId);
+  if (!st) return { text: '실예매로 전환했어요. 관람 시간이 지나면 도장판에 자동으로 찍혀요.', icon: '🎫' };
+  const seats = st.seats || [];
+  const placed = seats.reduce((n, s) => n + (Number(s.placed) || 0), 0);
+  if (placed > 0) return { text: `실예매로 전환했어요 — 도장판에 ${placed}칸 적립했어요.`, icon: '🎟️' };
+  if (seats.some((s) => s.state === 'excluded')) return { text: '실예매로 전환했어요. 이 회차는 제외로 표시되어 있어 도장은 찍지 않았어요.', icon: '🎫' };
+  if (seats.some((s) => s.reason === 'rule-show')) return { text: '실예매로 전환했어요. 같은 회차 일정이 이미 있어 자동 적립은 건너뛰었어요.', icon: '🎫' };
+  if (seats.some((s) => s.reason === 'full' || s.reason === 'overflow')) return { text: '실예매로 전환했어요. 도장판 칸이 부족해요 — 관극 카드에서 새 도장판을 발급해 이어 적립할 수 있어요.', icon: '🎫' };
+  return { text: '실예매로 전환했어요. 달력에 컬러로 표시돼요.', icon: '🎫' };
 }
 
 /* 도장판이 여러 장이면 이름이 겹칠 수 있어(기본 이름이 `작품명 도장판`) 만든 순서를 붙여 구분한다 */
@@ -4395,7 +4472,7 @@ function boardDisplayLabels(boards) {
 function currentBoardForRecord(recordId) {
   const rec = state.records.find((r) => r.id === recordId);
   if (!rec) return null;
-  const boards = stampBoardsForShow(recordShowId(rec));
+  const boards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
   if (!boards.length) return null;
   const slotsMap = allBoardSlots();
   return boards.find((b) => (slotsMap.get(b.id) || []).some((s) => s.rec && s.rec.id === recordId)) || null;
@@ -4414,14 +4491,17 @@ function computeStampPlan() {
   const byShow = new Map();
   for (const b of state.stamps) {
     if (!b || !b.id) continue;
-    const key = b.showId || '';
+    /* 102차 — showId가 사라졌거나 비어 있는 도장판은 작품명으로 다시 묶는다 */
+    const key = boardShowKey(b) || '';
     if (!byShow.has(key)) byShow.set(key, []);
     byShow.get(key).push(b);
   }
-  for (const [showId, list] of byShow) {
+  for (const [key, list] of byShow) {
     const boards = list.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
       || String(a.id).localeCompare(String(b.id)));
-    const pool = bookedPastRecords(showId, boards[0] ? boards[0].showTitle : '');
+    const showId = showById(key) ? key : '';
+    const titleHint = boards[0] ? (boards[0].showTitle || boards[0].title || '') : '';
+    const pool = bookedPastRecords(showId, titleHint);
     const slotMap = new Map();
     const unitsByBoard = new Map();
     const remaining = new Map();
@@ -4598,7 +4678,7 @@ function boardStamps(boardId) {
    (이미 `이름 (2)`인 판을 복사하면 `이름 (3)` — 꼬리 번호는 하나만 쓴다) */
 function nextBoardCopyTitle(board) {
   const boards = board.showId
-    ? stampBoardsForShow(board.showId)
+    ? stampBoardsForShow(board.showId, board.showTitle || '')
     : state.stamps.filter((b) => !b.showId && String(b.showTitle || '') === String(board.showTitle || ''));
   const raw = String(board.title || board.showTitle || '도장판').trim() || '도장판';
   const root = raw.replace(/\s*\(\d+\)\s*$/, '').trim() || raw;
@@ -4685,7 +4765,7 @@ async function patchSeatStamp(recId, seatIdx, patch) {
   await db.put('records', nextRec);
 
   /* 옛 board.assigned/skip 참조 정리 — 이제 좌석별 stampEntries 가 기준이다 */
-  const boards = stampBoardsForShow(recordShowId(nextRec));
+  const boards = stampBoardsForShow(recordShowId(nextRec), nextRec.showTitle || '');
   for (const b of boards) {
     let assigned = Array.isArray(b.assigned) ? b.assigned : [];
     let skip = Array.isArray(b.skip) ? b.skip : [];
@@ -4710,7 +4790,7 @@ async function issueCarryBoard(recId, seatIdx) {
   const plan = computeStampPlan();
   const st = plan.statusByRec.get(recId);
   const stSeat = st && st.seats[seatIdx];
-  const boards = stampBoardsForShow(recordShowId(rec));
+  const boards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
   if (!boards.length) return null;
   const sourceId = (stSeat && stSeat.boardIds && stSeat.boardIds[0]) || cur.boardId || boards[0].id;
   const source = state.stamps.find((b) => b.id === sourceId) || boards[0];
@@ -4733,7 +4813,7 @@ async function addCarryBoard(recId, seatIdx, boardId) {
   if (!rec) return null;
   const entries = stampEntriesOf(rec);
   const cur = entries[seatIdx] || normalizeStampEntry(null, '');
-  const boards = stampBoardsForShow(recordShowId(rec));
+  const boards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
   if (!boards.some((b) => b.id === boardId)) return null;
   /* 이월 대상(carry)에만 붙인다 — 주 도장판은 회차 순서대로 빈 칸에서 자동으로 정해진다 */
   const carry = [...new Set([...(cur.carry || []), boardId])].filter((id) => id !== cur.boardId);
@@ -4974,7 +5054,7 @@ function renderStampsPanel() {
   const plan = computeStampPlan();
   const slotsMap = plan.slotsByBoard;
 
-  const shows = new Set(boards.map((b) => b.showId));
+  const shows = new Set(boards.map((b) => boardShowKey(b) || b.showId || ''));
   let totalStamps = 0;
   for (const b of boards) totalStamps += (slotsMap.get(b.id) || []).filter((s) => s.rec).length;
 
@@ -4989,13 +5069,19 @@ function renderStampsPanel() {
   els.stampsEmpty.hidden = boards.length > 0;
   if (!boards.length) { els.stampsList.innerHTML = ''; return; }
 
-  /* 75차 — 작품별로 묶는다. 묶음 머리에 그 작품이 미리 골라진 `＋ 도장판 추가` 버튼. */
+  /* 75차 — 작품별로 묶는다. 묶음 머리에 그 작품이 미리 골라진 `＋ 도장판 추가` 버튼.
+     102차 — showId가 오래되어 어긋난 도장판도 같은 작품 묶음으로 모은다. */
   const groups = [];
   const groupByShow = new Map();
   for (const board of boards) {
-    const key = board.showId || `title:${board.showTitle || ''}`;
+    const key = boardShowKey(board) || `title:${board.showTitle || ''}`;
     if (!groupByShow.has(key)) {
-      const g = { showId: board.showId || '', showTitle: board.showTitle || '', boards: [] };
+      const gShow = showById(key);
+      const g = {
+        showId: (gShow && gShow.id) || '',
+        showTitle: (gShow && gShow.title) || board.showTitle || '',
+        boards: [],
+      };
       groupByShow.set(key, g);
       groups.push(g);
     }
@@ -5007,6 +5093,7 @@ function renderStampsPanel() {
       || String(a.id).localeCompare(String(b.id)));
     const labels = boardDisplayLabels(inGroup);
     const multi = inGroup.length >= 2;
+    const groupShowId = g.showId;
     const cards = inGroup.map((board, boardIdx) => {
       const slots = slotsMap.get(board.id) || [];
       const filled = slots.filter((s) => s.rec).length;
@@ -5063,7 +5150,7 @@ function renderStampsPanel() {
         ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
         <div class="sb-actions">
           ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
-          <button type="button" class="btn ghost sm" data-board-assign="${esc(board.showId)}">🔀 회차 배정</button>
+          <button type="button" class="btn ghost sm" data-board-assign="${esc(groupShowId || board.showId)}">🔀 회차 배정</button>
           <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
           <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
           <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
@@ -5076,9 +5163,28 @@ function renderStampsPanel() {
         <div class="sg-name">🎭 ${esc(g.showTitle || '작품')}<span class="sg-count">도장판 ${inGroup.length}장</span></div>
         ${g.showId ? `<button type="button" class="btn soft sm" data-show-add="${esc(g.showId)}">＋ 도장판 추가</button>` : ''}
       </div>
+      ${stampsPendingHTML(g.showId, g.showTitle)}
       ${cards}
     </div>`;
   }).join('');
+}
+
+/* 102차 — 도장판 탭 안내: 아직 찍히지 않은 같은 작품의 일정을 보여 준다.
+   실예매 전환했는데 관람 시간 전이면 ‘관람 후 적립 예정’, 관람 예정이면 ‘관람 예정’으로 깔끔히 설명된다. */
+function stampsPendingHTML(showId, titleHint) {
+  const { booked, planned } = pendingStampRecords(showId, titleHint);
+  if (!booked.length && !planned.length) return '';
+  const fmt = (list) => {
+    const shown = list.slice(0, 3).map((r) => `${fmtDateDot(r.date)}${r.time ? ` ${r.time}` : ''}`).join(' · ');
+    return list.length > 3 ? `${shown} 외 ${list.length - 3}개` : shown;
+  };
+  const line = (cls, ico, label, list, tail) => `<p class="field-hint ${cls}" style="margin:0;line-height:1.5">
+      <span aria-hidden="true" style="margin-right:4px">${ico}</span><b>${label} ${list.length}개</b> — ${esc(fmt(list))}<br>${tail}
+    </p>`;
+  const lines = [];
+  if (booked.length) lines.push(line('sb-pending-booked', '⏳', '관람 후 적립 예정', booked, '관람 시간이 지나면 자동으로 도장이 찍혀요.'));
+  if (planned.length) lines.push(line('sb-pending-planned', '🗓️', '관람 예정', planned, '실예매로 전환하면 관람 시간이 지난 뒤 찍혀요.'));
+  return `<div class="sb-pending" style="display:flex;flex-direction:column;gap:5px;background:var(--surface-2);border:1px dashed var(--border);border-radius:10px;padding:8px 10px">${lines.join('')}</div>`;
 }
 
 function focusBoard(boardId) {
@@ -5092,7 +5198,7 @@ function focusBoard(boardId) {
 /* ── 관극 카드의 `🎟️ 도장판 적립` 칸 ─────────────────────────────────
    75차 — 도장판 진행 막대. 94차 — 좌석별로 적립/제외·적립 수·도장판을 바로 바꾼다. */
 function detailBoardBoxHTML(rec, showId) {
-  const boards = stampBoardsForShow(showId);
+  const boards = stampBoardsForShow(showId, (rec && rec.showTitle) || '');
   if (!boards.length) {
     return '<p class="field-hint">이 작품의 도장판을 만들면 지난 회차가 자동으로 찍혀요.</p>';
   }
@@ -5113,9 +5219,10 @@ function detailBoardBoxHTML(rec, showId) {
 
   const canStamp = rec.status === 'booked' && isShowTimeReached(rec);
   if (!canStamp) {
-    const msg = rec.status === 'booked'
-      ? '관람이 끝난 실예매 회차만 도장이 찍혀요. 이 회차는 관람 후에 찍혀요.'
-      : '관람이 끝난 실예매 회차만 도장이 찍혀요.';
+    let msg;
+    if (rec.status === 'booked') msg = '관람이 끝난 실예매 회차만 도장이 찍혀요. 이 회차는 관람 후에 찍혀요.';
+    else if (rec.status === 'planned') msg = '관람 예정 회차예요. ‘🎫 예매 완료로 전환’을 누르면 실예매가 되고, 관람 시간이 지나면 도장이 찍혀요.';
+    else msg = '관람이 끝난 실예매 회차만 도장이 찍혀요.';
     return rows + `<p class="field-hint">${msg}</p>`;
   }
   return rows + `<div class="sm-box" id="detailStampBox">${stampRecordBlockHTML(rec, { boards, labels, plan })}</div>`;
