@@ -768,9 +768,13 @@ function cellArtsHTML(recs, posterUrl) {
 function cellTimesHTML(recs) {
   const chips = recs.slice(0, 2).map((rec) => {
     const planned = rec.status === 'planned';
+    /* 103차 — 실예매라도 모든 좌석을 양도·나눔 보냈으면 달력에 양도·나눔 표시로 남긴다 */
+    const allGiven = bookedAllGivenOf(rec);
     /* 예정 회차는 시간 대신 '예정' 배지로 — 흑백·점선과 함께 한눈에 구분되게 */
-    const label = planned ? '예정' : (rec.time || (rec.status === 'transfer' ? '양도' : '관람'));
-    const cls = planned ? 'planned' : rec.status === 'transfer' ? 'transfer' : '';
+    const label = planned ? '예정'
+      : allGiven ? (allGiven === 'share' ? '나눔' : '양도')
+        : (rec.time || (rec.status === 'transfer' ? '양도' : '관람'));
+    const cls = planned ? 'planned' : (rec.status === 'transfer' || allGiven) ? 'transfer' : '';
     return `<span class="tchip ${cls}">${esc(label)}</span>`;
   }).join('');
   return `<span class="cell-times">${chips}</span>`;
@@ -893,16 +897,19 @@ function runtimeShortOf(show) {
   return m ? `${m[1]}분` : text;
 }
 
-function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } = {}) {
+function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, badgeText = '', badgeCls = '', seatHTMLOverride = null, priceOverride = null } = {}) {
   const st = STATUS[rec.status] || STATUS.planned;
-  const badgeLabel = rec.status === 'transfer' ? transferLabel(rec) : st.label;
+  const badgeLabel = badgeText || (rec.status === 'transfer' ? transferLabel(rec) : st.label);
+  const badgeClsFinal = badgeCls || st.cls;
   const bits = [];
-  if (showDate) bits.push(fmtDateDot(rec.date));
-  if (rec.venue) bits.push(rec.venue);
+  if (showDate) bits.push(esc(fmtDateDot(rec.date)));
+  if (rec.venue) bits.push(esc(rec.venue));
   const seatText = seatTextOf(rec);
-  if (seatText) bits.push(seatText);
-  const price = fmtMoney(rec.price);
-  const sub = bits.length ? bits.join(' · ') : (st.desc || '');
+  /* 103차 — 좌석 옆에 양도·나눔 배지 (좌석표에 없는 좌석까지 카드에는 모두 남긴다) */
+  const seatHTML = seatHTMLOverride != null ? seatHTMLOverride : (seatText ? seatTextWithMarksHTML(rec) : '');
+  const price = priceOverride != null ? fmtMoney(priceOverride) : fmtMoney(rec.price);
+  const subHTML = [bits.join(' · '), seatHTML].filter(Boolean).join(' · ');
+  const sub = subHTML || esc(st.desc || '');
   const show = showFor(rec);
   const url = posterUrl && show ? posterUrl(show) : '';
   /* 49차 — 공연명 옆 `(26-27)` 연도 · 시즌 네모칸 · 러닝타임 */
@@ -920,13 +927,13 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false } =
     ${thumb}
     <span class="rc-main">
       <span class="rc-top">
-        <span class="badge ${st.cls}">${esc(badgeLabel)}</span>
+        <span class="badge ${badgeClsFinal}">${esc(badgeLabel)}</span>
         ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
         ${price ? `<span class="rc-price">${price}</span>` : ''}
         ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
       </span>
       <span class="rc-title"><span class="rc-title-name">${esc(rec.showTitle || '제목 없음')}</span>${titleMeta}</span>
-      <span class="rc-sub">${esc(sub)}</span>
+      <span class="rc-sub">${sub}</span>
     </span>
   </button>`;
 }
@@ -947,9 +954,9 @@ function renderMonthStrip() {
   let total = 0;
   for (const r of recs) {
     if (counts[r.status] != null) counts[r.status] += 1;
-    if (r.status !== 'transfer' || r.transferKind === 'in') {
-      total += Number(r.price) || 0;
-    }
+    /* 103차 — 달력 상단 지출 합계도 지출 정산과 같은 함수(expenseInfoOf) 한 곳으로 계산 */
+    const info = expenseInfoOf(r);
+    if (info.included) total += info.amount;
   }
   const pills = [
     `<span class="stat-pill"><i class="dot booked"></i>실예매 <b>${counts.booked}</b>건</span>`,
@@ -1224,10 +1231,18 @@ function seatItemsOf(rec) {
   if (!rec) return [];
   if (Array.isArray(rec.seatItems) && rec.seatItems.length) {
     const items = rec.seatItems
-      .map((it) => ({
-        seat: String((it && it.seat) || '').trim(),
-        ticketType: ticketTypeFromInput((it && it.ticketType) || ''),
-      }))
+      .map((it) => {
+        const row = {
+          seat: String((it && it.seat) || '').trim(),
+          ticketType: ticketTypeFromInput((it && it.ticketType) || ''),
+        };
+        /* 103차 — 좌석별 양도·나눔 상태와 선택 금액 (없으면 내 자리·균등 배분) */
+        const transfer = seatTransferOf(it);
+        if (transfer) row.transfer = transfer;
+        const p = seatPriceOf(it);
+        if (p) row.price = p;
+        return row;
+      })
       .filter((it) => it.seat || it.ticketType);
     if (items.length) return items;
   }
@@ -1235,6 +1250,107 @@ function seatItemsOf(rec) {
   const ticketType = ticketTypeOf(rec);
   if (!seat && !ticketType) return [];
   return [{ seat, ticketType }];
+}
+
+/* ── 103차 — 좌석별 양도·나눔 ──────────────────────────────────────────
+   seatItems 각 항목의 선택 필드
+     · transfer : ''(내 자리, 기본) | 'out'(양도) | 'share'(나눔 보냄)
+     · price    : 선택적 좌석별 금액(숫자). 비워 두면 rec.price 를 좌석 수로 균등 배분 */
+function seatTransferOf(it) {
+  const t = String((it && it.transfer) || '');
+  return t === 'out' || t === 'share' ? t : '';
+}
+function seatPriceOf(it) {
+  const n = Number(it && it.price);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+function seatTransferBadge(it) {
+  const t = seatTransferOf(it);
+  if (t === 'out') return '양도';
+  if (t === 'share') return '나눔';
+  return '';
+}
+/* 좌석 하나가 차지하는 금액 — 직접 적은 금액 우선, 없으면 총액 균등 배분 */
+function seatAmountOf(rec, item) {
+  const explicit = seatPriceOf(item);
+  if (explicit) return explicit;
+  const total = Number(rec && rec.price) || 0;
+  if (!total) return 0;
+  const items = seatItemsOf(rec);
+  let seatTotal = 0;
+  for (const it of items) seatTotal += it.seat ? countSeatsInText(it.seat) : 1;
+  const cnt = item && item.seat ? countSeatsInText(item.seat) : 1;
+  return Math.round(total * cnt / Math.max(1, seatTotal));
+}
+/* 양도(out) 좌석의 금액 합계 — 실예매 지출에서 빼는 금액 */
+function seatOutDeductionOf(rec) {
+  const total = Number(rec && rec.price) || 0;
+  if (!total) return 0;
+  let deducted = 0;
+  for (const it of seatItemsOf(rec)) if (seatTransferOf(it) === 'out') deducted += seatAmountOf(rec, it);
+  return Math.min(total, deducted);
+}
+function seatTransferSummaryOf(rec) {
+  const items = seatItemsOf(rec);
+  const out = items.filter((it) => seatTransferOf(it) === 'out');
+  const share = items.filter((it) => seatTransferOf(it) === 'share');
+  return { items, out, share, hasGiven: out.length + share.length > 0 };
+}
+/* 내가 앉는(또는 받은) 좌석 — 실예매 안의 양도·나눔 보낸 좌석은 뺀다 */
+function ownSeatItemsOf(rec) {
+  const items = seatItemsOf(rec);
+  if (rec && rec.status === 'booked') return items.filter((it) => !seatTransferOf(it));
+  return items;
+}
+function ownSeatTextOf(rec) {
+  return ownSeatItemsOf(rec).map((it) => it.seat).filter(Boolean).join(' · ');
+}
+function ownSeatCountOf(rec) {
+  let n = 0;
+  for (const it of ownSeatItemsOf(rec)) if (it.seat) n += countSeatsInText(it.seat);
+  return n;
+}
+function ownSeatListOf(rec) {
+  const out = [];
+  for (const it of ownSeatItemsOf(rec)) {
+    if (!it.seat) continue;
+    for (const chunk of String(it.seat).split(/[·,、/]/).map((s) => s.trim()).filter(Boolean)) {
+      if (!out.includes(chunk)) out.push(chunk);
+    }
+  }
+  return out;
+}
+/* 이 기록이 내 관극으로 남는가 — 실예매의 모든 좌석을 양도·나눔 보냈으면 내 자리가 아니다 */
+function hasOwnSeat(rec) {
+  if (!rec || rec.status !== 'booked') return true;
+  const items = seatItemsOf(rec);
+  if (!items.length) return true;
+  return items.some((it) => !seatTransferOf(it));
+}
+/* 실예매인데 모든 좌석을 남에게 보냈을 때 — 'out' | 'share' | '' */
+function bookedAllGivenOf(rec) {
+  if (!rec || rec.status !== 'booked') return '';
+  const items = seatItemsOf(rec);
+  if (!items.length) return '';
+  const given = items.filter((it) => seatTransferOf(it));
+  if (given.length !== items.length) return '';
+  return given.every((it) => seatTransferOf(it) === 'share') ? 'share' : 'out';
+}
+function seatBadgeHTML(it, { sm = false } = {}) {
+  const t = seatTransferOf(it);
+  if (!t) return '';
+  return `<span class="seat-xfer${sm ? ' sm' : ''} ${t}">${t === 'out' ? '양도' : '나눔'}</span>`;
+}
+/* 좌석 이름 옆에 양도·나눔 배지를 붙인 HTML */
+function seatTextWithMarksHTML(rec, { price = false, sm = true } = {}) {
+  const seats = seatItemsOf(rec).filter((it) => it.seat);
+  if (!seats.length) return '';
+  const marked = seats.some((it) => seatTransferOf(it)) || (price && seats.some((it) => seatPriceOf(it)));
+  if (!marked) return esc(seats.map((it) => it.seat).join(' · '));
+  return seats.map((it) => {
+    const p = price && seatPriceOf(it) ? ` <span class="seat-price">${esc(moneyText(seatPriceOf(it)))}</span>` : '';
+    return `${esc(it.seat)}${seatBadgeHTML(it, { sm })}${p}`;
+  }).join(' · ');
 }
 
 /* 좌석 문자열 전체 — 좌석표 마킹·카드 요약에 쓴다 (여러 매면 ' · '로 잇는다) */
@@ -1335,13 +1451,26 @@ function seatRowsIdOf(prefix) {
   return prefix === 'c' ? 'convSeatRows' : 'seatRows';
 }
 
-function seatRowHTML({ seat = '', ticketType = '' } = {}, { first = false, prefix = 'f' } = {}) {
-  return `<div class="seat-line">
-      <input type="text" class="sl-seat"${first ? ` id="${prefix}Seat"` : ''} autocomplete="off"
-        placeholder="좌석 (예: R석 1층 B열 12번)" value="${esc(seat)}">
-      <input type="text" class="sl-type"${first ? ` id="${prefix}TicketType"` : ''} autocomplete="off"
-        placeholder="권종명 (예: 프리뷰 할인)" value="${esc(ticketType)}">
-      <button type="button" class="sl-del" data-act="seatdel" aria-label="이 좌석 줄 빼기" title="이 줄 빼기">✕</button>
+function seatRowHTML({ seat = '', ticketType = '', transfer = '', price = 0 } = {}, { first = false, prefix = 'f' } = {}) {
+  /* 103차 — 좌석마다 [내 자리 | 양도 | 나눔] 상태 토글. 양도를 고르면 좌석 금액 칸이 열린다 */
+  const t = transfer === 'out' || transfer === 'share' ? transfer : '';
+  const priceStr = Number(price) > 0 ? Number(price).toLocaleString('ko-KR') : '';
+  const xbtn = (val, label) => `<button type="button" class="xfer-btn${t === val ? ' is-on' : ''}" data-xfer="${val}" aria-pressed="${t === val ? 'true' : 'false'}">${label}</button>`;
+  return `<div class="seat-line" data-transfer="${t}">
+      <div class="sl-main">
+        <input type="text" class="sl-seat"${first ? ` id="${prefix}Seat"` : ''} autocomplete="off"
+          placeholder="좌석 (예: R석 1층 B열 12번)" value="${esc(seat)}">
+        <input type="text" class="sl-type"${first ? ` id="${prefix}TicketType"` : ''} autocomplete="off"
+          placeholder="권종명 (예: 프리뷰 할인)" value="${esc(ticketType)}">
+        <button type="button" class="sl-del" data-act="seatdel" aria-label="이 좌석 줄 빼기" title="이 줄 빼기">✕</button>
+      </div>
+      <div class="sl-foot">
+        <div class="sl-xfer" role="group" aria-label="이 좌석 상태">${xbtn('', '내 자리')}${xbtn('out', '양도')}${xbtn('share', '나눔')}</div>
+        <label class="sl-price-wrap"${t === 'out' ? '' : ' hidden'}>
+          <span class="sl-price-label">좌석 금액</span>
+          <input type="text" class="sl-price" inputmode="numeric" autocomplete="off" placeholder="비우면 균등 배분" value="${esc(priceStr)}">
+        </label>
+      </div>
     </div>`;
 }
 
@@ -1362,10 +1491,19 @@ function seatLinesOf(box) {
 
 function seatItemsFromRows(box) {
   const items = seatLinesOf(box)
-    .map((line) => ({
-      seat: String((line.querySelector('.sl-seat') || {}).value || '').trim(),
-      ticketType: ticketTypeFromInput((line.querySelector('.sl-type') || {}).value),
-    }))
+    .map((line) => {
+      const item = {
+        seat: String((line.querySelector('.sl-seat') || {}).value || '').trim(),
+        ticketType: ticketTypeFromInput((line.querySelector('.sl-type') || {}).value),
+      };
+      const t = line.dataset.transfer === 'out' || line.dataset.transfer === 'share' ? line.dataset.transfer : '';
+      if (t) item.transfer = t;
+      if (t === 'out') {
+        const digits = String((line.querySelector('.sl-price') || {}).value || '').replace(/[^\d]/g, '');
+        if (digits && Number(digits) > 0) item.price = Number(digits);
+      }
+      return item;
+    })
     .filter((it) => it.seat || it.ticketType);
   /* 좌석이 적힌 줄이 있으면 빈 줄(권종만 남은 줄)은 저장하지 않는다 */
   if (items.some((it) => it.seat)) return items.filter((it) => it.seat);
@@ -1390,6 +1528,22 @@ function bindSeatRows(bodyEl, prefix = 'f') {
   const box = $(`#${seatRowsIdOf(prefix)}`, bodyEl);
   if (!box) return () => {};
   const onClick = (ev) => {
+    /* 103차 — 좌석 상태 토글 [내 자리 | 양도 | 나눔] */
+    const xbtn = ev.target.closest('[data-xfer]');
+    if (xbtn) {
+      const line = xbtn.closest('.seat-line');
+      if (!line) return;
+      const val = xbtn.dataset.xfer === 'out' || xbtn.dataset.xfer === 'share' ? xbtn.dataset.xfer : '';
+      line.dataset.transfer = val;
+      $$('.xfer-btn', line).forEach((b) => {
+        const on = (b.dataset.xfer || '') === val;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const wrap = line.querySelector('.sl-price-wrap');
+      if (wrap) wrap.hidden = val !== 'out';
+      return;
+    }
     const btn = ev.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
@@ -1434,8 +1588,18 @@ function bindSeatRows(bodyEl, prefix = 'f') {
       toast(value ? `첫 줄 권종 ‘${value}’을 아래 줄에 똑같이 넣었어요.` : '첫 줄에 권종명을 먼저 적어 주세요.', '🎟️');
     }
   };
+  const onInput = (ev) => {
+    const el = ev.target.closest('.sl-price');
+    if (!el) return;
+    const digits = String(el.value || '').replace(/[^\d]/g, '');
+    el.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+  };
   bodyEl.addEventListener('click', onClick);
-  return () => bodyEl.removeEventListener('click', onClick);
+  bodyEl.addEventListener('input', onInput);
+  return () => {
+    bodyEl.removeEventListener('click', onClick);
+    bodyEl.removeEventListener('input', onInput);
+  };
 }
 
 /* OCR이 읽은 좌석별 권종을 폼에 채운다 (사람이 이미 적은 값은 건드리지 않는다) */
@@ -2342,16 +2506,32 @@ function openDetail(id) {
     : '';
   if (rec.status === 'transfer' && (rec.transferKind || rec.transferShare)) rows.push(['구분', transferLabel(rec)]);
   const seatInfo = seatDisplayOf(rec);
+  /* 103차 — 관극 카드에는 같은 예매번호 안의 모든 좌석을 두고, 양도·나눔 좌석 옆에 배지를 붙인다 */
+  const seatItemsAll = seatItemsOf(rec).filter((it) => it.seat);
+  const anySeatMark = seatItemsAll.some((it) => seatTransferOf(it) || seatPriceOf(it));
+  const seatDetailHTML = (it) => `${esc(it.seat)}${seatBadgeHTML(it)}${seatPriceOf(it) ? ` <span class="seat-price">${esc(moneyText(seatPriceOf(it)))}</span>` : ''}`;
   if (seatInfo.pairs) {
-    if (seatInfo.pairs.length) rows.push(['좌석 · 권종', seatInfo.pairs.join('\n')]);
+    if (seatInfo.pairs.length) {
+      const html = seatItemsAll.map((it) => `${seatDetailHTML(it)} · ${esc(it.ticketType || '권종 미기재')}`).join('<br>');
+      rows.push(['좌석 · 권종', { html }]);
+    }
   } else {
-    if (seatInfo.seatText) rows.push(['좌석', seatInfo.seatText]);
+    if (seatInfo.seatText) {
+      if (anySeatMark) rows.push(['좌석', { html: seatItemsAll.map(seatDetailHTML).join(' · ') }]);
+      else rows.push(['좌석', seatInfo.seatText]);
+    }
     if (seatInfo.typeText) rows.push(['권종명', seatInfo.typeText]);
   }
   if (rec.vendor) rows.push(['예매처', rec.vendor]);
   if (rec.coupon) rows.push(['할인쿠폰', rec.coupon]);
   if (rec.bookingNo) rows.push(['예매번호', rec.bookingNo]);
   if (Number(rec.price) > 0) rows.push(['결제 금액', fmtMoney(rec.price)]);
+  if (rec.status === 'booked' && seatTransferSummaryOf(rec).hasGiven) {
+    const info = expenseInfoOf(rec);
+    rows.push(['지출 반영', info.included
+      ? `${moneyText(info.amount)}${info.label ? ` (${info.label})` : ''}`
+      : '0원 (지출 제외)']);
+  }
   const booker4 = String(rec.bookerPhone4 || '').replace(/\D/g, '').slice(-4);
   if (rec.booker && booker4) rows.push(['예매자', `${rec.booker} (${booker4})`]);
   else if (rec.booker) rows.push(['예매자', rec.booker]);
@@ -2417,7 +2597,7 @@ function openDetail(id) {
         : ''}
 
       <div class="detail-rows">
-        ${rows.map(([k, v]) => `<div class="detail-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')}
+        ${rows.map(([k, v]) => `<div class="detail-row"><span class="k">${esc(k)}</span><span class="v">${v && typeof v === 'object' && v.html != null ? v.html : esc(v)}</span></div>`).join('')}
       </div>
 
       <div class="card-actions">
@@ -4537,7 +4717,10 @@ function computeStampPlan() {
       seats.forEach((s, si) => {
         let e = entries[si];
         const stSeat = st.seats[si];
-        if (e.mode === 'exclude') { stSeat.state = 'excluded'; stSeat.count = e.count; return; }
+        /* 103차 — 실예매 좌석에 양도·나눔이 체크돼 있으면 도장판 자동 적립 기본값을 제외로 둔다.
+           (사용자가 회차 배정·관극 카드에서 ‘＋ 적립 추가’로 수동 변경할 수 있다) */
+        const givenSeat = seatTransferOf(seatItemsOf(rec)[si]) !== '';
+        if (e.mode === 'exclude' || (e.mode === 'auto' && givenSeat)) { stSeat.state = 'excluded'; stSeat.count = e.count; return; }
         if (si === 0 && legacyBoard && e.mode === 'auto' && !e.boardId && e.count === 1 && !e.carry.length) {
           e = { ...e, mode: 'stamp', boardId: legacyBoard.id };
         }
@@ -4959,8 +5142,13 @@ function bindStampManage(container, { onChange } = {}) {
       const cur = stampEntriesOf(rec)[seatIdx] || normalizeStampEntry(null, '');
       const want = modeBtn.dataset.smMode;
       let patch;
-      if (want === 'exclude') patch = cur.mode === 'exclude' ? { mode: 'auto', carry: [] } : { mode: 'exclude' };
-      else {
+      if (want === 'exclude') {
+        /* 103차 — 양도·나눔 좌석은 기본이 제외라서 ‘제외됨’을 누르면 적립으로 바뀐다 */
+        const givenSeat = seatTransferOf(seatItemsOf(rec)[seatIdx]) !== '';
+        if (cur.mode === 'exclude') patch = { mode: 'auto', carry: [] };
+        else if (cur.mode === 'auto' && givenSeat) patch = { mode: 'stamp' };
+        else patch = { mode: 'exclude' };
+      } else {
         if (cur.mode === 'stamp') return;
         patch = { mode: 'stamp' };
       }
@@ -11461,6 +11649,8 @@ function isStandalone() {
 /* ── 좌석표·지출 탭 ───────────────────────────────────────────────── */
 /* 지출 규칙 (해나 님 판 개편본과 동일)
      · 실예매(booked)          → 지출 합계에 포함
+        103차 — 실예매 안에 좌석별 양도(out)가 있으면 그 좌석 금액을 빼고,
+                 나눔(share) 좌석은 내 돈 내고 준 것이라 그대로 포함한다
      · 양수(take)              → 포함 (나눔 양수는 0원)
      · 양도(give)              → 달력·관극 카드·지출에서 제외
      · 나눔 양도(give+share)   → 지출 합계에 금액 그대로 포함
@@ -11471,7 +11661,19 @@ function showKeyOf(rec) {
 
 function expenseInfoOf(rec) {
   const price = Number(rec.price) || 0;
-  if (rec.status === 'booked') return { included: true, amount: price, kind: 'booked', label: '' };
+  if (rec.status === 'booked') {
+    const { out, share } = seatTransferSummaryOf(rec);
+    if (!out.length && !share.length) return { included: true, amount: price, kind: 'booked', label: '' };
+    const notes = [];
+    if (out.length) notes.push(`양도 ${out.length}석 제외`);
+    if (share.length) notes.push(`나눔 ${share.length}석 포함`);
+    const deducted = seatOutDeductionOf(rec);
+    const amount = Math.max(0, price - deducted);
+    if (price > 0 && amount <= 0) {
+      return { included: false, amount: 0, kind: 'bookedGiven', label: `${notes.join(' · ')} · 지출 제외` };
+    }
+    return { included: true, amount, kind: 'booked', label: notes.join(' · ') };
+  }
   if (rec.status === 'transfer') {
     const dir = rec.transferKind;
     if (dir === 'in') {
@@ -11574,9 +11776,9 @@ function renderExpenseSummary(set) {
   /* 48차 — 구 버전 #expenseCard 의 3칸 요약 그리드(총 지출 합계 · 총 관극 · 지출 제외)를
      신 버전 규칙(양도 제외 · 나눔 양도 포함 · 관람 예정 제외)에 맞춰 채운다. */
   const today = todayISO();
-  const mine = set.rows.filter((x) => x.info.kind !== 'give' && x.info.kind !== 'share');
+  const mine = set.rows.filter((x) => x.info.kind !== 'give' && x.info.kind !== 'share' && x.info.kind !== 'bookedGiven');
   const doneCount = mine.filter((x) => x.info.kind !== 'planned' && x.rec.date && x.rec.date < today).length;
-  const giveRows = set.rows.filter((x) => x.info.kind === 'give' || x.info.kind === 'share');
+  const giveRows = set.rows.filter((x) => x.info.kind === 'give' || x.info.kind === 'share' || x.info.kind === 'bookedGiven');
   const excludedAmount = set.plannedAmount + giveRows.reduce((s, x) => s + (Number(x.rec.price) || 0), 0);
   els.expSummary.innerHTML = `
     <div class="stat-box">
@@ -11601,6 +11803,10 @@ function renderExpenseSummary(set) {
   if (gives.length) bits.push(`양도 <b>${gives.length}건</b>은 지출에서 빠져요`);
   const shareOut = set.rows.filter((x) => x.info.kind === 'giveShare');
   if (shareOut.length) bits.push(`나눔 양도 <b>${shareOut.length}건</b>은 금액 그대로 지출에 넣었어요`);
+  const bookedOut = set.rows.filter((x) => x.info.kind === 'booked' && /양도/.test(x.info.label || ''));
+  if (bookedOut.length) bits.push(`좌석별 양도 <b>${bookedOut.length}건</b>은 그 좌석 금액을 빼고 계산했어요`);
+  const bookedShareOnly = set.rows.filter((x) => x.info.kind === 'booked' && /나눔/.test(x.info.label || ''));
+  if (bookedShareOnly.length) bits.push(`좌석별 나눔 <b>${bookedShareOnly.length}건</b>은 금액 그대로 지출에 넣었어요`);
   els.expNote.innerHTML = bits.join(' · ');
 }
 
@@ -11673,7 +11879,9 @@ function ledgerRowHTML(rec) {
     ? '관람 예정'
     : rec.status === 'transfer'
       ? transferLabel(rec)
-      : (rec.date && rec.date < todayISO() ? '관람완료' : '예매');
+      : info.kind === 'bookedGiven'
+        ? '양도'
+        : (rec.date && rec.date < todayISO() ? '관람완료' : '예매');
   const bits = [fmtDateDot(rec.date), rec.time, seatText, status, ticketTypeOf(rec)].filter(Boolean);
   const priceText = info.included ? moneyText(info.amount) : (info.kind === 'planned' ? '예정' : '제외');
   const name = seatText || (rec.status === 'transfer' ? transferLabel(rec) : '좌석 미정');
@@ -11733,7 +11941,8 @@ function renderExpenseList(set) {
 function seatRecordsFor(showKey) {
   return state.records.filter((rec) => {
     if (showKeyOf(rec) !== showKey) return false;
-    if (!seatTextOf(rec)) return false;
+    /* 103차 — 실예매 안의 양도·나눔 좌석은 빼고 내가 앉는 좌석만 좌석표에 찍는다 */
+    if (!ownSeatTextOf(rec)) return false;
     if (rec.status === 'booked' || rec.status === 'planned') return true;
     if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
     return false;
@@ -11744,7 +11953,8 @@ function seatRecordsFor(showKey) {
 function paidRecordsFor(showKey) {
   return state.records.filter((rec) => {
     if (showKeyOf(rec) !== showKey) return false;
-    if (rec.status === 'booked') return true;
+    /* 103차 — 모든 좌석을 양도·나눔 보낸 실예매는 관람 횟수에서 빠진다 */
+    if (rec.status === 'booked') return hasOwnSeat(rec);
     if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
     return false;
   });
@@ -11753,14 +11963,14 @@ function paidRecordsFor(showKey) {
 function showsWithSeats() {
   const map = new Map();
   for (const rec of state.records) {
-    if (!seatTextOf(rec)) continue;
+    if (!ownSeatTextOf(rec)) continue;
     /* 47차 — 관람 예정 좌석도 작품 목록에 올린다(양도 `give` 는 내 자리가 아니다) */
     const mine = rec.status === 'booked' || rec.status === 'planned'
       || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share'));
     if (!mine) continue;
     const key = showKeyOf(rec);
     if (!map.has(key)) map.set(key, { key, title: rec.showTitle || '제목 없음', venue: rec.venue || '', count: 0 });
-    map.get(key).count += seatCountOf(rec) || 1;
+    map.get(key).count += ownSeatCountOf(rec) || 1;
   }
   return Array.from(map.values()).sort((a, b) => b.count - a.count);
 }
@@ -11880,7 +12090,7 @@ function seatRoundsHTML(recs) {
         <span class="srr-main">
           <span class="srr-top"><b>${esc(fmtDateDot(rec.date))}</b> ${esc(rec.time || '')}
             ${rec.status === 'transfer' ? `<span class="badge ${STATUS.transfer.cls}">${esc(transferLabel(rec))}</span>` : ''}</span>
-          <span class="srr-sub">${esc(seatTextOf(rec))}${rec.price ? ` · ${fmtMoney(rec.price)}` : ''}</span>
+          <span class="srr-sub">${esc(ownSeatTextOf(rec))}${rec.price ? ` · ${fmtMoney(rec.price)}` : ''}</span>
         </span>
         <span class="srr-arrow" aria-hidden="true">›</span>
       </button>`;
@@ -11891,7 +12101,7 @@ function seatSummaryListHTML(recs) {
   /* 공식 배치도가 없는 공연장: 구역/열/좌석별 내 좌석 목록 + 빈도 */
   const map = new Map();
   for (const rec of recs) {
-    const key = seatTextOf(rec);
+    const key = ownSeatTextOf(rec);
     if (!key) continue;
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(rec);
@@ -11982,9 +12192,9 @@ function renderSeatMap(recs) {
   if (els.seatMapTitle) els.seatMapTitle.textContent = `💺 ${venue || title || '좌석표'} 좌석표`;
   syncSeatMapKindButtons(show);
 
-  const seatTotal = recs.reduce((s, r) => s + (seatCountOf(r) || 1), 0);
+  const seatTotal = recs.reduce((s, r) => s + (ownSeatCountOf(r) || 1), 0);
   if (!layout) {
-    const keys = new Set(recs.map((r) => seatTextOf(r)).filter(Boolean));
+    const keys = new Set(recs.map((r) => ownSeatTextOf(r)).filter(Boolean));
     els.seatMeta.textContent = `총 ${recs.length}매 (${keys.size}개 좌석)`;
     els.seatMeta.title = venue ? `${venue} · 좌석배치도 없음` : '좌석배치도 없음';
     els.seatStageBar.hidden = true;
@@ -11995,7 +12205,7 @@ function renderSeatMap(recs) {
     els.seatMap.onclick = (ev) => {
       const chip = ev.target.closest('[data-seat-key]');
       if (!chip) return;
-      const list = recs.filter((r) => seatTextOf(r) === chip.dataset.seatKey);
+      const list = recs.filter((r) => ownSeatTextOf(r) === chip.dataset.seatKey);
       $$('.seat-key-chip.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
       chip.classList.add('is-selected');
       if (list.length === 1) { openDetail(list[0].id); return; }
@@ -12008,7 +12218,7 @@ function renderSeatMap(recs) {
   }
 
   for (const rec of recs) {
-    const keys = seatKeysFor(layout, seatTextOf(rec));
+    const keys = seatKeysFor(layout, ownSeatTextOf(rec));
     if (!keys.length) { unplaced.push(rec); continue; }
     for (const key of keys) {
       const prev = marks.get(key);
@@ -12026,7 +12236,7 @@ function renderSeatMap(recs) {
   els.seatMap.className = 'seatmap-body';
   els.seatMap.innerHTML = seatMapHTML(layout, marks)
     + (unplaced.length
-      ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(seatTextOf(r))).join(', ')}</p>`
+      ? `<p class="seatmap-hint">배치도에서 자리를 찾지 못한 좌석 ${unplaced.length}건: ${unplaced.map((r) => esc(ownSeatTextOf(r))).join(', ')}</p>`
       : '');
   renderSeatLegend(layout, marks);
   /* 49차 — 다시 그린 뒤에도 고른 좌석은 그 좌석 기준으로, 처음 화면은 중블 가운데로 */
@@ -12422,8 +12632,10 @@ function renderSeatCast(recs, show = null) {
    지출 금액·지출 목록이 아니라 `어느 자리에 앉았는지`를 한 장으로 만든다.
    기간·작품 필터를 그대로 따르고, 예매번호·예매자·연락처는 넣지 않는다. */
 function seatSettleRecords() {
-  const usable = (rec) => rec.status === 'booked'
-    || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share'));
+  /* 103차 — 실예매 안의 양도·나눔 좌석은 빼고 내가 앉는 좌석이 있는 기록만 */
+  const usable = (rec) => (rec.status === 'booked'
+    || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share')))
+    && !!ownSeatTextOf(rec);
   /* 43차 — 좌석표 정산 탭에서 고른 작품(state.seatShow) 하나만 대상으로 한다.
      (기간·작품 필터는 [지출 정산] 탭의 값이라 여기서는 쓰지 않는다) */
   const key = String(state.seatShow || '');
@@ -12464,8 +12676,8 @@ function seatSettleModel() {
     /* 좌석 텍스트 — 배치도가 없는 공연은 이 목록을 그대로 보여 준다 */
     const seatTexts = [];
     for (const rec of list) {
-      for (const chunk of seatListOf(rec)) if (!seatTexts.includes(chunk)) seatTexts.push(chunk);
-      seatCount += seatCountOf(rec);
+      for (const chunk of ownSeatListOf(rec)) if (!seatTexts.includes(chunk)) seatTexts.push(chunk);
+      seatCount += ownSeatCountOf(rec);
     }
 
     /* 공연마다 공식 좌석배치도가 있으면 그 배치도 위에 내 자리를 찍는다 */
@@ -12477,12 +12689,12 @@ function seatSettleModel() {
       const filled = new Map();
       const keys = [];
       for (const rec of list) {
-        for (const chunk of seatListOf(rec)) {
+        for (const chunk of ownSeatListOf(rec)) {
           const hit = seatKeysFor(layout, chunk);
           if (!hit.length && !extraSeats.includes(chunk)) extraSeats.push(chunk);
           for (const k of hit) if (!keys.includes(k)) keys.push(k);
         }
-        for (const k of seatKeysFor(layout, seatTextOf(rec))) {
+        for (const k of seatKeysFor(layout, ownSeatTextOf(rec))) {
           const kind = rec.date < today ? 'done' : 'soon';
           filled.set(k, filled.get(k) === 'done' ? 'done' : kind);
         }
@@ -12637,51 +12849,101 @@ function renderSeatPanel() {
 }
 
 /* ── 🔄 양도·양수·나눔 탭 ────────────────────────────────────────── */
-function transferMatches(rec, filter) {
+/* 103차 — 기존 `status: 'transfer'` 기록 뿐 아니라 실예매(booked) 안에서 좌석별로
+   양도(out)·나눔(share) 체크된 좌석도 자동으로 집계한다. source:'seat' 항목은
+   원본 관극 카드(rec.id)로 바로 열린다. */
+function transferEntries() {
+  const out = [];
+  for (const rec of state.records) {
+    const date = String(rec.date || '');
+    if (rec.status === 'transfer') {
+      const kind = rec.transferKind || '';
+      const share = !!rec.transferShare;
+      const keys = [];
+      if (kind === 'out') keys.push('out');
+      if (kind === 'in') keys.push('in');
+      if (kind === 'share' || share) keys.push('share');
+      out.push({
+        source: 'transfer', rec, date, time: rec.time || '',
+        dir: kind === 'in' ? 'in' : (kind === 'out' ? 'out' : 'share'),
+        share, keys, seat: '', idx: -1,
+        amount: Number(rec.price) || 0,
+      });
+      continue;
+    }
+    if (rec.status !== 'booked') continue;
+    seatItemsOf(rec).forEach((it, idx) => {
+      const t = seatTransferOf(it);
+      if (!t) return;
+      out.push({
+        source: 'seat', rec, date, time: rec.time || '',
+        dir: t, share: t === 'share', keys: [t],
+        seat: it.seat || `좌석 ${idx + 1}`, idx,
+        amount: seatAmountOf(rec, it),
+      });
+    });
+  }
+  return out.sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+}
+
+function transferEntryMatches(entry, filter) {
   if (filter === 'all') return true;
-  if (filter === 'share') return rec.transferKind === 'share' || !!rec.transferShare;
-  return rec.transferKind === filter;
+  return entry.keys.includes(filter);
+}
+
+function transferEntryCardHTML(entry) {
+  const rec = entry.rec;
+  if (entry.source === 'transfer') return recordCardHTML(rec, { note: transferExpenseNote(rec), showDate: true });
+  const isOut = entry.dir === 'out';
+  const note = isOut
+    ? `좌석별 양도 · ${moneyText(entry.amount)} 지출 제외`
+    : `좌석별 나눔 · ${moneyText(entry.amount)} 지출 포함`;
+  return recordCardHTML(rec, {
+    note, showDate: true,
+    badgeText: isOut ? '양도' : '나눔',
+    badgeCls: 'transfer',
+    seatHTMLOverride: esc(entry.seat),
+    priceOverride: isOut ? entry.amount : null,
+  });
 }
 
 function renderTransferPanel() {
-  const all = state.records.filter((r) => r.status === 'transfer')
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-  const counts = {
-    all: all.length,
-    out: all.filter((r) => transferMatches(r, 'out')).length,
-    in: all.filter((r) => transferMatches(r, 'in')).length,
-    share: all.filter((r) => transferMatches(r, 'share')).length,
-  };
-  const sum = (list) => list.reduce((s, r) => s + (Number(r.price) || 0), 0);
-  const outAll = all.filter((r) => r.transferKind === 'out');
-  const inAll = all.filter((r) => r.transferKind === 'in');
-  const givePaid = outAll.filter((r) => !r.transferShare);
-  const giveShared = outAll.filter((r) => r.transferShare);
-  const takeShared = inAll.filter((r) => r.transferShare);
+  const entries = transferEntries();
+  const counts = { all: entries.length };
+  for (const [key] of TRANSFER_FILTERS) if (key !== 'all') counts[key] = entries.filter((e) => transferEntryMatches(e, key)).length;
+  const sum = (list) => list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const outAll = entries.filter((e) => e.keys.includes('out'));
+  const inAll = entries.filter((e) => e.keys.includes('in'));
+  const shareAll = entries.filter((e) => e.keys.includes('share'));
+  const givePaid = outAll.filter((e) => !e.share);
+  const giveShared = outAll.filter((e) => e.share);
+  const takeShared = inAll.filter((e) => e.share);
+  const seatShare = shareAll.filter((e) => e.source === 'seat' && e.dir === 'share');
 
   if (els.transferSummary) {
+    const shareIncluded = giveShared.length + seatShare.length;
     els.transferSummary.innerHTML = `
-      <div class="stat-card"><span class="k">양도</span><span class="v">${outAll.length}<small>건</small></span><span class="s">${moneyText(sum(outAll))}</span></div>
-      <div class="stat-card"><span class="k">양수</span><span class="v">${inAll.length}<small>건</small></span><span class="s">${moneyText(sum(inAll))}</span></div>
-      <div class="stat-card"><span class="k">나눔</span><span class="v">${counts.share}<small>건</small></span><span class="s">${giveShared.length ? `양도 ${giveShared.length}건 지출 반영` : '지출 제외'}</span></div>
-      <div class="stat-card"><span class="k">지출 반영</span><span class="v">${(sum(giveShared) + sum(inAll) - sum(takeShared)).toLocaleString('ko-KR')}<small>원</small></span><span class="s">${givePaid.length ? `양도 ${givePaid.length}건 제외` : '양도 제외'}</span></div>`;
+      <div class="stat-card"><span class="k">양도</span><span class="v">${counts.out || 0}<small>건</small></span><span class="s">${moneyText(sum(outAll))}</span></div>
+      <div class="stat-card"><span class="k">양수</span><span class="v">${counts.in || 0}<small>건</small></span><span class="s">${moneyText(sum(inAll))}</span></div>
+      <div class="stat-card"><span class="k">나눔</span><span class="v">${counts.share || 0}<small>건</small></span><span class="s">${shareIncluded ? `${shareIncluded}건 지출 반영` : '지출 제외'}</span></div>
+      <div class="stat-card"><span class="k">지출 반영</span><span class="v">${(sum(giveShared) + sum(seatShare) + sum(inAll) - sum(takeShared)).toLocaleString('ko-KR')}<small>원</small></span><span class="s">${givePaid.length ? `양도 ${givePaid.length}건 제외` : '양도 제외'}</span></div>`;
   }
 
   if (els.transferFilters) {
     els.transferFilters.innerHTML = TRANSFER_FILTERS.map(([key, label]) => {
       const on = key === state.transferFilter;
-      return `<button type="button" class="filter-chip" role="tab" data-tf="${key}" aria-selected="${on ? 'true' : 'false'}" aria-pressed="${on ? 'true' : 'false'}">${label} <b>${counts[key]}</b></button>`;
+      return `<button type="button" class="filter-chip" role="tab" data-tf="${key}" aria-selected="${on ? 'true' : 'false'}" aria-pressed="${on ? 'true' : 'false'}">${label} <b>${counts[key] || 0}</b></button>`;
     }).join('');
   }
-  const list = all.filter((r) => transferMatches(r, state.transferFilter));
+  const list = entries.filter((e) => transferEntryMatches(e, state.transferFilter));
   if (list.length) {
-    els.transferList.innerHTML = list.map((rec) => recordCardHTML(rec, { note: transferExpenseNote(rec), showDate: true })).join('');
-  } else if (all.length) {
+    els.transferList.innerHTML = list.map(transferEntryCardHTML).join('');
+  } else if (entries.length) {
     els.transferList.innerHTML = '<div class="empty-inline">이 조건에 맞는 기록이 없어요.<br>위에서 <b>전체</b>를 눌러 보세요.</div>';
   } else {
     els.transferList.innerHTML = '';
   }
-  els.transferEmpty.hidden = all.length > 0;
+  els.transferEmpty.hidden = entries.length > 0;
 }
 
 /* 양도·양수 카드 아래에 붙는 지출 안내 */
@@ -13179,6 +13441,13 @@ window.YMB = {
   stampPlan: computeStampPlan,
   stampEntriesOf,
   stampSeatsOf,
+  /* 103차 — 좌석별 양도·나눔·지출 계산 (검증용 손잡이) */
+  expenseInfoOf,
+  seatItemsOf,
+  seatTransferOf,
+  ownSeatTextOf,
+  seatOutDeductionOf,
+  transferEntries,
   patchSeatStamp,
   issueCarryBoard,
   duplicateRecordGroups,

@@ -1088,7 +1088,35 @@ span.detail-poster {
 }
 /* ── 좌석 · 권종 여러 줄 입력 ───────────────────────────────────── */
 .seat-rows { display: flex; flex-direction: column; gap: 5px; }
-.seat-line { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 30px; gap: 5px; align-items: center; }
+.seat-line { display: flex; flex-direction: column; gap: 5px; }
+.seat-line .sl-main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 30px; gap: 5px; align-items: center; }
+.seat-line .sl-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.seat-line .sl-xfer { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); }
+.seat-line .xfer-btn {
+  appearance: none; cursor: pointer;
+  border: 0; background: transparent; border-radius: 7px;
+  padding: 4px 8px; font-size: 11px; font-weight: 750; color: var(--text-muted);
+  font-family: inherit; white-space: nowrap;
+}
+.seat-line .xfer-btn.is-on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.seat-line[data-transfer="out"] .xfer-btn.is-on[data-xfer="out"] { color: var(--transfer); }
+.seat-line[data-transfer="share"] .xfer-btn.is-on[data-xfer="share"] { color: var(--transfer); }
+.seat-line .sl-price-wrap { display: inline-flex; align-items: center; gap: 5px; flex: 1 1 120px; min-width: 0; }
+.seat-line .sl-price-wrap[hidden] { display: none; }
+.seat-line .sl-price-label { font-size: 11px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+.seat-line .sl-price {
+  width: 100%; min-width: 0; padding: 5px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 12px; font-family: inherit; text-align: right;
+}
+.seat-xfer {
+  display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 6px;
+  border-radius: 999px; font-size: 10px; font-weight: 800; vertical-align: 1px;
+  background: var(--transfer-soft); color: var(--transfer); white-space: nowrap;
+}
+.seat-xfer.sm { font-size: 9.5px; padding: 0.5px 5px; margin-left: 3px; }
+.seat-xfer.share { background: #f6e7ef; color: #b03a72; }
+.seat-price { font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .seat-line .sl-seat, .seat-line .sl-type {
   width: 100%; min-width: 0;
   padding: 9px 10px;
