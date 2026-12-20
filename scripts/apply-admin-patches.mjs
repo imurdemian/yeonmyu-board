@@ -52,6 +52,7 @@ const uniq = (list) => {
 };
 const isIsoDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(str(v));
 const isHhmm = (v) => /^\d{2}:\d{2}$/.test(str(v));
+const isHttp = (v) => /^https?:\/\//i.test(str(v));
 
 /* 앱(`js/catalog.js`)과 같은 규칙으로 제목을 비교한다 */
 function normTitle(text) {
@@ -195,6 +196,9 @@ function normEvent(e) {
   const end = isIsoDate(e.dateEnd) ? str(e.dateEnd) : (dates[dates.length - 1] || start);
   const times = uniq(asArray(e.times).filter(isHhmm).map(String));
   const session = str(e.session).toLowerCase();
+  /* 이벤트 원문 출처(sourceUrl)는 정규화에서 빠뜨리지 않는다.
+     빈 문자열·비-URL(javascript: 등)처럼 명백히 잘못된 값만 버린다. */
+  const sourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : '';
   const out = {
     id: str(e.id).trim() || `ev_${start}_${shortHash(str(e.title)).slice(0, 6)}`,
     title: str(e.title).trim().slice(0, 200),
@@ -202,6 +206,7 @@ function normEvent(e) {
     timeText: str(e.timeText).slice(0, 120),
     desc: str(e.desc).slice(0, 800),
     url: /^https?:\/\//i.test(str(e.url)) ? str(e.url) : '',
+    ...(isHttp(sourceUrl) ? { sourceUrl } : {}),
     dates: dates.length ? dates : (start ? [start] : []),
     dateStart: start,
     dateEnd: end,

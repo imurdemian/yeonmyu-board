@@ -208,6 +208,9 @@ function mergeInto(show, payload, parsed, changes, drops) {
     if (!dates.length) { drops.push(`이벤트 날짜 없음: ${e.title}`); continue; }
     const key = `${normalizeTitle(e.title)}|${e.dateStart || dates[0]}`;
     if (ids.has(e.id) || keys.has(key)) continue;
+    /* 이벤트 원문 출처(sourceUrl)는 정규화에서 빠뜨리지 않는다.
+       빈 문자열·비-URL(javascript: 등)처럼 명백히 잘못된 값만 버린다. */
+    const sourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : '';
     const row = {
       id: String(e.id || `ev_sub_${dates[0].replace(/-/g, '')}_${normalizeTitle(e.title).replace(/\s/g, '-').slice(0, 20)}`),
       title: String(e.title).slice(0, 80),
@@ -215,6 +218,7 @@ function mergeInto(show, payload, parsed, changes, drops) {
       timeText: String(e.timeText || '').slice(0, 60),
       desc: String(e.desc || '').slice(0, 800),
       url: isHttp(e.url) ? String(e.url) : '',
+      ...(isHttp(sourceUrl) ? { sourceUrl } : {}),
       dates,
       dateStart: isDate(e.dateStart) ? e.dateStart : dates[0],
       dateEnd: isDate(e.dateEnd) ? e.dateEnd : dates[dates.length - 1],
@@ -242,10 +246,14 @@ function newShowFrom(payload, parsed) {
   const events = asArray(s.events).filter((e) => e && e.title && asArray(e.dates).filter(isDate).length)
     .map((e) => {
       const dates = asArray(e.dates).filter(isDate).sort();
+      /* 이벤트 원문 출처(sourceUrl)는 정규화에서 빠뜨리지 않는다.
+         빈 문자열·비-URL(javascript: 등)처럼 명백히 잘못된 값만 버린다. */
+      const sourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : '';
       return {
         id: String(e.id || `ev_sub_${dates[0].replace(/-/g, '')}`),
         title: String(e.title), place: String(e.place || ''), timeText: String(e.timeText || ''),
         desc: String(e.desc || '').slice(0, 800), url: isHttp(e.url) ? e.url : '',
+        ...(isHttp(sourceUrl) ? { sourceUrl } : {}),
         dates, dateStart: dates[0], dateEnd: dates[dates.length - 1],
       };
     });
