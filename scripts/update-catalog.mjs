@@ -112,6 +112,8 @@ function validate(data) {
       for (const d of asArray(e.dates)) if (!isDate(d)) fail(`${eTag}: 이벤트 날짜 오류 (${d})`);
       if (e.url && !isHttp(e.url)) fail(`${eTag}: 원문 링크 주소 오류 (${e.url})`);
       if (!e.url) warn(`${eTag}: 원문 링크가 없습니다 — 앱에서 '원문 링크 없음'으로 표시됩니다.`);
+      const checkSourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : (e.sourceUrl == null ? '' : String(e.sourceUrl));
+      if (checkSourceUrl && !isHttp(checkSourceUrl)) warn(`${eTag}: sourceUrl 주소 오류 (${checkSourceUrl}) — 정규화 때 정리합니다`);
     }
     if (s.schedule && s.schedule.sourceUrl && !isHttp(s.schedule.sourceUrl)) fail(`${tag}: schedule.sourceUrl 오류`);
 
@@ -157,6 +159,9 @@ function normalize(data) {
     }
     const events = asArray(s.events).map((e) => {
       const dates = Array.from(new Set(asArray(e.dates).filter(isDate))).sort();
+      /* 이벤트 원문 출처(sourceUrl)는 정규화에서 빠뜨리지 않는다.
+         빈 문자열·비-URL(javascript: 등)처럼 명백히 잘못된 값만 버린다. */
+      const sourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : '';
       return {
         id: e.id,
         title: e.title,
@@ -164,6 +169,7 @@ function normalize(data) {
         timeText: e.timeText || '',
         desc: e.desc || '',
         url: e.url || '',
+        ...(isHttp(sourceUrl) ? { sourceUrl } : {}),
         dates,
         dateStart: isDate(e.dateStart) ? e.dateStart : dates[0] || '',
         dateEnd: isDate(e.dateEnd) ? e.dateEnd : dates[dates.length - 1] || '',
