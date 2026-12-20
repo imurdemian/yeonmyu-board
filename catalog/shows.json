@@ -120212,7 +120212,20 @@
       "kopisId": "PF293269",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T15:14:46+09:00",
-      "updatedAt": "2026-10-13T15:14:46+09:00"
+      "updatedAt": "2026-10-13T15:14:46+09:00",
+      "seatMapImages": [
+        {
+          "id": "jukeume-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매보류석",
+          "src": "./catalog/seatmaps/jukeume-grade.jpg",
+          "sourceUrl": "https://x.com/nangman_b20/status/2074372881375711394",
+          "sourceLabel": "낭만바리케이트 공식 X · 2차 티켓 오픈 좌석배치도 (2026-07-07)",
+          "note": "링크아트센터드림 드림3관. A~D열 1~20번, E~G열 1~7/8~17번, H~J열 1~9/10~19번, K열 1~9/10~18번. 판매보류석은 A열 1·2·19·20번. 예매처는 티켓링크 단독이며, 프리뷰&1차 오픈 때 공개된 좌석배치도와 동일합니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf294163",
@@ -126955,7 +126968,20 @@
         "최강희": "./assets/actors/actor-57701.webp",
         "홍종현": "./assets/actors/actor-38069.webp",
         "강영석": "./assets/actors/actor-26383.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "closer-grade",
+          "label": "좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석",
+          "src": "./catalog/seatmaps/closer-grade.jpg",
+          "sourceUrl": "https://x.com/rnbtheatre_kr/status/2084806608107049102",
+          "sourceLabel": "레드앤블루 공식 X · 프리뷰 & 1차 티켓 오픈 안내 (2026-08-05)",
+          "note": "예스24 스테이지 2관. 객석 1층 A~L열, 객석 2층 M~O열. 등급(R석/S석)과 예매처(예스24/NOL)를 함께 색으로 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298163",
@@ -131308,7 +131334,20 @@
       "kopisId": "PF300009",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-23T11:32:58+09:00",
-      "updatedAt": "2026-09-23T11:32:58+09:00"
+      "updatedAt": "2026-09-23T11:32:58+09:00",
+      "seatMapImages": [
+        {
+          "id": "dolsoejeon-seatmap",
+          "label": "객석 운영 안내 (국립정동극장 세실)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 1석",
+          "src": "./catalog/seatmaps/dolsoejeon-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
+          "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
+          "note": "돌쇠전 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298504",
@@ -146448,7 +146487,20 @@
       "kopisId": "PF304394",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-26T15:00:00+09:00",
-      "updatedAt": "2026-10-26T15:00:00+09:00"
+      "updatedAt": "2026-10-26T15:00:00+09:00",
+      "seatMapImages": [
+        {
+          "id": "jangso-seatmap",
+          "label": "객석 운영 안내 (국립정동극장 세실)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 1석",
+          "src": "./catalog/seatmaps/jangso-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
+          "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
+          "note": "장소 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf302140",
@@ -153299,7 +153351,20 @@
       "kopisId": "PF302748",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-07T18:00:00+09:00",
-      "updatedAt": "2026-10-07T18:00:00+09:00"
+      "updatedAt": "2026-10-07T18:00:00+09:00",
+      "seatMapImages": [
+        {
+          "id": "jikso-grade",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 44,000원 · 판매석 · 판매보류석 · 미판매석",
+          "src": "./catalog/seatmaps/jikso-grade.jpg",
+          "sourceUrl": "https://x.com/prodtooyoung/status/2110606968754995660",
+          "sourceLabel": "투영 프로덕션 공식 X · 2차 티켓 오픈 안내 (2026-10-15)",
+          "note": "대학로 브이씨어터. 가~다열(각 1~15번 상단 3블록)과 라~아열(각 1~9번 하단 4블록). 판매보류석(노랑)은 무대 설치 상황에 따라 추후 오픈될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf306008",
@@ -157141,7 +157206,31 @@
       "kopisId": "PF305824",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-23T17:57:31+09:00",
-      "updatedAt": "2026-11-23T17:57:31+09:00"
+      "updatedAt": "2026-11-23T17:57:31+09:00",
+      "seatMapImages": [
+        {
+          "id": "johnx-vendor",
+          "label": "SEATING PLAN (예매처별)",
+          "kind": "vendor",
+          "vendor": "아르코·대학로예술극장 · NOL티켓",
+          "grades": "가구역 · 나구역 1~6열 · 시야제한석 · 미판매석",
+          "src": "./catalog/seatmaps/johnx-vendor.jpg",
+          "sourceUrl": "https://x.com/BabacircusTC/status/2119986943333486719",
+          "sourceLabel": "극단 바바서커스 공식 X · 좌석 배치도·캐스팅 스케줄 안내 (2026-11-10)",
+          "note": "아르코예술극장 소극장. 가구역·나구역 2블록 1~6열(1~55번). 보라색_아르코·대학로예술극장, 주황색_NOL티켓, 검정_미판매석. 시야제한좌석은 가구역 18·27·36·45·55번, 나구역 10·19·28·37·46번."
+        },
+        {
+          "id": "johnx-night",
+          "label": "SEATING PLAN (야간 공연 관람권)",
+          "kind": "vendor",
+          "vendor": "대학로티켓",
+          "grades": "가구역 · 나구역 1~6열 · 시야제한석 · 미판매석",
+          "src": "./catalog/seatmaps/johnx-night.jpg",
+          "sourceUrl": "https://x.com/BabacircusTC/status/2119986943333486719",
+          "sourceLabel": "극단 바바서커스 공식 X · 좌석 배치도·캐스팅 스케줄 안내 (2026-11-10)",
+          "note": "아르코예술극장 소극장. 야간 공연 관람권(대학로티켓) 판매 좌석 기준 좌석 배치도(연두색_대학로티켓). 대학로티켓은 야간 공연 관람권 예매 안내를 참고."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf305056",
@@ -165925,7 +166014,20 @@
         "김이후": "./assets/actors/actor-44221.webp",
         "변희상": "./assets/actors/actor-35005.webp",
         "정재환": "./assets/actors/actor-39891.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "jonguigiwon-grade",
+          "label": "SEATING MAP",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석",
+          "src": "./catalog/seatmaps/jonguigiwon-grade.jpg",
+          "sourceUrl": "https://x.com/beautifulway21/status/2051852344112099810",
+          "sourceLabel": "뷰티풀웨이 공식 X · 1차 티켓 오픈 안내 (2026-05-06)",
+          "note": "동덕여자대학교 공연예술센터 코튼홀. 가열·나열·다열 3블록(가열 1~107번, 나열 1~187번, 다열 1~107번). 예매처(티켓링크/NOL티켓)와 등급(R석/S석)을 함께 색으로 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf292433",
@@ -170116,7 +170218,20 @@
       "kopisId": "PF292943",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T09:50:35+09:00",
-      "updatedAt": "2026-10-13T09:50:35+09:00"
+      "updatedAt": "2026-10-13T09:50:35+09:00",
+      "seatMapImages": [
+        {
+          "id": "cheongsaechi-grade",
+          "label": "SEATING CHART",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매석 · 판매보류석",
+          "src": "./catalog/seatmaps/cheongsaechi-grade.jpg",
+          "sourceUrl": "https://x.com/nepcontents/status/2060936054170173825",
+          "sourceLabel": "네버엔딩플레이 공식 X · 프리뷰 티켓 오픈 안내 (2026-05-31)",
+          "note": "et theatre 1(구. 눈빛극장). A~J열 2블록. 판매보류석(회색)은 추후 오픈될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf294603",
@@ -184719,7 +184834,20 @@
         "최병규": "./assets/actors/show-pf296266-12.webp",
         "오현정": "./assets/actors/show-pf296266-13.webp"
       },
-      "castNote": "출연진·배역은 NOL 공식 상세 캐스트 컷(노들_이기완·이한수 / 윤덕_김건혜 / 청사초롱의 수두매(手頭媒) 삼총사 임오_고석진·이철_안재홍·콘지_윤태호 / 봄 빨간 사춘 듀엣 양평_박재은·가령_서연정 / 로랑_정지만 / 지남_김백현 / 노들엄마_유경아 / 도희아빠_최병규 / 도희엄마_오현정)을 그대로 옮겼습니다. KOPIS 등재 출연은 이기완·이한수·김건혜·고석진·안재홍·윤태호·박재은 7명(등)뿐으로, NOL 상세 캐스트의 서연정·정지만·김백현·유경아·최병규·오현정 6명을 보강했습니다. 회차는 NOL 회차 목록(8/22~9/13, 화~금 19:30 / 토 14:00·18:30 / 일 14:00, 8/22(토) 14시 공연 없음, 월 공연 없음, 총 23회)과 일치하며, 회차별 캐스팅은 노들 역만 더블 캐스팅(이기완·이한수)으로 공식 상세 \"노들 스케줄\" 표를 그대로 옮겼습니다(토요일 2회는 위→아래 순으로 14:00·18:30). 나머지 11개 배역은 단일 캐스팅으로 전 회차 출연합니다. 제작진: 공동기획 (재)서울예술단·(재)국립정동극장 / 제작 (재)서울예술단 / 후원 문화체육관광부. KOPIS 기준 러닝타임 1시간 50분(NOL 100분)·관람연령 만 7세 이상(NOL 초등학생 이상, 2019년 포함 이전 출생자)·전석 70,000원입니다. 이벤트는 NOL 공식 할인정보 17종(조기예매·SPACtrum 회원·재관람·정동 메이트·드레스코드·가족·청소년·문화릴레이티켓·외국인·예술인패스·복지·경로·문화누리카드·단체·다둥이카드·임산부·TOPING)을 보강하고, 기존 Global Friends Day 이벤트는 공식 포스터 기준 적용 회차(화요일 19:30 3회: 8/25, 9/1, 9/8)와 내용으로 정정했습니다. 배우칩은 NOL 공식 상세 캐스트 컷에서 13명을 신규 등록했습니다."
+      "castNote": "출연진·배역은 NOL 공식 상세 캐스트 컷(노들_이기완·이한수 / 윤덕_김건혜 / 청사초롱의 수두매(手頭媒) 삼총사 임오_고석진·이철_안재홍·콘지_윤태호 / 봄 빨간 사춘 듀엣 양평_박재은·가령_서연정 / 로랑_정지만 / 지남_김백현 / 노들엄마_유경아 / 도희아빠_최병규 / 도희엄마_오현정)을 그대로 옮겼습니다. KOPIS 등재 출연은 이기완·이한수·김건혜·고석진·안재홍·윤태호·박재은 7명(등)뿐으로, NOL 상세 캐스트의 서연정·정지만·김백현·유경아·최병규·오현정 6명을 보강했습니다. 회차는 NOL 회차 목록(8/22~9/13, 화~금 19:30 / 토 14:00·18:30 / 일 14:00, 8/22(토) 14시 공연 없음, 월 공연 없음, 총 23회)과 일치하며, 회차별 캐스팅은 노들 역만 더블 캐스팅(이기완·이한수)으로 공식 상세 \"노들 스케줄\" 표를 그대로 옮겼습니다(토요일 2회는 위→아래 순으로 14:00·18:30). 나머지 11개 배역은 단일 캐스팅으로 전 회차 출연합니다. 제작진: 공동기획 (재)서울예술단·(재)국립정동극장 / 제작 (재)서울예술단 / 후원 문화체육관광부. KOPIS 기준 러닝타임 1시간 50분(NOL 100분)·관람연령 만 7세 이상(NOL 초등학생 이상, 2019년 포함 이전 출생자)·전석 70,000원입니다. 이벤트는 NOL 공식 할인정보 17종(조기예매·SPACtrum 회원·재관람·정동 메이트·드레스코드·가족·청소년·문화릴레이티켓·외국인·예술인패스·복지·경로·문화누리카드·단체·다둥이카드·임산부·TOPING)을 보강하고, 기존 Global Friends Day 이벤트는 공식 포스터 기준 적용 회차(화요일 19:30 3회: 8/25, 9/1, 9/8)와 내용으로 정정했습니다. 배우칩은 NOL 공식 상세 캐스트 컷에서 13명을 신규 등록했습니다.",
+      "seatMapImages": [
+        {
+          "id": "cheongsachorong-seatmap",
+          "label": "국립정동극장 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "A~F구역 · 휠체어석 2석",
+          "src": "./catalog/seatmaps/cheongsachorong-seatmap.jpg",
+          "sourceUrl": "https://www.jeongdong.or.kr/portal/main/contents.do?menuNo=200011",
+          "sourceLabel": "국립정동극장 공식 홈페이지 · 공간 소개",
+          "note": "국립정동극장. A~F구역(A·B·C구역 1~13열, D·E·F구역 1~3열), B구역 뒤편 휠체어석 2석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf296146",
@@ -188572,7 +188700,42 @@
       "kopisId": "PF297215",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-26T11:32:36+09:00",
-      "updatedAt": "2026-08-26T11:32:36+09:00"
+      "updatedAt": "2026-08-26T11:32:36+09:00",
+      "seatMapImages": [
+        {
+          "id": "yeonghaenggi-seat-1f",
+          "label": "좌석배치도 (1층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/yeonghaenggi-seat-1f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 역행기 공연 페이지의 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "yeonghaenggi-seat-2f",
+          "label": "좌석배치도 (2층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/yeonghaenggi-seat-2f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 역행기 공연 페이지의 좌석배치도 팝업과 같은 도면."
+        },
+        {
+          "id": "yeonghaenggi-seat-3f",
+          "label": "좌석배치도 (3층)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
+          "src": "./catalog/seatmaps/yeonghaenggi-seat-3f.jpg",
+          "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
+          "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
+          "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 역행기 공연 페이지의 좌석배치도 팝업과 같은 도면."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298233",
@@ -190344,7 +190507,20 @@
       "kopisId": "PF298328",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-07T16:10:04+09:00",
-      "updatedAt": "2026-09-07T16:10:04+09:00"
+      "updatedAt": "2026-09-07T16:10:04+09:00",
+      "seatMapImages": [
+        {
+          "id": "gocheoseo-seatmap",
+          "label": "객석 운영 안내 (국립정동극장 세실)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 1석",
+          "src": "./catalog/seatmaps/gocheoseo-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
+          "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
+          "note": "고쳐서 나가는 곳 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298806",
@@ -212079,7 +212255,31 @@
         "송유택": "./assets/actors/actor-23183.webp",
         "김현진": "./assets/actors/actor-35917.webp",
         "조성태": "./assets/actors/actor-49337.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "littlehoops-grade",
+          "label": "SEAT PLAN (등급별)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석",
+          "src": "./catalog/seatmaps/littlehoops-grade.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2015968142611366171",
+          "sourceLabel": "쇼노트 공식 X · 프리뷰&1차 티켓 오픈 안내 (2026-01-27)",
+          "note": "플러스씨어터(구. 컬처스페이스 엔유). A~O열(R석)·P~T열(S석), 좌·중앙·우 3블록, M~O열 중앙 CONTROL BOOTH."
+        },
+        {
+          "id": "littlehoops-vendor",
+          "label": "SEAT PLAN (예매처별)",
+          "kind": "vendor",
+          "vendor": "예스24티켓 · NOL티켓",
+          "grades": "예스24티켓 · NOL티켓",
+          "src": "./catalog/seatmaps/littlehoops-vendor.jpg",
+          "sourceUrl": "https://x.com/shownote/status/2015968142611366171",
+          "sourceLabel": "쇼노트 공식 X · 프리뷰&1차 티켓 오픈 안내 (2026-01-27)",
+          "note": "플러스씨어터. A~T열 3블록, 예매처(예스24티켓/NOL티켓)별 판매 좌석 구분."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285278",
@@ -245596,7 +245796,20 @@
       "kopisId": "PF292135",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-01T17:48:46+09:00",
-      "updatedAt": "2026-07-01T17:48:46+09:00"
+      "updatedAt": "2026-07-01T17:48:46+09:00",
+      "seatMapImages": [
+        {
+          "id": "dawntouch-seatmap",
+          "label": "객석 운영 안내 (국립정동극장 세실)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 1석",
+          "src": "./catalog/seatmaps/dawntouch-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
+          "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
+          "note": "던터치 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf292847",
@@ -262229,7 +262442,31 @@
       "kopisId": "PF275519",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2025-12-15T15:24:44+09:00",
-      "updatedAt": "2025-12-15T15:24:44+09:00"
+      "updatedAt": "2025-12-15T15:24:44+09:00",
+      "seatMapImages": [
+        {
+          "id": "tajmahal-grade",
+          "label": "좌석배치도 (구역별)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "일반석 · 발코니석 · 휠체어석",
+          "src": "./catalog/seatmaps/tajmahal-grade.jpg",
+          "sourceUrl": "https://x.com/heavenmania_/status/1991476728045400078",
+          "sourceLabel": "해븐마니아 공식 X · 마지막 티켓 오픈 안내 (2025-11-20)",
+          "note": "LG아트센터 서울 U+ 스테이지. A~Q열 일반석과 BL·BR 발코니석(각 1~12번). B·D·F·H·J·L·N열 일부 번호(16번)는 없습니다."
+        },
+        {
+          "id": "tajmahal-vendor",
+          "label": "좌석배치도 (예매처별)",
+          "kind": "vendor",
+          "vendor": "예스24 · LG아트센터 서울",
+          "grades": "일반석 · 발코니석",
+          "src": "./catalog/seatmaps/tajmahal-vendor.jpg",
+          "sourceUrl": "https://x.com/heavenmania_/status/1991476728045400078",
+          "sourceLabel": "해븐마니아 공식 X · 마지막 티켓 오픈 안내 (2025-11-20)",
+          "note": "LG아트센터 서울 U+ 스테이지. 예매처(예스24/LG아트센터 서울)별 판매 좌석 구분. 발코니석은 난간과 공연장 바로 인해 일부 장면에서 관람에 불편을 느끼실 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf278374",
@@ -262441,7 +262678,20 @@
         "배윤": "./assets/actors/actor-56363.webp",
         "김도희": "./assets/actors/actor-55372.webp",
         "이하연": "./assets/actors/actor-56364.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "takeoff-seatmap",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가",
+          "src": "./catalog/seatmaps/takeoff-seatmap.jpg",
+          "sourceUrl": "https://x.com/M_Take_Off/status/1978340069581668604",
+          "sourceLabel": "뮤지컬 테이크 오프 공식 X · 좌석배치도 안내 (NOL티켓 단독) (2025-10-15)",
+          "note": "대학로 스타시티. A~L열 2블록(A~K열 좌 1~5/6번·우 6~10/12번, L열 우측 1~6번). NOL티켓 단독 판매 좌석배치도입니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf276697",
@@ -264970,7 +265220,20 @@
         "윤석원": "./assets/actors/actor-3715.webp",
         "정동화": "./assets/actors/actor-4195.webp",
         "홍성원": "./assets/actors/actor-49752.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "cabin-grade",
+          "label": "SEATING CHART",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "예스24티켓 · 인터파크 · 미오픈석",
+          "src": "./catalog/seatmaps/cabin-grade.jpg",
+          "sourceUrl": "https://x.com/et_moments/status/1988475085284663452",
+          "sourceLabel": "이모셔널 공식 X · 2차 티켓 오픈 안내 (2025-11-12)",
+          "note": "et theatre 1(구. 눈빛극장). A~J열 2블록, F열 우측 EXIT. 예매처(예스24/인터파크)별 좌석 구분, 미오픈석은 추후 좌석 상황에 따라 오픈될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf274745",
@@ -265626,7 +265889,20 @@
       "kopisId": "PF276704",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-14T13:12:20+09:00",
-      "updatedAt": "2026-01-14T13:12:20+09:00"
+      "updatedAt": "2026-01-14T13:12:20+09:00",
+      "seatMapImages": [
+        {
+          "id": "turkishblues-grade",
+          "label": "등급별 좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · A석 · 판매보류석 · 사석 · 휠체어석",
+          "src": "./catalog/seatmaps/turkishblues-grade.jpg",
+          "sourceUrl": "https://x.com/yeonwoo_tw/status/1993560352022229032",
+          "sourceLabel": "연우무대 공식 X · 3차 티켓 오픈 안내 (2025-11-26)",
+          "note": "예술의전당 자유소극장. 1F A·B구역 1~9열, 2F 1~14열, 3F 46~55번. R석(1F), S석·A석(2F), 판매보류석·사석(3F) 구분. 추후 무대 상황에 따라 변동될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf277013",
@@ -265797,7 +266073,20 @@
         "최연우": "./assets/actors/actor-12553.webp",
         "정우연": "./assets/actors/actor-42346.webp",
         "원근영": "./assets/actors/actor-44931.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "johndoe-grade",
+          "label": "좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 미판매석",
+          "src": "./catalog/seatmaps/johndoe-grade.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/25015217",
+          "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 좌석배치도 (2026-01-07 갱신)",
+          "note": "NOL 서경스퀘어 스콘 1관. 1F 0~13열·2F 14~19열, R석(파랑)·S석(청록)·미판매석(회색). 2차 티켓 오픈 공지의 좌석배치도 변경사항을 반영한 최신 좌석배치도입니다(원본 이미지의 좌석배치도 부분만 잘라냄)."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf277616",
@@ -270861,7 +271150,20 @@
         "박시환": "./assets/actors/actor-33892.webp",
         "홍승안": "./assets/actors/actor-37565.webp",
         "최민우": "./assets/actors/actor-42625.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "jamesbyrondean-grade",
+          "label": "SEAT GUIDE",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "티켓링크 · NOL티켓 · 시야제한석 · 미판매석",
+          "src": "./catalog/seatmaps/jamesbyrondean-grade.jpg",
+          "sourceUrl": "https://x.com/jbd2026/status/2010909837715218807",
+          "sourceLabel": "뮤지컬 제임스 바이런 딘 공식 X · LAST TICKET OPEN 안내 (2026-01-13)",
+          "note": "극장 온(ON). A~I열·J~M열 2블록. 예매처(티켓링크/NOL티켓)별 좌석과 시야제한석을 색으로 구분했고, M열 1~16번은 2026-01-09 좌석 변경·조정 안내에 따라 미판매석입니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf282112",
@@ -271435,7 +271737,20 @@
         "김별": "./assets/actors/actor-42118.webp",
         "류원준": "./assets/actors/actor-33280.webp"
       },
-      "castNote": "출연진·배역은 NOL 공식 상세 등록 크레딧(나_김정 / NPC1(팬)_신윤지 / NPC2(직장인)_김정화 / NPC3(튜브 주인)_신정원 / 조수1_김별 / 조수2_류원준)과 포스터 출연진(김별, 김정, 류원준, 신윤지, 신정원, 정화)을 대조했습니다. 포스터·KOPIS 표기 \"정화\"를 배우명으로 사용했고(기존 cast 목록의 \"정화\" 유지, NOL 등록명 \"김정화\"), NPC2(직장인) 배역과 배우칩(actor-36975, 기존 <들오리> 칩과 동일 배우 ID)을 보강했습니다. 회차는 NOL 회차 목록·상세 공연시간(1/12(월) 휴무)에 따라 1/10 19:30, 1/11 15:00·19:30, 1/13 15:00·19:30, 1/14 19:30, 1/15 15:00·19:30, 1/16 19:30, 1/17 15:00·19:30, 1/18 15:00 총 12회로 보강했습니다(기존 회차의 07:30 표기 오류를 19:30으로 정정). 전 회차 6명이 출연합니다. 제작진: 작 이세희 / 연출 부새롬 / 무대·소품 유태희 / 무대어시스트 김도연 / 조명 김소현 / 조명어시스트 허정현 / 조명오퍼레이터 한성민 / 의상 이윤진 / 영상 정병욱·강주희 / 영상오퍼레이터 강소령 / 분장 현새롬 / 음악 박진호 / 음향 임서진 / 음향오퍼레이터 정예원 / 무대감독 이지해 / 조연출 진윤선 / 홍보 김솔루 / 그래픽디자인 파이카(이수경, 허지은) / 프로듀서 김민송·성다민 / 주최 한국문화예술위원회 / 주관 달나라동백꽃 / 공동기획 아르코·대학로예술극장 / 제작 달나라동백꽃. KOPIS 기준 러닝타임 2시간(NOL 110분)·관람연령 만 13세 이상·전석 40,000원입니다. 이벤트는 공식 상세 할인정보 8종(재관람·달나라동백꽃 매니아·만24세 이하 및 학생 30%, 청소년·예술인·창작산실 우수매니아·조기예매 40%, 장애인 50%)을 보강하고, 기존 관객과의 대화 이벤트의 날짜를 실제 진행일(1/11, 1/15)로 정정했습니다. 단체 예매 문의 010-2498-5890. 배우칩은 기존 5명(actor-35787·48349·24568·42118·33280)을 유지하고 정화의 actor-36975 웹을 추가 재사용했습니다."
+      "castNote": "출연진·배역은 NOL 공식 상세 등록 크레딧(나_김정 / NPC1(팬)_신윤지 / NPC2(직장인)_김정화 / NPC3(튜브 주인)_신정원 / 조수1_김별 / 조수2_류원준)과 포스터 출연진(김별, 김정, 류원준, 신윤지, 신정원, 정화)을 대조했습니다. 포스터·KOPIS 표기 \"정화\"를 배우명으로 사용했고(기존 cast 목록의 \"정화\" 유지, NOL 등록명 \"김정화\"), NPC2(직장인) 배역과 배우칩(actor-36975, 기존 <들오리> 칩과 동일 배우 ID)을 보강했습니다. 회차는 NOL 회차 목록·상세 공연시간(1/12(월) 휴무)에 따라 1/10 19:30, 1/11 15:00·19:30, 1/13 15:00·19:30, 1/14 19:30, 1/15 15:00·19:30, 1/16 19:30, 1/17 15:00·19:30, 1/18 15:00 총 12회로 보강했습니다(기존 회차의 07:30 표기 오류를 19:30으로 정정). 전 회차 6명이 출연합니다. 제작진: 작 이세희 / 연출 부새롬 / 무대·소품 유태희 / 무대어시스트 김도연 / 조명 김소현 / 조명어시스트 허정현 / 조명오퍼레이터 한성민 / 의상 이윤진 / 영상 정병욱·강주희 / 영상오퍼레이터 강소령 / 분장 현새롬 / 음악 박진호 / 음향 임서진 / 음향오퍼레이터 정예원 / 무대감독 이지해 / 조연출 진윤선 / 홍보 김솔루 / 그래픽디자인 파이카(이수경, 허지은) / 프로듀서 김민송·성다민 / 주최 한국문화예술위원회 / 주관 달나라동백꽃 / 공동기획 아르코·대학로예술극장 / 제작 달나라동백꽃. KOPIS 기준 러닝타임 2시간(NOL 110분)·관람연령 만 13세 이상·전석 40,000원입니다. 이벤트는 공식 상세 할인정보 8종(재관람·달나라동백꽃 매니아·만24세 이하 및 학생 30%, 청소년·예술인·창작산실 우수매니아·조기예매 40%, 장애인 50%)을 보강하고, 기존 관객과의 대화 이벤트의 날짜를 실제 진행일(1/11, 1/15)로 정정했습니다. 단체 예매 문의 010-2498-5890. 배우칩은 기존 5명(actor-35787·48349·24568·42118·33280)을 유지하고 정화의 actor-36975 웹을 추가 재사용했습니다.",
+      "seatMapImages": [
+        {
+          "id": "pool-seatmap",
+          "label": "좌석배치도 (대학로예술극장 소극장)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 (132석)",
+          "src": "./catalog/seatmaps/pool-seatmap.jpg",
+          "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFdFYvdGhRaE9Ja0hVbUdZRHFoWkw1OHptUU9xS1FVV1dwdGdXTFNtNTVHTT0=",
+          "sourceLabel": "한국문화예술위원회 아르코·대학로예술극장 공식 홈페이지 · 대학로예술극장 소극장",
+          "note": "대학로예술극장 소극장(132석). 무대 앞 A·B·C구역 1~6열. 공연별 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도를 사용."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf282371",
@@ -274332,7 +274647,20 @@
       "kopisId": "PF281678",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2025-12-16T15:00:03+09:00",
-      "updatedAt": "2025-12-16T15:00:03+09:00"
+      "updatedAt": "2025-12-16T15:00:03+09:00",
+      "seatMapImages": [
+        {
+          "id": "journeysend-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "S석 · R석 · 보류석 · 미판매석",
+          "src": "./catalog/seatmaps/journeysend-grade.jpg",
+          "sourceUrl": "https://x.com/limn_company/status/1998261923889189104",
+          "sourceLabel": "림 컴퍼니 공식 X · 공연 정보·좌석 운영 안내 (2025-12-09)",
+          "note": "스튜디오 블루. 가열·나열 2블록 1~11열. 1열 S01~S14(S석 S03~S11, 보류석 S01·S02·S12~S14), 2~10열 R석, 11열 미판매석. 보류석은 추후 오픈될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf282385",
@@ -275185,7 +275513,20 @@
       "kopisId": "PF282307",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-10T13:08:06+09:00",
-      "updatedAt": "2026-03-10T13:08:06+09:00"
+      "updatedAt": "2026-03-10T13:08:06+09:00",
+      "seatMapImages": [
+        {
+          "id": "chorok-grade",
+          "label": "좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 동일가 · 판매석 · 판매보류석",
+          "src": "./catalog/seatmaps/chorok-grade.jpg",
+          "sourceUrl": "https://x.com/mbz_company/status/2001911079883219254",
+          "sourceLabel": "엠비제트컴퍼니 공식 X · 1차 티켓 오픈 안내 (2025-12-19)",
+          "note": "링크아트센터드림 드림3관. A~D열 1~20번, E~G열 1~7/8~17번, H~K열 1~9/10~19번, L열 1~8번. 판매보류석(회색)은 추후 오픈될 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf281193",
@@ -283359,7 +283700,20 @@
       "kopisId": "PF284067",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-30T11:32:45+09:00",
-      "updatedAt": "2026-01-30T11:32:45+09:00"
+      "updatedAt": "2026-01-30T11:32:45+09:00",
+      "seatMapImages": [
+        {
+          "id": "tulip-seatmap",
+          "label": "좌석배치도 (대학로예술극장 대극장)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 8석 (458석)",
+          "src": "./catalog/seatmaps/tulip-seatmap.jpg",
+          "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFTWdGT2Y1UUxXUlhpc0dlR3JiN0RqaFhqbTBmS3NEVWl4YUFrUFJUQUJjcz0=",
+          "sourceLabel": "한국문화예술위원회 아르코·대학로예술극장 공식 홈페이지 · 대학로예술극장 대극장",
+          "note": "대학로예술극장 대극장(458석, 휠체어석 8석 포함). 1F 296석 A·B·C구역(1~12열), 2F 162석 D·E구역(1~5열). 공연별 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도를 사용."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285303",
@@ -285401,7 +285755,20 @@
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-04T14:25:00+09:00",
       "updatedAt": "2026-03-04T14:25:00+09:00",
-      "venueId": "shart"
+      "venueId": "shart",
+      "seatMapImages": [
+        {
+          "id": "jeokto-grade",
+          "label": "SEAT PLAN",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/jeokto-grade.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26001578",
+          "sourceLabel": "NOL티켓 상품 상세 · SEAT PLAN (2026-01-30)",
+          "note": "SH아트홀. 1F A·B·C구역(A 1~52번, B 1~87번, C 1~45번) R석, 2F D·E구역(각 1~34번) S석. 각 구역 앞줄 일부는 판매보류석."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285945",
@@ -287409,7 +287776,20 @@
       "kopisId": "PF285208",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-29T14:26:07+09:00",
-      "updatedAt": "2026-04-29T14:26:07+09:00"
+      "updatedAt": "2026-04-29T14:26:07+09:00",
+      "seatMapImages": [
+        {
+          "id": "decidingset-seatmap",
+          "label": "좌석배치도 (아르코예술극장 소극장)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 (110석)",
+          "src": "./catalog/seatmaps/decidingset-seatmap.jpg",
+          "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFQzZaM2UwbEpMRDk5cjU4Q25WV2QrZ2NTREtWaHNybHEvNVJ1b1JDQW9xQT0=",
+          "sourceLabel": "한국문화예술위원회 아르코·대학로예술극장 공식 홈페이지 · 아르코예술극장 소극장",
+          "note": "아르코예술극장 소극장(110석). 1F 가구역·나구역 2블록(각 1~55번), 나구역 우측 휠체어석 1석. 공연별 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도를 사용."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf285236",
@@ -288083,7 +288463,20 @@
         "백성철": "./assets/actors/actor-7293.webp",
         "조어진": "./assets/actors/actor-51866.webp",
         "윤경": "./assets/actors/actor-35859.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "kirie-seatmap",
+          "label": "객석 운영 안내 (국립정동극장 세실)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "전석 · 휠체어석 1석",
+          "src": "./catalog/seatmaps/kirie-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
+          "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
+          "note": "키리에 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf284269",
