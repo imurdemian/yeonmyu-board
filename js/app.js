@@ -7977,11 +7977,27 @@ function openShowList() {
    (showYearTagOf · showSeasonOf)와 같은 스타일(rc-badges · rc-year · rc-season)을 쓴다.
    당일(todayISO()) 기준으로 `periodEnd`가 오늘 이후이거나 미상이면 기본 목록,
    `periodEnd`가 오늘보다 앞서면 폐막작으로 보고 폐막 연도별로 나눈다.
-   두 목록 모두 최근 관람(기록 날짜·시각) 내림차순으로 정렬한다. */
+   129차 — 정렬은 이미 본 작품(공연 시각이 지난 기록이 있는 작품)을 먼저, 그 안에서는
+   가장 최근에 본 회차 내림차순. 예정만 있는 작품은 뒤쪽에 두고 가장 가까운 예정 회차
+   오름차순. 동률이면 제목 가나다순. */
 function myRecordSortKey(rec) {
   const date = String((rec && rec.date) || '');
   const time = normTime(rec && rec.time) || '';
   return `${date}T${time}`;
+}
+
+/* 129차 — 작품 하나의 정렬 기준과 대표 기록(latestRec)
+   pastRecs: 공연 시각이 이미 지난 기록(이미 본 작품), futureRecs: 아직 안 된 기록.
+   이미 본 작품이면 pastRecs 중 가장 최근, 예정만 있으면 futureRecs 중 가장 가까운 기록을 대표로 삼는다. */
+function myShowSortPick(recs) {
+  const pastRecs = recs.filter(isShowTimeReached);
+  const futureRecs = recs.filter((r) => !isShowTimeReached(r));
+  if (pastRecs.length) {
+    const latestRec = pastRecs.reduce((best, r) => (myRecordSortKey(r) > myRecordSortKey(best) ? r : best), pastRecs[0]);
+    return { seen: true, latestRec, latest: myRecordSortKey(latestRec) };
+  }
+  const nearestRec = futureRecs.reduce((best, r) => (myRecordSortKey(r) < myRecordSortKey(best) ? r : best), futureRecs[0]);
+  return { seen: false, latestRec: nearestRec, latest: myRecordSortKey(nearestRec) };
 }
 
 function myShowGroups() {
@@ -7991,8 +8007,8 @@ function myShowGroups() {
   for (const show of state.shows) {
     const recs = myRecordsFor(show).filter(isMyRecord);
     if (!recs.length) continue;
-    const latestRec = recs.reduce((best, r) => (myRecordSortKey(r) > myRecordSortKey(best) ? r : best), recs[0]);
-    const item = { show, mine: recs.length, latestRec, latest: myRecordSortKey(latestRec) };
+    const pick = myShowSortPick(recs);
+    const item = { show, mine: recs.length, latestRec: pick.latestRec, seen: pick.seen, latest: pick.latest };
     const periodEnd = String(show.periodEnd || '').trim();
     if (periodEnd && periodEnd < today) {
       const year = periodEnd.slice(0, 4);
@@ -8002,11 +8018,17 @@ function myShowGroups() {
       ongoing.push(item);
     }
   }
-  const byRecent = (a, b) => String(b.latest).localeCompare(String(a.latest))
-    || String(a.show.title || '').localeCompare(String(b.show.title || ''), 'ko');
-  ongoing.sort(byRecent);
+  /* 1순위 이미 본 작품(최근 관람 내림차순) → 2순위 예정만 있는 작품(가까운 순 오름차순) → 동률 제목 가나다순 */
+  const byOrder = (a, b) => {
+    if (a.seen !== b.seen) return a.seen ? -1 : 1;
+    const cmp = a.seen
+      ? String(b.latest).localeCompare(String(a.latest))
+      : String(a.latest).localeCompare(String(b.latest));
+    return cmp || String(a.show.title || '').localeCompare(String(b.show.title || ''), 'ko');
+  };
+  ongoing.sort(byOrder);
   const closedYears = [...closedByYear.keys()].sort((a, b) => b.localeCompare(a))
-    .map((year) => ({ year, items: closedByYear.get(year).slice().sort(byRecent) }));
+    .map((year) => ({ year, items: closedByYear.get(year).slice().sort(byOrder) }));
   return { ongoing, closedYears };
 }
 
