@@ -1468,11 +1468,381 @@ const linkPayco = {
   floors: [{ label: '1층', rows: paycoRows.map(plusRow) }],
 };
 
+/* ── 116차 — 공용 극장 좌석배치도 3차 보강 (10곳) ─────────────────────
+   catalog/seatmaps/ 의 공식 좌석배치도 이미지를 직접 판독해 옮긴 배치도.
+   임의로 좌석을 만들지 않고 도면에 보이는 구역·열·번호만 담는다. */
+
+/* 링크아트센터드림 (드림 2관) — 211석
+   (catalog/seatmaps/fated-seatmap.jpg · ayeogo-vendor.jpg · outcast-grade.jpg.
+    A~D열 1~10 | 11~20(B·D열 11~19) · E~G열 1~7 | 8~17 · H~J열 1~9 | 10~19 ·
+    K열 1~9 | 10~18 · L열 1~7. A여고 사서 도면은 J·K열 왼쪽 2·3번 사이에 출입구 통로가 있다) */
+const linkdream2 = {
+  id: 'linkdream2',
+  name: '링크아트센터드림 (드림 2관)',
+  aliases: ['링크아트센터드림 (드림 2관)', '링크아트센터드림 (드림2관)', '링크아트센터드림 드림2관', '드림 2관'],
+  match: /드림\s*2\s*관/i,
+  matchRule: { include: ['링크아트센터드림'], hall: '2관' },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...[['A', 20], ['B', 19], ['C', 20], ['D', 19]].map(([l, r]) => ({ label: l, cells: [...seat(1, 10), ...aisle(), ...seat(11, r)] })),
+      ...['E', 'F', 'G'].map((l) => ({ label: l, cells: [...blank(2), ...seat(1, 7), ...aisle(), ...seat(8, 17)] })),
+      ...['H', 'I', 'J'].map((l) => ({ label: l, cells: [...seat(1, 2), ...seat(3, 9), ...aisle(), ...seat(10, 19)] })),
+      { label: 'K', cells: [...seat(1, 2), ...seat(3, 9), ...aisle(), ...seat(10, 18)] },
+      { label: 'L', cells: seat(1, 7) },
+    ],
+  }],
+};
+
+/* 브이씨어터 — 85석 (가~아열 8줄, 번호는 오른쪽이 1번)
+   (catalog/seatmaps/jikso-grade.jpg(2026-10) · nalgae-seatmap.jpg · seogeul-seatmap.jpg(2026-01).
+    2026-01 도면은 가~사열 7줄(사열 9~6 | 5~1)이고, 2026-10 직소 도면은 사열이 8~5 | 4~1로
+    바뀌고 맨 뒤 아열(9~6 | 5~1)이 더해져 가~아열 8줄이다 — 최신 도면을 따랐다.
+    가열 15~1 한 줄 · 나·다열 14~4 | 3~1 · 라열 9~5 | 4~1 · 마·바·사열 8~5 | 4~1 · 아열 9~6 | 5~1) */
+const vTheater = {
+  id: 'v_theater',
+  name: '브이씨어터',
+  aliases: ['브이씨어터', '브이 씨어터', 'V씨어터'],
+  match: /브이\s*씨어터|V\s*씨어터/i,
+  matchRule: { include: ['브이씨어터'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: '가', cells: seat(15, 1) },
+      { label: '나', cells: [...seat(14, 4), ...aisle(), ...seat(3, 1)] },
+      { label: '다', cells: [...seat(14, 4), ...aisle(), ...seat(3, 1)] },
+      gapRow(),
+      { label: '라', cells: [...seat(9, 5), ...aisle(), ...seat(4, 1)] },
+      { label: '마', cells: [...blank(1), ...seat(8, 5), ...aisle(), ...seat(4, 1)] },
+      { label: '바', cells: [...blank(1), ...seat(8, 5), ...aisle(), ...seat(4, 1)] },
+      { label: '사', cells: [...blank(1), ...seat(8, 5), ...aisle(), ...seat(4, 1)] },
+      { label: '아', cells: [...seat(9, 6), ...blank(1), ...aisle(), ...seat(5, 1)] },
+    ],
+  }],
+};
+
+/* 세종문화회관 (세종S씨어터) — 1층 181석 · 2층 132석 = 313석
+   (catalog/seatmaps/nature-grade.jpg · nature-presale.jpg(2026-07) · wasp-grade.jpg(2026-03).
+    1층 OP석 3줄 1~51 · 1층 1~6열(1열 ♿1·♿2·3~9·♿10·♿11, 2~6열 1~15) ·
+    1층 L열 1~22(두 줄: 12~22와 1~11) · 1층 R열 1~22(1~11과 12~22) ·
+    2층 고정석 1~5열 1~20 · 2층 L·R열 1~16.
+    wasp 도면은 1층 1~7열(7줄)이었고, 2026-07 네이처 도면은 1~6열로 바뀌었다.
+    튜링머신 도면(2025-12)은 무대를 가운데 두고 C구역(무대 위 1~3열)·B·D구역(좌우 1~13열)을 두는
+    다른 구성이라 따르지 않았다) */
+const sejongS = {
+  id: 'sejong_s',
+  name: '세종문화회관 (세종S씨어터)',
+  aliases: ['세종문화회관 (세종S씨어터)', '세종문화회관 세종S씨어터', '세종S씨어터', '세종 S씨어터'],
+  match: /세종\s*S\s*씨어터/i,
+  matchRule: { include: ['세종문화회관'], includeAny: ['S씨어터'] },
+  zoneNames: false,
+  keyFmt: '{floor}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  floors: [
+    {
+      label: '1층',
+      rows: [
+        { label: 'OP', cells: seat(1, 17) },
+        { label: 'OP', cells: seat(18, 34) },
+        { label: 'OP', cells: seat(35, 51) },
+        { label: '1', cells: [{ num: 1, zone: 'W' }, { num: 2, zone: 'W' }, ...seat(3, 9), { num: 10, zone: 'W' }, { num: 11, zone: 'W' }] },
+        ...[2, 3, 4, 5, 6].map((r) => ({ label: String(r), cells: seat(1, 15) })),
+        { label: 'L', cells: seat(12, 22) },
+        { label: 'L', cells: seat(1, 11) },
+        { label: 'R', cells: seat(1, 11) },
+        { label: 'R', cells: seat(12, 22) },
+      ],
+    },
+    {
+      label: '2층',
+      rows: [
+        ...[1, 2, 3, 4, 5].map((r) => ({ label: String(r), cells: seat(1, 20) })),
+        { label: 'L', cells: seat(1, 16) },
+        { label: 'R', cells: seat(1, 16) },
+      ],
+    },
+  ],
+};
+
+/* 예술의전당 [서울] (자유소극장) — 1층 162석(A 85 · B 77) · 2층 45석 · 3층 30석 = 237석
+   (catalog/seatmaps/umimachi-seatmap.jpg(2026-11) · turkishblues-grade.jpg · clublatin-grade.jpg.
+    1층 A·B블록 1~9열(A 1~10, B 1~9 — 1열은 A 6~10 · B 1~5이고 양 끝에 번호 없는 휠체어석 ♿ 2+2) ·
+    2층 1~45번(왼쪽 사이드 1~14 · 뒤 15~23·24~31 · 오른쪽 사이드 32~45) ·
+    3층 46~75번(왼쪽 46~55 · 뒤 56~60·61~65 · 오른쪽 66~75). 2·3층은 번호가 이어지는 단일 번호제) */
+const sacJaru = {
+  id: 'sac_jaru',
+  name: '예술의전당 [서울] (자유소극장)',
+  aliases: ['예술의전당 [서울] (자유소극장)', '예술의전당 자유소극장', '예술의전당 서울 자유소극장', '자유소극장'],
+  match: /자유\s*소극장/i,
+  matchRule: { include: ['예술의전당'], includeAny: ['자유소극장'] },
+  zoneNames: true,
+  keyFmt: '{floor}-{zone}{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', '3층': '3F', 1: '1F', 2: '2F', 3: '3F' },
+  floors: [
+    {
+      label: '1층',
+      rows: [
+        { label: '1', cells: [...blank(2), ...seat(6, 10, 'A'), ...aisle(2), ...seat(1, 5, 'B'), ...blank(2)] },
+        ...[2, 3, 4, 5, 6, 7, 8, 9].map((r) => ({ label: String(r), cells: [...seat(1, 10, 'A'), ...aisle(2), ...seat(1, 9, 'B')] })),
+      ],
+    },
+    { label: '2층', rows: [{ label: '', cells: seat(1, 45) }] },
+    { label: '3층', rows: [{ label: '', cells: seat(46, 75) }] },
+  ],
+};
+
+/* 예스24 스테이지 3관 (구. 수현재씨어터) — 255석
+   (catalog/seatmaps/human-vendor-grade.jpg(2026-11) · unbenannt-presale.jpg · unbenannt-vendor.jpg ·
+    elephant-vendor.jpg. 1~14열 3블록 —
+    1·3·7·8·9·10·11·12열 1~4 | 5~15 | 16~19 · 2·4·6열 1~4 | 5~14 | 15~18 ·
+    5열 3~4 | 5~15 | 16~19 · 6열 2~4 | 5~14 | 15~18 · 13열 1~4 | 6~15 | 16~19 ·
+    14열 1~3 | 8~15 | 16~19. 네 장 모두 좌석 번호가 같다) */
+const yes24_3 = {
+  id: 'yes24_3',
+  name: '예스24 스테이지 3관',
+  aliases: ['예스24 스테이지(구. DCF대명문화공장) (3관(구. 수현재씨어터))', '예스24 스테이지 3관', '예스24 스테이지(구. DCF대명문화공장) (3관)', '예스24스테이지 3관', '예스24 스테이지 3관(구. 수현재씨어터)', '수현재씨어터'],
+  match: /예스\s*24\s*스테이지.*3\s*관/i,
+  matchRule: { include: ['예스24스테이지'], exclude: ['아트원', '라이브홀'], hall: '3관' },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: '1', cells: [...seat(1, 4), ...aisle(), ...seat(5, 15), ...aisle(), ...seat(16, 19)] },
+      { label: '2', cells: [...seat(1, 4), ...aisle(), ...seat(5, 14), ...aisle(), ...seat(15, 18)] },
+      { label: '3', cells: [...seat(1, 4), ...aisle(), ...seat(5, 15), ...aisle(), ...seat(16, 19)] },
+      { label: '4', cells: [...seat(1, 4), ...aisle(), ...seat(5, 14), ...aisle(), ...seat(15, 18)] },
+      { label: '5', cells: [...blank(2), ...seat(3, 4), ...aisle(), ...seat(5, 15), ...aisle(), ...seat(16, 19)] },
+      { label: '6', cells: [...blank(1), ...seat(2, 4), ...aisle(), ...seat(5, 14), ...aisle(), ...seat(15, 18)] },
+      ...[7, 8, 9, 10, 11, 12].map((r) => ({ label: String(r), cells: [...seat(1, 4), ...aisle(), ...seat(5, 15), ...aisle(), ...seat(16, 19)] })),
+      { label: '13', cells: [...seat(1, 4), ...aisle(), ...blank(1), ...seat(6, 15), ...aisle(), ...seat(16, 19)] },
+      { label: '14', cells: [...seat(1, 3), ...aisle(), ...blank(3), ...seat(8, 15), ...aisle(), ...seat(16, 19)] },
+    ],
+  }],
+};
+
+/* 유니플렉스 3관(소극장 · Theater GREEN) — 202석 + 휠체어석 3
+   (catalog/seatmaps/thechoice-seatmap.jpg · actormusician-seatmap.jpg(NOL 유니플렉스 공식 홈페이지),
+    midnight-seatmap.jpg(2026-11, 공연별 예매처 배치도).
+    공식 홈페이지 도면: 2열 17 · 3열 18 · 4열 17 · 5열 18 · 6열 17 · 7열 18 · 8열 17 · 9열 17 ·
+    10열 15 · 11열 15 · 12열 13 · 13열 12 · 14열 3~10(♿ 2석 왼쪽 + ♿ 1석 오른쪽).
+    미드나잇 THE FINAL 도면은 11~14열이 각 1~10·1~10·1~10·1~9로 적혀 공연별 차이가 있다) */
+const uniplux3 = {
+  id: 'uniplux3',
+  name: '유니플렉스 3관(소극장)',
+  aliases: ['유니플렉스 (3관(소극장))', '유니플렉스 3관(소극장)', '유니플렉스 3관 (소극장)', '유니플렉스 3관', '유니플렉스 소극장'],
+  match: /유니플렉스.*3\s*관|유니플렉스.*소극장/i,
+  matchRule: { include: ['유니플렉스'], hall: '3관' },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: '2', cells: [...blank(1), ...seat(1, 17)] },
+      { label: '3', cells: seat(1, 18) },
+      { label: '4', cells: [...blank(1), ...seat(1, 17)] },
+      { label: '5', cells: seat(1, 18) },
+      { label: '6', cells: [...blank(1), ...seat(1, 17)] },
+      { label: '7', cells: seat(1, 18) },
+      { label: '8', cells: [...blank(1), ...seat(1, 17)] },
+      { label: '9', cells: [...blank(1), ...seat(1, 17)] },
+      { label: '10', cells: [...blank(2), ...seat(1, 15)] },
+      { label: '11', cells: [...blank(2), ...seat(1, 15)] },
+      { label: '12', cells: [...blank(3), ...seat(1, 13)] },
+      { label: '13', cells: [...blank(4), ...seat(1, 12)] },
+      { label: '14', cells: [...blank(5), ...seat(3, 10)] },
+    ],
+  }],
+};
+
+/* 충무아트센터 (대극장) — 1,228석(+번호 없는 건 아님 · 표기 좌석)
+   1층 A·B·C구역 1~20열 + 2층 A·B·C구역 + 3층 A·B·C구역
+   (catalog/seatmaps/rebecca-grade.jpg · rebecca-vendor.jpg(2026-12) · swingdays-grade.jpg ·
+    hanbok-grade.jpg · hanbok-vendor.jpg.
+    1층 A 1~3열 1~7 · 4열 1~8 · 5~20열 1~9 + W1~W6 · B 1~20열 17/16 교대 · C 1~3열 1~7 ·
+    4열 1~8 · 5~20열 1~9 · 21열 1~7 ·
+    2층 A 1~6열 1~9 · 7열 1~7 · B 1~7열 16/15 교대 · 8~10열 1~11 · 11열 1~8 · C 1~6열 1~9 + W1~W6 ·
+    2층 사이드 S1~S6(좌·우) · 3층 A·C 1~8열 1~9 · B 1~8열 16/15 교대.
+    레베카 도면에는 사이드 S1~S6이 그려져 있지 않고, 한복 입은 남자·스윙 데이즈 도면에는 있다.
+    한복 도면 2층 B 10열은 1~10이었으나 레베카 도면은 1~11이다) */
+const chungmuBigRows1F = Array.from({ length: 20 }, (_, i) => {
+  const r = i + 1;
+  const aCnt = r <= 3 ? 7 : r === 4 ? 8 : 9;
+  const cCnt = aCnt;
+  const bCnt = r % 2 === 1 ? 17 : 16;
+  return {
+    label: String(r),
+    cells: [
+      ...blank(9 - aCnt), ...seat(1, aCnt, 'A'), ...aisle(),
+      ...seat(1, bCnt, 'B'), ...aisle(),
+      ...seat(1, cCnt, 'C'), ...blank(9 - cCnt),
+    ],
+  };
+});
+const chungmuBigRows2F = Array.from({ length: 11 }, (_, i) => {
+  const r = i + 1;
+  const cells = [];
+  if (r <= 6) cells.push(...seat(1, 9, 'A'));
+  else if (r === 7) cells.push(...seat(1, 7, 'A'), ...blank(2));
+  else cells.push(...blank(9));
+  cells.push(...aisle());
+  if (r <= 7) cells.push(...seat(1, r % 2 === 1 ? 16 : 15, 'B'));
+  else if (r <= 10) cells.push(...blank(3), ...seat(1, 11, 'B'), ...blank(2));
+  else cells.push(...blank(4), ...seat(1, 8, 'B'), ...blank(4));
+  cells.push(...aisle());
+  if (r <= 6) cells.push(...seat(1, 9, 'C'));
+  else cells.push(...blank(9));
+  return { label: String(r), cells };
+});
+const chungmuBigRows3F = Array.from({ length: 8 }, (_, i) => {
+  const r = i + 1;
+  const bCnt = r % 2 === 1 ? 16 : 15;
+  return {
+    label: String(r),
+    cells: [...seat(1, 9, 'A'), ...aisle(), ...seat(1, bCnt, 'B'), ...aisle(), ...seat(1, 9, 'C')],
+  };
+});
+const chungmuBig = {
+  id: 'chungmu_big',
+  name: '충무아트센터 (대극장)',
+  aliases: ['충무아트센터 (대극장)', '충무아트센터 대극장'],
+  match: /충무아트센터.*대극장/i,
+  matchRule: { include: ['충무아트센터'], includeAny: ['대극장'], exclude: ['중극장', '블랙'] },
+  zoneNames: true,
+  keyFmt: '{floor}-{zone}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', '3층': '3F', 1: '1F', 2: '2F', 3: '3F' },
+  floors: [
+    {
+      label: '1층',
+      rows: [
+        ...chungmuBigRows1F,
+        { label: 'W', cells: [...blank(2), ...seat(1, 6, 'A')] },
+        { label: '21', cells: [...blank(29), ...seat(1, 7, 'C')] },
+      ],
+    },
+    {
+      label: '2층',
+      rows: [
+        ...chungmuBigRows2F,
+        { label: 'W', cells: [...blank(1), ...seat(1, 6, 'C')] },
+        { label: 'S', cells: seat(1, 6, 'A') },
+        { label: 'S', cells: seat(1, 6, 'C') },
+      ],
+    },
+    { label: '3층', rows: chungmuBigRows3F },
+  ],
+};
+
+/* 홍익대 대학로 아트센터 (소극장) — 124석 (A~I열 9줄 2블록)
+   (catalog/seatmaps/ripley-seatmap.jpg(2026-11) — A열 1~6 | 7~12, B~I열 1~7 | 8~14.
+    인화 도면(2026-03)은 A·C구역 6열×11번 + B구역 4열, 벙커 트릴로지 도면(2025-10)은
+    돌출 무대에 A·C구역 3열 + B구역 4열인 다른 구성이라 최신 리플리 도면을 따랐다) */
+const hongikSmall = {
+  id: 'hongik_small',
+  name: '홍익대 대학로 아트센터 (소극장)',
+  aliases: ['홍익대 대학로 아트센터 (소극장)', '홍익대 대학로 아트센터 소극장', '홍익대 아트센터 소극장'],
+  match: /홍익대\s*대학로\s*아트센터.*소극장/i,
+  matchRule: { include: ['홍익대대학로아트센터'], includeAny: ['소극장'], exclude: ['대극장'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: 'A', cells: [...blank(1), ...seat(1, 6), ...aisle(), ...seat(7, 12), ...blank(2)] },
+      ...['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((l) => ({ label: l, cells: [...seat(1, 7), ...aisle(), ...seat(8, 14)] })),
+    ],
+  }],
+};
+
+/* NOL 씨어터 대학로 우리투자증권홀 (구. 중극장) — 1층 348석 · 2층 153석 = 501석
+   (catalog/seatmaps/choir-seatmap.jpg(NOL 씨어터 대학로 공식 홈페이지) · karamazov-seatmap.jpg.
+    1층 1~14열 — 1열 가운데 8~11 · D1~D5 · 21~24, 왼쪽 1~7번 블록(2열 6~7 … 11~14열 1~7),
+    오른쪽 25~31번 블록(2열 25~26 … 11~14열 25~31), 가운데 8~23/24번.
+    19열 D1~D10처럼 글자 번호 D1~D5 5석은 번호 좌석이 아니라 넣지 않았다(공식 안내에 포함).
+    2층 1~5열 — 왼쪽 1~8 · 가운데 9~25/24 · 오른쪽 26~33) */
+const nolInvestLeft1F = [[], [6, 7], [6, 7], [5, 7], [5, 7], [4, 7], [4, 7], [3, 7], [2, 7], [2, 7], [1, 7], [1, 7], [1, 7], [1, 7]];
+const nolInvestRight1F = [[], [25, 26], [25, 26], [25, 27], [25, 27], [25, 28], [25, 28], [25, 29], [25, 30], [25, 30], [25, 31], [25, 31], [25, 31], [25, 31]];
+const nolInvestRows1F = Array.from({ length: 14 }, (_, i) => {
+  const r = i + 1;
+  const cells = [];
+  const [la, lb] = nolInvestLeft1F[i];
+  if (la) cells.push(...blank(la - 1), ...seat(la, lb));
+  else cells.push(...blank(7));
+  cells.push(...aisle());
+  if (r === 1) cells.push(...seat(8, 11), ...blank(5), ...seat(21, 24));
+  else cells.push(...seat(8, r % 2 === 1 ? 24 : 23));
+  cells.push(...aisle());
+  const [ra, rb] = nolInvestRight1F[i];
+  if (ra) cells.push(...seat(ra, rb), ...blank(7 - (rb - 24)));
+  else cells.push(...blank(7));
+  return { label: String(r), cells };
+});
+const nolInvest2F = [
+  [[3, 8], [9, 25], [26, 31]],
+  [[3, 8], [9, 24], [26, 31]],
+  [[2, 8], [9, 25], [26, 32]],
+  [[1, 8], [9, 24], [26, 33]],
+  [[1, 8], [9, 25], [26, 33]],
+].map(([l, m, r], i) => ({
+  label: String(i + 1),
+  cells: [
+    ...blank(l[0] - 1), ...seat(l[0], l[1]), ...aisle(),
+    ...seat(m[0], m[1]), ...aisle(),
+    ...seat(r[0], r[1]), ...blank(33 - r[1]),
+  ],
+}));
+const nolDaehakroInvest = {
+  id: 'nol_daehakro_invest',
+  name: 'NOL 씨어터 대학로 (우리투자증권홀)',
+  aliases: ['NOL 씨어터 대학로 (구. 대학로뮤지컬센터) (우리투자증권홀(구.중극장))', 'NOL 씨어터 대학로 (우리투자증권홀)', 'NOL 씨어터 대학로 우리투자증권홀', '우리투자증권홀', '우리투자증권홀(구.중극장)'],
+  match: /우리투자증권\s*홀/i,
+  matchRule: { include: ['우리투자증권홀'] },
+  zoneNames: false,
+  keyFmt: '{floor}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  floors: [
+    { label: '1층', rows: nolInvestRows1F },
+    { label: '2층', rows: nolInvest2F },
+  ],
+};
+
+/* et theatre 1 (구. 눈빛극장) — 233석 (A~J열 10줄 2블록)
+   (catalog/seatmaps/cheongsaechi-grade.jpg · cabin-grade.jpg.
+    A·B열 1~12 | 13~24 · C~E열 1~13 | 14~25 · F열 1~13 | 14~20 · G·H열 1~12 | 13~24 ·
+    I열 1~13 | 14~25 · J열 1~9 | 10~17. 두 도면이 모두 같다) */
+const etTheatre1 = {
+  id: 'et_theatre1',
+  name: 'et theatre 1 (구. 눈빛극장)',
+  aliases: ['et theatre 1 (구. 눈빛극장) (et theatre 1 (구. 눈빛극장) )', 'et theatre 1 (구. 눈빛극장)', 'et theatre 1', '눈빛극장'],
+  match: /et\s*theatre\s*1|눈빛극장/i,
+  matchRule: { include: ['ettheatre1'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: 'A', cells: [...blank(1), ...seat(1, 12), ...aisle(), ...seat(13, 24)] },
+      { label: 'B', cells: [...blank(1), ...seat(1, 12), ...aisle(), ...seat(13, 24)] },
+      ...['C', 'D', 'E'].map((l) => ({ label: l, cells: [...seat(1, 13), ...aisle(), ...seat(14, 25)] })),
+      { label: 'F', cells: [...seat(1, 13), ...aisle(), ...seat(14, 20), ...blank(5)] },
+      { label: 'G', cells: [...blank(1), ...seat(1, 12), ...aisle(), ...seat(13, 24)] },
+      { label: 'H', cells: [...blank(1), ...seat(1, 12), ...aisle(), ...seat(13, 24)] },
+      { label: 'I', cells: [...seat(1, 13), ...aisle(), ...seat(14, 25)] },
+      { label: 'J', cells: [...blank(3), ...seat(1, 9), ...aisle(), ...seat(10, 17)] },
+    ],
+  }],
+};
+
 /* ── 내장 배치도 묶음 ──────────────────────────────────────────────
    `keyFmt` 로 칸 키 함수를 붙여 앱이 그대로 쓰는 모양으로 만든다. */
 const BUILTIN = [tom1, tom2, cube, yes24, chungmu, seokyeong, yegreen, shart, linkthespace1, lguplus, yes24Artwon1,
   jeongdongSecil, jeongdong, myeongdong, linkdream3, linkBugs, yes24_2, hongikBig, daloreum, jayu,
-  linkdream4, yes24_artwon2, uniplux1, plusTheater, daechiArthall, lgSignature, nolDaehakroWoori, dongdukCotton, doosanYonkang, linkPayco]
+  linkdream4, yes24_artwon2, uniplux1, plusTheater, daechiArthall, lgSignature, nolDaehakroWoori, dongdukCotton, doosanYonkang, linkPayco,
+  linkdream2, vTheater, sejongS, sacJaru, yes24_3, uniplux3, chungmuBig, hongikSmall, nolDaehakroInvest, etTheatre1]
   .map((layout) => ({ ...layout, ...makeSeatKey(layout.keyFmt, layout.floorMap), source: 'builtin' }));
 
 export const LAYOUTS = Object.fromEntries(BUILTIN.map((layout) => [layout.id, layout]));
@@ -1638,7 +2008,7 @@ export function curvedSeats(layout) {
 
 /* 열 이름 표시 — 숫자 열은 '5열', 글자 열은 'B' 그대로 */
 export function rowText(label) {
-  return /^\d+$/.test(String(label)) ? `${label}열` : String(label);
+  return /^\d+$/.test(String(label)) || /^[가-힣]$/.test(String(label)) ? `${label}열` : String(label);
 }
 
 /* ── 공연장 이름·venueId → 배치도 ────────────────────────────────────
@@ -1725,7 +2095,7 @@ export function parseSeatText(text) {
     const om = bm ? null : work.match(/OP\s*(\d)\s*열/i);
     const sm = bm || om ? null : work.match(/(BL|BR)\s*열/i);
     const km = bm || om || sm ? null : work.match(/BOX(?!\s*\d\s*열)/i);
-    const hm = bm || om || sm || km ? null : work.match(/([가나다])\s*열/);
+    const hm = bm || om || sm || km ? null : work.match(/([가-힣])\s*열/);
     let rm = bm || om || sm || km || hm ? null : work.match(/([A-Z])\s*열/);
     if (bm) {
       ctx.row = `BOX${bm[1]}`;
@@ -1857,6 +2227,6 @@ export function seatLabel(layout, key) {
     : (/^\d+$/.test(floorLabel) ? `${hit.floor}층 `
       : (/석$/.test(floorLabel) ? `${floorLabel} ` : floor));
   const rowTextPart = /^[A-Z]$/i.test(String(hit.row)) || /^\d+$/.test(String(hit.row)) ? `${hit.row}열`
-    : (/^[가나다]$/.test(String(hit.row)) ? `${hit.row}열` : String(hit.row));
+    : (/^[가-힣]$/.test(String(hit.row)) ? `${hit.row}열` : String(hit.row));
   return `${floorText}${zone ? `${zone}구역 ` : ''}${rowTextPart} ${hit.cell.num}번`;
 }
