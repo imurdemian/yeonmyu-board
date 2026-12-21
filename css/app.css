@@ -1090,18 +1090,28 @@ span.detail-poster {
 .seat-rows { display: flex; flex-direction: column; gap: 5px; }
 .seat-line { display: flex; flex-direction: column; gap: 5px; }
 .seat-line .sl-main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 30px; gap: 5px; align-items: center; }
-.seat-line .sl-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.seat-line .sl-xfer { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); }
+/* 130차 — 윗줄 [내 자리 | 양도 | 양수] + [나눔], 아랫줄 [좌석 금액] + 입력칸 */
+.seat-line .sl-foot { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.seat-line .sl-xfer-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+.seat-line .sl-xfer { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); flex: 0 0 auto; }
 .seat-line .xfer-btn {
   appearance: none; cursor: pointer;
   border: 0; background: transparent; border-radius: 7px;
-  padding: 4px 8px; font-size: 11px; font-weight: 750; color: var(--text-muted);
+  padding: 4px 7px; font-size: 11px; font-weight: 750; color: var(--text-muted);
   font-family: inherit; white-space: nowrap;
 }
 .seat-line .xfer-btn.is-on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 .seat-line[data-transfer="out"] .xfer-btn.is-on[data-xfer="out"] { color: var(--transfer); }
-.seat-line[data-transfer="share"] .xfer-btn.is-on[data-xfer="share"] { color: var(--transfer); }
-.seat-line .sl-price-wrap { display: inline-flex; align-items: center; gap: 5px; flex: 1 1 120px; min-width: 0; }
+.seat-line[data-transfer="in"] .xfer-btn.is-on[data-xfer="in"] { color: var(--accent-ink); }
+.seat-line .share-btn {
+  appearance: none; cursor: pointer; flex: 0 0 auto;
+  border: 1px solid var(--border); background: var(--surface-2); border-radius: 9px;
+  padding: 5px 9px; font-size: 11px; font-weight: 750; color: var(--text-muted);
+  font-family: inherit; white-space: nowrap;
+}
+.seat-line .share-btn.is-on { background: #f6e7ef; border-color: #e2b6cc; color: #b03a72; }
+.seat-line .share-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.seat-line .sl-price-wrap { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; }
 .seat-line .sl-price-wrap[hidden] { display: none; }
 .seat-line .sl-price-label { font-size: 11px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
 .seat-line .sl-price {
@@ -1115,6 +1125,7 @@ span.detail-poster {
   background: var(--transfer-soft); color: var(--transfer); white-space: nowrap;
 }
 .seat-xfer.sm { font-size: 9.5px; padding: 0.5px 5px; margin-left: 3px; }
+.seat-xfer.in { background: var(--accent-soft); color: var(--accent-ink); }
 .seat-xfer.share { background: #f6e7ef; color: #b03a72; }
 .seat-price { font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .seat-line .sl-seat, .seat-line .sl-type {

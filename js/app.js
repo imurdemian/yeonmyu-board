@@ -1235,9 +1235,11 @@ function seatItemsOf(rec) {
           seat: String((it && it.seat) || '').trim(),
           ticketType: ticketTypeFromInput((it && it.ticketType) || ''),
         };
-        /* 103차 — 좌석별 양도·나눔 상태와 선택 금액 (없으면 내 자리·균등 배분) */
+        /* 130차 — 좌석별 양도·양수(+나눔) 상태와 선택 금액 (없으면 내 자리·균등 배분).
+           예전 단독 `transfer: 'share'` 는 양도+나눔으로 읽어 그대로 이어 준다. */
         const transfer = seatTransferOf(it);
         if (transfer) row.transfer = transfer;
+        if (seatShareOf(it)) row.share = true;
         const p = seatPriceOf(it);
         if (p) row.price = p;
         return row;
@@ -1251,13 +1253,30 @@ function seatItemsOf(rec) {
   return [{ seat, ticketType }];
 }
 
-/* ── 103차 — 좌석별 양도·나눔 ──────────────────────────────────────────
+/* ── 103차 → 130차 — 좌석별 양도·양수·나눔 ─────────────────────────────
    seatItems 각 항목의 선택 필드
-     · transfer : ''(내 자리, 기본) | 'out'(양도) | 'share'(나눔 보냄)
-     · price    : 선택적 좌석별 금액(숫자). 비워 두면 rec.price 를 좌석 수로 균등 배분 */
+     · transfer : ''(내 자리, 기본) | 'out'(양도) | 'in'(양수)
+     · share    : 독립 보조 토글(나눔). 'out'·'in' 과 함께 쓸 수 있다
+                  (양도+나눔 = `양도 · 나눔`, 양수+나눔 = `양수 · 나눔`)
+     · price    : 선택적 좌석별 금액(숫자). 비워 두면 rec.price 를 좌석 수로 균등 배분
+   예전(103차) 단독 `transfer: 'share'`(나눔 보냄)는 `양도 · 나눔`과 같은 뜻이라
+   `{ transfer: 'out', share: true }` 로 읽어 하위 호환을 지킨다. */
+function normalizeSeatTransfer(rawTransfer, rawShare) {
+  const t = String(rawTransfer || '');
+  if (t === 'share') return { transfer: 'out', share: true };
+  if (t === 'out' || t === 'in') return { transfer: t, share: !!rawShare };
+  return { transfer: '', share: false };
+}
 function seatTransferOf(it) {
-  const t = String((it && it.transfer) || '');
-  return t === 'out' || t === 'share' ? t : '';
+  return normalizeSeatTransfer(it && it.transfer, it && it.share).transfer;
+}
+function seatShareOf(it) {
+  return normalizeSeatTransfer(it && it.transfer, it && it.share).share;
+}
+/* 이 좌석이 내 자리인가 — '내 자리'와 '양수'는 내가 앉는 좌석, '양도'는 남에게 간 좌석 */
+function seatIsOwn(it) {
+  const t = seatTransferOf(it);
+  return t === '' || t === 'in';
 }
 function seatPriceOf(it) {
   const n = Number(it && it.price);
@@ -1265,9 +1284,9 @@ function seatPriceOf(it) {
 }
 function seatTransferBadge(it) {
   const t = seatTransferOf(it);
-  if (t === 'out') return '양도';
-  if (t === 'share') return '나눔';
-  return '';
+  if (!t) return '';
+  const base = t === 'out' ? '양도' : '양수';
+  return seatShareOf(it) ? `${base} · 나눔` : base;
 }
 /* 좌석 하나가 차지하는 금액 — 직접 적은 금액 우선, 없으면 총액 균등 배분 */
 function seatAmountOf(rec, item) {
@@ -1281,24 +1300,30 @@ function seatAmountOf(rec, item) {
   const cnt = item && item.seat ? countSeatsInText(item.seat) : 1;
   return Math.round(total * cnt / Math.max(1, seatTotal));
 }
-/* 양도(out) 좌석의 금액 합계 — 실예매 지출에서 빼는 금액 */
+/* 실예매 지출에서 빼는 좌석 금액 — 양도(판매) 좌석과 나눔 양수(0원) 좌석.
+   나눔 양도(양도+나눔)와 레거시 단독 나눔(지출 포함)은 내 돈을 낸 것이라 빼지 않는다. */
 function seatOutDeductionOf(rec) {
   const total = Number(rec && rec.price) || 0;
   if (!total) return 0;
   let deducted = 0;
-  for (const it of seatItemsOf(rec)) if (seatTransferOf(it) === 'out') deducted += seatAmountOf(rec, it);
+  for (const it of seatItemsOf(rec)) {
+    const t = seatTransferOf(it);
+    const share = seatShareOf(it);
+    if ((t === 'out' && !share) || (t === 'in' && share)) deducted += seatAmountOf(rec, it);
+  }
   return Math.min(total, deducted);
 }
 function seatTransferSummaryOf(rec) {
   const items = seatItemsOf(rec);
   const out = items.filter((it) => seatTransferOf(it) === 'out');
-  const share = items.filter((it) => seatTransferOf(it) === 'share');
-  return { items, out, share, hasGiven: out.length + share.length > 0 };
+  const taken = items.filter((it) => seatTransferOf(it) === 'in');
+  const share = items.filter((it) => seatShareOf(it));
+  return { items, out, in: taken, share, hasGiven: out.length + taken.length > 0 };
 }
-/* 내가 앉는(또는 받은) 좌석 — 실예매 안의 양도·나눔 보낸 좌석은 뺀다 */
+/* 내가 앉는(또는 받은) 좌석 — 실예매 안의 양도 보낸 좌석은 뺀다. 양수(in)는 내 자리로 넣는다 */
 function ownSeatItemsOf(rec) {
   const items = seatItemsOf(rec);
-  if (rec && rec.status === 'booked') return items.filter((it) => !seatTransferOf(it));
+  if (rec && rec.status === 'booked') return items.filter(seatIsOwn);
   return items;
 }
 function ownSeatTextOf(rec) {
@@ -1324,21 +1349,22 @@ function hasOwnSeat(rec) {
   if (!rec || rec.status !== 'booked') return true;
   const items = seatItemsOf(rec);
   if (!items.length) return true;
-  return items.some((it) => !seatTransferOf(it));
+  return items.some(seatIsOwn);
 }
 /* 실예매인데 모든 좌석을 남에게 보냈을 때 — 'out' | 'share' | '' */
 function bookedAllGivenOf(rec) {
   if (!rec || rec.status !== 'booked') return '';
   const items = seatItemsOf(rec);
   if (!items.length) return '';
-  const given = items.filter((it) => seatTransferOf(it));
+  const given = items.filter((it) => !seatIsOwn(it));
   if (given.length !== items.length) return '';
-  return given.every((it) => seatTransferOf(it) === 'share') ? 'share' : 'out';
+  return given.every((it) => seatShareOf(it)) ? 'share' : 'out';
 }
 function seatBadgeHTML(it, { sm = false } = {}) {
   const t = seatTransferOf(it);
   if (!t) return '';
-  return `<span class="seat-xfer${sm ? ' sm' : ''} ${t}">${t === 'out' ? '양도' : '나눔'}</span>`;
+  const cls = `${t}${seatShareOf(it) ? ' share' : ''}`;
+  return `<span class="seat-xfer${sm ? ' sm' : ''} ${cls}">${esc(seatTransferBadge(it))}</span>`;
 }
 /* 좌석 이름 옆에 양도·나눔 배지를 붙인 HTML */
 function seatTextWithMarksHTML(rec, { price = false, sm = true } = {}) {
@@ -1450,12 +1476,17 @@ function seatRowsIdOf(prefix) {
   return prefix === 'c' ? 'convSeatRows' : 'seatRows';
 }
 
-function seatRowHTML({ seat = '', ticketType = '', transfer = '', price = 0 } = {}, { first = false, prefix = 'f' } = {}) {
-  /* 103차 — 좌석마다 [내 자리 | 양도 | 나눔] 상태 토글. 양도를 고르면 좌석 금액 칸이 열린다 */
-  const t = transfer === 'out' || transfer === 'share' ? transfer : '';
+/* 130차 — 좌석마다 주 선택 [내 자리 | 양도 | 양수] + 독립 보조 토글 [나눔].
+   양도·양수를 고르면 좌석 금액 칸이 열리고, 나눔은 양도·양수와 함께 켤 수 있다.
+   내 자리를 고르면 나눔은 자동으로 꺼지고 비활성화된다. */
+function seatRowHTML({ seat = '', ticketType = '', transfer = '', share = false, price = 0 } = {}, { first = false, prefix = 'f' } = {}) {
+  const norm = normalizeSeatTransfer(transfer, share);
+  const t = norm.transfer;
+  const shareOn = norm.share;
   const priceStr = Number(price) > 0 ? Number(price).toLocaleString('ko-KR') : '';
   const xbtn = (val, label) => `<button type="button" class="xfer-btn${t === val ? ' is-on' : ''}" data-xfer="${val}" aria-pressed="${t === val ? 'true' : 'false'}">${label}</button>`;
-  return `<div class="seat-line" data-transfer="${t}">
+  const shareTip = t ? '양도·양수와 함께 나눔' : '양도 또는 양수를 먼저 선택해 주세요';
+  return `<div class="seat-line" data-transfer="${t}" data-share="${shareOn ? 'true' : ''}">
       <div class="sl-main">
         <input type="text" class="sl-seat"${first ? ` id="${prefix}Seat"` : ''} autocomplete="off"
           placeholder="좌석 (예: R석 1층 B열 12번)" value="${esc(seat)}">
@@ -1464,8 +1495,11 @@ function seatRowHTML({ seat = '', ticketType = '', transfer = '', price = 0 } = 
         <button type="button" class="sl-del" data-act="seatdel" aria-label="이 좌석 줄 빼기" title="이 줄 빼기">✕</button>
       </div>
       <div class="sl-foot">
-        <div class="sl-xfer" role="group" aria-label="이 좌석 상태">${xbtn('', '내 자리')}${xbtn('out', '양도')}${xbtn('share', '나눔')}</div>
-        <label class="sl-price-wrap"${t === 'out' ? '' : ' hidden'}>
+        <div class="sl-xfer-row">
+          <div class="sl-xfer" role="group" aria-label="이 좌석 상태">${xbtn('', '내 자리')}${xbtn('out', '양도')}${xbtn('in', '양수')}</div>
+          <button type="button" class="share-btn${shareOn ? ' is-on' : ''}" data-share-btn aria-pressed="${shareOn ? 'true' : 'false'}"${t ? '' : ' disabled'} title="${shareTip}">나눔</button>
+        </div>
+        <label class="sl-price-wrap"${t ? '' : ' hidden'}>
           <span class="sl-price-label">좌석 금액</span>
           <input type="text" class="sl-price" inputmode="numeric" autocomplete="off" placeholder="비우면 균등 배분" value="${esc(priceStr)}">
         </label>
@@ -1495,9 +1529,10 @@ function seatItemsFromRows(box) {
         seat: String((line.querySelector('.sl-seat') || {}).value || '').trim(),
         ticketType: ticketTypeFromInput((line.querySelector('.sl-type') || {}).value),
       };
-      const t = line.dataset.transfer === 'out' || line.dataset.transfer === 'share' ? line.dataset.transfer : '';
+      const t = line.dataset.transfer === 'out' || line.dataset.transfer === 'in' ? line.dataset.transfer : '';
       if (t) item.transfer = t;
-      if (t === 'out') {
+      if (t && line.dataset.share === 'true') item.share = true;
+      if (t) {
         const digits = String((line.querySelector('.sl-price') || {}).value || '').replace(/[^\d]/g, '');
         if (digits && Number(digits) > 0) item.price = Number(digits);
       }
@@ -1527,20 +1562,45 @@ function bindSeatRows(bodyEl, prefix = 'f') {
   const box = $(`#${seatRowsIdOf(prefix)}`, bodyEl);
   if (!box) return () => {};
   const onClick = (ev) => {
-    /* 103차 — 좌석 상태 토글 [내 자리 | 양도 | 나눔] */
+    /* 130차 — 좌석 상태 주 선택 [내 자리 | 양도 | 양수], 나눔은 독립 보조 토글 */
     const xbtn = ev.target.closest('[data-xfer]');
     if (xbtn) {
       const line = xbtn.closest('.seat-line');
       if (!line) return;
-      const val = xbtn.dataset.xfer === 'out' || xbtn.dataset.xfer === 'share' ? xbtn.dataset.xfer : '';
+      const val = xbtn.dataset.xfer === 'out' || xbtn.dataset.xfer === 'in' ? xbtn.dataset.xfer : '';
       line.dataset.transfer = val;
-      $$('.xfer-btn', line).forEach((b) => {
+      $$('[data-xfer]', line).forEach((b) => {
         const on = (b.dataset.xfer || '') === val;
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      const shareBtn = line.querySelector('[data-share-btn]');
+      if (!val) {
+        /* 내 자리로 돌리면 나눔은 자동 해제·비활성화 */
+        line.dataset.share = '';
+        if (shareBtn) {
+          shareBtn.classList.remove('is-on');
+          shareBtn.setAttribute('aria-pressed', 'false');
+        }
+      }
+      if (shareBtn) {
+        shareBtn.disabled = !val;
+        shareBtn.title = val ? '양도·양수와 함께 나눔' : '양도 또는 양수를 먼저 선택해 주세요';
+      }
       const wrap = line.querySelector('.sl-price-wrap');
-      if (wrap) wrap.hidden = val !== 'out';
+      if (wrap) wrap.hidden = !val;
+      return;
+    }
+    const shareBtn = ev.target.closest('[data-share-btn]');
+    if (shareBtn) {
+      const line = shareBtn.closest('.seat-line');
+      if (!line) return;
+      const base = line.dataset.transfer === 'out' || line.dataset.transfer === 'in' ? line.dataset.transfer : '';
+      if (!base || shareBtn.disabled) return;
+      const on = !shareBtn.classList.contains('is-on');
+      shareBtn.classList.toggle('is-on', on);
+      shareBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      line.dataset.share = on ? 'true' : '';
       return;
     }
     const btn = ev.target.closest('[data-act]');
@@ -3920,6 +3980,27 @@ const OCR_SECTION_LABELS = /^(결제\s*정보|결제\s*금액|결제금액|결�
 const OCR_ROW_LABELS = /^(기본|수수료|쿠폰|합계|할인|할인\s*금액|할인금액|티켓\s*금액|티켓금액|예매\s*수수료|예매수수료|배송료|결제금액|결제\s*금액|총\s*결제\s*금액|가격|가격\s*등급|좌석\s*정보|티켓\s*번호)$/;
 const OCR_AMOUNT_LINE = /^[-–−]?\s*[\d,]{3,}\s*(원|₩|₴|g|G)?$/;
 
+/* 130차 — 영수증/내역서 필드 라벨만 있는 문자열.
+   `할인쿠폰` 값으로 `총 결제금액`·`배송료`·`예매번호` 같은 다음 필드 라벨이 끌려오는
+   오탐을 버리기 위한 목록(숫자·할인·쿠폰 같은 실제 값 단서가 없는 순수 라벨). */
+const OCR_FIELD_LABEL_ONLY = /^(?:총\s*결제\s*금액|최종\s*결제\s*금액|결제\s*금액|결제금액|총\s*금액|총금액|합\s*계|합계|할인\s*금액|할인금액|할인\s*쿠폰(?:\s*명)?|쿠폰\s*명?|적용\s*쿠폰|쿠폰|할인|티켓\s*금액|티켓금액|예매\s*수수료|예매수수료|취소\s*수수료|취소수수료|수수료|배송\s*료|배송료|배송\s*비|배송비|배송|현장\s*수령|현장수령|티켓\s*수령(?:\s*방법)?|티켓수령(?:\s*방법)?|예매\s*번호|예매번호|예매\s*일(?:자)?|예매일|예매자(?:\s*명)?|관람\s*일시|관람일시|관람\s*일|공연\s*일시|관람\s*장소|공연\s*장소|공연장|공연장소|좌석\s*(?:위치|정보)?|좌석|권종(?:\s*명)?|가격\s*등급|가격등급|결제\s*수단|결제수단|현금\s*영수증|기본|결제\s*정보|예매\s*정보|예매\s*내역|결제\s*내역|티켓\s*명|공연\s*명|작품\s*명|상품\s*명|예매처)$/;
+
+function ocrFieldLabelOnly(value) {
+  const first = String(value || '').split('|')[0]
+    .replace(/^[\s:：·\-–—>]+/, '')
+    .replace(/[\s:：?？]+$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!first) return false;
+  if (OCR_FIELD_LABEL_ONLY.test(first)) return true;
+  /* `총 결제금액 42,000원` 처럼 라벨 뒤에 금액만 붙은 줄도 필드 라벨로 본다 */
+  const stripped = first
+    .replace(/\s*[-–−]?\s*[\d,]+\s*(?:원|₩|₴)?\s*$/, '')
+    .replace(/[\s:：?？]+$/, '')
+    .trim();
+  return !!stripped && stripped !== first && OCR_FIELD_LABEL_ONLY.test(stripped);
+}
+
 /* 줄 끝에 붙은 금액을 떼어 낸다 — '넌 틀리지 않았다고 33,000원' → '넌 틀리지 않았다고'
    글자에 붙은 숫자(티켓 번호 T1234567890)는 건드리지 않는다. */
 function ocrStripAmount(text) {
@@ -3990,6 +4071,8 @@ function ocrCollectRow(lines, re, { maxLines = 2, stripAmount = true } = {}) {
     const firstCell = line.split('|')[0].trim();
     if (OCR_SECTION_LABELS.test(line) || OCR_ROW_LABELS.test(line)) break;
     if (line.includes('|') && (OCR_SECTION_LABELS.test(firstCell) || OCR_ROW_LABELS.test(firstCell))) break;
+    /* 130차 — 금액이 붙은 필드 라벨 줄(`총 결제금액 42,000원`)도 다음 필드라 값을 끌어오지 않는다 */
+    if (ocrFieldLabelOnly(line)) break;
     if (!value) {
       if (OCR_AMOUNT_LINE.test(line)) break;
       value = stripAmount ? ocrStripAmount(line) : line;
@@ -4039,6 +4122,8 @@ function ocrCleanCoupon(value) {
     .replace(/\s{2,}/g, ' ')
     .trim();
   if (!text || text.length < 2 || /^[-–−]?\s*[\d,]+\s*원?$/.test(text)) return '';
+  /* 130차 — `총 결제금액`·`할인금액`·`배송료`·`예매번호` 같은 필드 라벨은 할인쿠폰이 아니다 */
+  if (ocrFieldLabelOnly(text)) return '';
   /* 113차 — 배송료(`0원/현장수령`)나 배송료 라벨은 할인쿠폰이 아니다 */
   if (/^(?:[-–−]?\s*[\d,]+\s*원\s*[\/·|]?\s*)?(?:현장\s*수령|배송\s*료)$/.test(text)) return '';
   if (/^배송\s*료\s*[:：]?\s*[-–−]?\s*[\d,]+\s*원?$/.test(text)) return '';
@@ -4231,6 +4316,7 @@ function ocrCouponSplitValue(lines) {
       if (!cand) continue;
       if (OCR_SECTION_LABELS.test(cand)) break;
       if (OCR_ROW_LABELS.test(cand) && !/^[-–−]?\s*[\d,]+\s*원/.test(cand)) break;
+      if (ocrFieldLabelOnly(cand)) break; // 130차 — 바로 다음 줄이 `총 결제금액` 같은 필드 라벨이면 빈 값
       text = cand;
       idx += n;
       break;
@@ -4242,6 +4328,7 @@ function ocrCouponSplitValue(lines) {
     const next = lines[idx + n].trim();
     if (!next) continue;
     if (OCR_SECTION_LABELS.test(next) || OCR_ROW_LABELS.test(next)) break;
+    if (ocrFieldLabelOnly(next)) break; // 130차 — 쿠폰 설명으로 필드 라벨을 붙이지 않는다
     if (/^[(（\[]/.test(next)) {
       text = amountOnly ? `${text}${next}` : ocrJoinPart(text, next);
       amountOnly = false;
@@ -5166,9 +5253,10 @@ function computeStampPlan() {
       seats.forEach((s, si) => {
         let e = entries[si];
         const stSeat = st.seats[si];
-        /* 103차 — 실예매 좌석에 양도·나눔이 체크돼 있으면 도장판 자동 적립 기본값을 제외로 둔다.
+        /* 103차 → 130차 — 실예매 좌석이 양도(남에게 감)면 도장판 자동 적립 기본값을 제외로 둔다.
+           양수(in)는 내 자리라 적립 대상에 남긴다.
            (사용자가 회차 배정·관극 카드에서 ‘＋ 적립 추가’로 수동 변경할 수 있다) */
-        const givenSeat = seatTransferOf(seatItemsOf(rec)[si]) !== '';
+        const givenSeat = !seatIsOwn(seatItemsOf(rec)[si]);
         if (e.mode === 'exclude' || (e.mode === 'auto' && givenSeat)) { stSeat.state = 'excluded'; stSeat.count = e.count; return; }
         if (si === 0 && legacyBoard && e.mode === 'auto' && !e.boardId && e.count === 1 && !e.carry.length) {
           e = { ...e, mode: 'stamp', boardId: legacyBoard.id };
@@ -5609,8 +5697,8 @@ function bindStampManage(container, { onChange } = {}) {
       const want = modeBtn.dataset.smMode;
       let patch;
       if (want === 'exclude') {
-        /* 103차 — 양도·나눔 좌석은 기본이 제외라서 ‘제외됨’을 누르면 적립으로 바뀐다 */
-        const givenSeat = seatTransferOf(seatItemsOf(rec)[seatIdx]) !== '';
+        /* 103차 → 130차 — 양도 좌석은 기본이 제외라서 ‘제외됨’을 누르면 적립으로 바뀐다 */
+        const givenSeat = !seatIsOwn(seatItemsOf(rec)[seatIdx]);
         if (cur.mode === 'exclude') patch = { mode: 'auto', carry: [] };
         else if (cur.mode === 'auto' && givenSeat) patch = { mode: 'stamp' };
         else patch = { mode: 'exclude' };
@@ -6848,8 +6936,10 @@ function myRecordsFor(show) {
    양도(out)로 넘긴 기록은 내가 보지 않으므로 뺀다. */
 function isMyRecord(rec) {
   if (!rec) return false;
-  if (rec.status !== 'transfer') return true;
-  return rec.transferKind === 'in' || rec.transferKind === 'share';
+  if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
+  /* 130차 — 실예매 안의 좌석별 양도·양수도 반영: 양수(in)는 내 자리, 모든 좌석을 양도했으면 내 기록이 아니다 */
+  if (rec.status === 'booked') return hasOwnSeat(rec);
+  return true;
 }
 
 function recordForPerformance(show, perf) {
@@ -12585,14 +12675,26 @@ function showKeyOf(rec) {
 function expenseInfoOf(rec) {
   const price = Number(rec.price) || 0;
   if (rec.status === 'booked') {
-    const { out, share } = seatTransferSummaryOf(rec);
-    if (!out.length && !share.length) return { included: true, amount: price, kind: 'booked', label: '' };
+    /* 130차 — 좌석별 양도(out)·양수(in) + 나눔(share) 조합까지 지출에 반영:
+       양도만=제외, 양도+나눔·나눔 양수(레거시 포함)=포함, 양수=포함, 양수+나눔=0원 */
+    const items = seatItemsOf(rec);
+    if (!items.some((it) => seatTransferOf(it))) return { included: true, amount: price, kind: 'booked', label: '' };
+    let outOnly = 0; let outShare = 0; let inPaid = 0; let inShare = 0;
+    for (const it of items) {
+      const t = seatTransferOf(it);
+      const share = seatShareOf(it);
+      if (t === 'out') { if (share) outShare += 1; else outOnly += 1; }
+      else if (t === 'in') { if (share) inShare += 1; else inPaid += 1; }
+    }
     const notes = [];
-    if (out.length) notes.push(`양도 ${out.length}석 제외`);
-    if (share.length) notes.push(`나눔 ${share.length}석 포함`);
+    if (outOnly) notes.push(`양도 ${outOnly}석 제외`);
+    if (outShare) notes.push(`나눔 ${outShare}석 포함`);
+    if (inPaid) notes.push(`양수 ${inPaid}석 포함`);
+    if (inShare) notes.push(`나눔 양수 ${inShare}석 0원`);
     const deducted = seatOutDeductionOf(rec);
     const amount = Math.max(0, price - deducted);
-    if (price > 0 && amount <= 0) {
+    const mineSeat = items.some(seatIsOwn);
+    if (price > 0 && amount <= 0 && !mineSeat) {
       return { included: false, amount: 0, kind: 'bookedGiven', label: `${notes.join(' · ')} · 지출 제외` };
     }
     return { included: true, amount, kind: 'booked', label: notes.join(' · ') };
@@ -13959,9 +14061,12 @@ function transferEntries() {
     seatItemsOf(rec).forEach((it, idx) => {
       const t = seatTransferOf(it);
       if (!t) return;
+      const share = seatShareOf(it);
+      const keys = [t];
+      if (share) keys.push('share'); // 양도·양수에 나눔이 붙은 좌석은 나눔 필터에도 보인다
       out.push({
         source: 'seat', rec, date, time: rec.time || '',
-        dir: t, share: t === 'share', keys: [t],
+        dir: t, share, keys,
         seat: it.seat || `좌석 ${idx + 1}`, idx,
         amount: seatAmountOf(rec, it),
       });
@@ -13979,15 +14084,27 @@ function transferEntryCardHTML(entry) {
   const rec = entry.rec;
   if (entry.source === 'transfer') return recordCardHTML(rec, { note: transferExpenseNote(rec), showDate: true });
   const isOut = entry.dir === 'out';
-  const note = isOut
-    ? `좌석별 양도 · ${moneyText(entry.amount)} 지출 제외`
-    : `좌석별 나눔 · ${moneyText(entry.amount)} 지출 포함`;
+  const isIn = entry.dir === 'in';
+  let badgeText = '나눔';
+  let note = `좌석별 나눔 · ${moneyText(entry.amount)} 지출 포함`;
+  if (isOut) {
+    badgeText = entry.share ? '양도 · 나눔' : '양도';
+    note = entry.share
+      ? `좌석별 나눔 양도 · ${moneyText(entry.amount)} 지출 포함`
+      : `좌석별 양도 · ${moneyText(entry.amount)} 지출 제외`;
+  } else if (isIn) {
+    badgeText = entry.share ? '양수 · 나눔' : '양수';
+    note = entry.share
+      ? '좌석별 나눔 양수 · 0원'
+      : `좌석별 양수 · ${moneyText(entry.amount)} 지출 포함`;
+  }
   return recordCardHTML(rec, {
     note, showDate: true,
-    badgeText: isOut ? '양도' : '나눔',
+    badgeText,
     badgeCls: 'transfer',
     seatHTMLOverride: esc(entry.seat),
-    priceOverride: isOut ? entry.amount : null,
+    /* 좌석 카드 금액은 이 좌석의 몫 — 나눔 양수(0원)는 금액을 숨긴다 */
+    priceOverride: isIn && entry.share ? 0 : entry.amount,
   });
 }
 
