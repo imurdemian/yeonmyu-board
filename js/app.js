@@ -5026,7 +5026,7 @@ function pendingStampRecords(showId, titleHint = '') {
   const planned = [];
   if (!showId && !titleHint) return { booked, planned };
   for (const r of state.records) {
-    if (!r || !r.date || r.status === 'transfer') continue;
+    if (!r || !r.date || !isMyRecord(r)) continue;
     if (!recordMatchesShowRef(r, showId, titleHint)) continue;
     if (r.status === 'booked') {
       if (!isShowTimeReached(r)) booked.push(r);
@@ -6853,7 +6853,7 @@ function isMyRecord(rec) {
 }
 
 function recordForPerformance(show, perf) {
-  const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
+  const recs = myRecordsFor(show).filter(isMyRecord);
   const exact = recs.find((r) => r.date === perf.date && normTime(r.time) === normTime(perf.time));
   if (exact) return exact;
   return recs.find((r) => r.date === perf.date && !normTime(r.time)) || null;
@@ -6863,7 +6863,7 @@ function recordForPerformance(show, perf) {
 function openShowPage(showId, { backTo = null, fromRecord = null } = {}) {
   const show = showById(showId);
   if (!show) { toast('작품 정보를 찾지 못했어요.', '⚠️'); return; }
-  const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer').slice()
+  const recs = myRecordsFor(show).filter(isMyRecord).slice()
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
   const today = todayISO();
   const next = recs.find((r) => r.date && r.date >= today);
@@ -6914,7 +6914,7 @@ function renderShowPage({ keepScroll = true } = {}) {
 
 function spHeroHTML(show) {
   const posterUrl = posterUrlFor(show);
-  const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
+  const recs = myRecordsFor(show).filter(isMyRecord);
   const planned = recs.filter((r) => r.status === 'planned').length;
   const booked = recs.filter((r) => r.status === 'booked').length;
   const allLinks = officialLinksOf(show);
@@ -7248,8 +7248,8 @@ function spEventsHTML(show) {
   }
   const mine = new Map();
   for (const rec of myRecordsFor(show)) {
-    if (rec.status === 'transfer' || !rec.date) continue;
-    const done = rec.status === 'booked' && isShowTimeReached(rec);
+    if (!isMyRecord(rec) || !rec.date) continue;
+    const done = (rec.status === 'booked' || rec.status === 'transfer') && isShowTimeReached(rec);
     if (mine.get(rec.date) === 'done') continue;
     mine.set(rec.date, done ? 'done' : 'upcoming');
   }
@@ -7593,7 +7593,7 @@ function openShowDateSheet(show, iso) {
     return `<div class="ds-perf${rec ? ' is-mine' : ''}">
         <div class="ds-perf-top"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>
           ${p.badge ? `<span class="ds-badge">${esc(p.badge)}</span>` : ''}
-          ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : '🎫 실예매'}</span>` : ''}</div>
+          ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : (rec.status === 'transfer' ? `🤝 ${transferLabel(rec)}` : '🎫 실예매')}</span>` : ''}</div>
         ${/* 57차 — 배우 칩을 시각 바로 아래로 올리고 크게 키운다(날짜를 누르는 이유가 「그날 누가 하나」라서) */ ''}
         <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
           ? (Array.isArray(p.cast) ? p.cast : []).map((n) => {
@@ -14274,7 +14274,7 @@ async function init() {
 
 function updateBrandSub() {
   const upcoming = state.records
-    .filter((r) => r.date && r.date >= todayISO() && r.status !== 'transfer')
+    .filter((r) => r.date && r.date >= todayISO() && isMyRecord(r))
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`))[0];
   if (!upcoming) {
     els.brandSub.textContent = '예매부터 관람 기록까지';
