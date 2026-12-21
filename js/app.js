@@ -7637,7 +7637,7 @@ function spCastHTML(show) {
         <span class="sp-chips">${groupLines(group)}</span>
       </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.${show.castNote ? ` ${esc(show.castNote)}` : ''}</p>
+    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.</p>
   </section>`;
 }
 
