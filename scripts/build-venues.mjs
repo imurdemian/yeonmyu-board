@@ -37,6 +37,9 @@ const NOTES = {
   seokyeong: 'NOL 서경스퀘어 스콘 1관 공식 좌석배치도 (1층 0~13열 · 2층 14~19열, A·B·C구역)',
   yegreen: '예그린씨어터 공식 좌석배치도 (A구역 · B구역 1~10열)',
   shart: 'SH아트홀 공식 좌석배치도 (1층 A·B·C블록 · 2층 D·E블록)',
+  linkthespace1: '링크더스페이스 1관 좌석배치도 (1층 A~J열 182석 · 2층 A~E열 97석, 티켓링크 〈브로큰 넘버스〉 배치도 기준 · 2층 오른쪽 블록 16 중복 인쇄는 도면 오타)',
+  lguplus: 'LG아트센터 서울 (U+ 스테이지) 〈두 번째 아이〉 공식 좌석배치도 (무대석 테이블석 1~32·바스툴석 1~18·일렬석 S열 1~10 · 1층 E~N열 · 2층 O~Q열 · 발코니석 L·R 각 1~12)',
+  yes24_artwon1: '예스24아트원(구.대학로아트원씨어터) 1관 〈앨런 튜링〉 예매처·등급별 공식 좌석배치도 (1F A~M열 22→1번 · 2F N~Q열 23/22/18/20→1번)',
 };
 
 function seatCountOf(floors) {
@@ -77,6 +80,8 @@ function buildVenues() {
       zoneNames: !!layout.zoneNames,
       keyFmt: layout.keyFmt || '{row}-{num}',
       ...(layout.floorMap ? { floorMap: layout.floorMap } : {}),
+      /* 112차 — 3면 반원 등 곡선 배치(curve)는 있는 극장만 그대로 내보낸다 */
+      ...(layout.curve ? { curve: layout.curve } : {}),
       seatCount: seatCountOf(floors),
       note: NOTES[layout.id] || '',
       floors,

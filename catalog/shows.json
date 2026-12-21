@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-20T21:36:55.300Z",
+  "generatedAt": "2026-12-21T02:18:52.775Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -74163,7 +74163,8 @@
           "sourceLabel": "LG아트센터 공식 홈페이지 (2026-12-15 확인)",
           "note": "LG아트센터 서울 U+스테이지 1F·2F. 무대 위 무대석 좌석 포함."
         }
-      ]
+      ],
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf308052",
@@ -87658,7 +87659,8 @@
         "박두호": "./assets/actors/actor-53056.webp",
         "조훈": "./assets/actors/actor-44430.webp",
         "곽민수": "./assets/actors/actor-53478.webp"
-      }
+      },
+      "venueId": "yes24_artwon1"
     },
     {
       "id": "show_cat_k-pf308445",
@@ -127989,7 +127991,8 @@
           "sourceLabel": "2026 아나키스트 공식 X · 3차 티켓오픈 안내 (2026-09-28)",
           "note": "예스24아트원 1관(B2F 1층·B1F 2층). A~M열/N~Q열, 예매처(티켓링크/예스24티켓)·등급(R석/S석)별 좌석 구분, 판매보류석 표시."
         }
-      ]
+      ],
+      "venueId": "yes24_artwon1"
     },
     {
       "id": "show_cat_k-pf298596",
@@ -144824,7 +144827,8 @@
       "kopisId": "PF302846",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-12T13:20:01+09:00",
-      "updatedAt": "2026-10-12T13:20:01+09:00"
+      "updatedAt": "2026-10-12T13:20:01+09:00",
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf303292",
@@ -152046,7 +152050,8 @@
       "kopisId": "PF300537",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-09T18:00:00+09:00",
-      "updatedAt": "2026-09-09T18:00:00+09:00"
+      "updatedAt": "2026-09-09T18:00:00+09:00",
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf305857",
@@ -167183,7 +167188,8 @@
           "sourceLabel": "음악극 브로크백 마운틴 공식 X · 1차 티켓 오픈 안내 (2026-05-15)",
           "note": "예스24아트원 1관. 예매처(예스24티켓/티켓링크)와 등급(R석/S석), 판매보류석 색 구분."
         }
-      ]
+      ],
+      "venueId": "yes24_artwon1"
     },
     {
       "id": "show_cat_k-pf291233",
@@ -169048,7 +169054,8 @@
       "kopisId": "PF292296",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-06T13:02:41+09:00",
-      "updatedAt": "2026-07-06T13:02:41+09:00"
+      "updatedAt": "2026-07-06T13:02:41+09:00",
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf294122",
@@ -217683,7 +217690,8 @@
           "sourceLabel": "쇼플레이 공식 X · 1차 티켓 오픈 안내 (2026-01-27)",
           "note": "예스24아트원 1관. 1층 A~M열·2층 N~R열 예매처별 좌석 구분."
         }
-      ]
+      ],
+      "venueId": "yes24_artwon1"
     },
     {
       "id": "show_cat_k-pf286500",
@@ -219709,7 +219717,8 @@
           "sourceLabel": "LG아트센터 공식 홈페이지 · 좌석배치도",
           "note": "LG아트센터 서울 U+ 스테이지. A~D구역 1층·2층 SEAT GUIDE."
         }
-      ]
+      ],
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf285149",
@@ -235031,7 +235040,8 @@
       "kopisId": "PF289641",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-12T13:25:51+09:00",
-      "updatedAt": "2026-05-12T13:25:51+09:00"
+      "updatedAt": "2026-05-12T13:25:51+09:00",
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf290411",
@@ -264405,7 +264415,8 @@
           "sourceLabel": "해븐마니아 공식 X · 마지막 티켓 오픈 안내 (2025-11-20)",
           "note": "LG아트센터 서울 U+ 스테이지. 예매처(예스24/LG아트센터 서울)별 판매 좌석 구분. 발코니석은 난간과 공연장 바로 인해 일부 장면에서 관람에 불편을 느끼실 수 있습니다."
         }
-      ]
+      ],
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf278374",
@@ -272929,7 +272940,8 @@
           "sourceLabel": "(주)수컴퍼니 공식 X · 좌석배치도&할인 정보 안내 (2025-11-23)",
           "note": "LG아트센터 서울 U+ 스테이지. 1F A~Q열(A~N 전체 + O~Q 일부), BL/BR(발코니) 포함."
         }
-      ]
+      ],
+      "venueId": "lguplus"
     },
     {
       "id": "show_cat_k-pf282550",

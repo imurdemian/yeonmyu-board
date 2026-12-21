@@ -20,7 +20,10 @@ const CARD_GAP = 8;
 const ROLE_HEAD_H = 24;
 const ROLE_HEAD_PAD = 2;
 const BLOCK_GAP = 16;
-const SUMMARY_H = 84;
+/* 112차 — 캐스트 사진 비율은 줄이고 관람 횟수·좌석도 비율은 크게 키웠다 */
+const SUMMARY_H = 124;
+const SIDE_SPLIT = 0.58;   // 좌·우 배치: 왼쪽(정보+좌석도) 가로 비율
+const STACK_SPLIT = 0.42;  // 상·하 배치: 위 줄에서 왼쪽(정보) 가로 비율(나머지는 좌석도)
 /* 53차 — 한 줄에 나란히 놓는 소규모 배역 짝 */
 const PAIR_GAP = 20;        // 두 배역 사이(가운데 세로 구분선) 여백
 const SMALL_ROLE_MAX = 2;   // 이 인원 이하인 배역끼리만 짝짓는다(3명 이상은 단독 줄)
@@ -284,7 +287,7 @@ function seatMapGeometry(layout, width) {
     }
   }
   const avail = width - 26;
-  const cell = clamp(avail / Math.max(1, maxUnits), 4.5, 9.5);
+  const cell = clamp(avail / Math.max(1, maxUnits), 4.5, 12.5);
   const rowH = Math.max(6, cell * 1.34);
   const height = 20 + floors * 13 + rows * rowH + gaps * (rowH * 0.5) + 8;
   return { cell, rowH, height };
@@ -293,22 +296,22 @@ function seatMapGeometry(layout, width) {
 function drawSeatMap(ctx, layout, marks, { x, y, width, pal }) {
   const { cell, rowH } = seatMapGeometry(layout, width);
   const left = x;
-  const labelW = 18;
+  const labelW = 22;
   const gridW = width - labelW - 4;
   let cy = y + 4;
   for (const floor of layout.floors) {
     ctx.fillStyle = BASE.muted;
-    ctx.font = FONT(700, 8.5);
+    ctx.font = FONT(700, 10);
     ctx.textAlign = 'left';
-    ctx.fillText(floor.label, left, cy + 8);
-    cy += 12;
+    ctx.fillText(floor.label, left, cy + 9);
+    cy += 13;
     for (const row of floor.rows) {
       if (row.gapRow) { cy += rowH * 0.5; continue; }
       const units = row.cells.reduce((s, c) => s + (c.gap != null ? c.gap : 1), 0);
       const w = units * cell;
       let cx = left + labelW + Math.max(0, (gridW - w) / 2);
       ctx.fillStyle = BASE.muted;
-      ctx.font = FONT(600, 7);
+      ctx.font = FONT(600, 8);
       ctx.textAlign = 'right';
       ctx.fillText(rowText(row.label), left + labelW - 3, cy + cell * 0.88);
       for (const c of row.cells) {
@@ -351,7 +354,7 @@ function drawCurvedMap(ctx, layout, marks, { x, y, width, pal }) {
   for (const seat of geo.seats) {
     const px = x + seat.x * width;
     const py = top + seat.y * h;
-    const size = clamp(seat.size * width * 1.55, 3.6, 9);
+    const size = clamp(seat.size * width * 1.55, 3.6, 10.5);
     const mark = marks && marks.get(seat.key);
     const n = mark ? ((mark.recs && mark.recs.length) || 1) : 0;
     ctx.save();
@@ -430,29 +433,30 @@ function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal, face }) 
   grad.addColorStop(1, 'rgba(8,10,8,0.78)');
   ctx.fillStyle = grad;
   ctx.fillRect(x, y + h * 0.44, w, h * 0.56);
+  const small = h < 90;
   ctx.save();
-  ctx.translate(x + 11, y + h - 26);
+  ctx.translate(x + 11, y + h - (small ? 24 : 26));
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = '#ffffff';
-  ctx.font = FONT(700, 11);
+  ctx.font = FONT(700, small ? 10 : 11);
   ctx.textAlign = 'left';
   ctx.shadowColor = 'rgba(0,0,0,0.5)';
   ctx.shadowBlur = 3;
-  ctx.fillText(fitText(ctx, name, h - 58), 0, 0);
+  ctx.fillText(fitText(ctx, name, h - (small ? 32 : 58)), 0, 0);
   ctx.shadowBlur = 0;
   ctx.shadowColor = 'transparent';
   ctx.restore();
   ctx.textAlign = 'right';
   const tail = ` / ${total || '-'}`;
-  ctx.font = FONT(700, 10.5);
+  ctx.font = FONT(700, small ? 9.5 : 10.5);
   const tailW = ctx.measureText(tail).width;
-  const rightEdge = x + w - 8;
-  ctx.font = FONT(800, 16);
+  const rightEdge = x + w - (small ? 6 : 8);
+  ctx.font = FONT(800, small ? 14 : 16);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(String(count), rightEdge - tailW, y + h - 8);
-  ctx.font = FONT(700, 10.5);
+  ctx.fillText(String(count), rightEdge - tailW, y + h - (small ? 6 : 8));
+  ctx.font = FONT(700, small ? 9.5 : 10.5);
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.fillText(tail, rightEdge, y + h - 8);
+  ctx.fillText(tail, rightEdge, y + h - (small ? 6 : 8));
   ctx.restore();
   ctx.textAlign = 'left';
 }
@@ -541,7 +545,7 @@ function drawBackdrop(ctx, w, h, poster, pal) {
 }
 
 /* ── 정산표 정보 칼럼 도우미 ─────────────────────────────────────── */
-const infoWidthFor = (stacked) => (stacked ? W * 0.46 : W * 0.5) - PAD - 16;
+const infoWidthFor = (stacked) => (stacked ? W * STACK_SPLIT : W * SIDE_SPLIT) - PAD - 16;
 function infoHeightFor(titleLines, sec) {
   let y = 16 + 24 + titleLines.length * 32;
   if (dotDate(sec.periodStart) || dotDate(sec.periodEnd)) y += 19;
@@ -605,7 +609,7 @@ export async function drawSettlePNG(model) {
       ? (!!probeCurved && probeCurved.geo.aspect < 0.85)
       : (probeH < W * 0.24));
     const stacked = wide || rows > 12;
-    const mapW = stacked ? W * 0.5 : W * 0.5 - PAD - 10;
+    const mapW = stacked ? W * (1 - STACK_SPLIT) - PAD : W * SIDE_SPLIT - PAD - 10;
     const curved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, mapW) : null;
     const flat = sec.layout && !sec.layout.curve ? seatMapGeometry(sec.layout, mapW) : null;
     const mapH = curved ? curved.height : (flat ? flat.height : 0);
@@ -619,18 +623,18 @@ export async function drawSettlePNG(model) {
   });
 
   /* 카드 크기·높이 계산 */
-  const COLS_SIDE = 4;
-  const COLS_STACK = 6;
+  const COLS_SIDE = 5;
+  const COLS_STACK = 8;
   for (const plan of plans) {
     const { group } = plan;
     const blocks = roleBlocks(group);
     /* 한 배역에 배우가 몇 명인지에 맞춰 열 수를 정한다(빈 칸이 크게 남지 않게) */
     const maxPerRole = blocks.reduce((m, blk) => Math.max(m, blk.rows.length), 1);
     const cols = Math.max(2, Math.min(plan.stacked ? COLS_STACK : COLS_SIDE, maxPerRole));
-    const rightW = plan.stacked ? (W - PAD * 2) : W * 0.5 - PAD - 6;
-    const maxCardW = plan.stacked ? 94 : 82;
+    const rightW = plan.stacked ? (W - PAD * 2) : W * (1 - SIDE_SPLIT) - PAD - 6;
+    const maxCardW = plan.stacked ? 66 : 58;
     const cardW = Math.min(maxCardW, Math.floor((rightW - (cols - 1) * CARD_GAP) / cols));
-    const cardH = Math.round(cardW * 1.3);
+    const cardH = Math.round(cardW * 1.24);
     const blockH = (n) => ROLE_HEAD_H + ROLE_HEAD_PAD + n * (cardH + CARD_GAP) - CARD_GAP + BLOCK_GAP;
     /* 53차 — 상·하 배치에서는 소규모 배역 둘을 한 줄에 짝짓고, 그 높이로 잡는다 */
     const rowWOf = (n) => Math.min(n, cols) * (cardW + CARD_GAP) - CARD_GAP;
@@ -707,11 +711,11 @@ export async function drawSettlePNG(model) {
     }
     ly += 10;
 
-    /* 총 관람 횟수 — 정보 칼럼 안 가운데 정렬된 요약 카드 */
-    const boxW = Math.min(infoW, 264);
+    /* 총 관람 횟수 — 정보 칼럼 안 가운데 정렬된 요약 카드(112차: 더 크게) */
+    const boxW = Math.min(infoW, 340);
     const boxX = infoX + (infoW - boxW) / 2;
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
-    roundRect(ctx, boxX, ly, boxW, SUMMARY_H, 14);
+    roundRect(ctx, boxX, ly, boxW, SUMMARY_H, 16);
     ctx.fill();
     ctx.strokeStyle = pal.line;
     ctx.lineWidth = 1;
@@ -719,29 +723,29 @@ export async function drawSettlePNG(model) {
     const myCount = String(sec.myCount || 0);
     const rounds = String(sec.totalRounds || 0);
     const tailTxt = ` / ${rounds}`;
-    ctx.font = FONT(800, 42);
+    ctx.font = FONT(800, 60);
     const countW = ctx.measureText(myCount).width;
-    ctx.font = FONT(700, 19);
+    ctx.font = FONT(700, 25);
     const tailW = ctx.measureText(tailTxt).width;
-    const numX = infoCx - (countW + 2 + tailW) / 2;
+    const numX = infoCx - (countW + 4 + tailW) / 2;
     ctx.textAlign = 'left';
     ctx.fillStyle = BASE.ink;
-    ctx.font = FONT(800, 42);
-    ctx.fillText(myCount, numX, ly + 45);
+    ctx.font = FONT(800, 60);
+    ctx.fillText(myCount, numX, ly + 68);
     ctx.fillStyle = pal.accent;
-    ctx.font = FONT(700, 19);
-    ctx.fillText(tailTxt, numX + countW + 2, ly + 45);
+    ctx.font = FONT(700, 25);
+    ctx.fillText(tailTxt, numX + countW + 4, ly + 68);
     ctx.fillStyle = BASE.muted;
-    ctx.font = FONT(600, 10.5);
+    ctx.font = FONT(600, 11.5);
     ctx.textAlign = 'center';
-    ctx.fillText('내 관람 횟수 / 전체 공연 회차수', infoCx, ly + 68);
+    ctx.fillText('내 관람 횟수 / 전체 공연 회차수', infoCx, ly + 104);
     ctx.textAlign = 'left';
     const infoBottom = ly + SUMMARY_H;
 
     /* ── 좌석배치도 ──
        상·하 배치면 오른쪽 위에, 좌·우 배치면 왼쪽 정보 아래에 놓는다(겹치지 않게) */
-    const mapX = stacked ? W * 0.46 : PAD;
-    const mapW = stacked ? W * 0.5 : W * 0.5 - PAD - 10;
+    const mapX = stacked ? W * STACK_SPLIT : PAD;
+    const mapW = stacked ? W * (1 - STACK_SPLIT) - PAD : W * SIDE_SPLIT - PAD - 10;
     let my = stacked ? top + Math.max(2, (plan.infoH - plan.mapBlockH) / 2) : infoBottom + 18;
     if (sec.layout && sec.layout.curve) {
       my += drawCurvedMap(ctx, sec.layout, sec.marks, { x: mapX, y: my, width: mapW, pal });
@@ -774,8 +778,8 @@ export async function drawSettlePNG(model) {
     /* ── 배우 카드 ── */
     /* 좌·우 배치에서는 배우 카드 묶음을 섹션 세로 가운데로 놓아 위아래 여백을 고르게 한다 */
     let cy2 = stacked ? top + plan.topH : top + Math.max(4, (plan.topH - plan.castH) / 2);
-    const castX = stacked ? PAD : W * 0.5 + 6;
-    const castW = stacked ? W - PAD * 2 : W * 0.5 - PAD - 6;
+    const castX = stacked ? PAD : W * SIDE_SPLIT + 6;
+    const castW = stacked ? W - PAD * 2 : W * (1 - SIDE_SPLIT) - PAD - 6;
     if (group && blocks.length) {
       for (const entry of plan.castRows) {
         /* 한 줄에 놓을 반쪽들: 단독이면 castW 전체, 짝이면 왼쪽·오른쪽 */

@@ -1826,6 +1826,22 @@ span.rv-star { cursor: default; }
   flex-direction: column;
   gap: 10px;
 }
+/* 112차 — 같은 공연의 도장판 여러 장을 카드 하나 안에 구분선으로 이어 붙인다 */
+.stamp-show-card { gap: 0; }
+.stamp-board-part { display: flex; flex-direction: column; gap: 10px; }
+.sb-divider { height: 0; border-top: 1px dashed var(--border-strong); margin: 12px 0; }
+.sb-group-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.sb-group-name { min-width: 0; font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-group-n { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+/* 112차 — 도장판 카드의 자동 배수 적립 안내 */
+.sb-auto-note {
+  align-self: flex-start; margin-top: -3px; padding: 3px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; color: var(--gold); background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+}
 .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sb-head > div { min-width: 0; }
 .sb-title {
@@ -1996,7 +2012,14 @@ span.rv-star { cursor: default; }
   padding: 8px 9px; border-radius: 10px;
   background: var(--surface-2); border: 1px solid var(--border);
 }
-.sm-seat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sm-seat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* 112차 — 자동 적립 배수 이벤트 배지(더블·트리플·쿼드 적립 이벤트) */
+.sm-auto-badge {
+  flex: 0 0 auto; margin-left: auto; padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  color: var(--gold); background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
+}
 .sm-seat-name { font-size: 12px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sm-state {
   flex: 0 0 auto; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
@@ -3516,6 +3539,18 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 }
 .actor-card-head .pill { flex: 0 0 auto; font-size: 10px; }
 .actor-card .cast-count-chip { background: var(--surface); }
+/* 112차 — 좌석표 정산의 배우별 관람 칩도 공연정보 배우칩과 같은 규칙
+   (아바타 34px · castRowSizes 균형 줄 · .sp-cast-line)으로 맞춘다 */
+.seat-cast-lines { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.seat-cast-chip { cursor: default; background: var(--surface); }
+.seat-cast-chip.is-zero { background: transparent; border-style: dashed; color: var(--text-muted); }
+.seat-cast-chip.is-zero .sp-cast-name { font-weight: 600; color: var(--text-muted); }
+.seat-cast-chip .ccc-n { font-size: 10.5px; font-weight: 800; color: var(--accent-ink); opacity: 1; margin-left: 1px; }
+.seat-cast-chip.is-zero .ccc-n { color: var(--text-muted); }
+@media (max-width: 430px) {
+  .seat-cast-lines { gap: 4px; }
+  .seat-cast-chip .ccc-n { font-size: 9.5px; margin-left: 0; }
+}
 .actor-card .sp-hint { margin: 8px 2px 0; }
 
 /* 지출 정산 — 구 버전 #expenseCard 요약 그리드 + 작품별 장부 */

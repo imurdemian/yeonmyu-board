@@ -28,7 +28,10 @@ const STATUS = {
   booked: { label: '실예매', emoji: '🎫', cls: 'booked', desc: '예매 완료 · 내역서 있음' },
   transfer: { label: '양도·양수·나눔', emoji: '🔄', cls: 'transfer', desc: '주고받은 티켓' },
 };
-const STATUS_ORDER = ['planned', 'booked', 'transfer'];
+/* 112차 — 일정 종류 선택에서는 `양도·양수·나눔`을 뺐다(관람 예정 · 실예매만).
+   좌석별 `[내 자리 | 양도 | 나눔]` 토글이 그 역할을 한다. 예전에 저장한 `status: 'transfer'`
+   기록은 STATUS.transfer 로 그대로 읽고 표시한다(하위 호환). */
+const STATUS_ORDER = ['planned', 'booked'];
 
 /* 61차 — 이벤트 직접 등록 UI는 **관리자 모드에서만** 보인다.
    여기 스위치(`EVENT_MANUAL_UI`)는 화면을 통째로 끄는 용도로 남겨 두고, 실제 노출은
@@ -329,11 +332,6 @@ function transferLabel(rec) {
   return rec.transferShare ? `${base} · 나눔` : base;
 }
 
-function kindPreviewText(dir, share) {
-  if (!dir && !share) return '양도·양수 중 하나를 골라 주세요';
-  if (!dir) return '나눔';
-  return transferLabel({ transferKind: dir, transferShare: share });
-}
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const REVIEW_AXES = [
   { key: 'acting', label: '연기' },
@@ -413,8 +411,6 @@ const state = {
   settings: {},
   editingId: null,
   pickStatus: 'booked',
-  pickTransferKind: 'out',
-  pickShare: false,
   transferFilter: 'all',
   /* 4단계 — 지출·좌석표·정산 이미지 */
   expPeriod: 'all',
@@ -1903,16 +1899,16 @@ function bindTitleAutocomplete(input, { enabled = () => true, onPick = null } = 
 function openRecordForm({ status: initialStatus = 'booked', record = null, prefill = null, prefillReceipt = null, ocrNotice = null } = {}) {
   state.editingId = record ? record.id : null;
   state.pickStatus = record ? record.status : initialStatus;
-  state.pickTransferKind = record && record.status === 'transfer'
-    ? (record.transferKind === 'share' ? '' : (record.transferKind || ''))
-    : 'out';
-  state.pickShare = !!(record && record.status === 'transfer' && (record.transferShare || record.transferKind === 'share'));
+  const isEdit = !!record;
+  const r = record || {};
+  /* 112차 — 예전에 저장한 `status: 'transfer'` 기록을 수정할 때는 일정 종류 버튼에
+     체크가 없어도 기존 양도·양수 구분(transferKind·transferShare)을 그대로 지킨다.
+     종류를 바꾸지 않고 저장하면 양도·양수 탭에 그대로 남는다. */
+  const legacyTransfer = !!(record && record.status === 'transfer');
   state.pending = {
     receipt: record ? record.receiptImage || null : (prefillReceipt || null),
     seat: record ? record.seatImage || null : null,
   };
-  const isEdit = !!record;
-  const r = record || {};
   /* 69차 — datalist(2,388편 통째)를 걷어냈다. 2글자 이상 칠 때만 뜨는 목록은 onMount 에서 붙인다. */
 
   const statusOptions = STATUS_ORDER.map((key) => {
@@ -1925,10 +1921,6 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       </button>`;
   }).join('');
 
-  const kindSeg = ['out', 'in'].map((key) => (
-    `<button type="button" data-kind="${key}" aria-pressed="${key === state.pickTransferKind}">${TRANSFER_KINDS[key]}</button>`
-  )).join('');
-
   openModal({
     title: isEdit ? '일정 수정' : '새 일정',
     autoFocus: prefill ? '#fTitle' : null,
@@ -1938,15 +1930,15 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         <div class="field">
           <label>일정 종류</label>
           <div class="status-pick" role="radiogroup" aria-label="일정 종류" id="statusPick">${statusOptions}</div>
+          ${legacyTransfer ? `<p class="field-hint" id="legacyTransferHint">예전에 저장한 양도·양수·나눔 기록이에요. 종류를 그대로 두면 <b>양도·양수 탭</b>에 남고, 위에서 관람 예정·실예매를 고르면 일반 일정으로 바뀌어요.</p>` : ''}
         </div>
-        <div class="field" id="kindField" ${state.pickStatus === 'transfer' ? '' : 'hidden'}>
-          <label>양도·양수 구분</label>
-          <div class="seg" id="kindSeg">${kindSeg}</div>
-          <div class="share-row">
-            <button type="button" class="chip-toggle" id="shareChip" aria-pressed="${state.pickShare ? 'true' : 'false'}"><span aria-hidden="true">💝</span> 나눔</button>
-            <span class="share-hint">나눔으로 주고받았으면 함께 켜 주세요</span>
-          </div>
-          <p class="field-hint" id="kindPreview">배지 이름: <b>${esc(kindPreviewText(state.pickTransferKind, state.pickShare))}</b></p>
+        <div class="field">
+          <label>내역서 · 좌석표 이미지</label>
+          <div class="attach-grid" id="attachGrid"></div>
+          <button type="button" class="btn soft sm ocr-run" id="btnOcrRun" hidden>🔑 OCR 키 넣고 자동 읽기</button>
+          <p class="field-hint">내역서를 붙이면 <b>공연명·일시·좌석·금액·예매번호</b>를 자동으로 읽어 채워요. 용량은 자동으로 줄여서 보관해요.</p>
+          <input type="file" id="fileReceipt" accept="image/*">
+          <input type="file" id="fileSeat" accept="image/*">
         </div>
         <div class="field">
           <label for="fTitle">작품명 <span aria-hidden="true" style="color:var(--danger)">*</span></label>
@@ -2005,14 +1997,6 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         </div>
         <p class="field-hint">예매자 옆에는 예매할 때 쓴 휴대폰 번호 뒤 4자리를 적어 두세요. 내역서에 번호가 있으면 자동으로 채워요.</p>
         <div class="field">
-          <label>내역서 · 좌석표 이미지</label>
-          <div class="attach-grid" id="attachGrid"></div>
-          <button type="button" class="btn soft sm ocr-run" id="btnOcrRun" hidden>🔑 OCR 키 넣고 자동 읽기</button>
-          <p class="field-hint">내역서를 붙이면 <b>공연명·일시·좌석·금액·예매번호</b>를 자동으로 읽어 채워요. 용량은 자동으로 줄여서 보관해요.</p>
-          <input type="file" id="fileReceipt" accept="image/*">
-          <input type="file" id="fileSeat" accept="image/*">
-        </div>
-        <div class="field">
           <label for="fMemo">관극 메모</label>
           <textarea id="fMemo" placeholder="캐스팅, 함께 본 사람, 기억해 둘 것…">${esc(r.memo || '')}</textarea>
           <p class="field-hint">별점 후기는 관극 카드에서 <b>후기 작성</b>으로 따로 남겨요.</p>
@@ -2036,25 +2020,9 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
           bodyEl.querySelectorAll('#statusPick [data-status]').forEach((b) => {
             b.setAttribute('aria-checked', b.dataset.status === state.pickStatus ? 'true' : 'false');
           });
-          $('#kindField', bodyEl).hidden = state.pickStatus !== 'transfer';
+          const legacyHint = $('#legacyTransferHint', bodyEl);
+          if (legacyHint) legacyHint.hidden = true;
         });
-      });
-
-      bodyEl.querySelectorAll('#kindSeg [data-kind]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.pickTransferKind = btn.dataset.kind;
-          bodyEl.querySelectorAll('#kindSeg [data-kind]').forEach((b) => {
-            b.setAttribute('aria-pressed', b.dataset.kind === state.pickTransferKind ? 'true' : 'false');
-          });
-          updateKindPreview(bodyEl);
-        });
-      });
-
-      const shareChip = $('#shareChip', bodyEl);
-      shareChip.addEventListener('click', () => {
-        state.pickShare = !state.pickShare;
-        shareChip.setAttribute('aria-pressed', state.pickShare ? 'true' : 'false');
-        updateKindPreview(bodyEl);
       });
 
       /* 내역서에서 읽은 값을 먼저 채우고, 무엇을 채웠는지 보여 준다 */
@@ -2145,12 +2113,6 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       });
     },
   });
-}
-
-function updateKindPreview(bodyEl) {
-  const el = $('#kindPreview', bodyEl);
-  if (!el) return;
-  el.innerHTML = `배지 이름: <b>${esc(kindPreviewText(state.pickTransferKind, state.pickShare))}</b>`;
 }
 
 function renderAttachTiles(grid) {
@@ -2247,17 +2209,13 @@ async function saveRecord(formEl) {
   const existing = state.editingId ? state.records.find((r) => r.id === state.editingId) : null;
   const seatItems = seatItemsFromRows($('#seatRows', formEl));
 
-  /* 양도·양수 중 하나 + 나눔을 함께 저장할 수 있다. 방향 없이 나눔만이면 예전과 같이 `share`로 남긴다. */
+  /* 112차 — 예전 `status: 'transfer'` 기록을 종류 변경 없이 저장하면 기존 양도·양수 구분을 지킨다.
+     관람 예정·실예매로 바꿔 저장하면 양도·양수 구분은 비운다. */
   let transferKind = null;
   let transferShare = false;
   if (state.pickStatus === 'transfer') {
-    const dir = state.pickTransferKind === 'out' || state.pickTransferKind === 'in' ? state.pickTransferKind : '';
-    transferShare = !!state.pickShare;
-    if (!dir && !transferShare) {
-      toast('양도·양수 중 하나를 골라 주세요.', '🔄');
-      return false;
-    }
-    transferKind = dir || 'share';
+    transferKind = existing ? (existing.transferKind || null) : null;
+    transferShare = existing ? !!existing.transferShare : false;
   }
 
   const record = {
@@ -2631,7 +2589,7 @@ function openDetail(id) {
       <div class="card-sec">
         <div class="card-sec-head">
           <span class="card-sec-title">📖 후기</span>
-          <button type="button" class="btn ghost sm" data-act="review">${rv ? '📖 후기 보기' : '✍️ 후기 작성'}</button>
+          <button type="button" class="btn ghost sm" data-act="review">${rv ? '📝 후기 수정' : '✍️ 후기 작성'}</button>
         </div>
         ${rv
           ? `<div class="rv-rows">${readOnlyStars(rv)}</div>
@@ -2759,7 +2717,8 @@ function openDetail(id) {
         }
       });
 
-      bodyEl.querySelector('[data-act="review"]').addEventListener('click', () => openReview(rec.id, rv ? 'view' : 'edit'));
+      /* 112차 — `후기 보기` 대신 `후기 수정`: 누르면 바로 편집 모달이 열린다 */
+      bodyEl.querySelector('[data-act="review"]').addEventListener('click', () => openReview(rec.id, 'edit'));
 
       bodyEl.querySelector('[data-act="board"]').addEventListener('click', () => {
         const nowBoards = stampBoardsForShow(showRefId, rec.showTitle || '');
@@ -3316,7 +3275,7 @@ function openReview(recId, mode) {
       sound: Number(saved.sound) || 0,
     },
   };
-  $('#rvTitle').textContent = `${mode === 'view' ? '📖 후기 보기' : '✍️ 후기 작성'} · ${rec.showTitle || '관극'}`;
+  $('#rvTitle').textContent = `${mode === 'view' ? '📖 후기 보기' : (reviewHasContent(saved) ? '📝 후기 수정' : '✍️ 후기 작성')} · ${rec.showTitle || '관극'}`;
   $('#rvSub').textContent = `${String(rec.date || '').replace(/-/g, '.')} ${rec.time || ''} · 별점은 비워 두어도 저장돼요. 메모는 20,000자까지 쓸 수 있어요.`;
   const memo = String(saved.memo || '');
   $('#rvMemo').value = memo;
@@ -3611,16 +3570,6 @@ function parseReceiptVenue(lines) {
 }
 
 const OCR_GRADE_WORDS = 'VIP|R|S|A|B|OP|프리미엄|일반|전석';
-const OCR_SEAT_PATTERNS = [
-  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeFloorZone'],
-  [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'floorZone'],
-  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*([A-Z])\\s*(구역|블록)\\s*(\\d{1,3})\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeZone'],
-  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*열\\s*(\\d{1,3})\\s*번?`), 'gradeFloorRow'],
-  [new RegExp(`(${OCR_GRADE_WORDS})\\s*석?\\s*(\\d)\\s*층\\s*([A-Z])\\s*(\\d{1,3})\\s*번?`), 'gradeFloorLetter'],
-  [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*(\\d{1,3})\\s*번?`), 'floorLetter'],
-  [new RegExp(`(\\d)\\s*층\\s*([A-Z])\\s*열\\s*(\\d{1,3})\\s*번?`), 'floorRow'],
-  [/([A-Z])\s*열\s*(\d{1,3})\s*번/, 'rowOnly'],
-];
 
 function ocrGrade(word) {
   const value = String(word || '').trim();
@@ -3630,69 +3579,125 @@ function ocrGrade(word) {
 /* 등급 이름 — `R석`·`R`·`기억석`·`VIP석` 모두 */
 const OCR_SEAT_GRADE = '(?:VIP|R|S|A|B|OP|프리미엄|일반|전석|[가-힣]{1,4}석)석?';
 const OCR_SEAT_CELL_GRADE = new RegExp(`^${OCR_SEAT_GRADE}$`);
+const OCR_SEAT_CATEGORY = '(?:테이블|바\\s*스툴|발코니|일렬|무대)\\s*석';
+
+/* 좌석 표기가 들어 있을 만한 글자 — `R석 B구역 3열 5번`, `1층 E열 11번`, `테이블석 5번` 등 */
+function ocrSeatLooksLikeLine(line) {
+  return /(\d\s*층|[A-E]\s*(?:구역|블록)|[A-Z]\s*열|\d{1,2}\s*열|\d{1,3}\s*번|테이블|바\s*스툴|발코니|일렬\s*석|무대석)/.test(String(line || ''));
+}
+
+/* 좌석 한 줄에서 등급·층·구역·열(또는 테이블석·바스툴석·발코니L/R 같은 이름)·번호를 뽑는다.
+   112차 — 예매처마다 표기가 달라도 같은 규칙으로 읽는다.
+     `R석 B구역 3열 5번` · `S석 1층 C구역02열 014번` · `1층 B구역 3열 5번` · `B구역 3열 5번`
+     `1층 E열 011번` · `E열 11번` · `3열 5번` · `테이블석 5번` · `무대석 바스툴석 3번`
+     `발코니 L 5번` · `R석 1층 B구역 3열 5번 6번`(한 줄에 번호 여럿) 등 */
+function ocrSeatComponentsOf(text) {
+  let work = String(text || '').replace(/\u00a0/g, ' ').replace(/[|｜]/g, ' ').trim();
+  if (!work) return null;
+  let grade = '';
+  const gm = work.match(new RegExp(`^(${OCR_SEAT_GRADE})(?![가-힣])\\s*`));
+  if (gm) {
+    const word = gm[1];
+    /* 테이블석·바스툴석·발코니석·일렬석·무대석은 등급이 아니라 좌석 종류/층 이름이고,
+       `좌석`·`객석`은 등급이 아니라 라벨 낱말이다 */
+    if (/^(?:좌석|객석)$/.test(word)) {
+      work = work.slice(gm[0].length).trim();
+      const gm2 = work.match(new RegExp(`^(${OCR_SEAT_GRADE})(?![가-힣])\\s*`));
+      if (gm2 && !new RegExp(`^${OCR_SEAT_CATEGORY}$`).test(gm2[1])) {
+        grade = ocrGrade(gm2[1]);
+        work = work.slice(gm2[0].length).trim();
+      }
+    } else if (!new RegExp(`^${OCR_SEAT_CATEGORY}$`).test(word)) {
+      grade = ocrGrade(word);
+      work = work.slice(gm[0].length).trim();
+    }
+  }
+  let floor = '';
+  const fm = work.match(/(\d)\s*층/);
+  if (fm) { floor = fm[1]; work = work.replace(fm[0], ' '); }
+  else if (/무대석/.test(work)) { floor = '무대석'; work = work.replace(/무대석/g, ' '); }
+  let zone = '';
+  const zm = work.match(/([A-E])\s*(?:구역|블록)/i);
+  if (zm) { zone = zm[1].toUpperCase(); work = work.replace(zm[0], ' '); }
+  let row = '';
+  const lrm = work.match(/([A-Z])\s*열/);
+  if (lrm) { row = lrm[1].toUpperCase(); work = work.replace(lrm[0], ' '); }
+  else {
+    const nrm = work.match(/(\d{1,2})\s*열/);
+    if (nrm) { row = String(parseInt(nrm[1], 10)); work = work.replace(nrm[0], ' '); }
+  }
+  if (!row) {
+    if (/테이블\s*석|테이블/.test(work)) { row = '테이블석'; work = work.replace(/테이블\s*석|테이블/g, ' '); }
+    else if (/바\s*스툴\s*석|바\s*스툴/.test(work)) { row = '바스툴석'; work = work.replace(/바\s*스툴\s*석|바\s*스툴/g, ' '); }
+    else if (/일렬\s*석/.test(work)) { row = 'S'; work = work.replace(/일렬\s*석/g, ' '); }
+    else if (/발코니\s*석?/.test(work)) {
+      const sm = work.match(/발코니\s*석?\s*(L|R|좌|우)(?![가-힣A-Za-z])/i) || work.match(/(L|R|좌|우)\s*발코니/);
+      const side = sm ? ({ 좌: 'L', 우: 'R' }[sm[1]] || String(sm[1]).toUpperCase()) : '';
+      row = side ? `발코니${side}` : '';
+      work = work.replace(/발코니\s*석?(\s*(?:L|R|좌|우))?/i, ' ');
+    }
+  }
+  let nums = Array.from(work.matchAll(/(\d{1,3})\s*번/g)).map((m) => parseInt(m[1], 10)).filter((n) => n > 0);
+  if (!nums.length && (floor || zone || row)) {
+    /* `번`을 못 읽은 표 — 층·구역·열을 떼고 남은 숫자를 좌석 번호로 쓴다 */
+    nums = Array.from(work.matchAll(/(?:^|\s)(\d{1,3})(?=\s|$)/g)).map((m) => parseInt(m[1], 10)).filter((n) => n > 0);
+  }
+  if (!nums.length) return null;
+  if (!floor && !zone && !row) return null;
+  return { grade, floor, zone, row, nums };
+}
+
+function ocrSeatTextOf(comp, num) {
+  const parts = [];
+  if (comp.grade) parts.push(comp.grade);
+  if (comp.floor) parts.push(comp.floor === '무대석' ? '무대석' : `${comp.floor}층`);
+  if (comp.zone) parts.push(`${comp.zone}구역`);
+  if (comp.row) parts.push(/^[A-Z]$/.test(comp.row) || /^\d+$/.test(comp.row) ? `${comp.row}열` : comp.row);
+  parts.push(`${Number(num)}번`);
+  return parts.join(' ');
+}
+
+/* 한 줄에서 좌석을 모두 뽑는다 — 표 칸으로 쪼개져 읽힌 `R석 | B구역 3열 | 5번`도 합쳐서 읽고,
+   한 줄에 `3열 5번 6번`처럼 번호가 여럿이면 좌석마다 하나씩 만든다. */
+function ocrSeatsFromLine(line) {
+  const raw = String(line || '').trim();
+  if (!raw) return [];
+  const cells = raw.split('|').map((cell) => cell.trim()).filter(Boolean);
+  const candidates = [];
+  if (cells.length > 1) candidates.push(cells.join(' '));
+  candidates.push(raw);
+  for (const candidate of candidates) {
+    const comp = ocrSeatComponentsOf(candidate);
+    if (!comp || !comp.nums.length) continue;
+    return comp.nums.map((num) => ocrSeatTextOf(comp, num));
+  }
+  return [];
+}
 
 function ocrSeatFromLine(line) {
-  let text = String(line || '');
-  /* `R석 | 1층 E열 011번` — 등급과 좌석이 다른 칸으로 읽힌 표(네이버 예매) */
-  const cells = text.split('|').map((cell) => cell.trim()).filter(Boolean);
-  if (cells.length > 1 && OCR_SEAT_CELL_GRADE.test(cells[0]) && /(\d\s*층|열|번)/.test(cells[1])) {
-    text = `${cells[0]} ${cells[1]}`;
-  }
-  /* `기억석 1층 A열 9번` — 목록에 없는 등급 이름(기억석 등)도 등급으로 떼어 둔다 */
-  let grade = '';
-  const head = text.match(new RegExp(`^\\s*(${OCR_SEAT_GRADE})\\s+(.+)$`));
-  if (head && /(\d\s*층|[A-Z]\s*(?:구역|블록|열)|\d{1,3}\s*번)/.test(head[2])) {
-    grade = ocrGrade(head[1]);
-    text = head[2];
-  }
-  const withGrade = (seat) => (grade && seat && !seat.startsWith(grade) ? `${grade} ${seat}` : seat);
-  for (const [pattern, kind] of OCR_SEAT_PATTERNS) {
-    const m = text.match(pattern);
-    if (!m) continue;
-    if (kind === 'gradeFloorZone') {
-      return withGrade(`${ocrGrade(m[1])} ${m[2]}층 ${m[3]}${m[4]} ${Number(m[5])}열 ${Number(m[6])}번`);
-    }
-    if (kind === 'floorZone') {
-      return withGrade(`${m[1]}층 ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`);
-    }
-    if (kind === 'gradeZone') {
-      return withGrade(`${ocrGrade(m[1])} ${m[2]}${m[3]} ${Number(m[4])}열 ${Number(m[5])}번`);
-    }
-    if (kind === 'gradeFloorRow') {
-      return withGrade(`${ocrGrade(m[1])} ${m[2]}층 ${m[3]}열 ${Number(m[4])}번`);
-    }
-    if (kind === 'gradeFloorLetter') {
-      return withGrade(`${ocrGrade(m[1])} ${m[2]}층 ${m[3]}열 ${Number(m[4])}번`);
-    }
-    if (kind === 'floorLetter') {
-      return withGrade(`${m[1]}층 ${m[2]}열 ${Number(m[3])}번`);
-    }
-    if (kind === 'floorRow') {
-      return withGrade(`${m[1]}층 ${m[2]}열 ${Number(m[3])}번`);
-    }
-    return withGrade(`${m[1]}열 ${Number(m[2])}번`);
-  }
-  return '';
+  return ocrSeatsFromLine(line)[0] || '';
 }
 
 function parseReceiptSeat(lines, vendor) {
+  const seatLines = ocrSeatLinesOf(lines);
   if (vendor === '네이버 예매') {
     /* 네이버는 `내역` 아래 `R석 1층 E열 011번` (등급과 좌석이 다른 칸으로 갈라져 읽히기도 한다) */
-    const hit = ocrFindRow(lines, /^내역/);
-    const zone = hit ? lines.slice(hit.idx, hit.idx + 4) : lines;
+    const hit = ocrFindRow(seatLines, /^내역/);
+    const zone = hit ? seatLines.slice(hit.idx, hit.idx + 4) : seatLines;
     for (const line of zone) {
       if (!/(\d\s*층|열|번)/.test(line)) continue;
       if (/^합\s*계|수수료|쿠폰|결제/.test(line)) continue;
-      const seat = ocrSeatFromLine(line);
-      if (seat) return seat;
+      const seats = ocrSeatsFromLine(line);
+      if (seats.length) return seats[0];
     }
   }
   let best = '';
   let bestScore = -Infinity;
-  lines.forEach((line, idx) => {
-    if (!/(열|번)/.test(line)) return;
-    const seat = ocrSeatFromLine(line);
-    if (!seat) return;
+  seatLines.forEach((line, idx) => {
+    if (!/(열|번|구역|블록)/.test(line)) return;
+    const seats = ocrSeatsFromLine(line);
+    if (!seats.length) return;
+    const seat = seats[0];
     let score = 0;
     if (line.includes('좌석')) score += 2;
     if (/(VIP|R|S|A|B|OP|프리미엄|일반|전석)/.test(seat)) score += 3;
@@ -3710,21 +3715,44 @@ function parseReceiptSeat(lines, vendor) {
 function ocrSeatContextOf(seatText) {
   const text = String(seatText || '');
   const grade = (text.match(new RegExp(`^(${OCR_SEAT_GRADE})\\s`)) || [])[1] || '';
-  const floor = (text.match(/(\d)\s*층/) || [])[1] || '';
+  const floor = (text.match(/(\d)\s*층/) || [])[1] || (/무대석/.test(text) ? '무대석' : '');
   const zone = (text.match(/([A-E])\s*(?:구역|블록)/) || [])[1] || '';
-  const row = (text.match(/([A-Z])\s*열/) || [])[1] || (text.match(/(\d{1,2})\s*열/) || [])[1] || '';
-  return { grade, floor, zone, row };
+  const row = (text.match(/([A-Z])\s*열/) || [])[1]
+    || (text.match(/(\d{1,2})\s*열/) || [])[1]
+    || (text.match(/(테이블석|바스툴석|발코니[LR]|일렬석)/) || [])[1]
+    || '';
+  return { grade, floor, zone, row: row === '일렬석' ? 'S' : row };
 }
 
 function ocrSeatFromNumber(num, ctx) {
   if (!ctx || !(ctx.row || ctx.floor || ctx.zone)) return '';
   const parts = [];
   if (ctx.grade) parts.push(ctx.grade);
-  if (ctx.floor) parts.push(`${ctx.floor}층`);
+  if (ctx.floor) parts.push(ctx.floor === '무대석' ? '무대석' : `${ctx.floor}층`);
   if (ctx.zone) parts.push(`${ctx.zone}구역`);
-  if (ctx.row) parts.push(`${ctx.row}열`);
+  if (ctx.row) parts.push(/^[A-Z]$/.test(ctx.row) || /^\d+$/.test(ctx.row) ? `${ctx.row}열` : ctx.row);
   parts.push(`${Number(num)}번`);
   return parts.join(' ');
+}
+
+/* OCR이 좌석 한 줄을 중간에서 끊었을 때(`R석 B구역 3열` / `5번`) 두 줄을 이어 붙인다 */
+function ocrSeatLinesOf(lines) {
+  const out = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = String(lines[i] || '').trim();
+    const next = String(lines[i + 1] || '').trim();
+    const hasCtx = /(\d\s*층|[A-E]\s*(?:구역|블록)|[A-Z]\s*열|\d{1,2}\s*열|테이블|바\s*스툴|발코니|일렬\s*석|무대석)/.test(line);
+    const hasNum = /\d{1,3}\s*번/.test(line);
+    if (line && next && line.length <= 40 && next.length <= 40) {
+      if (hasCtx && !hasNum && /\d{1,3}\s*번/.test(next)) { out.push(`${line} ${next}`); i += 1; continue; }
+      /* `좌석` 같은 일반 단어를 등급 줄로 오인하지 않게 — 짧은 실제 등급(`R석`·`기억석`)만 잇는다 */
+      const gradeOnly = line.length <= 5 && new RegExp(`^(?:VIP|R|S|A|B|OP|프리미엄|일반|전석|[가-힣]{1,4}석)석?$`).test(line)
+        && !/좌석|무대석|테이블|바\s*스툴|발코니|일렬/.test(line);
+      if (gradeOnly && ocrSeatLooksLikeLine(next)) { out.push(`${line} ${next}`); i += 1; continue; }
+    }
+    out.push(line);
+  }
+  return out;
 }
 
 /* 줄마다 좌석 표기를 모두 뽑는다 (순서 유지·중복 제거) */
@@ -3738,21 +3766,23 @@ function ocrSeatsFromLines(lines) {
     const next = ocrSeatContextOf(clean);
     for (const key of Object.keys(ctx)) if (next[key]) ctx[key] = next[key];
   };
-  for (const line of lines) {
+  for (const line of ocrSeatLinesOf(lines)) {
     const raw = String(line || '').trim();
     if (!raw) continue;
-    if (!/(\d\s*층|[A-Z]\s*(?:구역|블록|열)|\d{1,3}\s*번)/.test(raw)) continue;
+    if (!ocrSeatLooksLikeLine(raw)) continue;
     if (/^(합\s*계|결제|수수료|쿠폰|취소|예매\s*번호|티켓\s*번호|할인)/.test(raw)) continue;
-    for (const chunk of raw.split(/\s*[,·]\s*|\s+및\s+/)) {
+    const pieces = raw.split(/\s*[,·、]\s*|\s+및\s+|(?<=\d\s*번)\s+(?=(?:\d\s*층|[A-E]\s*(?:구역|블록)|[A-Z]\s*열|\d{1,2}\s*열|테이블|바\s*스툴|발코니|무대석))/);
+    for (const chunk of pieces) {
       const piece = chunk.trim();
       if (!piece) continue;
-      const seat = ocrSeatFromLine(piece);
-      if (seat) { pushSeat(seat); continue; }
+      const found = ocrSeatsFromLine(piece);
+      if (found.length) { found.forEach(pushSeat); continue; }
       /* 층·구역·열 없이 번호만 남은 조각 — 앞 좌석의 문맥을 이어받는다 */
-      const num = piece.match(/^(\d{1,3})\s*번?$/);
-      if (num) {
-        const carried = ocrSeatFromNumber(num[1], ctx);
-        if (carried) pushSeat(carried);
+      if (/^(?:\d{1,3}\s*번?\s*)+$/.test(piece)) {
+        for (const m of piece.matchAll(/(\d{1,3})/g)) {
+          const carried = ocrSeatFromNumber(m[1], ctx);
+          if (carried) pushSeat(carried);
+        }
       }
     }
   }
@@ -3774,21 +3804,68 @@ function ocrSeatTicketTable(lines) {
       if (row.length < 2) break;
       if (!row.some((cell) => /\d/.test(cell))) break;
       const seatCell = seatCol >= 0 ? row[seatCol] : row.join(' ');
-      const seat = ocrSeatFromLine(seatCell) || ocrSeatFromLine(row.join(' '));
+      let seatList = ocrSeatsFromLine(seatCell);
+      if (!seatList.length) seatList = ocrSeatsFromLine(row.join(' '));
       const type = ocrStripAmount(row[typeCol] || '');
-      if (!seat || !type) continue;
+      if (!seatList.length || !type) continue;
       if (OCR_ROW_LABELS.test(type) || /\d{3,}\s*원/.test(type)) continue;
-      if (!pairs.has(seat)) pairs.set(seat, type);
+      for (const seat of seatList) if (!pairs.has(seat)) pairs.set(seat, type);
     }
   }
   return pairs;
 }
 
+/* 좌석 줄 바로 다음 줄에 권종명(과 금액)이 오는 내역서 — 티켓링크 등 */
+function ocrSeatTypeAfterSeatLines(lines) {
+  const pairs = new Map();
+  const seatLines = ocrSeatLinesOf(lines);
+  for (let i = 0; i < seatLines.length - 1; i += 1) {
+    const line = seatLines[i];
+    if (line.includes('|')) continue;
+    if (!ocrSeatLooksLikeLine(line) || !/\d{1,3}\s*번/.test(line)) continue;
+    const seats = ocrSeatsFromLine(line);
+    if (!seats.length) continue;
+    let next = '';
+    let hasAmount = false;
+    for (let n = 1; n <= 2 && i + n < seatLines.length; n += 1) {
+      const cand = seatLines[i + n].trim();
+      if (!cand || cand.includes('|')) break;
+      if (OCR_SECTION_LABELS.test(cand) || OCR_ROW_LABELS.test(cand)) break;
+      if (ocrSeatLooksLikeLine(cand) && /\d{1,3}\s*번/.test(cand)) break;
+      if (/^[-–−]?\s*[\d,]{3,}\s*(원|₩|₴)?$/.test(cand)) { hasAmount = true; break; }
+      if (/(원|₩|₴)/.test(cand)) {
+        hasAmount = true;
+        const value = ocrStripAmount(cand);
+        if (value.length >= 2 && !isLabelLikeTicketType(value)) next = value;
+        break;
+      }
+      const value = ocrStripAmount(cand);
+      if (value.length >= 2 && /[가-힣A-Za-z0-9]/.test(value) && !isLabelLikeTicketType(value)) { next = value; continue; }
+      break;
+    }
+    if (next && hasAmount) for (const seat of seats) if (!pairs.has(seat)) pairs.set(seat, next);
+  }
+  return pairs;
+}
+
+/* 좌석 줄 아래에 있어도 권종명이 아닌 낱말(결제·합계·좌석 라벨 등) */
+function isLabelLikeTicketType(value) {
+  const text = String(value || '').trim();
+  if (!text) return true;
+  if (OCR_ROW_LABELS.test(text) || OCR_SECTION_LABELS.test(text)) return true;
+  if (/^(?:(?:총\s*)?결제(?:\s*금액)?|결제\s*정보|합\s*계|할인|할인\s*금액|티켓\s*금액|예매\s*수수료|수수료|쿠폰|배송료|좌석|예매|취소|전체선택|영수증|사용\s*내역)$/.test(text)) return true;
+  return false;
+}
+
 function parseReceiptSeatItems(lines, vendor) {
   const seats = ocrSeatsFromLines(lines);
-  if (seats.length < 2) return [];
+  if (!seats.length) return [];
   const tableTypes = ocrSeatTicketTable(lines);
-  return seats.map((seat) => ({ seat, ticketType: ocrStripAmount(tableTypes.get(seat) || '').trim() }));
+  const afterTypes = ocrSeatTypeAfterSeatLines(lines);
+  return seats.map((seat) => ({
+    seat,
+    ticketType: ocrStripAmount(tableTypes.get(seat) || afterTypes.get(seat) || '').trim(),
+  }));
 }
 
 /* ── 권종명 · 할인쿠폰 ───────────────────────────────────────────────
@@ -3972,6 +4049,27 @@ function ocrTicketTypeAfterSeat(lines) {
   return '';
 }
 
+/* 표에서 `가격 | 등급`처럼 두 칸으로 갈라진 머리줄의 값 칸을 읽는다 (놀) */
+function ocrNolSplitGradeColumn(lines) {
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!lines[i].includes('|')) continue;
+    const head = ocrCells(lines[i]);
+    const gi = head.findIndex((cell) => /^가\s*격$/.test(cell));
+    if (gi < 0) continue;
+    const col = /^등\s*급$/.test(head[gi + 1] || '') ? gi + 1 : gi;
+    for (let n = 1; n <= 4 && i + n < lines.length; n += 1) {
+      const row = ocrCells(lines[i + n]);
+      if (row.length < 2) continue;
+      if (!row.some((cell) => /\d/.test(cell))) break;
+      const cell = row[col] || '';
+      if (!cell || OCR_ROW_LABELS.test(cell)) continue;
+      const value = ocrStripAmount(cell);
+      if (value && !/^[A-Z]{1,4}석?$/.test(value)) return value;
+    }
+  }
+  return '';
+}
+
 function parseReceiptTicketType(lines, vendor) {
   if (vendor === '네이버 예매') {
     const value = ocrCollectRow(lines, /^기본/, { maxLines: 2 });
@@ -3982,32 +4080,97 @@ function parseReceiptTicketType(lines, vendor) {
        라벨이 없으면 쿠폰·할인 문구나 다른 표의 `권종` 칸으로 대신 채우지 않고
        빈 값으로 돌려 폼이 `직접 입력`을 띄우게 한다. */
     const gradeLabel = /^가\s*격\s*등\s*급/;
-    const value = ocrCollectRow(lines, gradeLabel, { maxLines: 1 });
+    let value = '';
+    const gradeHit = ocrFindRow(lines, gradeLabel);
+    if (gradeHit) {
+      value = gradeHit.rest ? ocrStripAmount(gradeHit.rest) : '';
+      if (!value) {
+        /* 라벨과 값이 줄로 갈라진 놀 내역서 — 바로 다음 줄의 첫 칸이 값(좌석·섹션 라벨은 제외) */
+        for (let n = 1; n <= 2 && gradeHit.idx + n < lines.length && !value; n += 1) {
+          const line = lines[gradeHit.idx + n].trim();
+          if (!line || OCR_SECTION_LABELS.test(line) || OCR_ROW_LABELS.test(line)) break;
+          const first = line.split('|')[0].trim();
+          if (!first || OCR_AMOUNT_LINE.test(first)) break;
+          value = ocrStripAmount(first);
+        }
+      }
+      if (value && (OCR_AMOUNT_LINE.test(value) || isLabelLikeTicketType(value))) value = '';
+    }
+    /* OCR이 `가격` / `등급`을 두 줄로 끊었을 때 (표 머리줄 `가격 | 등급 | 금액` 은 제외) */
+    if (!value) {
+      for (let i = 0; i < lines.length - 1; i += 1) {
+        if (lines[i].includes('|') || lines[i + 1].includes('|')) continue;
+        const joined = `${lines[i]} ${lines[i + 1]}`;
+        if (!gradeLabel.test(joined)) continue;
+        const rest = joined.slice(joined.match(gradeLabel)[0].length).replace(/^[\s:：|·\-—>]+/, '').trim();
+        value = rest ? ocrStripAmount(rest) : ocrStripAmount(String(lines[i + 2] || '').split('|')[0].trim());
+        if (value && (OCR_AMOUNT_LINE.test(value) || isLabelLikeTicketType(value))) value = '';
+        if (value) break;
+      }
+    }
     if (value) return ocrCleanTicketType(value);
-    const column = ocrTableColumnValue(lines, /^가\s*격\s*등\s*급$/, /\d/);
+    let column = ocrTableColumnValue(lines, /^가\s*격\s*등\s*급$/, /\d/);
+    if (!column) column = ocrNolSplitGradeColumn(lines);
     if (column) return ocrCleanTicketType(column);
     return '';
   }
   if (vendor === '예스24') {
     /* 예스24 권종명은 `할인금액 28,000원(프리뷰 할인)`의 괄호 안만 쓴다.
-       괄호가 없으면 금액이나 다른 줄을 권종명으로 끌어오지 않고 비워 둔다(→ `직접 입력`). */
-    const value = ocrCollectRow(lines, /^할인\s*금액/, { maxLines: 1 });
+       괄호가 없으면 금액이나 다른 줄을 권종명으로 끌어오지 않고 비워 둔다(→ `직접 입력`).
+       112차 — 금액과 괄호가 다음 줄들로 끊겨 읽힌 경우도 최대 3줄까지 이어 본다. */
+    const hit = ocrFindRow(lines, /^할인\s*금액/);
+    if (hit) {
+      const joined = [hit.rest, ...lines.slice(hit.idx + 1, hit.idx + 4)].join(' ');
+      const inner = (joined.match(/\(([^()]{2,})\)/) || joined.match(/\(([^()]{2,})/) || [])[1];
+      if (inner) return ocrCleanTicketType(inner);
+    }
+    const value = ocrCollectRow(lines, /^할인\s*금액/, { maxLines: 2 });
     const inner = (value.match(/\(([^()]{2,})\)/) || [])[1];
     if (inner) return ocrCleanTicketType(inner);
-    const column = ocrTableColumnValue(lines, /^권종$|^권종명$/, /열\s*\d*\s*번|원/);
+    const column = ocrTableColumnValue(lines, /^권\s*종(명)?$|^할인\s*구분$|^티켓\s*종류$/, /열\s*\d*\s*번|원/);
     if (column) return ocrCleanTicketType(column);
     return '';
   }
   if (vendor === '티켓링크') {
-    const column = ocrTableColumnValue(lines, /^권종$|^권종명$/, /열\s*\d*\s*번|원/);
+    const column = ocrTableColumnValue(lines, /^권\s*종(명)?$|^티켓\s*종류$|^할인\s*구분$/, /열\s*\d*\s*번|원/);
     if (column) return ocrCleanTicketType(column);
-    const labelled = ocrCollectRow(lines, /^권종(명)?/, { maxLines: 1 });
+    const labelled = ocrCollectRow(lines, /^권\s*종(명)?|^티켓\s*종류/, { maxLines: 2 });
     if (labelled && !/좌석등급|가격|구분/.test(labelled)) return ocrCleanTicketType(labelled);
-    const afterSeat = ocrTicketTypeAfterSeat(lines);
+    const afterSeat = ocrTicketTypeAfterSeat(lines) || Array.from(ocrSeatTypeAfterSeatLines(lines).values())[0] || '';
     if (afterSeat) return ocrCleanTicketType(afterSeat);
   }
-  const column = ocrTableColumnValue(lines, /^권종$|^권종명$/, /열\s*\d*\s*번|원/);
+  if (!['네이버 예매', 'NOL(인터파크)', '예스24', '티켓링크'].includes(vendor)) {
+    const labelled = ocrCollectRow(lines, /^권\s*종(명)?|^티켓\s*종류|^할인\s*구분/, { maxLines: 2 });
+    if (labelled && !/좌석등급|가격|구분/.test(labelled)) return ocrCleanTicketType(labelled);
+  }
+  const column = ocrTableColumnValue(lines, /^권\s*종(명)?$|^티켓\s*종류$|^할인\s*구분$/, /열\s*\d*\s*번|원/);
   if (column) return ocrCleanTicketType(column);
+  return '';
+}
+
+/* 표 칸으로 나뉜 할인쿠폰 줄 — `할인쿠폰 | [네이버] 2,500원 할인` */
+function ocrCouponCellValue(lines) {
+  const labelRe = /^(?:할인\s*쿠폰\s*명?|쿠폰\s*명|적용\s*쿠폰)$/;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!lines[i].includes('|')) continue;
+    const cells = ocrCells(lines[i]);
+    const idx = cells.findIndex((cell) => labelRe.test(cell));
+    if (idx < 0) continue;
+    for (let j = idx + 1; j < cells.length; j += 1) {
+      const raw = cells[j];
+      if (!raw || /^[-–−]?\s*[\d,]+\s*원?$/.test(raw)) continue;
+      const value = ocrCleanCoupon(ocrStripAmount(raw));
+      if (value) return value;
+    }
+    for (let n = 1; n <= 2 && i + n < lines.length; n += 1) {
+      if (!lines[i + n].includes('|')) break;
+      const row = ocrCells(lines[i + n]);
+      const raw = row[idx] || row.slice(idx + 1).join(' ');
+      if (!raw || /^[-–−]?\s*[\d,]+\s*원?$/.test(raw)) continue;
+      const value = ocrCleanCoupon(ocrStripAmount(raw));
+      if (value) return value;
+    }
+  }
   return '';
 }
 
@@ -4048,8 +4211,18 @@ function parseReceiptCoupon(lines, vendor) {
     if (amount) value = ocrJoinPart(value, `(-${amount.toLocaleString('ko-KR')}원)`);
     return ocrCleanCoupon(value);
   }
-  const value = ocrCollectRow(lines, /^할인\s*쿠폰/, { maxLines: 3, stripAmount: false });
-  return ocrCleanCoupon(value);
+  const value = ocrCollectRow(lines, /^할인\s*쿠폰\s*명?|^쿠폰\s*명|^적용\s*쿠폰/, { maxLines: 3, stripAmount: false });
+  const cleaned = ocrCleanCoupon(value);
+  if (cleaned) return cleaned;
+  /* 라벨이 다른 칸 뒤에 있거나(표) 값이 옆·아래 칸에 따로 읽힌 경우 */
+  const cellValue = ocrCouponCellValue(lines);
+  if (cellValue) return cellValue;
+  const hit = ocrFindRow(lines, /(?:^|\|)\s*할인\s*쿠폰\s*명?/);
+  if (hit && hit.rest) {
+    const next = ocrCleanCoupon(hit.rest);
+    if (next) return next;
+  }
+  return '';
 }
 
 /* ── 연락처 뒤 4자리 ───────────────────────────────────────────────
@@ -4126,10 +4299,16 @@ function ocrTitleFromChunk(chunk) {
 
 /* 공연명 — '티켓명/공연명' 라벨 → 〈…〉·[…] → '뮤지컬 스위니토드' 형태 순서 */
 function parseReceiptTitle(lines) {
-  const zone = lines.slice(0, 10).join(' ');
-  const labelled = ocrLabelValue(lines, ['티켓명', '공연명', '작품명', '상품명'], 0);
-  let title = ocrTitleFromChunk(labelled);
-  if (!title) title = ocrTitleFromChunk(zone);
+  const labelled = ocrLabelValue(lines, ['티켓명', '공연명', '작품명', '상품명'], 1);
+  let title = ocrTitleFromChunk(labelled) || (labelled ? ocrCleanTitle(labelled) : '');
+  if (!title) {
+    /* 112차 — 여러 줄을 한 줄로 붙이면 뒤의 표·금액까지 제목으로 먹을 수 있어 먼저 줄마다 본다 */
+    for (const line of lines.slice(0, 12)) {
+      const hit = ocrTitleFromChunk(line);
+      if (hit) { title = hit; break; }
+    }
+  }
+  if (!title) title = ocrTitleFromChunk(lines.slice(0, 10).join(' '));
   if (!title) {
     for (const line of lines.slice(0, 14)) {
       if (!new RegExp(`(?:${OCR_GENRES})`).test(line)) continue;
@@ -4147,18 +4326,19 @@ function parseReceiptText(raw) {
   const dateHit = parseReceiptDate(lines);
   const bookingNo = parseReceiptBookingNo(lines, text);
   const vendor = parseReceiptVendor(text, bookingNo);
-  const seatItems = parseReceiptSeatItems(lines, vendor);
-  const ticketType = parseReceiptTicketType(lines, vendor);
+  const seatItemsRaw = parseReceiptSeatItems(lines, vendor);
+  const singleSeat = seatItemsRaw.length ? '' : parseReceiptSeat(lines, vendor);
+  const allSeats = seatItemsRaw.length ? seatItemsRaw : (singleSeat ? [{ seat: singleSeat, ticketType: '' }] : []);
+  let ticketType = parseReceiptTicketType(lines, vendor);
+  if (!ticketType && allSeats.length === 1 && allSeats[0].ticketType) ticketType = allSeats[0].ticketType;
   const parsed = {
     title: parseReceiptTitle(lines),
     date: dateHit.value,
     time: parseReceiptTime(lines, dateHit),
     venue: parseReceiptVenue(lines),
-    seat: seatItems.length
-      ? seatItems.map((it) => it.seat).join(' · ')
-      : parseReceiptSeat(lines, vendor),
-    seatItems: seatItems.length
-      ? seatItems.map((it) => ({ seat: it.seat, ticketType: it.ticketType || ticketType || '' }))
+    seat: allSeats.map((it) => it.seat).join(' · '),
+    seatItems: allSeats.length > 1
+      ? allSeats.map((it) => ({ seat: it.seat, ticketType: it.ticketType || ticketType || '' }))
       : [],
     vendor,
     ticketType,
@@ -4344,10 +4524,16 @@ async function runReceiptOcr(blob, formEl, { onDone = null } = {}) {
     const parsed = parseReceiptText(text);
     const result = applyParsedToForm(parsed, formEl);
     filled = result.filled;
+    const found = Array.isArray(parsed.found) ? parsed.found : [];
     const doneText = receiptScanDoneText(filled, result);
     if (doneText) {
       setScan(box, 'done', doneText);
       toast(`${receiptFilledText(filled).join('·')} 자동 입력`, '🧾');
+    } else if (found.length) {
+      /* 112차 — 내역서에서 항목은 읽었지만 이미 적힌 값과 같거나 채워 둔 칸이라 그대로 둔 경우.
+         이때 '채울 항목을 찾지 못했어요'라고 하면 오해를 부른다. */
+      setScan(box, 'done', `✅ ${receiptFilledText(found).join(' · ')} 항목을 읽었어요 — 이미 적힌 값과 같거나 직접 채워 둔 칸은 그대로 두었어요.`);
+      toast(`${receiptFilledText(found).join('·')} 인식`, '🧾');
     } else if (text.trim()) {
       setScan(box, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
     } else {
@@ -4486,6 +4672,95 @@ function stampSeatsOf(rec) {
     return items.map((it, i) => ({ idx: i, seat: String(it.seat || '').trim() || `좌석 ${i + 1}` }));
   }
   return [{ idx: 0, seat: String((rec && rec.seat) || '').trim() || '좌석 1' }];
+}
+
+/* ── 112차 — 도장 적립 배수 이벤트(더블·트리플·쿼드·N배·N개 적립) ─────
+   공용 DB show.events 에서 도장 적립 배수 이벤트를 찾아, 그 이벤트가 걸린 회차
+   (날짜·기간·회차 시간)면 자동 적립 수를 2/3/4… 로 올린다.
+   사용자가 수동으로 바꾼 적립 수(mode 'stamp'·count)는 자동 배수가 덮어쓰지 않는다. */
+const STAMP_MULT_NAMES = { 2: '더블', 3: '트리플', 4: '쿼드', 5: '펜타' };
+
+function stampMultiplierFromText(text) {
+  if (!text) return 0;
+  let mult = 0;
+  const take = (n) => {
+    const k = Math.round(Number(n) || 0);
+    if (k >= 2 && k <= 10) mult = Math.max(mult, k);
+  };
+  if (/더블\s*적립|적립\s*더블|더블적립/.test(text)) take(2);
+  if (/트리플\s*적립|적립\s*트리플|트리플적립/.test(text)) take(3);
+  if (/쿼드\s*적립|적립\s*쿼드|쿼드적립/.test(text)) take(4);
+  if (/펜타\s*적립|적립\s*펜타|펜타적립/.test(text)) take(5);
+  for (const m of text.matchAll(/(\d{1,2})\s*배\s*(?:적립|도장)/g)) take(m[1]);
+  for (const m of text.matchAll(/(?:도장|스탬프|적립\s*카드)\s*(\d{1,2})\s*개/g)) take(m[1]);
+  if (/(?:도장|스탬프)\s*\d{1,2}\s*개를?\s*추가로/.test(text)) take(2);
+  return mult;
+}
+
+function stampEventMultiplierOf(ev) {
+  if (!ev || typeof ev !== 'object') return 0;
+  /* 제목의 배수를 먼저 믿는다 — 본문에는 조건부 보너스(`+1 적립권 사용 시 총 도장 3개`)가 섞여 있다 */
+  const titleMult = stampMultiplierFromText(String(ev.title || ''));
+  if (titleMult >= 2) return titleMult;
+  const body = [ev.desc, ev.timeText].filter(Boolean).join(' ').replace(/총\s*도장\s*\d{1,2}\s*개/g, ' ');
+  return stampMultiplierFromText(body);
+}
+
+/* 이벤트가 걸린 날짜·회차 시간 — `더블 적립 기간 12/30~12/31`, `12/25 14:00 회차` 같은 세부 조건을 읽는다 */
+function stampEventWindowOf(ev) {
+  const text = [ev.title, ev.desc, ev.timeText].filter(Boolean).join(' ');
+  const dates = Array.isArray(ev.dates) ? ev.dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+  let start = /^\d{4}-\d{2}-\d{2}$/.test(String(ev.dateStart || '')) ? ev.dateStart : (dates[0] || '');
+  let end = /^\d{4}-\d{2}-\d{2}$/.test(String(ev.dateEnd || '')) ? ev.dateEnd : (dates[dates.length - 1] || '');
+  let dateSet = dates.length ? new Set(dates) : null;
+  const sub = text.match(/(?:더블|트리플|쿼드|펜타|(\d{1,2})\s*배)\s*적립\s*기간\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*[~\-–]\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
+  if (sub) {
+    const year = Number(String(start || '').slice(0, 4)) || new Date().getFullYear();
+    const mk = (mo, d, y) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    start = mk(Number(sub[2]), Number(sub[3]), year);
+    end = mk(Number(sub[4]), Number(sub[5]), Number(sub[4]) < Number(sub[2]) ? year + 1 : year);
+    dateSet = null;
+  }
+  const times = [];
+  for (const m of text.matchAll(/(\d{1,2})\s*:\s*(\d{2})\s*(?:회차|공연)/g)) {
+    times.push(`${pad2(Number(m[1]))}:${m[2]}`);
+  }
+  return { dates: dateSet, start, end, times };
+}
+
+function stampRecMatchesEvent(rec, win) {
+  const date = String((rec && rec.date) || '');
+  if (!date) return false;
+  if (win.dates) { if (!win.dates.has(date)) return false; }
+  else if (win.start && win.end) { if (date < win.start || date > win.end) return false; }
+  else if (win.start && date !== win.start) return false;
+  if (win.times.length) {
+    const t = String((rec && rec.time) || '').slice(0, 5);
+    if (!win.times.includes(t)) return false;
+  }
+  return true;
+}
+
+/* 이 회차에 적용되는 자동 적립 배수 — { count, label, eventTitle, eventId } */
+function autoStampCountFor(show, rec) {
+  const base = { count: 1, label: '', eventTitle: '', eventId: '' };
+  if (!show || !rec || !rec.date) return base;
+  const events = Array.isArray(show.events) ? show.events : [];
+  let best = base;
+  for (const ev of events) {
+    const mult = stampEventMultiplierOf(ev);
+    if (mult < 2) continue;
+    if (!stampRecMatchesEvent(rec, stampEventWindowOf(ev))) continue;
+    if (mult > best.count) {
+      best = {
+        count: mult,
+        label: `${STAMP_MULT_NAMES[mult] || `${mult}배`} 적립 이벤트`,
+        eventTitle: String(ev.title || ''),
+        eventId: String(ev.id || ''),
+      };
+    }
+  }
+  return best;
 }
 
 function normalizeStampEntry(raw, seatText) {
@@ -4703,11 +4978,14 @@ function computeStampPlan() {
     for (const rec of pool) {
       const seats = stampSeatsOf(rec);
       const entries = stampEntriesOf(rec);
+      const autoMult = autoStampCountFor(showFor(rec), rec);
       const st = {
         recId: rec.id,
         seats: seats.map((s, i) => ({
           idx: i, seat: s.seat, mode: entries[i].mode, count: 1, placed: 0,
           state: 'pending', reason: '', boardIds: [],
+          autoCount: autoMult.count, autoLabel: autoMult.count > 1 ? autoMult.label : '',
+          autoTitle: autoMult.eventTitle || '',
         })),
         carryPending: 0,
       };
@@ -4727,18 +5005,21 @@ function computeStampPlan() {
         if (si === 0 && legacyBoard && e.mode === 'auto' && !e.boardId && e.count === 1 && !e.carry.length) {
           e = { ...e, mode: 'stamp', boardId: legacyBoard.id };
         }
-        const count = e.mode === 'auto' ? 1 : Math.max(1, Math.min(20, Number(e.count) || 1));
+        const count = e.mode === 'auto' ? Math.max(1, Math.min(20, Number(autoMult.count) || 1)) : Math.max(1, Math.min(20, Number(e.count) || 1));
         stSeat.count = count;
-        const explicit = e.mode === 'stamp' || !!e.boardId || count > 1 || e.carry.length > 0;
+        /* 112차 — 자동 배수(더블·트리플)는 수동 변경(explicit)과 구분한다.
+           사용자가 적립 수를 바꿨거나(mode 'stamp') 도장판을 직접 골랐으면 그 값을 그대로 존중한다. */
+        const explicit = e.mode === 'stamp' || !!e.boardId || e.carry.length > 0;
         /* 도장판을 직접 고른 좌석(boardId)만 먼저 자리를 잡는다.
            이월 대상(carry)만 있는 좌석은 회차 순서대로 빈 칸을 먼저 채운 뒤 남는 도장을 carry 로 보낸다. */
         const pinned = !!e.boardId;
         for (let p = 1; p <= count; p += 1) {
-          unitsInOrder.push({ rec, si, seat: s.seat, p, count, entry: e, stSeat, explicit, pinned, done: false });
+          unitsInOrder.push({ rec, si, seat: s.seat, p, count, entry: e, stSeat, explicit, pinned, done: false, auto: e.mode === 'auto' && !explicit });
         }
       });
     }
 
+    const autoPlacedBoard = new Map(); // 자동 적립의 첫 도장이 놓인 도장판 — 배수 도장은 같은 판에 이어 놓는다
     const placeUnit = (unit, board, isAuto) => {
       unitsByBoard.get(board.id).push({
         rec: unit.rec, seatIdx: unit.si, seat: unit.seat, part: unit.p, partTotal: unit.count,
@@ -4749,6 +5030,7 @@ function computeStampPlan() {
       if (!stSeat.boardIds.includes(board.id)) stSeat.boardIds.push(board.id);
       if (isAuto) {
         autoKeyShow.add(stampWhenKey(unit.rec));
+        autoPlacedBoard.set(`${unit.rec.id}:${unit.si}`, board);
       }
     };
 
@@ -4793,6 +5075,16 @@ function computeStampPlan() {
     for (const unit of unitsInOrder) {
       if (unit.done || unit.pinned) continue;
       if (unit.explicit) { placeExplicit(unit); continue; }
+      /* 112차 — 자동 배수 도장의 두 번째 칸부터는 같은 좌석의 첫 도장이 놓인 판에 이어 놓는다.
+         같은 회차 중복 제한(slotRule)은 첫 도장에만 적용된다. */
+      if (unit.auto && unit.p > 1) {
+        const prev = autoPlacedBoard.get(`${unit.rec.id}:${unit.si}`);
+        if (prev) {
+          if (remaining.get(prev.id) > 0) { placeUnit(unit, prev, true); unit.done = true; }
+          else { unit.stSeat.state = 'blocked'; unit.stSeat.reason = 'overflow'; }
+          continue;
+        }
+      }
       const rec = unit.rec;
       const when = stampWhenKey(rec);
       let sawRule = '';
@@ -5027,8 +5319,8 @@ function stampSeatStateInfo(seatState, entry) {
   return { label: '미적립', cls: 'wait', excluded: false };
 }
 
-function stampCountControlHTML(entry) {
-  const c = Math.max(1, Math.min(20, Number(entry.count) || 1));
+function stampCountControlHTML(entry, effectiveCount = null) {
+  const c = Math.max(1, Math.min(20, Number(effectiveCount != null ? effectiveCount : entry.count) || 1));
   const preset = [1, 2, 3, 4].includes(c);
   return `<span class="sm-count-wrap">
     <select class="sm-count" data-sm-count aria-label="적립할 도장 수">
@@ -5066,6 +5358,9 @@ function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labe
   return `<div class="sm-seat" data-sm-rec="${esc(rec.id)}" data-sm-seat="${seatIdx}">
     <div class="sm-seat-head">
       <span class="sm-seat-name">💺 ${esc(seatText)}</span>
+      ${seatState.autoCount > 1 && entry.mode === 'auto'
+        ? `<span class="sm-auto-badge" title="${esc(seatState.autoTitle || seatState.autoLabel)} — 공용 DB 이벤트에 따른 자동 적립">⚡ ${esc(seatState.autoLabel)}</span>`
+        : ''}
       <span class="sm-state ${info.cls}">${esc(info.label)}</span>
     </div>
     <div class="sm-controls">
@@ -5073,7 +5368,7 @@ function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labe
         <button type="button" class="sm-mbtn${activeStamp ? ' on' : ''}" data-sm-mode="stamp" aria-pressed="${activeStamp ? 'true' : 'false'}">${activeStamp ? '적립 중' : '＋ 적립 추가'}</button>
         <button type="button" class="sm-mbtn${excluded ? ' on' : ''}" data-sm-mode="exclude" aria-pressed="${excluded ? 'true' : 'false'}" title="${excluded ? '다시 누르면 자동으로 되돌려요' : '교환·나눔·미적립으로 제외'}">${excluded ? '제외됨' : '− 제외'}</button>
       </div>
-      <label class="sm-field"><span class="sm-flabel">적립 수</span>${stampCountControlHTML(entry)}</label>
+      <label class="sm-field"><span class="sm-flabel">적립 수</span>${stampCountControlHTML(entry, count)}</label>
       ${boardPick ? `<label class="sm-field"><span class="sm-flabel">도장판</span>${boardPick}</label>` : ''}
     </div>
     ${showPending ? `<div class="sm-pending">
@@ -5366,6 +5661,17 @@ function renderStampsPanel() {
     const filled = slots.filter((s) => s.rec).length;
     const total = slots.length;
     const rule = stampRuleOf(board);
+    /* 112차 — 이 도장판에 더블·트리플 적립 이벤트로 자동 2·3개 찍힌 회차가 있으면 짧은 안내를 붙인다 */
+    const autoLabels = [];
+    for (const st of plan.statusByRec.values()) {
+      for (const ss of (st.seats || [])) {
+        if (ss.mode === 'auto' && ss.autoCount > 1 && ss.state === 'stamped' && (ss.boardIds || []).includes(board.id)) {
+          const label = ss.autoLabel || `${ss.autoCount}배 적립 이벤트`;
+          if (!autoLabels.includes(label)) autoLabels.push(label);
+        }
+      }
+    }
+    const autoNote = autoLabels.length ? `<div class="sb-auto-note">⚡ ${esc(autoLabels.join(' · '))} 회차 자동 적립</div>` : '';
     const grid = slots.map((slot) => {
       if (slot.rec) {
         const seatLabel = slot.seat ? ` · ${slot.seat}` : '';
@@ -5405,7 +5711,7 @@ function renderStampsPanel() {
     const latest = slots.slice().reverse().find((s) => s.rec);
     const label = labels.get(board.id) || board.title || '도장판';
 
-    return `<div class="stamp-board" data-board="${esc(board.id)}">
+    return `<div class="stamp-board-part" data-board="${esc(board.id)}">
       <div class="sb-head">
         <div>
           <div class="sb-title">🎟️ ${esc(label)}</div>
@@ -5413,6 +5719,7 @@ function renderStampsPanel() {
         </div>
         <span class="sb-count">${filled} / ${total}</span>
       </div>
+      ${autoNote}
       <div class="sb-grid">${grid}</div>
       ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
       <div class="sb-actions">
@@ -5426,6 +5733,18 @@ function renderStampsPanel() {
     </div>`;
   };
 
+  /* 112차 — 같은 공연의 도장판이 여러 장이면 카드 하나 안에 구분선으로 이어 붙인다.
+     도장판마다의 메뉴(회차 배정·복사·수정·삭제 등)와 `data-board` 는 그대로 두어
+     버튼 동작·스크롤·혜택 체크가 한 장씩 있던 때와 같게 동작한다. */
+  const buildShowCard = (g) => {
+    const multi = g.boards.length >= 2;
+    const parts = g.boards.map((b, i) => buildCard(b, g, i)).join('<div class="sb-divider" role="separator" aria-hidden="true"></div>');
+    const head = multi
+      ? `<div class="sb-group-head"><span class="sb-group-name">🎭 ${esc(g.showTitle || '작품')}</span><span class="sb-group-n">도장판 ${g.boards.length}장</span></div>`
+      : '';
+    return `<div class="stamp-board stamp-show-card" data-show-card="${esc(g.key)}">${head}${parts}</div>`;
+  };
+
   if (stampFilterKey) {
     /* 104차 — 특정 공연 칩: 그 작품의 도장판만 + 적립 예정 안내 + `＋ 도장판 추가` 유지 */
     const g = groups.find((x) => x.key === stampFilterKey);
@@ -5435,15 +5754,13 @@ function renderStampsPanel() {
         ${g.showId ? `<button type="button" class="btn soft sm" data-show-add="${esc(g.showId)}">＋ 도장판 추가</button>` : ''}
       </div>
       ${stampsPendingHTML(g.showId, g.showTitle)}
-      ${g.boards.map((b, i) => buildCard(b, g, i)).join('')}
+      ${buildShowCard(g)}
     </div>`;
   } else {
-    /* 104차 — 전체: 작품 묶음 없이 모든 도장판을 최근 관람순으로 나열 */
-    const flat = [];
-    for (const g of groups) for (const b of g.boards) flat.push({ board: b, group: g });
-    flat.sort((a, b) => compareStampRecent(recentByBoard.get(a.board.id), recentByBoard.get(b.board.id))
-      || String(a.group.showTitle || '').localeCompare(String(b.group.showTitle || ''), 'ko'));
-    els.stampsList.innerHTML = flat.map(({ board, group }) => buildCard(board, group, group.boards.indexOf(board))).join('');
+    /* 104차 — 전체: 작품 묶음 없이 최근 관람순으로 나열
+       112차 — 같은 공연의 도장판들은 한 카드로 이어 붙이고, 묶음의 기준일은 그 공연 판들 중
+       가장 최근 관람일이다(groups 는 위에서 이미 그 기준으로 정렬해 두었다). */
+    els.stampsList.innerHTML = groups.map((g) => buildShowCard(g)).join('');
   }
 }
 
@@ -5522,7 +5839,7 @@ function openBoardAssignSheet(showId) {
   openModal({
     title: '🔀 회차·좌석별 적립 관리',
     body: `
-      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 실예매 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍혀요.</p>
+      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 실예매 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 자동으로 2개·3개가 찍혀요(직접 바꾼 적립 수는 그대로 유지).</p>
       <div class="ba-summary" id="baSummary">${summaryHtml()}</div>
       <div class="ba-list" id="baList">${stampManageListHTML(showId)}</div>`,
     foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
@@ -12930,7 +13247,9 @@ function renderSeatCast(recs, show = null) {
   }
   /* 41차 — 배역별로 묶어 배역명 머리표를 달고(배역 순서대로), 각 배우에게는
      작품 안 배우 프로필 사진(`.sp-face`)을 동그랗게 붙인다. 같은 배역에 남·여가
-     섞여 있으면 그 안에서 남 → 여 순으로 나누고 `남`·`여` 표시를 넣는다. */
+     섞여 있으면 그 안에서 남 → 여 순으로 나누고 `남`·`여` 표시를 넣는다.
+     112차 — 공연정보의 배우칩 규칙(104·105차)과 같게: 아바타 34px, castRowSizes 로
+     줄을 나눠 1~3명 1줄 · 4명 2+2 · 5명 3+2 · 6명 3+3 · 7명 3+2+2 균형 정렬한다. */
   const blocks = [];
   for (const row of table.rows) {
     const last = blocks[blocks.length - 1];
@@ -12940,16 +13259,19 @@ function renderSeatCast(recs, show = null) {
   const faceOf = (name) => actorPhotoOf(show, name);
   const chipOf = (row) => {
     const face = faceOf(row.name);
-    return `<span class="cast-count-chip${row.count ? '' : ' is-zero'}${face ? ' has-face' : ''}">${
-      face ? `<img class="sp-face" src="${esc(face)}" alt="" width="26" height="26" loading="lazy" decoding="async">` : ''
-    }<span class="ccc-name">${esc(row.name)}</span><span class="ccc-n">${row.count}회</span></span>`;
+    return `<span class="chip-toggle sp-cast seat-cast-chip${row.count ? '' : ' is-zero'}${face ? ' has-face' : ''}" title="${esc(row.role || '출연진')} · ${row.count}회 관람">${
+      face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''
+    }<span class="sp-cast-name">${esc(row.name)}</span><b class="ccc-n">${row.count}회</b></span>`;
   };
   els.seatCast.innerHTML = `<div class="cast-role-blocks">${blocks.map((block) => {
     const seen = block.rows.filter((r) => r.count > 0).length;
     /* 42차 보정 — 성별로 모아 놓기만 하고 `남`·`여` 글자는 쓰지 않는다 */
-    const chips = block.rows.map((row) => chipOf(row)).join('');
+    const rowByName = new Map(block.rows.map((r) => [r.name, r]));
+    const lines = castRowsFor(block.rows.map((r) => r.name)).map((names) =>
+      `<span class="sp-cast-line cols-${names.length}${castLineIsTight(names) ? ' is-tight' : ''}">${names.map((n) => chipOf(rowByName.get(n))).join('')}</span>`
+    ).join('');
     const showHead = blocks.length > 1 || block.role;
-    return `<div class="cast-role-block">${showHead ? `<div class="cast-role-head"><span class="cast-role-name">${esc(block.role || '그 외')}</span><span class="cast-role-n">${block.rows.length}명 · ${seen}명 관람</span></div>` : ''}<div class="cast-count-list">${chips}</div></div>`;
+    return `<div class="cast-role-block">${showHead ? `<div class="cast-role-head"><span class="cast-role-name">${esc(block.role || '그 외')}</span><span class="cast-role-n">${block.rows.length}명 · ${seen}명 관람</span></div>` : ''}<div class="seat-cast-lines">${lines}</div></div>`;
   }).join('')}</div>`;
   if (els.castMeta) els.castMeta.textContent = `전 캐스트 ${table.total}명 중 ${table.seen}명 관람`;
   if (els.castHint) els.castHint.textContent = '작품의 전 캐스트를 배역 순서대로 놓았어요. 내가 본 배우는 강조색, 아직 못 본 배우는 회색 0회예요.';
@@ -13780,6 +14102,10 @@ window.YMB = {
   stampPlan: computeStampPlan,
   stampEntriesOf,
   stampSeatsOf,
+  /* 112차 — 도장 적립 배수 이벤트(더블·트리플…) 자동 적립 (검증용 손잡이) */
+  autoStampCountFor,
+  stampEventMultiplierOf,
+  parseReceiptSeatItems,
   /* 105차 — 배우칩 줄 배치 규칙 (검증용 손잡이) */
   castRowSizes,
   castRowsFor,
