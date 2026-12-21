@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-21T04:29:50.535Z",
+  "generatedAt": "2026-12-21T05:12:00.055Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -26486,7 +26486,8 @@
         "김종훈": "./assets/actors/show-pf272938-05.webp",
         "김준형": "./assets/actors/show-pf272938-06.webp",
         "장노아": "./assets/actors/show-pf272938-07.webp"
-      }
+      },
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf265271",
@@ -28320,7 +28321,8 @@
           "sourceLabel": "NOL(놀) 상품 상세 · 와일드 와일드 공식 좌석배치도 (SEATING PLAN)",
           "note": "명보아트홀 와일드와일드 전용관. 1~5열(WILD WILD석·WILD EVENT석·시야방해석)과 6~9열(WILD석), 10~18열(R석, 16~18열은 좌·우 사이드 블록) 구조입니다. WILD EVENT석(분홍)·WILD WILD석(빨강)·시야방해석(주황)·WILD석(남색)·R석(하늘색) 색 구분."
         }
-      ]
+      ],
+      "venueId": "myeongbo_wild"
     },
     {
       "id": "show_cat_k-pf267104",
@@ -49933,7 +49935,8 @@
         "함태규": "./assets/actors/k-pf302270-07.webp",
         "이동연": "./assets/actors/k-pf302270-08.webp",
         "공현비": "./assets/actors/k-pf302270-09.webp"
-      }
+      },
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf305084",
@@ -77703,7 +77706,8 @@
           "남도윤",
           "백찬혁"
         ]
-      }
+      },
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf304403",
@@ -80082,7 +80086,8 @@
       "kopisId": "PF306702",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-17T15:00:03+09:00",
-      "updatedAt": "2026-12-18T14:50:00.000Z"
+      "updatedAt": "2026-12-18T14:50:00.000Z",
+      "venueId": "the_zoom"
     },
     {
       "id": "show_cat_k-pf307203",
@@ -85674,7 +85679,8 @@
       "kopisUpdatedAt": "2026-11-17T15:00:03+09:00",
       "updatedAt": "2026-12-18T17:52:45.000Z",
       "castRoles": null,
-      "actorPhotos": {}
+      "actorPhotos": {},
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf302744",
@@ -87801,7 +87807,8 @@
       "kopisUpdatedAt": "2026-11-17T15:00:03+09:00",
       "updatedAt": "2026-12-18T17:52:45.000Z",
       "castRoles": null,
-      "actorPhotos": {}
+      "actorPhotos": {},
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf304068",
@@ -96971,7 +96978,8 @@
           "sourceLabel": "뮤지컬 도둑맞은 책 공식 X · 2차 티켓 오픈 안내 (2026-12-15)",
           "note": "세우아트센터 1관. A~L열(VIP석) 좌·우 2블록(1~17번대), 출입통로 아래 M~P열(R석, 1~15번대). 티켓링크 VIP석(하늘색)·R석(보라), NOL티켓 VIP석(초록)·R석(주황). 1차 오픈(2026-11-12)에는 티켓링크 좌석만 있었고 2차부터 NOL티켓 좌석이 추가됐습니다."
         }
-      ]
+      ],
+      "venueId": "sewoo_1"
     },
     {
       "id": "show_cat_k-pf308575",
@@ -101052,7 +101060,8 @@
         "표지은": "./assets/actors/actor-43229.webp",
         "송상훈": "./assets/actors/actor-46237.webp"
       },
-      "castNote": "출연진·배역·회차별 캐스팅은 NOL 공식 상세 캐스트(캐릭터 소개·캐스팅 스케줄·회차별 캐스팅 API 33회차)와 제작사 보도자료를 대조해 정리했습니다. 료_이동연·도우, 렌_도준영·정찬호, 하나_표지은, 카즈마_송상훈의 4개 역할·6명입니다(기존 DB의 KOPIS 표기 '한도우·박지은'을 예매처·제작사·보도자료 공식 표기 '도우·표지은'으로 바로잡음). 회차별 cast는 NOL 캐스팅 스케줄 API 33회차와 공식 캐스팅 이미지가 일치합니다. KOPIS 기준 러닝타임 1시간 30분·관람연령 만 16세 이상·R석 66,000원/S석 44,000원입니다. 이벤트는 NOL 공식 할인정보·공지 12종(프리뷰 50%, 2차 조기예매 30%, 재관람 30%, 직장인 20%, 마티네 30%, SNS 친구 10%, 다회 관람 50% 할인권 소지자 50%, 장애인·국가유공자 50%, 웰컴 멘치카 키트 증정(증정 12/25~12/27·사용 ~1/10), 쿠폰팩 50% 할인권 소지자 50%(12/25~1/10), 첫 공연 무대 인사(12/22·12/23), 다회 관람 50% 할인권 발급(3회 유료 관람 시))을 등록했습니다. NOL 할인정보에 SNS·유튜브 팔로우 할인이 있으나 공식 계정 핸들이 페이지에 표기되어 있지 않아 officialLinks에는 추가하지 않았습니다. 배우칩은 6명 모두 NOL 크레딧의 PlayDictionary ID(actor-49344·54015·55438·49625·43229·46237)로 기존 칩을 재사용했습니다."
+      "castNote": "출연진·배역·회차별 캐스팅은 NOL 공식 상세 캐스트(캐릭터 소개·캐스팅 스케줄·회차별 캐스팅 API 33회차)와 제작사 보도자료를 대조해 정리했습니다. 료_이동연·도우, 렌_도준영·정찬호, 하나_표지은, 카즈마_송상훈의 4개 역할·6명입니다(기존 DB의 KOPIS 표기 '한도우·박지은'을 예매처·제작사·보도자료 공식 표기 '도우·표지은'으로 바로잡음). 회차별 cast는 NOL 캐스팅 스케줄 API 33회차와 공식 캐스팅 이미지가 일치합니다. KOPIS 기준 러닝타임 1시간 30분·관람연령 만 16세 이상·R석 66,000원/S석 44,000원입니다. 이벤트는 NOL 공식 할인정보·공지 12종(프리뷰 50%, 2차 조기예매 30%, 재관람 30%, 직장인 20%, 마티네 30%, SNS 친구 10%, 다회 관람 50% 할인권 소지자 50%, 장애인·국가유공자 50%, 웰컴 멘치카 키트 증정(증정 12/25~12/27·사용 ~1/10), 쿠폰팩 50% 할인권 소지자 50%(12/25~1/10), 첫 공연 무대 인사(12/22·12/23), 다회 관람 50% 할인권 발급(3회 유료 관람 시))을 등록했습니다. NOL 할인정보에 SNS·유튜브 팔로우 할인이 있으나 공식 계정 핸들이 페이지에 표기되어 있지 않아 officialLinks에는 추가하지 않았습니다. 배우칩은 6명 모두 NOL 크레딧의 PlayDictionary ID(actor-49344·54015·55438·49625·43229·46237)로 기존 칩을 재사용했습니다.",
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf306722",
@@ -102404,7 +102413,8 @@
         "이윤희": "./assets/actors/show-pf302842-30.webp",
         "이주호": "./assets/actors/show-pf302842-31.webp"
       },
-      "castNote": "출연진·배역은 NOL 공식 상세 CAST & CHARACTER(유령_최재림·전동석·박강현, 크리스틴_이해원·최선호, 라울_송원근·김성식, 앙드레_윤영석, 피르맹_이상준, 마담 지리_김아선, 칼롯타_에블린·한보라, 피앙지_김진영, 멕 지리_조하린, 앙상블 13명, 댄서 9명, 스윙 4명) 기준으로 총 40명을 모두 등재했습니다. 기존에는 NOL 크레딧에 있던 4개 역할·9명만 있어, 앙드레·피르맹·마담 지리·피앙지·멕 지리와 앙상블·댄서·스윙 31명을 보강했습니다. 회차별 cast는 클립서비스·NOL 공식 캐스팅 스케줄 이미지와 NOL 캐스팅 API의 4개 역할(유령·크리스틴·라울·칼롯타) 캐스팅을 그대로 옮겼고, 앙상블·댄서·스윙은 회차별 캐스팅이 공개되지 않아 회차 cast에는 넣지 않았습니다. 공개된 캐스팅이 1/15까지(31회차)뿐이던 것을 1/16~2/5 26회차(NOL 캐스팅 API·캐스팅 스케줄 이미지)와 2/6~2/28 29회차(캐스팅 스케줄 이미지, 마지막 티켓오픈 12/24 14:00 대상)까지 채워 전 86회차로 늘렸습니다. 1/10 15:00 칼롯타 역은 기존 기재(에블린)가 공식 캐스팅 스케줄(한보라)과 달라 한보라로 바로잡았습니다. NOL 공지(2026-12-17)에 따라 피앙지 역은 이상문에서 김진영으로 변경되었습니다(건강상의 이유로 하차, 12/21(월) 17시까지 예매처에서 수수료 없이 취소·환불 안내). 12/26(토) 14:00 공연은 전관 사전 마감되었습니다. KOPIS 기준 러닝타임 2시간 30분·관람연령 만 7세 이상 · VIP 190,000원·R 160,000원·S 130,000원·A 90,000원입니다. 이벤트는 기존 4건(첫 티켓오픈 10/8, 추가 회차 티켓오픈 11/12, 프리뷰 할인 10~20%, 마지막 티켓오픈 12/24)에 NOL 공식 상세의 오프닝 이벤트(5번 박스석 스페셜 티켓 증정, 12/22~12/25), 복지 할인 30%, 다국어 자막안경 대여(한국어·English)를 더했습니다. 배우칩은 기존 9명(PlayDictionary actor-*)은 재사용하고 신규 31명은 NOL 공식 상세 CAST & CHARACTER 사진에서 등록했습니다."
+      "castNote": "출연진·배역은 NOL 공식 상세 CAST & CHARACTER(유령_최재림·전동석·박강현, 크리스틴_이해원·최선호, 라울_송원근·김성식, 앙드레_윤영석, 피르맹_이상준, 마담 지리_김아선, 칼롯타_에블린·한보라, 피앙지_김진영, 멕 지리_조하린, 앙상블 13명, 댄서 9명, 스윙 4명) 기준으로 총 40명을 모두 등재했습니다. 기존에는 NOL 크레딧에 있던 4개 역할·9명만 있어, 앙드레·피르맹·마담 지리·피앙지·멕 지리와 앙상블·댄서·스윙 31명을 보강했습니다. 회차별 cast는 클립서비스·NOL 공식 캐스팅 스케줄 이미지와 NOL 캐스팅 API의 4개 역할(유령·크리스틴·라울·칼롯타) 캐스팅을 그대로 옮겼고, 앙상블·댄서·스윙은 회차별 캐스팅이 공개되지 않아 회차 cast에는 넣지 않았습니다. 공개된 캐스팅이 1/15까지(31회차)뿐이던 것을 1/16~2/5 26회차(NOL 캐스팅 API·캐스팅 스케줄 이미지)와 2/6~2/28 29회차(캐스팅 스케줄 이미지, 마지막 티켓오픈 12/24 14:00 대상)까지 채워 전 86회차로 늘렸습니다. 1/10 15:00 칼롯타 역은 기존 기재(에블린)가 공식 캐스팅 스케줄(한보라)과 달라 한보라로 바로잡았습니다. NOL 공지(2026-12-17)에 따라 피앙지 역은 이상문에서 김진영으로 변경되었습니다(건강상의 이유로 하차, 12/21(월) 17시까지 예매처에서 수수료 없이 취소·환불 안내). 12/26(토) 14:00 공연은 전관 사전 마감되었습니다. KOPIS 기준 러닝타임 2시간 30분·관람연령 만 7세 이상 · VIP 190,000원·R 160,000원·S 130,000원·A 90,000원입니다. 이벤트는 기존 4건(첫 티켓오픈 10/8, 추가 회차 티켓오픈 11/12, 프리뷰 할인 10~20%, 마지막 티켓오픈 12/24)에 NOL 공식 상세의 오프닝 이벤트(5번 박스석 스페셜 티켓 증정, 12/22~12/25), 복지 할인 30%, 다국어 자막안경 대여(한국어·English)를 더했습니다. 배우칩은 기존 9명(PlayDictionary actor-*)은 재사용하고 신규 31명은 NOL 공식 상세 CAST & CHARACTER 사진에서 등록했습니다.",
+      "venueId": "bluesquare_woori"
     },
     {
       "id": "show_cat_k-pf306823",
@@ -106059,7 +106069,8 @@
           "sourceLabel": "라이브러리씨어터 공식 X · 티켓 오픈 안내 (2026-12-07)",
           "note": "성수아트홀. 1층 가·나·다구역(R석), 2층 가·나·다구역(S석), 일부 미판매석(실황 촬영으로 사전 마감). R석 20,000원 · S석 15,000원 · NOL 단독 판매."
         }
-      ]
+      ],
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf308063",
@@ -122865,7 +122876,8 @@
           "sourceLabel": "라이브러리컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-06-15)",
           "note": "링크아트센터드림 드림1관. 1층 A~M열, 2층 A~G열. 판매보류석은 추후 오픈될 수 있음."
         }
-      ]
+      ],
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf294822",
@@ -125336,7 +125348,8 @@
         "이지수": "./assets/actors/actor-29583.webp",
         "서경수": "./assets/actors/actor-10358.webp",
         "박은태": "./assets/actors/actor-4004.webp"
-      }
+      },
+      "venueId": "bluesquare_woori"
     },
     {
       "id": "show_cat_k-pf296319",
@@ -125811,7 +125824,8 @@
           "sourceLabel": "네버엔딩플레이 공식 X · 프리뷰 티켓오픈 안내 (2026-08-07)",
           "note": "더 서울라이티움 G층 전용관. A·B·C블록."
         }
-      ]
+      ],
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf298032",
@@ -132240,7 +132254,8 @@
       "kopisId": "PF300366",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:06:00+09:00",
-      "updatedAt": "2026-11-26T18:06:00+09:00"
+      "updatedAt": "2026-11-26T18:06:00+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf299807",
@@ -133923,7 +133938,8 @@
       "kopisId": "PF298504",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-14T15:00:00+09:00",
-      "updatedAt": "2026-08-14T15:00:00+09:00"
+      "updatedAt": "2026-08-14T15:00:00+09:00",
+      "venueId": "artmac_mapo"
     },
     {
       "id": "show_cat_k-pf299994",
@@ -135625,7 +135641,8 @@
           "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 (2026-10-15)",
           "note": "더 줌 아트센터. A~E열(1~14/1~18번), A열 1~2번 자리에 휠체어석 표시."
         }
-      ]
+      ],
+      "venueId": "the_zoom"
     },
     {
       "id": "show_cat_k-pf301707",
@@ -138601,7 +138618,8 @@
       "kopisId": "PF303874",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-26T18:00:00+09:00",
-      "updatedAt": "2026-10-26T18:00:00+09:00"
+      "updatedAt": "2026-10-26T18:00:00+09:00",
+      "venueId": "maryhall_big"
     },
     {
       "id": "show_cat_k-pf301677",
@@ -147606,7 +147624,8 @@
       "kopisId": "PF305144",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T18:00:03+09:00",
-      "updatedAt": "2026-11-02T18:00:03+09:00"
+      "updatedAt": "2026-11-02T18:00:03+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf305456",
@@ -148379,7 +148398,8 @@
       "kopisId": "PF305171",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T18:00:03+09:00",
-      "updatedAt": "2026-11-02T18:00:03+09:00"
+      "updatedAt": "2026-11-02T18:00:03+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf304500",
@@ -149201,7 +149221,8 @@
           "sourceLabel": "마포문화재단 공식 홈페이지 · 아트홀 맥 좌석배치도 (2026-12-20 확인)",
           "note": "마포아트센터 아트홀 맥 2층(382석, D~F구역). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용했습니다."
         }
-      ]
+      ],
+      "venueId": "artmac_mapo"
     },
     {
       "id": "show_cat_k-pf305172",
@@ -149240,7 +149261,8 @@
       "kopisId": "PF305172",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T18:00:03+09:00",
-      "updatedAt": "2026-11-02T18:00:03+09:00"
+      "updatedAt": "2026-11-02T18:00:03+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf295981",
@@ -153434,7 +153456,8 @@
       "kopisId": "PF305106",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T15:00:03+09:00",
-      "updatedAt": "2026-11-02T15:00:03+09:00"
+      "updatedAt": "2026-11-02T15:00:03+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf305818",
@@ -154038,7 +154061,8 @@
       "kopisId": "PF304559",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-27T15:00:00+09:00",
-      "updatedAt": "2026-10-27T15:00:00+09:00"
+      "updatedAt": "2026-10-27T15:00:00+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf304909",
@@ -156750,7 +156774,8 @@
       "kopisId": "PF305003",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T15:00:03+09:00",
-      "updatedAt": "2026-11-02T15:00:03+09:00"
+      "updatedAt": "2026-11-02T15:00:03+09:00",
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf306873",
@@ -156828,7 +156853,8 @@
       "kopisId": "PF305175",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T18:00:03+09:00",
-      "updatedAt": "2026-11-02T18:00:03+09:00"
+      "updatedAt": "2026-11-02T18:00:03+09:00",
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf300880",
@@ -157052,7 +157078,8 @@
       "kopisId": "PF297621",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-04T15:00:00+09:00",
-      "updatedAt": "2026-12-15T21:20:38.000Z"
+      "updatedAt": "2026-12-15T21:20:38.000Z",
+      "venueId": "artmac_mapo"
     },
     {
       "id": "show_cat_k-pf306839",
@@ -160063,7 +160090,8 @@
       "kopisId": "PF305577",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-12T13:23:44+09:00",
-      "updatedAt": "2026-11-12T13:23:44+09:00"
+      "updatedAt": "2026-11-12T13:23:44+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf306720",
@@ -160152,7 +160180,8 @@
       "kopisId": "PF306710",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-12-08T08:55:16+09:00",
-      "updatedAt": "2026-12-08T08:55:16+09:00"
+      "updatedAt": "2026-12-08T08:55:16+09:00",
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf307451",
@@ -160530,7 +160559,8 @@
       "kopisId": "PF305029",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-09T13:48:25+09:00",
-      "updatedAt": "2026-11-09T13:48:25+09:00"
+      "updatedAt": "2026-11-09T13:48:25+09:00",
+      "venueId": "maryhall_big"
     },
     {
       "id": "show_cat_k-pf304889",
@@ -174453,7 +174483,8 @@
       "kopisId": "PF295815",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T15:12:31+09:00",
-      "updatedAt": "2026-10-13T15:12:31+09:00"
+      "updatedAt": "2026-10-13T15:12:31+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf294932",
@@ -175118,7 +175149,8 @@
       "actorPhotos": {
         "윤소희": "./assets/actors/show-pf295397-01.webp"
       },
-      "castNote": "1인극(윤소희 단독 출연) · 공식 배역명은 공개되지 않았습니다."
+      "castNote": "1인극(윤소희 단독 출연) · 공식 배역명은 공개되지 않았습니다.",
+      "venueId": "the_zoom"
     },
     {
       "id": "show_cat_k-pf295524",
@@ -181056,7 +181088,8 @@
       "kopisId": "PF298012",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-18T18:00:00+09:00",
-      "updatedAt": "2026-08-18T18:00:00+09:00"
+      "updatedAt": "2026-08-18T18:00:00+09:00",
+      "venueId": "bluesquare_woori"
     },
     {
       "id": "show_cat_k-pf298136",
@@ -186104,7 +186137,8 @@
         "민대식": "./assets/actors/actor-4276.webp",
         "김선표": "./assets/actors/actor-6598.webp"
       },
-      "castNote": "출연진은 NOL 공식 상세(2026) 기준 10명. 배역명은 제36회 거창국제연극제 공식 출연진(할배 민대식·할미 최정아·연이 정가람·성주신 오현범·조왕신 서미소·토주신 최자인·문신 김선표·삼신 박지희·악사 최영석) 기준이며, 이승우의 배역명은 공개되지 않았습니다. 회차별 캐스팅 표는 공개되지 않았습니다."
+      "castNote": "출연진은 NOL 공식 상세(2026) 기준 10명. 배역명은 제36회 거창국제연극제 공식 출연진(할배 민대식·할미 최정아·연이 정가람·성주신 오현범·조왕신 서미소·토주신 최자인·문신 김선표·삼신 박지희·악사 최영석) 기준이며, 이승우의 배역명은 공개되지 않았습니다. 회차별 캐스팅 표는 공개되지 않았습니다.",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf292079",
@@ -195880,7 +195914,8 @@
         "김진영": "./assets/actors/actor-35825.webp",
         "윤종훈": "./assets/actors/actor-18795.webp",
         "송현섭": "./assets/actors/actor-35149.webp"
-      }
+      },
+      "venueId": "maryhall_big"
     },
     {
       "id": "show_cat_k-pf299931",
@@ -204224,7 +204259,8 @@
       "kopisId": "PF299869",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-02T15:00:00+09:00",
-      "updatedAt": "2026-09-02T15:00:00+09:00"
+      "updatedAt": "2026-09-02T15:00:00+09:00",
+      "venueId": "maryhall_big"
     },
     {
       "id": "show_cat_k-pf301254",
@@ -206436,7 +206472,8 @@
       "kopisId": "PF298883",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-19T18:00:00+09:00",
-      "updatedAt": "2026-08-19T18:00:00+09:00"
+      "updatedAt": "2026-08-19T18:00:00+09:00",
+      "venueId": "artmac_mapo"
     },
     {
       "id": "show_cat_k-pf301836",
@@ -207070,7 +207107,8 @@
       "kopisId": "PF300846",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-15T16:15:19+09:00",
-      "updatedAt": "2026-10-15T16:15:19+09:00"
+      "updatedAt": "2026-10-15T16:15:19+09:00",
+      "venueId": "maryhall_big"
     },
     {
       "id": "show_cat_k-pf300660",
@@ -222017,7 +222055,8 @@
           "sourceLabel": "신시컴퍼니 공식 X · 프리뷰 티켓 오픈 D-1 안내 (2026-01-28)",
           "note": "블루스퀘어 우리은행홀. 1층·2층·3층 예매처(NOL티켓/신시컴퍼니)별 좌석 구분, 휠체어석·판매보류석 표시. 판매보류석은 무대 상황에 따라 추후 오픈될 수 있으며 예매처별 배정은 변동될 수 있음."
         }
-      ]
+      ],
+      "venueId": "bluesquare_woori"
     },
     {
       "id": "show_cat_k-pf288219",
@@ -222052,7 +222091,8 @@
       "kopisId": "PF288219",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-13T12:56:45+09:00",
-      "updatedAt": "2026-04-13T12:56:45+09:00"
+      "updatedAt": "2026-04-13T12:56:45+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf287777",
@@ -230564,7 +230604,8 @@
       "kopisId": "PF289138",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-10T16:17:40+09:00",
-      "updatedAt": "2026-12-18T16:17:35.000Z"
+      "updatedAt": "2026-12-18T16:17:35.000Z",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf289433",
@@ -231790,7 +231831,8 @@
       "kopisId": "PF289083",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-10T15:00:04+09:00",
-      "updatedAt": "2026-04-10T15:00:04+09:00"
+      "updatedAt": "2026-04-10T15:00:04+09:00",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf289050",
@@ -232369,7 +232411,8 @@
       "kopisId": "PF289107",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-10T15:00:04+09:00",
-      "updatedAt": "2026-04-10T15:00:04+09:00"
+      "updatedAt": "2026-04-10T15:00:04+09:00",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf289030",
@@ -232485,7 +232528,8 @@
       "kopisId": "PF289103",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-10T15:00:04+09:00",
-      "updatedAt": "2026-04-10T15:00:04+09:00"
+      "updatedAt": "2026-04-10T15:00:04+09:00",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf289915",
@@ -232518,7 +232562,8 @@
       "kopisId": "PF289915",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-22T15:00:04+09:00",
-      "updatedAt": "2026-04-22T15:00:04+09:00"
+      "updatedAt": "2026-04-22T15:00:04+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf289831",
@@ -232626,7 +232671,8 @@
       "kopisId": "PF289130",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-10T15:00:04+09:00",
-      "updatedAt": "2026-04-10T15:00:04+09:00"
+      "updatedAt": "2026-04-10T15:00:04+09:00",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf289462",
@@ -233431,7 +233477,8 @@
       "kopisId": "PF289278",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-13T18:00:04+09:00",
-      "updatedAt": "2026-04-13T18:00:04+09:00"
+      "updatedAt": "2026-04-13T18:00:04+09:00",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf290650",
@@ -234484,7 +234531,8 @@
       "kopisId": "PF289108",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-10T15:00:04+09:00",
-      "updatedAt": "2026-12-18T16:17:35.000Z"
+      "updatedAt": "2026-12-18T16:17:35.000Z",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf290413",
@@ -234976,7 +235024,8 @@
       "kopisId": "PF290503",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-04T15:00:04+09:00",
-      "updatedAt": "2026-05-04T15:00:04+09:00"
+      "updatedAt": "2026-05-04T15:00:04+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf289240",
@@ -241500,7 +241549,8 @@
       "kopisId": "PF291501",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-06T10:46:39+09:00",
-      "updatedAt": "2026-07-06T10:46:39+09:00"
+      "updatedAt": "2026-07-06T10:46:39+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf290550",
@@ -245260,7 +245310,8 @@
       "kopisId": "PF292072",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-09T11:35:10+09:00",
-      "updatedAt": "2026-06-09T11:35:10+09:00"
+      "updatedAt": "2026-06-09T11:35:10+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf289881",
@@ -251553,7 +251604,8 @@
       "kopisId": "PF291250",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-26T11:48:21+09:00",
-      "updatedAt": "2026-05-26T11:48:21+09:00"
+      "updatedAt": "2026-05-26T11:48:21+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf293582",
@@ -251917,7 +251969,8 @@
       "kopisId": "PF293166",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-09T15:00:04+09:00",
-      "updatedAt": "2026-06-09T15:00:04+09:00"
+      "updatedAt": "2026-06-09T15:00:04+09:00",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf294427",
@@ -254282,7 +254335,8 @@
       "kopisId": "PF293306",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-10T15:00:04+09:00",
-      "updatedAt": "2026-06-10T15:00:04+09:00"
+      "updatedAt": "2026-06-10T15:00:04+09:00",
+      "venueId": "the_zoom"
     },
     {
       "id": "show_cat_k-pf292564",
@@ -255486,7 +255540,8 @@
       "kopisId": "PF294999",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-01T15:00:02+09:00",
-      "updatedAt": "2026-07-01T15:00:02+09:00"
+      "updatedAt": "2026-07-01T15:00:02+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf291920",
@@ -255874,7 +255929,8 @@
         "차한결": "./assets/actors/show-pf293970-06.webp",
         "신희찬": "./assets/actors/show-pf293970-07.webp"
       },
-      "castNote": "배역·출연진은 NOL 공식 상세 출연진(7명: 28세 우화 강민주 / 18세 우화 윤나정 / 조연 최성주 / 현민 배준우 / 희재 인규식 / 팔터 차한결·신희찬) 기준입니다. 회차별 캐스팅 공개는 없어 전 회차 (7/4 16:00, 7/5 15:00·19:00, 7/6 18:00) 동일 캐스트로 기재했습니다. NOL 예매 안내에 따라 전석 지정좌석으로 운영됩니다."
+      "castNote": "배역·출연진은 NOL 공식 상세 출연진(7명: 28세 우화 강민주 / 18세 우화 윤나정 / 조연 최성주 / 현민 배준우 / 희재 인규식 / 팔터 차한결·신희찬) 기준입니다. 회차별 캐스팅 공개는 없어 전 회차 (7/4 16:00, 7/5 15:00·19:00, 7/6 18:00) 동일 캐스트로 기재했습니다. NOL 예매 안내에 따라 전석 지정좌석으로 운영됩니다.",
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf294016",
@@ -261015,7 +261071,8 @@
           "sourceLabel": "서강대학교 메리홀 공식 홈페이지 · 대극장개요 좌석배치도 (2026-12-20 확인)",
           "note": "서강대학교 메리홀 대극장(428석). 1층 1~16열·2층(발코니) 1~11열, 스테이지 앞쪽 좌우 출입구·휠체어석. 공연별 좌석배치도가 공식 X·예매처 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용."
         }
-      ]
+      ],
+      "venueId": "maryhall_big"
     },
     {
       "id": "show_cat_k-pf294384",
@@ -264808,7 +264865,8 @@
         "황민수": "./assets/actors/actor-38360.webp",
         "현석준": "./assets/actors/actor-44260.webp",
         "박좌헌": "./assets/actors/actor-46721.webp"
-      }
+      },
+      "venueId": "linkdream1"
     },
     {
       "id": "show_cat_k-pf275694",
@@ -268483,7 +268541,8 @@
         "이석훈": "./assets/actors/actor-29854.webp",
         "이정열": "./assets/actors/actor-4000.webp",
         "이상준": "./assets/actors/actor-3805.webp"
-      }
+      },
+      "venueId": "bluesquare_woori"
     },
     {
       "id": "show_cat_k-pf276992",
@@ -273561,7 +273620,8 @@
       "kopisId": "PF282434",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2025-12-31T15:00:03+09:00",
-      "updatedAt": "2025-12-31T15:00:03+09:00"
+      "updatedAt": "2025-12-31T15:00:03+09:00",
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf281929",
@@ -278773,7 +278833,8 @@
       "kopisId": "PF283780",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-23T15:00:04+09:00",
-      "updatedAt": "2026-01-23T15:00:04+09:00"
+      "updatedAt": "2026-01-23T15:00:04+09:00",
+      "venueId": "seoul_lityum"
     },
     {
       "id": "show_cat_k-pf282931",
@@ -279615,7 +279676,8 @@
       "kopisId": "PF282505",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-19T11:04:25+09:00",
-      "updatedAt": "2026-01-19T11:04:25+09:00"
+      "updatedAt": "2026-01-19T11:04:25+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf282714",
@@ -280948,7 +281010,8 @@
       "kopisId": "PF283354",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-16T15:00:04+09:00",
-      "updatedAt": "2026-01-16T15:00:04+09:00"
+      "updatedAt": "2026-01-16T15:00:04+09:00",
+      "venueId": "the_zoom"
     },
     {
       "id": "show_cat_k-pf282969",
@@ -290480,7 +290543,8 @@
       "kopisId": "PF284643",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-06T16:24:53+09:00",
-      "updatedAt": "2026-02-06T16:24:53+09:00"
+      "updatedAt": "2026-02-06T16:24:53+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf286365",
@@ -291591,7 +291655,8 @@
       "kopisId": "PF286210",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-04T15:00:04+09:00",
-      "updatedAt": "2026-03-04T15:00:04+09:00"
+      "updatedAt": "2026-03-04T15:00:04+09:00",
+      "venueId": "bricks_theater"
     },
     {
       "id": "show_cat_k-pf286388",
@@ -292636,7 +292701,8 @@
       "kopisId": "PF286715",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-10T15:00:04+09:00",
-      "updatedAt": "2026-03-10T15:00:04+09:00"
+      "updatedAt": "2026-03-10T15:00:04+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf285933",
@@ -293288,7 +293354,8 @@
       "kopisId": "PF284411",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-04T15:00:04+09:00",
-      "updatedAt": "2026-02-04T15:00:04+09:00"
+      "updatedAt": "2026-02-04T15:00:04+09:00",
+      "venueId": "bluesquare_woori"
     },
     {
       "id": "show_cat_k-pf285959",
@@ -295075,7 +295142,8 @@
       "kopisId": "PF286589",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-09T15:00:04+09:00",
-      "updatedAt": "2026-03-09T15:00:04+09:00"
+      "updatedAt": "2026-03-09T15:00:04+09:00",
+      "venueId": "seongsu_arthall"
     },
     {
       "id": "show_cat_k-pf286052",
