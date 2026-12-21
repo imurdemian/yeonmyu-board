@@ -3409,23 +3409,32 @@ function parseReceiptDate(lines) {
     }
   });
   const pool = strict.length ? strict : loose;
-  let best = null;
-  let bestScore = -Infinity;
+  const scored = [];
   for (const item of pool) {
     const value = ocrDateFromGroups(item.m[1], item.m[2], item.m[3]);
     if (!value) continue;
-    let score = 0;
-    if (OCR_DATE_LABELS.some((label) => item.line.includes(label))) score += 3;
-    if (OCR_DATE_SKIP.some((label) => item.line.includes(label))) score -= 4;
     /* 라벨과 값이 줄로 갈라 읽힌 내역서 — 바로 윗줄 라벨을 본다 (예매일 vs 관람일시) */
     const prev = item.idx > 0 ? lines[item.idx - 1] : '';
-    if (OCR_DATE_LABELS.some((label) => prev.includes(label))) score += 3;
-    if (OCR_DATE_SKIP.some((label) => prev.includes(label))) score -= 4;
-    if (/\d{1,2}\s*[:：]\s*\d{2}/.test(item.line)) score += 1;
-    score -= item.idx * 0.01;
-    if (score > bestScore) { bestScore = score; best = { value, idx: item.idx, line: item.line }; }
+    const watch = OCR_DATE_LABELS.some((label) => item.line.includes(label) || prev.includes(label));
+    const skip = OCR_DATE_SKIP.some((label) => item.line.includes(label) || prev.includes(label));
+    const hasTime = /\d{1,2}\s*[:：]\s*\d{2}/.test(item.line);
+    scored.push({ value, idx: item.idx, line: item.line, watch, skip, hasTime });
   }
-  return best || { value: '', idx: null, line: '' };
+  if (!scored.length) return { value: '', idx: null, line: '' };
+  /* 113차 — 라벨이 붙지 않은 날짜가 둘 이상이면 더 늦은 날짜(관람일)를 고른다.
+     관람일시 라벨이 붙은 날짜 > 라벨 없는 날짜(늦은 날짜 우선) > 예매일·취소기한 등. */
+  const rank = (x) => (x.watch ? 2 : (x.skip ? 0 : 1));
+  scored.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra !== rb) return rb - ra;
+    /* 관람일·라벨 없는 날짜는 예매일보다 늦다 — 같은 등급이면 늦은 날짜를 먼저 */
+    if (ra >= 1 && a.value !== b.value) return b.value.localeCompare(a.value);
+    if (a.hasTime !== b.hasTime) return a.hasTime ? -1 : 1;
+    return a.idx - b.idx;
+  });
+  const best = scored[0];
+  return { value: best.value, idx: best.idx, line: best.line };
 }
 
 function parseReceiptTime(lines, dateHit) {
@@ -3735,12 +3744,33 @@ function ocrSeatFromNumber(num, ctx) {
   return parts.join(' ');
 }
 
+/* 113차 — `좌석(1) | R석`·`좌석위치 R석`처럼 등급만 따로 읽힌 줄을 알아본다.
+   예스24 내역서에서 좌석 등급(R석 등)이 떨어지지 않게 바로 뒤 좌석 줄과 잇는다. */
+function ocrSeatGradeOnlyOf(line) {
+  const raw = String(line || '').trim();
+  if (!raw) return '';
+  const isGradeWord = (w) => /^(?:VIP|R|S|A|B|OP|프리미엄|일반|전석|[가-힣]{1,4}석)석?$/.test(w)
+    && !/^(?:좌석|객석|무대석|테이블석|발코니석|일렬석|바스툴석)$/.test(w);
+  const cells = raw.split('|').map((c) => c.trim()).filter(Boolean);
+  let grade = '';
+  for (const cell of cells) {
+    if (isGradeWord(cell)) { if (grade) return ''; grade = ocrGrade(cell); continue; }
+    const m = cell.match(/^(?:\[\s*)?좌석\s*(?:\(\d+\))?\s*(?:위치)?(?:\s*\])?\s*[:：]?\s+(.+)$/);
+    if (m && isGradeWord(m[1].trim())) { if (grade) return ''; grade = ocrGrade(m[1].trim()); continue; }
+    if (/^(?:\[\s*)?좌석\s*(?:\(\d+\))?\s*(?:위치)?(?:\s*\])?$/.test(cell)) continue;
+    if (/^\d+\s*매$/.test(cell) || /^\?+$/.test(cell)) continue;
+    return '';
+  }
+  return grade;
+}
+
 /* OCR이 좌석 한 줄을 중간에서 끊었을 때(`R석 B구역 3열` / `5번`) 두 줄을 이어 붙인다 */
 function ocrSeatLinesOf(lines) {
   const out = [];
   for (let i = 0; i < lines.length; i += 1) {
     const line = String(lines[i] || '').trim();
     const next = String(lines[i + 1] || '').trim();
+    const next2 = String(lines[i + 2] || '').trim();
     const hasCtx = /(\d\s*층|[A-E]\s*(?:구역|블록)|[A-Z]\s*열|\d{1,2}\s*열|테이블|바\s*스툴|발코니|일렬\s*석|무대석)/.test(line);
     const hasNum = /\d{1,3}\s*번/.test(line);
     if (line && next && line.length <= 40 && next.length <= 40) {
@@ -3749,6 +3779,14 @@ function ocrSeatLinesOf(lines) {
       const gradeOnly = line.length <= 5 && new RegExp(`^(?:VIP|R|S|A|B|OP|프리미엄|일반|전석|[가-힣]{1,4}석)석?$`).test(line)
         && !/좌석|무대석|테이블|바\s*스툴|발코니|일렬/.test(line);
       if (gradeOnly && ocrSeatLooksLikeLine(next)) { out.push(`${line} ${next}`); i += 1; continue; }
+    }
+    /* 113차 — 라벨 옆에 등급만 읽힌 줄(`좌석(1) | R석`)을 바로 아래 좌석 줄과 잇는다 */
+    const separately = ocrSeatGradeOnlyOf(line);
+    if (separately) {
+      if (next && ocrSeatLooksLikeLine(next) && /\d{1,3}\s*번/.test(next)) { out.push(`${separately} ${next}`); i += 1; continue; }
+      if (/^(?:\[\s*)?좌석\s*(?:위치)?(?:\s*\])?$/.test(next) && next2 && ocrSeatLooksLikeLine(next2) && /\d{1,3}\s*번/.test(next2)) {
+        out.push(`${separately} ${next2}`); i += 2; continue;
+      }
     }
     out.push(line);
   }
@@ -3999,6 +4037,9 @@ function ocrCleanCoupon(value) {
     .replace(/\s{2,}/g, ' ')
     .trim();
   if (!text || text.length < 2 || /^[-–−]?\s*[\d,]+\s*원?$/.test(text)) return '';
+  /* 113차 — 배송료(`0원/현장수령`)나 배송료 라벨은 할인쿠폰이 아니다 */
+  if (/^(?:[-–−]?\s*[\d,]+\s*원\s*[\/·|]?\s*)?(?:현장\s*수령|배송\s*료)$/.test(text)) return '';
+  if (/^배송\s*료\s*[:：]?\s*[-–−]?\s*[\d,]+\s*원?$/.test(text)) return '';
   return text.slice(0, 60);
 }
 
@@ -4174,6 +4215,44 @@ function ocrCouponCellValue(lines) {
   return '';
 }
 
+/* 113차 — `할인쿠폰 2,500원` 다음 줄에 `([네이버] 2,500원 할인)`처럼 괄호 설명이
+   떨어져 읽힌 경우(Case C)를 합쳐 읽는다. 금액만 있는 줄은 그 자체로는 쿠폰명이 아니라
+   괄호 설명이 붙을 때까지 아래 1~2줄을 이어 본다. */
+function ocrCouponSplitValue(lines) {
+  const hit = ocrFindRow(lines, /^할인\s*쿠폰\s*명?|^쿠폰\s*명|^적용\s*쿠폰/);
+  if (!hit) return '';
+  let text = hit.rest;
+  let idx = hit.idx;
+  if (!text) {
+    for (let n = 1; n <= 2 && idx + n < lines.length; n += 1) {
+      const cand = lines[idx + n].trim();
+      if (!cand) continue;
+      if (OCR_SECTION_LABELS.test(cand)) break;
+      if (OCR_ROW_LABELS.test(cand) && !/^[-–−]?\s*[\d,]+\s*원/.test(cand)) break;
+      text = cand;
+      idx += n;
+      break;
+    }
+  }
+  if (!text) return '';
+  let amountOnly = OCR_AMOUNT_LINE.test(text) || /^[-–−]?\s*[\d,]+\s*원$/.test(text);
+  for (let n = 1; n <= 2 && idx + n < lines.length; n += 1) {
+    const next = lines[idx + n].trim();
+    if (!next) continue;
+    if (OCR_SECTION_LABELS.test(next) || OCR_ROW_LABELS.test(next)) break;
+    if (/^[(（\[]/.test(next)) {
+      text = amountOnly ? `${text}${next}` : ocrJoinPart(text, next);
+      amountOnly = false;
+      if (!ocrParenOpen(text)) break;
+      continue;
+    }
+    if (amountOnly && /할인|쿠폰/.test(next)) { text = ocrJoinPart(text, next); break; }
+    if (!ocrParenOpen(text)) break;
+    text = `${text}${next}`;
+  }
+  return text;
+}
+
 function parseReceiptCoupon(lines, vendor) {
   if (vendor === '네이버 예매') {
     const hit = ocrFindRow(lines, /^쿠폰/);
@@ -4211,8 +4290,12 @@ function parseReceiptCoupon(lines, vendor) {
     if (amount) value = ocrJoinPart(value, `(-${amount.toLocaleString('ko-KR')}원)`);
     return ocrCleanCoupon(value);
   }
-  const value = ocrCollectRow(lines, /^할인\s*쿠폰\s*명?|^쿠폰\s*명|^적용\s*쿠폰/, { maxLines: 3, stripAmount: false });
-  const cleaned = ocrCleanCoupon(value);
+  let value = ocrCollectRow(lines, /^할인\s*쿠폰\s*명?|^쿠폰\s*명|^적용\s*쿠폰/, { maxLines: 3, stripAmount: false });
+  let cleaned = ocrCleanCoupon(value);
+  if (cleaned) return cleaned;
+  /* 113차 — 금액만 있는 줄에 괄호 설명이 다음 줄로 떨어진 쿠폰 */
+  value = ocrCouponSplitValue(lines);
+  cleaned = ocrCleanCoupon(value);
   if (cleaned) return cleaned;
   /* 라벨이 다른 칸 뒤에 있거나(표) 값이 옆·아래 칸에 따로 읽힌 경우 */
   const cellValue = ocrCouponCellValue(lines);
@@ -4320,9 +4403,92 @@ function parseReceiptTitle(lines) {
   return ocrCleanTitle(title);
 }
 
+/* 113차 — 예스24 표처럼 OCR이 왼쪽 라벨 열을 먼저, 오른쪽 값 열을 나중에 떼어 놓은
+   경우(Case B)를 `라벨 값` 한 줄씩으로 되돌린다. 라벨이 3개 이상 연속이고 그 뒤에
+   같은 수만큼 값 줄이 이어질 때만 열 분리로 본다. */
+function ocrColLabelInfo(line) {
+  const text = String(line || '').trim();
+  if (!text) return null;
+  if (/^예매\s*번호$/.test(text)) return { key: 'bookingNo', label: '예매번호' };
+  if (/^예매\s*자(\s*명)?$/.test(text)) return { key: 'booker', label: '예매자' };
+  if (/^예매\s*일(자)?$/.test(text)) return { key: 'bookingDate', label: '예매일' };
+  if (/^(?:관람|공연)\s*(?:일시|일|날짜|시간)$/.test(text)) return { key: 'watchDate', label: '관람일시' };
+  if (/^\[?\s*좌석\s*(?:\(\d+\))?\s*(?:위치)?\s*\]?$/.test(text)) return { key: 'seat', label: '좌석' };
+  if (/^티켓\s*수령(\s*방법)?$/.test(text)) return { key: 'pickup', label: '티켓수령' };
+  if (/^티켓\s*금액$/.test(text)) return { key: 'ticketAmount', label: '티켓금액' };
+  if (/^예매\s*수수료$/.test(text)) return { key: 'fee', label: '예매수수료' };
+  if (/^배송\s*료$/.test(text)) return { key: 'shipping', label: '배송료' };
+  if (/^할인\s*금액$/.test(text)) return { key: 'discount', label: '할인금액' };
+  if (/^할인\s*쿠폰(\s*명)?$/.test(text)) return { key: 'coupon', label: '할인쿠폰' };
+  if (/^총\s*결제\s*금액$/.test(text)) return { key: 'total', label: '총 결제금액' };
+  if (/^현금\s*영수증\s*\??$/.test(text)) return { key: 'cashReceipt', label: '현금영수증' };
+  if (/^결제\s*수단$/.test(text)) return { key: 'payMethod', label: '결제수단' };
+  if (/^연락처$/.test(text)) return { key: 'phone', label: '연락처' };
+  if (/^\?+$/.test(text)) return { key: '_q', label: '' };
+  return null;
+}
+
+function ocrColumnSplitLines(lines) {
+  const out = [];
+  /* ocrCleanLines 가 앞의 `-`를 떼어 버린 안내 문구 줄도 값으로 세지 않는다 */
+  const noteLine = (line) => /^[-–—•·>]/.test(line) || /^\?+$/.test(line)
+    || /(?:티켓교부처|지참해|신분증|예매내역서|받으시면\s*됩니다|유의\s*사항)/.test(line);
+  let i = 0;
+  while (i < lines.length) {
+    let j = i;
+    const run = [];
+    while (j < lines.length) {
+      const info = ocrColLabelInfo(lines[j]);
+      if (!info) {
+        /* 라벨 열 사이에 낀 `결제내역`·`예매내역` 같은 구역 머리줄은 건너뛰고 계속 본다 */
+        if (run.length && OCR_SECTION_LABELS.test(lines[j]) && j + 1 < lines.length && ocrColLabelInfo(lines[j + 1])) { j += 1; continue; }
+        break;
+      }
+      if (info.key === '_q' && !run.length) break;
+      run.push(info);
+      j += 1;
+    }
+    const logical = [];
+    for (const item of run) {
+      if (item.key === '_q') continue;
+      if (item.key === 'seat' && logical.some((x) => x.key === 'seat')) continue;
+      logical.push(item);
+    }
+    if (logical.length >= 3) {
+      const values = [];
+      let k = j;
+      while (k < lines.length && values.length < logical.length) {
+        const line = String(lines[k] || '').trim();
+        if (ocrColLabelInfo(line) || OCR_SECTION_LABELS.test(line)) break;
+        if (noteLine(line)) { k += 1; continue; }
+        values.push(line);
+        k += 1;
+      }
+      if (values.length >= logical.length) {
+        /* 값 블록 끝까지 남은 줄(결제수단처럼 두 줄로 끊긴 값·안내 문구)은 정리한다 */
+        while (k < lines.length) {
+          const line = String(lines[k] || '').trim();
+          if (!line) { k += 1; continue; }
+          if (ocrColLabelInfo(line) || OCR_SECTION_LABELS.test(line)) break;
+          if (noteLine(line)) { k += 1; continue; }
+          if (logical[logical.length - 1].key === 'payMethod') values[values.length - 1] = `${values[values.length - 1]} ${line}`;
+          k += 1;
+        }
+        logical.forEach((lab, n) => out.push(`${lab.label} ${values[n]}`.trim()));
+        i = k;
+        continue;
+      }
+    }
+    out.push(lines[i]);
+    i += 1;
+  }
+  return out;
+}
+
 function parseReceiptText(raw) {
   const text = ocrFixGluedDates(String(raw || '').replace(/\r/g, ''));
-  const lines = ocrCleanLines(text);
+  const cleanedLines = ocrCleanLines(text);
+  const lines = ocrColumnSplitLines(cleanedLines);
   const dateHit = parseReceiptDate(lines);
   const bookingNo = parseReceiptBookingNo(lines, text);
   const vendor = parseReceiptVendor(text, bookingNo);
@@ -14054,6 +14220,8 @@ window.YMB = {
   parseReceiptText,
   parseReceiptTicketType,
   parseReceiptCoupon,
+  /* 113차 — 열 분리(라벨 열 → 값 열) OCR 보정 검증용 손잡이 */
+  ocrColumnSplitLines,
   openRecordForm,
   runReceiptOcr,
   /* 10차 수정 — 공지·캐스팅표 자동 채움 · 공용 DB 제보 */
