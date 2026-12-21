@@ -687,6 +687,8 @@ async function loadAll() {
   state.settings = settings;
   /* 94차 — 도장판 칸 계산 결과는 state 가 바뀔 때마다 다시 계산한다 */
   stampPlanCache = null;
+  /* 131차 — 공연정보 검색 인덱스·내 기록 Map 도 state 가 바뀌면 비운다 */
+  showListIndexCache = null;
   /* 56차 — 내 일정이 바뀌었을 수 있으니 공유 중이면 5초 뒤 한 번 올린다 */
   scheduleFriendsUpload();
 }
@@ -8000,6 +8002,10 @@ async function registerPlanned(show, perf) {
 function openShowList() {
   /* 124차 — 목록을 새로 열면 펼쳐 둔 폐막작 연도는 접는다 */
   state.showListClosedYear = null;
+  /* 131차 — 열 때마다 검색 인덱스·내 기록 Map 을 새로 만들고 표시 수를 40편으로 되돌린다 */
+  invalidateShowListCache();
+  showListQueryKey = null;
+  showListShownLimit = SHOW_LIST_PAGE;
   /* 66차 — 등록 버튼을 모드에 따라 나눈다.
      사용자 모드(기본): `＋ 공연 직접 등록` 을 감추고 `📮 공연 등록 요청` 만 보인다
        (공용 DB 에 없는 공연은 요청으로 받아 관리자가 채운다).
@@ -8021,11 +8027,46 @@ function openShowList() {
     foot: footHTML,
     onMount: ({ bodyEl, footEl }) => {
       const search = $('#showSearch', bodyEl);
-      search.addEventListener('input', () => {
+      /* 131차 — ② 입력 디바운스(120ms) + 한글 IME 조합 가드
+         · 조합 중(compositionstart ~ compositionend, ev.isComposing)에는 중간 글자로 다시 그리지 않는다.
+         · 조합이 끝나면(compositionend) 즉시 검색을 반영한다.
+         · 검색어를 완전히 지웠을 때('')는 디바운스 없이 바로 빈 검색어 화면으로 돌아간다.
+         · 그 밖의 입력은 120ms 디바운스 뒤 한 번만 그린다. */
+      let composing = false;
+      let debounceTimer = null;
+      const cancelDebounce = () => { if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; } };
+      const renderNow = () => {
+        cancelDebounce();
         state.showSearch = search.value;
         renderShowListInto(bodyEl);
+      };
+      modalCleanup = cancelDebounce;
+      search.addEventListener('compositionstart', () => { composing = true; cancelDebounce(); });
+      search.addEventListener('compositionend', () => { composing = false; renderNow(); });
+      search.addEventListener('input', (ev) => {
+        if (ev.isComposing || composing) return;   /* 조합 중 중간 입력은 거른다 */
+        const val = search.value;
+        if (val.trim() === '') { state.showSearch = val; renderNow(); return; }
+        cancelDebounce();
+        debounceTimer = setTimeout(() => {
+          debounceTimer = null;
+          if (composing) return;
+          state.showSearch = search.value;
+          renderShowListInto(bodyEl);
+        }, 120);
       });
       bodyEl.addEventListener('click', (ev) => {
+        /* 131차 — 검색 결과 '더 보기': 40편씩 이어서 펼친다 */
+        const moreBtn = ev.target.closest('[data-act="more-shows"]');
+        if (moreBtn) {
+          showListShownLimit += SHOW_LIST_PAGE;
+          renderShowListInto(bodyEl);
+          requestAnimationFrame(() => {
+            const again = bodyEl.querySelector('.sl-more-btn');
+            if (again) { try { again.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+          });
+          return;
+        }
         const sync = ev.target.closest('[data-act="sync"]');
         if (sync) { syncCatalog({ manual: true }).then(() => renderShowListInto(bodyEl)); return; }
         /* 124차 — 폐막작 연도 링크: 누르면 그 해 폐막작 목록을 열고, 다시 누르면 접는다 */
@@ -8090,15 +8131,103 @@ function myShowSortPick(recs) {
   return { seen: false, latestRec: nearestRec, latest: myRecordSortKey(nearestRec) };
 }
 
+/* ── 131차 — 공연정보 검색 인덱스 · 내 기록 Map 1회 캐시 ────────────
+   공연정보 모달을 열 때(그리고 syncCatalog·loadAll 로 state 가 바뀔 때) 딱 한 번만
+   state.shows(약 2,400편)와 state.records 를 훑어:
+     · 작품별 소문자 검색 문자열 hay 와 정렬용 제목(title)
+     · showId → { mine, latestRec, latest, seen, groupRec, groupLatest } Map
+       (내 기록 state.records 를 단 한 번 순회 — 예전 2,400 × records 이중 순회 제거)
+   를 만들어 둔다. 검색 입력마다 이 캐시를 재사용하므로 타이핑 중 버벅임이 사라진다.
+   ①·③·④ 의 정렬·표시 수·같은 결과 DOM 스킵도 이 캐시 위에서 처리한다. */
+const SHOW_LIST_PAGE = 40;
+let showListShownLimit = SHOW_LIST_PAGE;
+let showListQueryKey = null;
+let showListIndexCache = null;
+let showListIndexVersion = 0;
+const KO_COLLATOR = (typeof Intl !== 'undefined' && typeof Intl.Collator === 'function')
+  ? new Intl.Collator('ko')
+  : null;
+const compareKo = (a, b) => (KO_COLLATOR ? KO_COLLATOR.compare(a, b) : String(a).localeCompare(String(b), 'ko'));
+
+function invalidateShowListCache() { showListIndexCache = null; }
+
+function getShowListIndex() {
+  const shows = state.shows || [];
+  const records = state.records || [];
+  if (showListIndexCache && showListIndexCache.showsRef === shows && showListIndexCache.recordsRef === records) {
+    return showListIndexCache;
+  }
+  const byId = new Map();
+  for (const show of shows) { if (show && show.id) byId.set(show.id, show); }
+  /* 내 기록(state.records)을 단 한 번만 순회해 showId 별로 모은다 */
+  const grouped = new Map();
+  for (const rec of records) {
+    if (!isMyRecord(rec)) continue;
+    let id = rec.showId && byId.has(rec.showId) ? rec.showId : '';
+    if (!id) id = recordShowId(rec);
+    if (!id) continue;
+    let list = grouped.get(id);
+    if (!list) { list = []; grouped.set(id, list); }
+    list.push(rec);
+  }
+  const mine = new Map();
+  for (const [id, recs] of grouped) {
+    /* 검색 결과 배지용 — 전체 기록 중 가장 늦은 회차 (기존 검색 코드와 같은 기준) */
+    let latestRec = recs[0];
+    for (let i = 1; i < recs.length; i += 1) {
+      if (myRecordSortKey(recs[i]) > myRecordSortKey(latestRec)) latestRec = recs[i];
+    }
+    /* 124·129차 내 관극 작품 정렬용 — 이미 본 작품은 최근 관람, 예정만 있으면 가장 가까운 예정 */
+    const pick = myShowSortPick(recs);
+    mine.set(id, {
+      mine: recs.length,
+      latestRec,
+      latest: myRecordSortKey(latestRec),
+      seen: pick.seen,
+      groupRec: pick.latestRec,
+      groupLatest: pick.latest,
+    });
+  }
+  const list = shows.map((show) => {
+    const m = show && show.id ? mine.get(show.id) : null;
+    const hay = [show.title, show.subtitle, show.shortTitle, show.venue, ...(Array.isArray(show.aliases) ? show.aliases : [])]
+      .filter(Boolean).join(' ').toLowerCase();
+    return {
+      show,
+      hay,
+      title: String((show && show.title) || ''),
+      mine: m ? m.mine : 0,
+      latestRec: m ? m.latestRec : null,
+      latest: m ? m.latest : '',
+    };
+  });
+  showListIndexVersion += 1;
+  showListIndexCache = { version: showListIndexVersion, showsRef: shows, recordsRef: records, shows, list, mine, rows: new Map() };
+  return showListIndexCache;
+}
+
+/* 검색어 하나의 결과 — 내 기록 많은 순 → 같은 그룹끼리 제목 가나다순(Intl.Collator('ko') 단일 인스턴스) */
+function searchShowRows(q) {
+  const idx = getShowListIndex();
+  const hit = idx.rows.get(q);
+  if (hit) return hit;
+  const rows = idx.list.filter((e) => e.hay.includes(q));
+  rows.sort((a, b) => (b.mine - a.mine) || compareKo(a.title, b.title));
+  if (idx.rows.size >= 40) idx.rows.clear();
+  idx.rows.set(q, rows);
+  return rows;
+}
+
 function myShowGroups() {
+  /* 131차 — 상태별로 다시 훑지 않고 getShowListIndex() 의 내 기록 Map 을 그대로 재사용한다 */
+  const idx = getShowListIndex();
   const today = todayISO();
   const ongoing = [];
   const closedByYear = new Map();
-  for (const show of state.shows) {
-    const recs = myRecordsFor(show).filter(isMyRecord);
-    if (!recs.length) continue;
-    const pick = myShowSortPick(recs);
-    const item = { show, mine: recs.length, latestRec: pick.latestRec, seen: pick.seen, latest: pick.latest };
+  for (const show of idx.shows) {
+    const m = show && show.id ? idx.mine.get(show.id) : null;
+    if (!m || !m.mine) continue;
+    const item = { show, mine: m.mine, latestRec: m.groupRec, seen: m.seen, latest: m.groupLatest };
     const periodEnd = String(show.periodEnd || '').trim();
     if (periodEnd && periodEnd < today) {
       const year = periodEnd.slice(0, 4);
@@ -8114,7 +8243,7 @@ function myShowGroups() {
     const cmp = a.seen
       ? String(b.latest).localeCompare(String(a.latest))
       : String(a.latest).localeCompare(String(b.latest));
-    return cmp || String(a.show.title || '').localeCompare(String(b.show.title || ''), 'ko');
+    return cmp || compareKo(String(a.show.title || ''), String(b.show.title || ''));
   };
   ongoing.sort(byOrder);
   const closedYears = [...closedByYear.keys()].sort((a, b) => b.localeCompare(a))
@@ -8134,21 +8263,17 @@ function renderShowListInto(bodyEl) {
   const note = $('#catalogNote', bodyEl);
   if (!list) return;
   const q = String(state.showSearch || '').trim().toLowerCase();
-  const { ongoing, closedYears } = myShowGroups();
-  const closedYear = String(state.showListClosedYear || '');
-  const all = q ? state.shows.map((show) => {
-    const recs = myRecordsFor(show).filter(isMyRecord);
-    const latestRec = recs.length
-      ? recs.reduce((best, r) => (myRecordSortKey(r) > myRecordSortKey(best) ? r : best), recs[0])
-      : null;
-    return { show, mine: recs.length, latestRec, latest: latestRec ? myRecordSortKey(latestRec) : '' };
-  }) : [];
-  const matches = q ? all.filter(({ show }) => {
-    const hay = [show.title, show.subtitle, show.shortTitle, show.venue, ...(Array.isArray(show.aliases) ? show.aliases : [])]
-      .filter(Boolean).join(' ').toLowerCase();
-    return hay.includes(q);
-  }) : [];
-  const rows = q ? matches.sort((a, b) => (b.mine - a.mine) || String(a.show.title).localeCompare(String(b.show.title), 'ko')) : [];
+  /* 검색어가 바뀌면 표시 수를 40편으로 되돌린다(같은 검색어에서 '더 보기'로 늘린 수는 유지) */
+  if (showListQueryKey !== q) { showListQueryKey = q; showListShownLimit = SHOW_LIST_PAGE; }
+  const idx = getShowListIndex();
+  const updateNote = () => {
+    if (!note) return;
+    const c = state.catalog;
+    if (c.status === 'loading') note.textContent = '공용 카탈로그를 확인하는 중이에요…';
+    else if (c.status === 'ok') note.textContent = `공용 카탈로그 ${c.total}작품 · ${fmtStamp(c.syncedAt)} 확인${c.added || c.updated ? ` (새 작품 ${c.added} · 갱신 ${c.updated})` : ''}`;
+    else if (c.status === 'error') note.textContent = `카탈로그를 받지 못했어요 (${c.error || '오프라인'}). 저장된 정보로 계속 쓸 수 있어요.`;
+    else note.textContent = '공용 카탈로그는 하루 한 번 새로 확인해요. 지금도 내려받을 수 있어요.';
+  };
 
   const rowHTML = ({ show, mine, latestRec = null }) => {
     const url = posterUrlFor(show);
@@ -8167,45 +8292,59 @@ function renderShowListInto(bodyEl) {
     </button>`;
   };
 
+  let sig = '';
+  let html = '';
+
   if (q) {
-    /* 검색 결과가 너무 많으면(수백 편) 화면이 버벅이지 않게 앞의 100편만 깐다 */
-    const shown = rows.slice(0, 100);
-    list.innerHTML = shown.length
+    /* ③ 검색 결과는 상위 40편부터 — 남은 작품은 '더 보기'로 40편씩 이어서 펼친다 */
+    const rows = searchShowRows(q);
+    const shown = rows.slice(0, showListShownLimit);
+    const remain = rows.length - shown.length;
+    /* ④ 마지막으로 그린 목록과 같은 결과(검색어·표시 수·작품 순서)면 DOM 을 다시 만들지 않는다 */
+    sig = `q|${idx.version}|${q}|${rows.length}|${showListShownLimit}|${shown.map((r) => r.show.id).join(',')}`;
+    if (list.dataset.renderSig === sig) { updateNote(); return; }
+    html = shown.length
       ? shown.map(rowHTML).join('')
-        + (rows.length > shown.length
-          ? `<p class="sl-hint">검색 결과 ${rows.length.toLocaleString('ko-KR')}편 중 ${shown.length}편만 보여요<small>작품명을 더 정확히 적어 보세요</small></p>`
+        + (remain > 0
+          ? '<div class="sl-more">'
+            + `<p class="sl-hint sl-hint-inline">검색 결과 ${rows.length.toLocaleString('ko-KR')}편 중 ${shown.length}편 표시 중<small>‘더 보기’를 누르면 ${SHOW_LIST_PAGE}편씩 더 보여요</small></p>`
+            + `<button type="button" class="sl-more-btn" data-act="more-shows">더 보기 (남은 ${remain.toLocaleString('ko-KR')}편)</button>`
+            + '</div>'
           : '')
       : `<p class="sp-empty">찾는 작품이 없어요. ${adminMode ? '<b>＋ 공연 직접 등록</b>' : '<b>📮 공연 등록 요청</b>'}으로 추가할 수 있어요.</p>`;
-  } else if (ongoing.length || closedYears.length) {
-    /* 검색어가 없을 때는 공연 중인 내 관극 작품 → 폐막작 연도별 링크 순으로 보여 준다 */
-    const ongoingHTML = ongoing.length
-      ? ongoing.map(rowHTML).join('')
-      : '<p class="sl-hint sl-hint-inline">지금 공연 중인 관극 작품이 없어요<small>폐막한 작품은 아래 연도별로 볼 수 있어요</small></p>';
-    const closedHTML = closedYears.length
-      ? '<p class="sl-section sl-section-closed">📁 폐막한 관극 작품 <small>연도별 · 최근 관람 순</small></p>'
-        + closedYears.map(({ year, items }) => {
-          const open = closedYear === year;
-          return `<button type="button" class="sl-year-link${open ? ' is-open' : ''}" data-closed-year="${esc(year)}" aria-expanded="${open ? 'true' : 'false'}">`
-            + `<span class="sl-year-label"><span aria-hidden="true">📁</span> ${esc(year)}년 폐막작</span>`
-            + `<span class="sl-year-meta">${items.length}편${open ? ' · 접기' : ''}<span class="sl-year-arrow" aria-hidden="true">›</span></span>`
-            + '</button>'
-            + (open ? `<div class="sl-closed-panel" data-closed-panel="${esc(year)}">${items.map(rowHTML).join('')}</div>` : '');
-        }).join('')
-      : '';
-    list.innerHTML = `<p class="sl-section">🎟️ 내 관극 작품 <small>공연 중 · 최근 관람 순</small></p>${ongoingHTML}${closedHTML}`
-      + `<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
   } else {
-    list.innerHTML = '<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요'
-      + `<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small>`;
+    /* 검색어가 없을 때만 124·129차 화면 — 공연 중인 내 관극 작품 → 폐막작 연도별 링크.
+       (검색 중에는 myShowGroups() 를 아예 실행하지 않는다) */
+    const { ongoing, closedYears } = myShowGroups();
+    const closedYear = String(state.showListClosedYear || '');
+    sig = `e|${idx.version}|${closedYear}|${ongoing.map((it) => it.show.id).join(',')}|${closedYears.map(({ year, items }) => `${year}:${items.length}`).join(',')}|${closedYears.length ? '' : 'none'}`;
+    if (list.dataset.renderSig === sig) { updateNote(); return; }
+    if (ongoing.length || closedYears.length) {
+      const ongoingHTML = ongoing.length
+        ? ongoing.map(rowHTML).join('')
+        : '<p class="sl-hint sl-hint-inline">지금 공연 중인 관극 작품이 없어요<small>폐막한 작품은 아래 연도별로 볼 수 있어요</small></p>';
+      const closedHTML = closedYears.length
+        ? '<p class="sl-section sl-section-closed">📁 폐막한 관극 작품 <small>연도별 · 최근 관람 순</small></p>'
+          + closedYears.map(({ year, items }) => {
+            const open = closedYear === year;
+            return `<button type="button" class="sl-year-link${open ? ' is-open' : ''}" data-closed-year="${esc(year)}" aria-expanded="${open ? 'true' : 'false'}">`
+              + `<span class="sl-year-label"><span aria-hidden="true">📁</span> ${esc(year)}년 폐막작</span>`
+              + `<span class="sl-year-meta">${items.length}편${open ? ' · 접기' : ''}<span class="sl-year-arrow" aria-hidden="true">›</span></span>`
+              + '</button>'
+              + (open ? `<div class="sl-closed-panel" data-closed-panel="${esc(year)}">${items.map(rowHTML).join('')}</div>` : '');
+          }).join('')
+        : '';
+      html = `<p class="sl-section">🎟️ 내 관극 작품 <small>공연 중 · 최근 관람 순</small></p>${ongoingHTML}${closedHTML}`
+        + `<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
+    } else {
+      html = '<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요'
+        + `<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small>`;
+    }
   }
 
-  if (note) {
-    const c = state.catalog;
-    if (c.status === 'loading') note.textContent = '공용 카탈로그를 확인하는 중이에요…';
-    else if (c.status === 'ok') note.textContent = `공용 카탈로그 ${c.total}작품 · ${fmtStamp(c.syncedAt)} 확인${c.added || c.updated ? ` (새 작품 ${c.added} · 갱신 ${c.updated})` : ''}`;
-    else if (c.status === 'error') note.textContent = `카탈로그를 받지 못했어요 (${c.error || '오프라인'}). 저장된 정보로 계속 쓸 수 있어요.`;
-    else note.textContent = '공용 카탈로그는 하루 한 번 새로 확인해요. 지금도 내려받을 수 있어요.';
-  }
+  list.innerHTML = html;
+  list.dataset.renderSig = sig;
+  updateNote();
 }
 
 /* ── 카탈로그 병합 ──────────────────────────────────────────────── */
@@ -8344,6 +8483,8 @@ async function syncCatalog({ manual = false, bust = false } = {}) {
     state.catalog = { status: 'ok', syncedAt, added: result.added, updated: result.updated, total: result.total, joined, error: null };
     await db.settingSet('catalog.lastSyncAt', syncedAt);
     if (result.changed.length || joined) { await loadAll(); renderAll(); }
+    /* 131차 — 카탈로그를 새로 받았으면 검색 인덱스·내 기록 Map 캐시를 비우고 다시 그린다 */
+    invalidateShowListCache();
     /* 목록 시트를 열어 둔 채 새로 고쳤다면 그 자리에서도 바로 갱신 */
     if (!els.overlay.hidden) renderShowListInto(els.modalBody);
     if (manual) {
@@ -14680,6 +14821,10 @@ window.YMB = {
   myShowGroups,
   showListBadgesHTML,
   renderShowListInto,
+  /* 131차 — 검색 인덱스·내 기록 Map 캐시와 검색 결과 (검증용 손잡이) */
+  getShowListIndex,
+  searchShowRows,
+  invalidateShowListCache,
   /* 128차 — 1인 다역 배역별 관람·출연 횟수 (검증용 손잡이) */
   castTableFor,
   castCountsOf,

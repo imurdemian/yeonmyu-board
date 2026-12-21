@@ -2878,6 +2878,17 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 .sl-section small { margin-left: 3px; font-size: 10px; font-weight: 700; color: var(--text-muted); }
 .sl-section-closed { margin-top: 12px; }
 .sl-hint-inline { margin: 4px 0 2px; padding: 10px 8px; }
+/* ── 131차 — 검색 결과 40편 + '더 보기' 버튼 ── */
+.sl-more { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.sl-more .sl-hint { margin: 0; padding: 10px 8px; }
+.sl-more-btn {
+  appearance: none; cursor: pointer; width: 100%; min-height: 44px;
+  padding: 10px 12px; border-radius: 11px;
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+  color: var(--accent-ink); font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em;
+}
+.sl-more-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.sl-more-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sl-year-link {
   appearance: none; cursor: pointer; width: 100%; min-height: 44px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
