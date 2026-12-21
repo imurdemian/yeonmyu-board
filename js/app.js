@@ -7944,7 +7944,7 @@ async function saveParsedShowShare(parsed) {
       performances: parsed.performances,
       events: parsed.events,
       updatedAt: now,
-    });
+    }, { additive: true });
     saved = { ...show, events: mergeUserEvents(show.events, parsed.events) };
   } else {
     saved = { ...parsed, id: newId('show'), createdAt: now, updatedAt: now };
@@ -12454,6 +12454,7 @@ async function openSettings(focusSection = null) {
         </div>
       </section>
 
+      ${adminMode ? `
       <section class="set-section" id="setWorker">
         <h3>✨ 자동 등록 중계 서버 (Cloudflare Worker)</h3>
         <div class="set-card">
@@ -12479,7 +12480,7 @@ async function openSettings(focusSection = null) {
             주소는 이 기기에만 저장돼요. 서버에는 <b>작품 이름·공지 링크·이미지</b>만 보내고 <b>예매·관극 기록은 보내지 않아요</b>. 이미지 속 글자 읽기는 서버에 Gemini 키(<b>GEMINI_API_KEY</b>)가 있을 때만 동작하고, 없으면 공지 링크의 본문 글자만 읽어요.
           </p>
         </div>
-      </section>
+      </section>` : ''}
 
       <section class="set-section" id="setBackup">
         <h3>백업 · 복원</h3>
@@ -12573,10 +12574,12 @@ async function openSettings(focusSection = null) {
       }
       $('#btnOcrTutorialAgain', bodyEl).addEventListener('click', openOcrTutorial);
 
-      /* 26차 — 중계 서버(Cloudflare Worker) 주소 저장 · 연결 확인 */
+      /* 26차 — 중계 서버(Cloudflare Worker) 주소 저장 · 연결 확인
+         140차 — 이 섹션은 관리자 모드에서만 그린다(사용자 모드 DOM 에는 없다). */
       const workerInput = $('#setWorkerUrl', bodyEl);
       const workerStatus = $('#workerStatus', bodyEl);
-      $('#btnWorkerSave', bodyEl).addEventListener('click', () => {
+      const workerSaveBtn = $('#btnWorkerSave', bodyEl);
+      if (workerInput && workerSaveBtn) workerSaveBtn.addEventListener('click', () => {
         const raw = (workerInput.value || '').trim();
         if (!raw) { toast('중계 서버 주소를 먼저 넣어 주세요.', '✨'); workerInput.focus(); return; }
         const saved = workerUrlSave(raw);
@@ -12588,7 +12591,8 @@ async function openSettings(focusSection = null) {
         toast('중계 서버 주소를 저장했어요.', '✨');
         rerenderSettings(bodyEl);
       });
-      $('#btnWorkerCheck', bodyEl).addEventListener('click', async (ev) => {
+      const workerCheckBtn = $('#btnWorkerCheck', bodyEl);
+      if (workerInput && workerCheckBtn) workerCheckBtn.addEventListener('click', async (ev) => {
         const btn = ev.currentTarget;
         const raw = (workerInput.value || '').trim();
         if (!raw) {

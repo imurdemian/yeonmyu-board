@@ -304,8 +304,12 @@ function mergePhotoMaps(cur, incoming) {
 
 /* ── 기존 show + 카탈로그 항목 병합 ────────────────────────────────
    사용자가 직접 고치거나 넣은 값은 절대 덮어쓰지 않는다.
-   비어 있는 칸만 카탈로그 값으로 채우고, 회차·이벤트는 더하기만 한다. */
-export function mergeShow(existing, entry) {
+   비어 있는 칸만 카탈로그 값으로 채우고, 회차·이벤트는 더하기만 한다.
+   140차 — `🔄 최신 정보 동기화`(additive: false, 기본)는 공용 DB(entry) 기준으로
+   회차·이벤트를 **통째로 맞춘다**. 과거 수동 등록·수정(`source: 'user'`·`edited`)으로
+   기기에만 남은 회차·이벤트는 공용 DB에 없으면 지운다.
+   `additive: true` 는 공유 링크로 받은 정보를 기존 작품에 합칠 때만 쓴다(더하기만). */
+export function mergeShow(existing, entry, { additive = false } = {}) {
   const now = new Date().toISOString();
   if (!existing) return { show: catalogToShow(entry, now), changed: true };
   const show = { ...existing };
@@ -433,115 +437,130 @@ export function mergeShow(existing, entry) {
     if (JSON.stringify(next) !== JSON.stringify(show.schedule)) { show.schedule = next; changed = true; }
   }
 
-  /* 회차: 같은 날짜·시간은 기존(사용자 수정 포함) 것을 남기고, 없는 회차만 더한다.
-     32차 — 다만 저장된 출연진이 **이 작품 배우가 아니면**(잘못 읽힌 공지·다른 작품 값)
-     카탈로그 출연진으로 바로잡는다. */
-  const trueCast = new Set();
-  for (const actors of Object.values(incomingRoles)) for (const n of actors) trueCast.add(String(n).replace(/\s+/g, ''));
-  for (const n of asArray(entry.cast)) trueCast.add(String(n).replace(/\s+/g, ''));
-  const staleCast = (cast) => {
-    const names = asArray(cast).map((n) => String(n).replace(/\s+/g, '')).filter(Boolean);
-    if (!names.length || !trueCast.size) return false;
-    return !names.some((n) => trueCast.has(n));
-  };
-  const perfMap = new Map(asArray(show.performances).map((p) => [`${p.date} ${p.time}`, p]));
-  const entryKeys = new Set(asArray(entry.performances).map((p) => `${p.date} ${p.time}`));
-  /* 99차 수정 — 회차 병합으로 실제 바뀐 게 있으면 `perfChanged` 를 세워, 회차 수가
-     기존과 같아도 show.performances 를 반드시 다시 대입한다.
-     (예전에는 `perfMap.size !== length` 일 때만 대입해서, 이미 같은 회차 수를 가진 기기에
-      빈 출연진을 채워 넣어도 그 변경이 통째로 버려졌다 — '출연진 미공개' 고착 버그.) */
-  let perfChanged = false;
-  for (const p of asArray(entry.performances)) {
-    const key = `${p.date} ${p.time}`;
-    const prev = perfMap.get(key);
-    if (prev) {
-      const incoming = asArray(p.cast).slice();
-      const prevCast = asArray(prev.cast);
-      /* 사용자가 직접 고친 회차는 지키되(edited), 잘못된 출연진(stale)은 언제나 바로잡는다 */
-      const userEdited = prev.edited === true || prev.source === 'user';
-      let next = prev;
-      if (incoming.length && (staleCast(prevCast) || (!userEdited && JSON.stringify(prevCast) !== JSON.stringify(incoming)))) {
-        next = { ...next, cast: incoming };
-      }
-      /* 배지도 카탈로그에 값이 있고 다르면 최신 것으로(사용자가 직접 고친 회차는 유지) */
-      const incomingBadge = String(p.badge || '').trim();
-      if (incomingBadge && !userEdited && String(next.badge || '') !== incomingBadge) {
-        next = { ...next, badge: incomingBadge };
-      }
-      if (next !== prev) {
-        perfMap.set(key, next);
-        perfChanged = true;
-      }
-      continue;
-    }
-    perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) });
-    perfChanged = true;
-  }
-  if (perfChanged || perfMap.size !== asArray(show.performances).length) {
-    const nextPerfs = Array.from(perfMap.values()).sort(cmpPerf);
+  /* 회차: 140차 — 공용 DB(entry.performances)가 유일한 기준이다.
+     기기에만 남아 있던 회차(카탈로그에 없는 옛 오류 회차, `source: 'user'`·`edited` 로
+     표시된 과거 수동 등록·수정 회차)는 공용 DB에 없으면 전부 지우고, 공용 DB에 있는
+     회차는 출연진·배지를 공용 DB 값으로 맞춘다(121차의 `keys.length < 3` 안전장치와
+     `userEdited` 예외는 이 동기화에서는 더 이상 쓰지 않는다).
+     `additive`(공유 링크 합치기)일 때만 예전처럼 기존 회차를 남기고 없는 것만 더한다. */
+  if (!additive) {
+    const nextPerfs = asArray(entry.performances)
+      .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) }))
+      .sort(cmpPerf);
     if (JSON.stringify(nextPerfs) !== JSON.stringify(asArray(show.performances))) {
       show.performances = nextPerfs;
       changed = true;
     }
-  }
-  /* 32차 — 카탈로그에 없는 회차인데 출연진이 이 작품 배우가 아니면(잘못된 자료) 그 출연진만 지운다 */
-  if (trueCast.size) {
-    let cleaned = 0;
-    for (const [key, row] of perfMap) {
-      if (entryKeys.has(key)) continue;
-      if (staleCast(row.cast) && asArray(row.cast).length) {
-        perfMap.set(key, { ...row, cast: [] });
-        cleaned += 1;
+  } else {
+    /* 회차: 같은 날짜·시간은 기존(사용자 수정 포함) 것을 남기고, 없는 회차만 더한다.
+       32차 — 다만 저장된 출연진이 **이 작품 배우가 아니면**(잘못 읽힌 공지·다른 작품 값)
+       카탈로그 출연진으로 바로잡는다. */
+    const trueCast = new Set();
+    for (const actors of Object.values(incomingRoles)) for (const n of actors) trueCast.add(String(n).replace(/\s+/g, ''));
+    for (const n of asArray(entry.cast)) trueCast.add(String(n).replace(/\s+/g, ''));
+    const staleCast = (cast) => {
+      const names = asArray(cast).map((n) => String(n).replace(/\s+/g, '')).filter(Boolean);
+      if (!names.length || !trueCast.size) return false;
+      return !names.some((n) => trueCast.has(n));
+    };
+    const perfMap = new Map(asArray(show.performances).map((p) => [`${p.date} ${p.time}`, p]));
+    const entryKeys = new Set(asArray(entry.performances).map((p) => `${p.date} ${p.time}`));
+    /* 99차 수정 — 회차 병합으로 실제 바뀐 게 있으면 `perfChanged` 를 세워, 회차 수가
+       기존과 같아도 show.performances 를 반드시 다시 대입한다.
+       (예전에는 `perfMap.size !== length` 일 때만 대입해서, 이미 같은 회차 수를 가진 기기에
+        빈 출연진을 채워 넣어도 그 변경이 통째로 버려졌다 — '출연진 미공개' 고착 버그.) */
+    let perfChanged = false;
+    for (const p of asArray(entry.performances)) {
+      const key = `${p.date} ${p.time}`;
+      const prev = perfMap.get(key);
+      if (prev) {
+        const incoming = asArray(p.cast).slice();
+        const prevCast = asArray(prev.cast);
+        /* 사용자가 직접 고친 회차는 지키되(edited), 잘못된 출연진(stale)은 언제나 바로잡는다 */
+        const userEdited = prev.edited === true || prev.source === 'user';
+        let next = prev;
+        if (incoming.length && (staleCast(prevCast) || (!userEdited && JSON.stringify(prevCast) !== JSON.stringify(incoming)))) {
+          next = { ...next, cast: incoming };
+        }
+        /* 배지도 카탈로그에 값이 있고 다르면 최신 것으로(사용자가 직접 고친 회차는 유지) */
+        const incomingBadge = String(p.badge || '').trim();
+        if (incomingBadge && !userEdited && String(next.badge || '') !== incomingBadge) {
+          next = { ...next, badge: incomingBadge };
+        }
+        if (next !== prev) {
+          perfMap.set(key, next);
+          perfChanged = true;
+        }
+        continue;
       }
+      perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) });
+      perfChanged = true;
     }
-    if (cleaned) {
-      show.performances = Array.from(perfMap.values()).sort(cmpPerf);
-      changed = true;
-    }
-  }
-  /* 121차 — 기기에만 남은 오류 회차 정리 (예: 〈두 번째 아이〉 2027-02-03 '출연진 미공개'
-     14:00·15:00·16:00·18:00·19:00·20:00 6회차). 예전에는 카탈로그에 없는 회차를
-     지우지 않아 한 번 잘못 쌓이면 `🔄 최신 정보 동기화` 를 눌러도 영원히 남았다.
-     아래 세 가지를 **모두** 만족하는 회차만 지운다:
-       ① 카탈로그(entry)에 없는 회차(!entryKeys.has)
-       ② 출연진이 완전히 비어 있음(asArray(cast).length === 0)
-       ③ 사용자가 직접 등록·수정한 회차가 아님(edited !== true && source !== 'user')
-     거기에 **추가 안전장치**: 그런 빈 출연진 회차가 같은 날짜에 3개 이상 몰려 있을 때만
-     정리한다. 사용자 직접 등록 회차(source: 'user' / edited: true)와 한 날짜에 1~2개만
-     있는 수동 회차는 지우지 않는다. */
-  {
-    const orphansByDate = new Map();
-    for (const [key, row] of perfMap) {
-      if (entryKeys.has(key)) continue;
-      if (row.edited === true || row.source === 'user') continue;
-      if (asArray(row.cast).length) continue;
-      const date = String(row.date || key.slice(0, 10));
-      if (!orphansByDate.has(date)) orphansByDate.set(date, []);
-      orphansByDate.get(date).push(key);
-    }
-    let removed = 0;
-    for (const keys of orphansByDate.values()) {
-      if (keys.length < 3) continue;
-      for (const key of keys) { perfMap.delete(key); removed += 1; }
-    }
-    if (removed) {
+    if (perfChanged || perfMap.size !== asArray(show.performances).length) {
       const nextPerfs = Array.from(perfMap.values()).sort(cmpPerf);
       if (JSON.stringify(nextPerfs) !== JSON.stringify(asArray(show.performances))) {
         show.performances = nextPerfs;
         changed = true;
       }
     }
+    /* 32차 — 카탈로그에 없는 회차인데 출연진이 이 작품 배우가 아니면(잘못된 자료) 그 출연진만 지운다 */
+    if (trueCast.size) {
+      let cleaned = 0;
+      for (const [key, row] of perfMap) {
+        if (entryKeys.has(key)) continue;
+        if (staleCast(row.cast) && asArray(row.cast).length) {
+          perfMap.set(key, { ...row, cast: [] });
+          cleaned += 1;
+        }
+      }
+      if (cleaned) {
+        show.performances = Array.from(perfMap.values()).sort(cmpPerf);
+        changed = true;
+      }
+    }
+    /* 121차 — 기기에만 남은 오류 회차 정리 (예: 〈두 번째 아이〉 2027-02-03 '출연진 미공개'
+       14:00·15:00·16:00·18:00·19:00·20:00 6회차). 예전에는 카탈로그에 없는 회차를
+       지우지 않아 한 번 잘못 쌓이면 `🔄 최신 정보 동기화` 를 눌러도 영원히 남았다.
+       아래 세 가지를 **모두** 만족하는 회차만 지운다:
+         ① 카탈로그(entry)에 없는 회차(!entryKeys.has)
+         ② 출연진이 완전히 비어 있음(asArray(cast).length === 0)
+         ③ 사용자가 직접 등록·수정한 회차가 아님(edited !== true && source !== 'user')
+       거기에 **추가 안전장치**: 그런 빈 출연진 회차가 같은 날짜에 3개 이상 몰려 있을 때만
+       정리한다. 사용자 직접 등록 회차(source: 'user' / edited: true)와 한 날짜에 1~2개만
+       있는 수동 회차는 지우지 않는다. */
+    {
+      const orphansByDate = new Map();
+      for (const [key, row] of perfMap) {
+        if (entryKeys.has(key)) continue;
+        if (row.edited === true || row.source === 'user') continue;
+        if (asArray(row.cast).length) continue;
+        const date = String(row.date || key.slice(0, 10));
+        if (!orphansByDate.has(date)) orphansByDate.set(date, []);
+        orphansByDate.get(date).push(key);
+      }
+      let removed = 0;
+      for (const keys of orphansByDate.values()) {
+        if (keys.length < 3) continue;
+        for (const key of keys) { perfMap.delete(key); removed += 1; }
+      }
+      if (removed) {
+        const nextPerfs = Array.from(perfMap.values()).sort(cmpPerf);
+        if (JSON.stringify(nextPerfs) !== JSON.stringify(asArray(show.performances))) {
+          show.performances = nextPerfs;
+          changed = true;
+        }
+      }
+    }
   }
 
-  /* 이벤트: 사용자가 직접 넣었거나 고친 이벤트는 그대로, 나머지는 최신 카탈로그로.
-     50차 — 예전에는 `evMap` 에 기존 이벤트를 전부 넣고 `entry.events` 의 같은 id 만
-     덮어써서, 공용 DB 에서 지운 이벤트나 id 를 바꾼 이벤트가 기기 IndexedDB 에 영원히
-     남았다(중복 이벤트·목록에 없는 옛 이벤트). 이제 카탈로그 출신 이벤트는 매번
-     `entry.events` 기준으로 교체하고, 사용자 이벤트(`source: 'user'`)와 사용자가 고친
-     이벤트(`edited`)만 그대로 남긴다. */
+  /* 이벤트: 140차 — 공용 DB(entry.events) 기준으로 교체한다.
+     50차에 카탈로그 출신 이벤트는 교체하도록 고쳤지만, 과거 수동 등록·수정
+     (`source: 'user'`·`edited`) 이벤트는 계속 보존해서 공용 DB에 없는 쓰레기 이벤트가
+     기기에 남았다. 이제 동기화에서는 사용자 이벤트 예외도 두지 않고 공용 DB만 남긴다.
+     `additive`(공유 링크 합치기)일 때만 사용자 이벤트를 그대로 둔다. */
   const cmpEvent = (a, b) => String(a.dateStart || '').localeCompare(String(b.dateStart || ''))
     || String(a.title || '').localeCompare(String(b.title || ''), 'ko');
-  const userEvents = asArray(show.events).filter((e) => e && (e.source === 'user' || e.edited));
+  const userEvents = additive ? asArray(show.events).filter((e) => e && (e.source === 'user' || e.edited)) : [];
   const userIds = new Set(userEvents.filter((e) => e.id).map((e) => String(e.id)));
   /* 카탈로그 이벤트(공식 공지) — 같은 id 가 두 번 들어 있으면 마지막 것만 남긴다 */
   const catalogEvents = new Map();
