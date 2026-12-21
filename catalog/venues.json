@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "app": "yeonmyu-board-v2",
   "kind": "venue-catalog",
-  "generatedAt": "2026-12-21T03:36:15.590Z",
+  "generatedAt": "2026-12-21T04:13:06.960Z",
   "sourceNote": "공연장의 공식 좌석배치도만 담았습니다. 좌석 수·구역·열 나눔은 극장 공식 좌석배치도를 그대로 옮겼고, 개인 예매·좌석·금액 정보는 없습니다.",
   "builtBy": "scripts/build-venues.mjs (js/seatmap.js 의 배치도에서 그대로 뽑음)",
   "venues": [
@@ -4880,6 +4880,1052 @@
             {
               "label": "J",
               "cells": [{"gap":3},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"gap":1,"aisle":true},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gwanglim_bbch",
+      "name": "광림아트센터 (BBCH홀)",
+      "aliases": [
+        "광림아트센터 (BBCH홀)",
+        "광림아트센터 BBCH홀",
+        "광림아트센터 (BBCH홀 )",
+        "광림아트센터",
+        "BBCH홀"
+      ],
+      "matchRule": {
+        "include": [
+          "광림아트센터"
+        ]
+      },
+      "match": "광림아트센터|BBCH\\s*홀",
+      "zoneNames": false,
+      "keyFmt": "{floor}-{row}-{num}",
+      "floorMap": {
+        "1": "1F",
+        "2": "2F",
+        "1층": "1F",
+        "2층": "2F"
+      },
+      "seatCount": 960,
+      "note": "광림아트센터 BBCH홀 공식 좌석배치도 (1층 A~R열 · 2층 S~Z열, 좌 1~10 | 중 11~30 | 우 31~40 — A~F열은 계단식 · H·I열 가운데 11~28 · Q열 좌우 휠체어석 W1~W10)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "A",
+              "cells": [{"gap":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"gap":5}]
+            },
+            {
+              "label": "B",
+              "cells": [{"gap":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"gap":4}]
+            },
+            {
+              "label": "C",
+              "cells": [{"gap":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"gap":3}]
+            },
+            {
+              "label": "D",
+              "cells": [{"gap":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"gap":2}]
+            },
+            {
+              "label": "E",
+              "cells": [{"gap":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"gap":2}]
+            },
+            {
+              "label": "F",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"gap":1}]
+            },
+            {
+              "label": "G",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "H",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"gap":2},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "I",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"gap":2},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "J",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "K",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "L",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "M",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "N",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "O",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "P",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":0},{"gap":1,"aisle":true},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"gap":0}]
+            },
+            {
+              "label": "Q",
+              "cells": [{"num":1,"zone":"W"},{"num":2,"zone":"W"},{"num":3,"zone":"W"},{"num":4,"zone":"W"},{"num":5,"zone":"W"},{"gap":5},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":8},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"gap":1,"aisle":true},{"num":6,"zone":"W"},{"num":7,"zone":"W"},{"num":8,"zone":"W"},{"num":9,"zone":"W"},{"num":10,"zone":"W"},{"gap":5}]
+            },
+            {
+              "label": "R",
+              "cells": [{"gap":10},{"gap":1,"aisle":true},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":8},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
+            }
+          ]
+        },
+        {
+          "label": "2층",
+          "rows": [
+            {
+              "label": "S",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":0},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"gap":0},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "T",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":1},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"gap":1},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "U",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":1},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"gap":1},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "V",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":0},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"gap":0},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "W",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":0},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"gap":0},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "X",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":0},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"gap":0},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "Y",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":0},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"gap":0},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            },
+            {
+              "label": "Z",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":1,"aisle":true},{"gap":0},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"gap":0},{"gap":1,"aisle":true},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "haeoreum",
+      "name": "국립극장 (해오름극장)",
+      "aliases": [
+        "국립극장 (해오름극장)",
+        "국립극장 해오름극장",
+        "해오름극장"
+      ],
+      "matchRule": {
+        "include": [
+          "국립극장"
+        ],
+        "includeAny": [
+          "해오름"
+        ]
+      },
+      "match": "해오름\\s*극장",
+      "zoneNames": true,
+      "keyFmt": "{floor}-{zone}{row}-{num}",
+      "floorMap": {
+        "1": "1F",
+        "2": "2F",
+        "3": "3F",
+        "1층": "1F",
+        "2층": "2F",
+        "3층": "3F"
+      },
+      "seatCount": 1209,
+      "note": "국립극장 해오름극장 공식 좌석배치도 (1층 OP석 3줄 · A·B·C구역 1~20열 · BOX 1~4 / 2층 A·B·C구역 1~6열 · BOX 1·2 / 3층 A·B·C구역 1~5열 · BOX 1·2)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"gap":4},{"num":1,"zone":"OP"},{"num":2,"zone":"OP"},{"gap":1,"aisle":true},{"num":3,"zone":"OP"},{"num":4,"zone":"OP"},{"num":5,"zone":"OP"},{"num":6,"zone":"OP"},{"num":7,"zone":"OP"},{"num":8,"zone":"OP"},{"num":9,"zone":"OP"},{"num":10,"zone":"OP"},{"num":11,"zone":"OP"},{"num":12,"zone":"OP"},{"num":13,"zone":"OP"},{"num":14,"zone":"OP"},{"num":15,"zone":"OP"},{"num":16,"zone":"OP"},{"num":17,"zone":"OP"},{"num":18,"zone":"OP"},{"gap":1},{"gap":1,"aisle":true},{"num":19,"zone":"OP"},{"num":20,"zone":"OP"},{"gap":4}]
+            },
+            {
+              "label": "2",
+              "cells": [{"gap":1},{"num":1,"zone":"OP"},{"num":2,"zone":"OP"},{"num":3,"zone":"OP"},{"num":4,"zone":"OP"},{"num":5,"zone":"OP"},{"gap":1,"aisle":true},{"num":6,"zone":"OP"},{"num":7,"zone":"OP"},{"num":8,"zone":"OP"},{"num":9,"zone":"OP"},{"num":10,"zone":"OP"},{"num":11,"zone":"OP"},{"num":12,"zone":"OP"},{"num":13,"zone":"OP"},{"num":14,"zone":"OP"},{"num":15,"zone":"OP"},{"num":16,"zone":"OP"},{"num":17,"zone":"OP"},{"num":18,"zone":"OP"},{"num":19,"zone":"OP"},{"num":20,"zone":"OP"},{"num":21,"zone":"OP"},{"num":22,"zone":"OP"},{"gap":1,"aisle":true},{"num":23,"zone":"OP"},{"num":24,"zone":"OP"},{"num":25,"zone":"OP"},{"num":26,"zone":"OP"},{"num":27,"zone":"OP"},{"gap":1}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":1,"zone":"OP"},{"num":2,"zone":"OP"},{"num":3,"zone":"OP"},{"num":4,"zone":"OP"},{"num":5,"zone":"OP"},{"num":6,"zone":"OP"},{"gap":1,"aisle":true},{"num":7,"zone":"OP"},{"num":8,"zone":"OP"},{"num":9,"zone":"OP"},{"num":10,"zone":"OP"},{"num":11,"zone":"OP"},{"num":12,"zone":"OP"},{"num":13,"zone":"OP"},{"num":14,"zone":"OP"},{"num":15,"zone":"OP"},{"num":16,"zone":"OP"},{"num":17,"zone":"OP"},{"num":18,"zone":"OP"},{"num":19,"zone":"OP"},{"num":20,"zone":"OP"},{"num":21,"zone":"OP"},{"num":22,"zone":"OP"},{"num":23,"zone":"OP"},{"gap":1,"aisle":true},{"num":24,"zone":"OP"},{"num":25,"zone":"OP"},{"num":26,"zone":"OP"},{"num":27,"zone":"OP"},{"num":28,"zone":"OP"},{"num":29,"zone":"OP"}]
+            },
+            {
+              "label": "1",
+              "cells": [{"gap":3},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"gap":3}]
+            },
+            {
+              "label": "2",
+              "cells": [{"gap":3},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"gap":3}]
+            },
+            {
+              "label": "3",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "4",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "5",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "6",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "7",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "8",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "9",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "10",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "11",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "12",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "13",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "14",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "15",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "16",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "17",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "18",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "19",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "20",
+              "cells": [{"gap":4},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":20},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"gap":6}]
+            },
+            {
+              "label": "BOX1",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10}]
+            },
+            {
+              "label": "BOX2",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5}]
+            },
+            {
+              "label": "BOX2",
+              "cells": [{"gap":1},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
+            },
+            {
+              "label": "BOX2",
+              "cells": [{"gap":2},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
+            },
+            {
+              "label": "BOX3",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10}]
+            },
+            {
+              "label": "BOX4",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5}]
+            },
+            {
+              "label": "BOX4",
+              "cells": [{"gap":1},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6}]
+            },
+            {
+              "label": "BOX4",
+              "cells": [{"gap":2},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13}]
+            }
+          ]
+        },
+        {
+          "label": "2층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"num":23,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "2",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":2},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "3",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":2},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "4",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":2},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "5",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":2},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "6",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":3},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":2},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":3}]
+            },
+            {
+              "label": "BOX1",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
+            },
+            {
+              "label": "BOX2",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
+            }
+          ]
+        },
+        {
+          "label": "3층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"num":23,"zone":"B"},{"num":24,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "2",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"num":23,"zone":"B"},{"num":24,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "3",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "4",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "5",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":3},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":2},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":3}]
+            },
+            {
+              "label": "BOX1",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
+            },
+            {
+              "label": "BOX2",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daehakro_big",
+      "name": "대학로예술극장 (대극장)",
+      "aliases": [
+        "대학로예술극장 (대극장)",
+        "대학로예술극장 대극장",
+        "대학로 예술극장 (대극장)"
+      ],
+      "matchRule": {
+        "include": [
+          "대학로예술극장"
+        ],
+        "includeAny": [
+          "대극장"
+        ],
+        "exclude": [
+          "소극장"
+        ]
+      },
+      "match": "대학로\\s*예술극장.*대극장",
+      "zoneNames": true,
+      "keyFmt": "{floor}-{zone}{row}-{num}",
+      "floorMap": {
+        "1": "1F",
+        "2": "2F",
+        "1층": "1F",
+        "2층": "2F"
+      },
+      "seatCount": 450,
+      "note": "대학로예술극장 대극장 공식 좌석배치도 (458석=휠체어 8석 포함 — 1층 A·B·C구역 1~10열 + 12열 · 2층 D·E구역 1~5열 · 좌우 박스석 L·R 1~8/1~6, 번호 없는 휠체어석 8자리는 제외)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"gap":8},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"gap":4},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"gap":3},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "4",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"gap":3},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "5",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "6",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "7",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "8",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "9",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "10",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "12",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":1,"aisle":true},{"gap":15},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "L",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
+            },
+            {
+              "label": "R",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
+            }
+          ]
+        },
+        {
+          "label": "2층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"num":1,"zone":"D"},{"num":2,"zone":"D"},{"num":3,"zone":"D"},{"num":4,"zone":"D"},{"num":5,"zone":"D"},{"num":6,"zone":"D"},{"num":7,"zone":"D"},{"num":8,"zone":"D"},{"num":9,"zone":"D"},{"num":10,"zone":"D"},{"num":11,"zone":"D"},{"num":12,"zone":"D"},{"num":13,"zone":"D"},{"num":14,"zone":"D"},{"gap":2},{"gap":1,"aisle":true},{"gap":1,"aisle":true},{"num":1,"zone":"E"},{"num":2,"zone":"E"},{"num":3,"zone":"E"},{"num":4,"zone":"E"},{"num":5,"zone":"E"},{"num":6,"zone":"E"},{"num":7,"zone":"E"},{"num":8,"zone":"E"},{"num":9,"zone":"E"},{"num":10,"zone":"E"},{"num":11,"zone":"E"},{"num":12,"zone":"E"},{"num":13,"zone":"E"},{"num":14,"zone":"E"},{"gap":2}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":1,"zone":"D"},{"num":2,"zone":"D"},{"num":3,"zone":"D"},{"num":4,"zone":"D"},{"num":5,"zone":"D"},{"num":6,"zone":"D"},{"num":7,"zone":"D"},{"num":8,"zone":"D"},{"num":9,"zone":"D"},{"num":10,"zone":"D"},{"num":11,"zone":"D"},{"num":12,"zone":"D"},{"num":13,"zone":"D"},{"num":14,"zone":"D"},{"num":15,"zone":"D"},{"gap":1},{"gap":1,"aisle":true},{"gap":1,"aisle":true},{"num":1,"zone":"E"},{"num":2,"zone":"E"},{"num":3,"zone":"E"},{"num":4,"zone":"E"},{"num":5,"zone":"E"},{"num":6,"zone":"E"},{"num":7,"zone":"E"},{"num":8,"zone":"E"},{"num":9,"zone":"E"},{"num":10,"zone":"E"},{"num":11,"zone":"E"},{"num":12,"zone":"E"},{"num":13,"zone":"E"},{"num":14,"zone":"E"},{"num":15,"zone":"E"},{"gap":1}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":1,"zone":"D"},{"num":2,"zone":"D"},{"num":3,"zone":"D"},{"num":4,"zone":"D"},{"num":5,"zone":"D"},{"num":6,"zone":"D"},{"num":7,"zone":"D"},{"num":8,"zone":"D"},{"num":9,"zone":"D"},{"num":10,"zone":"D"},{"num":11,"zone":"D"},{"num":12,"zone":"D"},{"num":13,"zone":"D"},{"num":14,"zone":"D"},{"num":15,"zone":"D"},{"gap":1},{"gap":1,"aisle":true},{"gap":1,"aisle":true},{"num":1,"zone":"E"},{"num":2,"zone":"E"},{"num":3,"zone":"E"},{"num":4,"zone":"E"},{"num":5,"zone":"E"},{"num":6,"zone":"E"},{"num":7,"zone":"E"},{"num":8,"zone":"E"},{"num":9,"zone":"E"},{"num":10,"zone":"E"},{"num":11,"zone":"E"},{"num":12,"zone":"E"},{"num":13,"zone":"E"},{"num":14,"zone":"E"},{"num":15,"zone":"E"},{"gap":1}]
+            },
+            {
+              "label": "4",
+              "cells": [{"num":1,"zone":"D"},{"num":2,"zone":"D"},{"num":3,"zone":"D"},{"num":4,"zone":"D"},{"num":5,"zone":"D"},{"num":6,"zone":"D"},{"num":7,"zone":"D"},{"num":8,"zone":"D"},{"num":9,"zone":"D"},{"num":10,"zone":"D"},{"num":11,"zone":"D"},{"num":12,"zone":"D"},{"num":13,"zone":"D"},{"num":14,"zone":"D"},{"num":15,"zone":"D"},{"gap":1},{"gap":1,"aisle":true},{"gap":1,"aisle":true},{"num":1,"zone":"E"},{"num":2,"zone":"E"},{"num":3,"zone":"E"},{"num":4,"zone":"E"},{"num":5,"zone":"E"},{"num":6,"zone":"E"},{"num":7,"zone":"E"},{"num":8,"zone":"E"},{"num":9,"zone":"E"},{"num":10,"zone":"E"},{"num":11,"zone":"E"},{"num":12,"zone":"E"},{"num":13,"zone":"E"},{"num":14,"zone":"E"},{"num":15,"zone":"E"},{"gap":1}]
+            },
+            {
+              "label": "5",
+              "cells": [{"num":1,"zone":"D"},{"num":2,"zone":"D"},{"num":3,"zone":"D"},{"num":4,"zone":"D"},{"num":5,"zone":"D"},{"num":6,"zone":"D"},{"num":7,"zone":"D"},{"num":8,"zone":"D"},{"num":9,"zone":"D"},{"num":10,"zone":"D"},{"num":11,"zone":"D"},{"num":12,"zone":"D"},{"num":13,"zone":"D"},{"num":14,"zone":"D"},{"num":15,"zone":"D"},{"num":16,"zone":"D"},{"gap":0},{"gap":1,"aisle":true},{"gap":1,"aisle":true},{"num":1,"zone":"E"},{"num":2,"zone":"E"},{"num":3,"zone":"E"},{"num":4,"zone":"E"},{"num":5,"zone":"E"},{"num":6,"zone":"E"},{"num":7,"zone":"E"},{"num":8,"zone":"E"},{"num":9,"zone":"E"},{"num":10,"zone":"E"},{"num":11,"zone":"E"},{"num":12,"zone":"E"},{"num":13,"zone":"E"},{"num":14,"zone":"E"},{"num":15,"zone":"E"},{"num":16,"zone":"E"},{"gap":0}]
+            },
+            {
+              "label": "L",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
+            },
+            {
+              "label": "R",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daehakro_small",
+      "name": "대학로예술극장 (소극장)",
+      "aliases": [
+        "대학로예술극장 (소극장)",
+        "대학로예술극장 소극장",
+        "대학로 예술극장 (소극장)"
+      ],
+      "matchRule": {
+        "include": [
+          "대학로예술극장"
+        ],
+        "includeAny": [
+          "소극장"
+        ],
+        "exclude": [
+          "대극장"
+        ]
+      },
+      "match": "대학로\\s*예술극장.*소극장",
+      "zoneNames": true,
+      "keyFmt": "{zone}-{row}-{num}",
+      "seatCount": 132,
+      "note": "대학로예술극장 소극장 공식 좌석배치도 (A·B·C구역 1~6열 132석 — A·C 각 1~36 · B 1~60)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"gap":1,"aisle":true},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"gap":1,"aisle":true},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"num":15,"zone":"A"},{"num":16,"zone":"A"},{"num":17,"zone":"A"},{"num":18,"zone":"A"},{"gap":1,"aisle":true},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"num":23,"zone":"B"},{"num":24,"zone":"B"},{"num":25,"zone":"B"},{"num":26,"zone":"B"},{"num":27,"zone":"B"},{"num":28,"zone":"B"},{"num":29,"zone":"B"},{"num":30,"zone":"B"},{"gap":1,"aisle":true},{"num":13,"zone":"C"},{"num":14,"zone":"C"},{"num":15,"zone":"C"},{"num":16,"zone":"C"},{"num":17,"zone":"C"},{"num":18,"zone":"C"}]
+            },
+            {
+              "label": "4",
+              "cells": [{"num":19,"zone":"A"},{"num":20,"zone":"A"},{"num":21,"zone":"A"},{"num":22,"zone":"A"},{"num":23,"zone":"A"},{"num":24,"zone":"A"},{"gap":1,"aisle":true},{"num":31,"zone":"B"},{"num":32,"zone":"B"},{"num":33,"zone":"B"},{"num":34,"zone":"B"},{"num":35,"zone":"B"},{"num":36,"zone":"B"},{"num":37,"zone":"B"},{"num":38,"zone":"B"},{"num":39,"zone":"B"},{"num":40,"zone":"B"},{"gap":1,"aisle":true},{"num":19,"zone":"C"},{"num":20,"zone":"C"},{"num":21,"zone":"C"},{"num":22,"zone":"C"},{"num":23,"zone":"C"},{"num":24,"zone":"C"}]
+            },
+            {
+              "label": "5",
+              "cells": [{"num":25,"zone":"A"},{"num":26,"zone":"A"},{"num":27,"zone":"A"},{"num":28,"zone":"A"},{"num":29,"zone":"A"},{"num":30,"zone":"A"},{"gap":1,"aisle":true},{"num":41,"zone":"B"},{"num":42,"zone":"B"},{"num":43,"zone":"B"},{"num":44,"zone":"B"},{"num":45,"zone":"B"},{"num":46,"zone":"B"},{"num":47,"zone":"B"},{"num":48,"zone":"B"},{"num":49,"zone":"B"},{"num":50,"zone":"B"},{"gap":1,"aisle":true},{"num":25,"zone":"C"},{"num":26,"zone":"C"},{"num":27,"zone":"C"},{"num":28,"zone":"C"},{"num":29,"zone":"C"},{"num":30,"zone":"C"}]
+            },
+            {
+              "label": "6",
+              "cells": [{"num":31,"zone":"A"},{"num":32,"zone":"A"},{"num":33,"zone":"A"},{"num":34,"zone":"A"},{"num":35,"zone":"A"},{"num":36,"zone":"A"},{"gap":1,"aisle":true},{"num":51,"zone":"B"},{"num":52,"zone":"B"},{"num":53,"zone":"B"},{"num":54,"zone":"B"},{"num":55,"zone":"B"},{"num":56,"zone":"B"},{"num":57,"zone":"B"},{"num":58,"zone":"B"},{"num":59,"zone":"B"},{"num":60,"zone":"B"},{"gap":1,"aisle":true},{"num":31,"zone":"C"},{"num":32,"zone":"C"},{"num":33,"zone":"C"},{"num":34,"zone":"C"},{"num":35,"zone":"C"},{"num":36,"zone":"C"}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baegam_arthall",
+      "name": "백암아트홀",
+      "aliases": [
+        "백암아트홀",
+        "백암 아트홀"
+      ],
+      "matchRule": {
+        "include": [
+          "백암아트홀"
+        ]
+      },
+      "match": "백암\\s*아트홀",
+      "zoneNames": false,
+      "keyFmt": "{row}-{num}",
+      "seatCount": 412,
+      "note": "백암아트홀 공식 좌석배치도 (1층 A~M열 · 2층 N~R열 — A 3~24 · B~E 2~25 · F 1~26 · G·H 3~24 · I~L 1~26 · M 2~13 / N 2~21 · O~R 1~22)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "A",
+              "cells": [{"gap":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"gap":2}]
+            },
+            {
+              "label": "B",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"gap":1}]
+            },
+            {
+              "label": "C",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"gap":1}]
+            },
+            {
+              "label": "D",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"gap":1}]
+            },
+            {
+              "label": "E",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"gap":1}]
+            },
+            {
+              "label": "F",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"gap":0}]
+            },
+            {
+              "label": "G",
+              "cells": [{"gap":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"gap":2}]
+            },
+            {
+              "label": "H",
+              "cells": [{"gap":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"gap":2}]
+            },
+            {
+              "label": "I",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"gap":0}]
+            },
+            {
+              "label": "J",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"gap":0}]
+            },
+            {
+              "label": "K",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"gap":0}]
+            },
+            {
+              "label": "L",
+              "cells": [{"gap":0},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"gap":0}]
+            },
+            {
+              "label": "M",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"gap":1,"aisle":true},{"gap":13}]
+            }
+          ]
+        },
+        {
+          "label": "2층",
+          "rows": [
+            {
+              "label": "N",
+              "cells": [{"gap":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":1,"aisle":true},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"gap":1}]
+            },
+            {
+              "label": "O",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":1,"aisle":true},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
+            },
+            {
+              "label": "P",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":1,"aisle":true},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
+            },
+            {
+              "label": "Q",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":1,"aisle":true},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
+            },
+            {
+              "label": "R",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"gap":1,"aisle":true},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sanullim_small",
+      "name": "산울림소극장",
+      "aliases": [
+        "산울림소극장",
+        "산울림 소극장",
+        "소극장 산울림"
+      ],
+      "matchRule": {
+        "include": [
+          "산울림"
+        ]
+      },
+      "match": "산울림\\s*소극장|소극장\\s*산울림",
+      "zoneNames": false,
+      "keyFmt": "{row}-{num}",
+      "curve": {
+        "zones": {
+          "객석": 168,
+          "E": 170
+        },
+        "zoneEnds": {
+          "객석": 12,
+          "E": 150
+        },
+        "innerRadius": 0.34,
+        "rowGap": 0.062,
+        "stageAt": "top"
+      },
+      "seatCount": 91,
+      "note": "산울림소극장 공식 좌석배치도 (반원형 무대를 둘러싼 A 1~20 · B 1~23 · C 1~24 · D 1~21 + 왼쪽 뒤 E 1~3, 원형·3면 엔진 curve)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "A",
+              "cells": [{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
+            },
+            {
+              "label": "B",
+              "cells": [{"num":23},{"num":22},{"num":21},{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
+            },
+            {
+              "label": "C",
+              "cells": [{"num":24},{"num":23},{"num":22},{"num":21},{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
+            },
+            {
+              "label": "D",
+              "cells": [{"num":21},{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
+            },
+            {
+              "label": "E",
+              "cells": [{"num":3,"zone":"E"},{"num":2,"zone":"E"},{"num":1,"zone":"E"}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arko_small",
+      "name": "아르코예술극장 (소극장)",
+      "aliases": [
+        "아르코예술극장 (소극장)",
+        "아르코예술극장 소극장",
+        "아르코 예술극장 (소극장)"
+      ],
+      "matchRule": {
+        "include": [
+          "아르코예술극장"
+        ],
+        "includeAny": [
+          "소극장"
+        ],
+        "exclude": [
+          "대극장"
+        ]
+      },
+      "match": "아르코\\s*예술극장.*소극장",
+      "zoneNames": true,
+      "keyFmt": "{zone}-{row}-{num}",
+      "seatCount": 110,
+      "note": "아르코예술극장 소극장 공식 좌석배치도 (나·가구역 각 1~55번 6열 — 1열 1~9 · 2열 10~18 · 3열 19~27 · 4열 28~36 · 5열 37~45 · 6열 46~55)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"num":9,"zone":"나"},{"num":8,"zone":"나"},{"num":7,"zone":"나"},{"num":6,"zone":"나"},{"num":5,"zone":"나"},{"num":4,"zone":"나"},{"num":3,"zone":"나"},{"num":2,"zone":"나"},{"num":1,"zone":"나"},{"gap":1,"aisle":true},{"num":9,"zone":"가"},{"num":8,"zone":"가"},{"num":7,"zone":"가"},{"num":6,"zone":"가"},{"num":5,"zone":"가"},{"num":4,"zone":"가"},{"num":3,"zone":"가"},{"num":2,"zone":"가"},{"num":1,"zone":"가"}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":18,"zone":"나"},{"num":17,"zone":"나"},{"num":16,"zone":"나"},{"num":15,"zone":"나"},{"num":14,"zone":"나"},{"num":13,"zone":"나"},{"num":12,"zone":"나"},{"num":11,"zone":"나"},{"num":10,"zone":"나"},{"gap":1,"aisle":true},{"num":18,"zone":"가"},{"num":17,"zone":"가"},{"num":16,"zone":"가"},{"num":15,"zone":"가"},{"num":14,"zone":"가"},{"num":13,"zone":"가"},{"num":12,"zone":"가"},{"num":11,"zone":"가"},{"num":10,"zone":"가"}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":27,"zone":"나"},{"num":26,"zone":"나"},{"num":25,"zone":"나"},{"num":24,"zone":"나"},{"num":23,"zone":"나"},{"num":22,"zone":"나"},{"num":21,"zone":"나"},{"num":20,"zone":"나"},{"num":19,"zone":"나"},{"gap":1,"aisle":true},{"num":27,"zone":"가"},{"num":26,"zone":"가"},{"num":25,"zone":"가"},{"num":24,"zone":"가"},{"num":23,"zone":"가"},{"num":22,"zone":"가"},{"num":21,"zone":"가"},{"num":20,"zone":"가"},{"num":19,"zone":"가"}]
+            },
+            {
+              "label": "4",
+              "cells": [{"num":36,"zone":"나"},{"num":35,"zone":"나"},{"num":34,"zone":"나"},{"num":33,"zone":"나"},{"num":32,"zone":"나"},{"num":31,"zone":"나"},{"num":30,"zone":"나"},{"num":29,"zone":"나"},{"num":28,"zone":"나"},{"gap":1,"aisle":true},{"num":36,"zone":"가"},{"num":35,"zone":"가"},{"num":34,"zone":"가"},{"num":33,"zone":"가"},{"num":32,"zone":"가"},{"num":31,"zone":"가"},{"num":30,"zone":"가"},{"num":29,"zone":"가"},{"num":28,"zone":"가"}]
+            },
+            {
+              "label": "5",
+              "cells": [{"num":45,"zone":"나"},{"num":44,"zone":"나"},{"num":43,"zone":"나"},{"num":42,"zone":"나"},{"num":41,"zone":"나"},{"num":40,"zone":"나"},{"num":39,"zone":"나"},{"num":38,"zone":"나"},{"num":37,"zone":"나"},{"gap":1,"aisle":true},{"num":45,"zone":"가"},{"num":44,"zone":"가"},{"num":43,"zone":"가"},{"num":42,"zone":"가"},{"num":41,"zone":"가"},{"num":40,"zone":"가"},{"num":39,"zone":"가"},{"num":38,"zone":"가"},{"num":37,"zone":"가"}]
+            },
+            {
+              "label": "6",
+              "cells": [{"num":55,"zone":"나"},{"num":54,"zone":"나"},{"num":53,"zone":"나"},{"num":52,"zone":"나"},{"num":51,"zone":"나"},{"num":50,"zone":"나"},{"num":49,"zone":"나"},{"num":48,"zone":"나"},{"num":47,"zone":"나"},{"num":46,"zone":"나"},{"gap":1,"aisle":true},{"num":55,"zone":"가"},{"num":54,"zone":"가"},{"num":53,"zone":"가"},{"num":52,"zone":"가"},{"num":51,"zone":"가"},{"num":50,"zone":"가"},{"num":49,"zone":"가"},{"num":48,"zone":"가"},{"num":47,"zone":"가"},{"num":46,"zone":"가"}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upstage",
+      "name": "업스테이지 (UP Stage)",
+      "aliases": [
+        "업스테이지 (UP Stage) (업스테이지 (UP Stage) )",
+        "업스테이지 (UP Stage)",
+        "업스테이지",
+        "UP Stage"
+      ],
+      "matchRule": {
+        "include": [
+          "업스테이지"
+        ]
+      },
+      "match": "업스테이지|UP\\s*Stage",
+      "zoneNames": false,
+      "keyFmt": "{row}-{num}",
+      "seatCount": 153,
+      "note": "업스테이지(UP Stage) 공식 좌석배치도 (A·B열 1~6 | 7~10 · C~L열 1~6 | 7~12 · M열 1~6 | 7 | 8~13)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "A",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":3}]
+            },
+            {
+              "label": "B",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"gap":3}]
+            },
+            {
+              "label": "C",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "D",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "E",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "F",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "G",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "H",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "I",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "J",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "K",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "L",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"gap":1}]
+            },
+            {
+              "label": "M",
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"gap":1,"aisle":true},{"num":7},{"gap":1,"aisle":true},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sac_towol",
+      "name": "예술의전당 [서울] (CJ 토월극장)",
+      "aliases": [
+        "예술의전당 [서울] (CJ 토월극장)",
+        "예술의전당 CJ 토월극장",
+        "예술의전당 서울 CJ 토월극장",
+        "CJ 토월극장",
+        "토월극장"
+      ],
+      "matchRule": {
+        "include": [
+          "예술의전당"
+        ],
+        "includeAny": [
+          "토월"
+        ]
+      },
+      "match": "토월\\s*극장",
+      "zoneNames": true,
+      "keyFmt": "{floor}-{zone}-{row}-{num}",
+      "floorMap": {
+        "1": "1F",
+        "2": "2F",
+        "3": "3F",
+        "1층": "1F",
+        "2층": "2F",
+        "3층": "3F"
+      },
+      "seatCount": 976,
+      "note": "예술의전당 CJ 토월극장 공식 좌석배치도 (1층 OP석 3줄 · A·B·C블록 1~14열 / 2층 A·B·C블록 1~10열 / 3층 A·B·C블록 1~10열)",
+      "floors": [
+        {
+          "label": "1층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"gap":1},{"num":1,"zone":"OP"},{"num":2,"zone":"OP"},{"num":3,"zone":"OP"},{"num":4,"zone":"OP"},{"gap":1,"aisle":true},{"num":5,"zone":"OP"},{"num":6,"zone":"OP"},{"num":7,"zone":"OP"},{"num":8,"zone":"OP"},{"num":9,"zone":"OP"},{"num":10,"zone":"OP"},{"num":11,"zone":"OP"},{"num":12,"zone":"OP"},{"num":13,"zone":"OP"},{"num":14,"zone":"OP"},{"num":15,"zone":"OP"},{"gap":1,"aisle":true},{"num":16,"zone":"OP"},{"num":17,"zone":"OP"},{"num":18,"zone":"OP"},{"num":19,"zone":"OP"}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":1,"zone":"OP"},{"num":2,"zone":"OP"},{"num":3,"zone":"OP"},{"num":4,"zone":"OP"},{"num":5,"zone":"OP"},{"gap":1,"aisle":true},{"num":6,"zone":"OP"},{"num":7,"zone":"OP"},{"num":8,"zone":"OP"},{"num":9,"zone":"OP"},{"num":10,"zone":"OP"},{"num":11,"zone":"OP"},{"num":12,"zone":"OP"},{"num":13,"zone":"OP"},{"num":14,"zone":"OP"},{"num":15,"zone":"OP"},{"num":16,"zone":"OP"},{"num":17,"zone":"OP"},{"gap":1,"aisle":true},{"num":18,"zone":"OP"},{"num":19,"zone":"OP"},{"num":20,"zone":"OP"},{"num":21,"zone":"OP"},{"num":22,"zone":"OP"}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":1,"zone":"OP"},{"num":2,"zone":"OP"},{"num":3,"zone":"OP"},{"num":4,"zone":"OP"},{"num":5,"zone":"OP"},{"gap":1,"aisle":true},{"num":6,"zone":"OP"},{"num":7,"zone":"OP"},{"num":8,"zone":"OP"},{"num":9,"zone":"OP"},{"num":10,"zone":"OP"},{"num":11,"zone":"OP"},{"num":12,"zone":"OP"},{"num":13,"zone":"OP"},{"num":14,"zone":"OP"},{"num":15,"zone":"OP"},{"num":16,"zone":"OP"},{"num":17,"zone":"OP"},{"gap":1,"aisle":true},{"num":18,"zone":"OP"},{"num":19,"zone":"OP"},{"num":20,"zone":"OP"},{"num":21,"zone":"OP"},{"num":22,"zone":"OP"}]
+            },
+            {
+              "label": "1",
+              "cells": [{"gap":3},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"gap":5},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"gap":3}]
+            },
+            {
+              "label": "2",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"gap":5},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "3",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"gap":4},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "4",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"gap":4},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "5",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"gap":3},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "6",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"gap":3},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "7",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "8",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "9",
+              "cells": [{"gap":0},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"gap":0}]
+            },
+            {
+              "label": "10",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "11",
+              "cells": [{"gap":2},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"gap":2}]
+            },
+            {
+              "label": "12",
+              "cells": [{"gap":3},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"gap":3}]
+            },
+            {
+              "label": "13",
+              "cells": [{"gap":4},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"gap":4}]
+            },
+            {
+              "label": "14",
+              "cells": [{"gap":6},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"gap":3},{"gap":1,"aisle":true},{"gap":18},{"gap":1,"aisle":true},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"gap":9}]
+            }
+          ]
+        },
+        {
+          "label": "2층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"gap":13},{"gap":1,"aisle":true},{"gap":19},{"gap":1,"aisle":true},{"gap":13},{"num":1,"zone":"C"},{"num":2,"zone":"C"}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"gap":13},{"gap":1,"aisle":true},{"gap":19},{"gap":1,"aisle":true},{"gap":13},{"num":1,"zone":"C"},{"num":2,"zone":"C"}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"gap":12},{"gap":1,"aisle":true},{"gap":19},{"gap":1,"aisle":true},{"gap":12},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"}]
+            },
+            {
+              "label": "4",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"gap":12},{"gap":1,"aisle":true},{"gap":19},{"gap":1,"aisle":true},{"gap":12},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"}]
+            },
+            {
+              "label": "5",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"gap":2},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"}]
+            },
+            {
+              "label": "6",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"}]
+            },
+            {
+              "label": "7",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"num":15,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"},{"num":15,"zone":"C"}]
+            },
+            {
+              "label": "8",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"num":15,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"gap":0},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"},{"num":15,"zone":"C"}]
+            },
+            {
+              "label": "9",
+              "cells": [{"gap":1},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"gap":5},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"gap":1},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"gap":8},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"gap":1},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"gap":1},{"gap":1,"aisle":true},{"gap":5},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"gap":1}]
+            },
+            {
+              "label": "10",
+              "cells": [{"gap":3},{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"gap":8},{"gap":1,"aisle":true},{"gap":19},{"gap":1,"aisle":true},{"gap":8},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"gap":3}]
+            }
+          ]
+        },
+        {
+          "label": "3층",
+          "rows": [
+            {
+              "label": "1",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"gap":13},{"gap":1,"aisle":true},{"gap":24},{"gap":1,"aisle":true},{"gap":15}]
+            },
+            {
+              "label": "2",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"gap":12},{"gap":1,"aisle":true},{"gap":24},{"gap":1,"aisle":true},{"gap":15}]
+            },
+            {
+              "label": "3",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"gap":1},{"gap":1,"aisle":true},{"gap":24},{"gap":1,"aisle":true},{"gap":15}]
+            },
+            {
+              "label": "4",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"num":15,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"gap":24},{"gap":1,"aisle":true},{"gap":13},{"num":1,"zone":"C"},{"num":2,"zone":"C"}]
+            },
+            {
+              "label": "5",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"num":11,"zone":"A"},{"num":12,"zone":"A"},{"num":13,"zone":"A"},{"num":14,"zone":"A"},{"num":15,"zone":"A"},{"gap":0},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"gap":7},{"gap":1,"aisle":true},{"gap":12},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"}]
+            },
+            {
+              "label": "6",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"},{"num":8,"zone":"A"},{"num":9,"zone":"A"},{"num":10,"zone":"A"},{"gap":5},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"gap":6},{"gap":1,"aisle":true},{"gap":1},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"}]
+            },
+            {
+              "label": "7",
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"gap":11},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"gap":5},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"},{"num":15,"zone":"C"}]
+            },
+            {
+              "label": "8",
+              "cells": [{"gap":15},{"gap":1,"aisle":true},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"gap":1},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"gap":5},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"gap":1,"aisle":true},{"gap":0},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"},{"num":11,"zone":"C"},{"num":12,"zone":"C"},{"num":13,"zone":"C"},{"num":14,"zone":"C"},{"num":15,"zone":"C"}]
+            },
+            {
+              "label": "9",
+              "cells": [{"gap":15},{"gap":1,"aisle":true},{"gap":24},{"gap":1,"aisle":true},{"gap":5},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"},{"num":9,"zone":"C"},{"num":10,"zone":"C"}]
+            },
+            {
+              "label": "10",
+              "cells": [{"gap":15},{"gap":1,"aisle":true},{"gap":24},{"gap":1,"aisle":true},{"gap":11},{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             }
           ]
         }
