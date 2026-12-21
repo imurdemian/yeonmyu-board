@@ -7389,7 +7389,8 @@ function spEventsHTML(show) {
     ${missingBannerHTML(show)}
     <div class="ecal-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
     <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트·회차 달력">${weeksHtml.join('')}</div>
-    <p class="ecal-legend"><span><i class="lg-ev"></i>공식 이벤트</span><span><i class="lg-ev user"></i>직접 등록</span><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
+    ${/* 127차 — 달력 아래 범례에서 `공식 이벤트`·`직접 등록` 표시를 뺐다(혜영 님 요청). */ ''}
+    <p class="ecal-legend"><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
     <p class="sp-hint">날짜 칸에 그날 회차 시간과 출연진이 적혀 있어요.${castText ? `<b>${esc(castText)}</b> 보는 중이에요.` : ''} 날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.</p>
     ${/* 19차 수정 — 등록된 이벤트 목록은 화면에서 뺐다(이벤트는 자동 수집·공지로 채우는 쪽이 안전).
          spEventListHTML() 함수와 data-event-edit 수정 핸들러는 지우지 않고 남겨 두었다.
@@ -7436,7 +7437,7 @@ function spEventListHTML(show, events) {
             <div class="sp-ev-main">
               <div class="sp-ev-top">
                 <b class="sp-ev-title">${esc(ev.title)}</b>
-                ${ev.source === 'user' ? '<span class="sp-ev-tag">직접 등록</span>' : ''}
+                ${/* 127차 — 이벤트 카드의 `직접 등록` 칩도 뺐다. */ ''}
                 ${ev.edited ? '<span class="sp-ev-tag">고침</span>' : ''}
               </div>
               <p class="sp-ev-meta">${esc(meta.filter(Boolean).join(' · '))}</p>
