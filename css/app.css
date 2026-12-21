@@ -2857,6 +2857,43 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 }
 .sl-hint small { font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
 
+/* ── 124차 — 내 관극 작품: 제목 옆 연도·시즌 배지 + 폐막작 연도별 링크 ──
+   배지는 관극 카드(49차)의 rc-badges · rc-year · rc-season 스타일을 그대로 재사용한다. */
+.sl-title { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; }
+.sl-title-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-title .sl-badges { flex: 0 0 auto; }
+.sl-badges .rc-year { font-size: 11px; }
+.sl-badges .rc-season { min-width: 16px; height: 16px; font-size: 10px; }
+.sl-section small { margin-left: 3px; font-size: 10px; font-weight: 700; color: var(--text-muted); }
+.sl-section-closed { margin-top: 12px; }
+.sl-hint-inline { margin: 4px 0 2px; padding: 10px 8px; }
+.sl-year-link {
+  appearance: none; cursor: pointer; width: 100%; min-height: 44px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 11px; border-radius: 11px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text); font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: -0.01em;
+  text-align: left;
+}
+.sl-year-link:hover { border-color: var(--border-strong); }
+.sl-year-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sl-year-link.is-open {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.sl-year-label { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.sl-year-meta {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  font-size: 10.5px; font-weight: 750; color: var(--text-sub); font-variant-numeric: tabular-nums;
+}
+.sl-year-link.is-open .sl-year-meta { color: var(--accent-ink); }
+.sl-year-arrow { display: inline-block; font-size: 15px; line-height: 1; transition: transform .15s ease; }
+.sl-year-link.is-open .sl-year-arrow { transform: rotate(90deg); }
+.sl-closed-panel {
+  display: flex; flex-direction: column; gap: 5px;
+  margin: 1px 0 4px 9px; padding-left: 7px; border-left: 2px solid var(--border-strong);
+}
+
 @media (min-width: 560px) {
   .sp-body { max-width: 780px; margin: 0 auto; width: 100%; }
   /* 54차 — 넓은 화면에서는 두 버튼을 포스터 옆 요약 글자 줄에 맞춰 왼쪽 정렬 */

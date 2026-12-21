@@ -427,6 +427,8 @@ const state = {
   /* 3단계 */
   showPage: null,           // { showId, backTo, month:{y,m}, cast:[], pickDate:'', showPast:false }
   showSearch: '',
+  /* 124차 — `내 관극 작품`에서 펼쳐 둔 폐막작 연도(없으면 null) */
+  showListClosedYear: null,
   catalog: { status: 'idle', syncedAt: null, added: 0, updated: 0, total: 0, error: null },
   /* 56차 — 친구 관극 일정 공유 (내 공유 1 · 친구 목록 n) */
   friends: {
@@ -7904,6 +7906,8 @@ async function registerPlanned(show, perf) {
 
 /* ── 작품 목록(공연정보 목록 시트) ──────────────────────────────── */
 function openShowList() {
+  /* 124차 — 목록을 새로 열면 펼쳐 둔 폐막작 연도는 접는다 */
+  state.showListClosedYear = null;
   /* 66차 — 등록 버튼을 모드에 따라 나눈다.
      사용자 모드(기본): `＋ 공연 직접 등록` 을 감추고 `📮 공연 등록 요청` 만 보인다
        (공용 DB 에 없는 공연은 요청으로 받아 관리자가 채운다).
@@ -7932,6 +7936,18 @@ function openShowList() {
       bodyEl.addEventListener('click', (ev) => {
         const sync = ev.target.closest('[data-act="sync"]');
         if (sync) { syncCatalog({ manual: true }).then(() => renderShowListInto(bodyEl)); return; }
+        /* 124차 — 폐막작 연도 링크: 누르면 그 해 폐막작 목록을 열고, 다시 누르면 접는다 */
+        const yearLink = ev.target.closest('[data-closed-year]');
+        if (yearLink) {
+          const y = String(yearLink.dataset.closedYear || '');
+          state.showListClosedYear = state.showListClosedYear === y ? null : y;
+          renderShowListInto(bodyEl);
+          requestAnimationFrame(() => {
+            const again = bodyEl.querySelector(`[data-closed-year="${y}"]`);
+            if (again) { try { again.focus({ preventScroll: true }); } catch (_) { /* noop */ } again.scrollIntoView({ block: 'nearest' }); }
+          });
+          return;
+        }
         const row = ev.target.closest('[data-show]');
         if (row) {
           const id = row.dataset.show;
@@ -7954,34 +7970,83 @@ function openShowList() {
   });
 }
 
+/* ── 124차 — `내 관극 작품` 공연 중 / 폐막 연도별 분리 ─────────────
+   제목 옆 표식은 관극 카드(49차)·공연정보 페이지(46차)와 같은 헬퍼
+   (showYearTagOf · showSeasonOf)와 같은 스타일(rc-badges · rc-year · rc-season)을 쓴다.
+   당일(todayISO()) 기준으로 `periodEnd`가 오늘 이후이거나 미상이면 기본 목록,
+   `periodEnd`가 오늘보다 앞서면 폐막작으로 보고 폐막 연도별로 나눈다.
+   두 목록 모두 최근 관람(기록 날짜·시각) 내림차순으로 정렬한다. */
+function myRecordSortKey(rec) {
+  const date = String((rec && rec.date) || '');
+  const time = normTime(rec && rec.time) || '';
+  return `${date}T${time}`;
+}
+
+function myShowGroups() {
+  const today = todayISO();
+  const ongoing = [];
+  const closedByYear = new Map();
+  for (const show of state.shows) {
+    const recs = myRecordsFor(show).filter(isMyRecord);
+    if (!recs.length) continue;
+    const latestRec = recs.reduce((best, r) => (myRecordSortKey(r) > myRecordSortKey(best) ? r : best), recs[0]);
+    const item = { show, mine: recs.length, latestRec, latest: myRecordSortKey(latestRec) };
+    const periodEnd = String(show.periodEnd || '').trim();
+    if (periodEnd && periodEnd < today) {
+      const year = periodEnd.slice(0, 4);
+      if (!closedByYear.has(year)) closedByYear.set(year, []);
+      closedByYear.get(year).push(item);
+    } else {
+      ongoing.push(item);
+    }
+  }
+  const byRecent = (a, b) => String(b.latest).localeCompare(String(a.latest))
+    || String(a.show.title || '').localeCompare(String(b.show.title || ''), 'ko');
+  ongoing.sort(byRecent);
+  const closedYears = [...closedByYear.keys()].sort((a, b) => b.localeCompare(a))
+    .map((year) => ({ year, items: closedByYear.get(year).slice().sort(byRecent) }));
+  return { ongoing, closedYears };
+}
+
+function showListBadgesHTML(show, rec) {
+  const yearTag = showYearTagOf(show, rec);
+  const season = showSeasonOf(show);
+  if (!yearTag && !season) return '';
+  return `<span class="rc-badges sl-badges">${yearTag ? `<span class="rc-year">${esc(yearTag)}</span>` : ''}${season ? `<span class="rc-season" title="시즌 표기">${esc(season)}</span>` : ''}</span>`;
+}
+
 function renderShowListInto(bodyEl) {
   const list = $( '#slList', bodyEl);
   const note = $('#catalogNote', bodyEl);
   if (!list) return;
   const q = String(state.showSearch || '').trim().toLowerCase();
-  const all = state.shows.map((show) => {
+  const { ongoing, closedYears } = myShowGroups();
+  const closedYear = String(state.showListClosedYear || '');
+  const all = q ? state.shows.map((show) => {
     const recs = myRecordsFor(show).filter(isMyRecord);
-    const latest = recs.reduce((max, r) => (String(r.date || '') > max ? String(r.date || '') : max), '');
-    return { show, mine: recs.length, latest };
-  });
+    const latestRec = recs.length
+      ? recs.reduce((best, r) => (myRecordSortKey(r) > myRecordSortKey(best) ? r : best), recs[0])
+      : null;
+    return { show, mine: recs.length, latestRec, latest: latestRec ? myRecordSortKey(latestRec) : '' };
+  }) : [];
   const matches = q ? all.filter(({ show }) => {
     const hay = [show.title, show.subtitle, show.shortTitle, show.venue, ...(Array.isArray(show.aliases) ? show.aliases : [])]
       .filter(Boolean).join(' ').toLowerCase();
     return hay.includes(q);
-  }) : all.filter(({ mine }) => mine > 0)
-    .sort((a, b) => String(b.latest).localeCompare(String(a.latest)))
-    .slice(0, 6);
-  const rows = q ? matches.sort((a, b) => (b.mine - a.mine) || String(a.show.title).localeCompare(String(b.show.title), 'ko')) : matches;
+  }) : [];
+  const rows = q ? matches.sort((a, b) => (b.mine - a.mine) || String(a.show.title).localeCompare(String(b.show.title), 'ko')) : [];
 
-  const rowHTML = ({ show, mine }) => {
+  const rowHTML = ({ show, mine, latestRec = null }) => {
     const url = posterUrlFor(show);
     const bits = [show.venue, fmtPeriod(show)].filter(Boolean);
     const noEvents = !(Array.isArray(show.events) && show.events.length);
+    const badges = showListBadgesHTML(show, latestRec);
+    const titleText = `${show.title || ''}${show.subtitle ? ` ${show.subtitle}` : ''}`;
     return `
     <button type="button" class="sl-row" data-show="${esc(show.id)}">
       <span class="sl-poster">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '<span aria-hidden="true">🎭</span>'}</span>
       <span class="sl-main">
-        <span class="sl-title">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>
+        <span class="sl-title"><span class="sl-title-name" title="${esc(titleText)}">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>${badges}</span>
         <span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span>
       </span>
       <span class="sl-side">${noEvents ? '<span class="sl-badge is-warn">⚠️ 이벤트 없음</span>' : ''}${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>
@@ -7997,13 +8062,27 @@ function renderShowListInto(bodyEl) {
           ? `<p class="sl-hint">검색 결과 ${rows.length.toLocaleString('ko-KR')}편 중 ${shown.length}편만 보여요<small>작품명을 더 정확히 적어 보세요</small></p>`
           : '')
       : `<p class="sp-empty">찾는 작품이 없어요. ${adminMode ? '<b>＋ 공연 직접 등록</b>' : '<b>📮 공연 등록 요청</b>'}으로 추가할 수 있어요.</p>`;
-  } else if (rows.length) {
-    /* 검색어가 없을 때는 공용 카탈로그 2천여 편을 깔지 않는다 — 내 기록이 있는 작품만 몇 개 */
-    list.innerHTML = `<p class="sl-section">🎟️ 내 관극 작품</p>${rows.map(rowHTML).join('')}`
+  } else if (ongoing.length || closedYears.length) {
+    /* 검색어가 없을 때는 공연 중인 내 관극 작품 → 폐막작 연도별 링크 순으로 보여 준다 */
+    const ongoingHTML = ongoing.length
+      ? ongoing.map(rowHTML).join('')
+      : '<p class="sl-hint sl-hint-inline">지금 공연 중인 관극 작품이 없어요<small>폐막한 작품은 아래 연도별로 볼 수 있어요</small></p>';
+    const closedHTML = closedYears.length
+      ? '<p class="sl-section sl-section-closed">📁 폐막한 관극 작품 <small>연도별 · 최근 관람 순</small></p>'
+        + closedYears.map(({ year, items }) => {
+          const open = closedYear === year;
+          return `<button type="button" class="sl-year-link${open ? ' is-open' : ''}" data-closed-year="${esc(year)}" aria-expanded="${open ? 'true' : 'false'}">`
+            + `<span class="sl-year-label"><span aria-hidden="true">📁</span> ${esc(year)}년 폐막작</span>`
+            + `<span class="sl-year-meta">${items.length}편${open ? ' · 접기' : ''}<span class="sl-year-arrow" aria-hidden="true">›</span></span>`
+            + '</button>'
+            + (open ? `<div class="sl-closed-panel" data-closed-panel="${esc(year)}">${items.map(rowHTML).join('')}</div>` : '');
+        }).join('')
+      : '';
+    list.innerHTML = `<p class="sl-section">🎟️ 내 관극 작품 <small>공연 중 · 최근 관람 순</small></p>${ongoingHTML}${closedHTML}`
       + `<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
   } else {
     list.innerHTML = '<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요'
-      + `<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
+      + `<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small>`;
   }
 
   if (note) {
@@ -14307,6 +14386,10 @@ window.YMB = {
   dedupeRecords,
   deleteRecordWithStampSuccession,
   recordMergeKey: db.recordMergeKey,
+  /* 124차 — 내 관극 작품 공연 중/폐막 연도별 분리·제목 옆 연도·시즌 배지 (검증용 손잡이) */
+  myShowGroups,
+  showListBadgesHTML,
+  renderShowListInto,
 };
 
 init();
