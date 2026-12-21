@@ -499,6 +499,39 @@ export function mergeShow(existing, entry) {
       changed = true;
     }
   }
+  /* 121차 — 기기에만 남은 오류 회차 정리 (예: 〈두 번째 아이〉 2027-02-03 '출연진 미공개'
+     14:00·15:00·16:00·18:00·19:00·20:00 6회차). 예전에는 카탈로그에 없는 회차를
+     지우지 않아 한 번 잘못 쌓이면 `🔄 최신 정보 동기화` 를 눌러도 영원히 남았다.
+     아래 세 가지를 **모두** 만족하는 회차만 지운다:
+       ① 카탈로그(entry)에 없는 회차(!entryKeys.has)
+       ② 출연진이 완전히 비어 있음(asArray(cast).length === 0)
+       ③ 사용자가 직접 등록·수정한 회차가 아님(edited !== true && source !== 'user')
+     거기에 **추가 안전장치**: 그런 빈 출연진 회차가 같은 날짜에 3개 이상 몰려 있을 때만
+     정리한다. 사용자 직접 등록 회차(source: 'user' / edited: true)와 한 날짜에 1~2개만
+     있는 수동 회차는 지우지 않는다. */
+  {
+    const orphansByDate = new Map();
+    for (const [key, row] of perfMap) {
+      if (entryKeys.has(key)) continue;
+      if (row.edited === true || row.source === 'user') continue;
+      if (asArray(row.cast).length) continue;
+      const date = String(row.date || key.slice(0, 10));
+      if (!orphansByDate.has(date)) orphansByDate.set(date, []);
+      orphansByDate.get(date).push(key);
+    }
+    let removed = 0;
+    for (const keys of orphansByDate.values()) {
+      if (keys.length < 3) continue;
+      for (const key of keys) { perfMap.delete(key); removed += 1; }
+    }
+    if (removed) {
+      const nextPerfs = Array.from(perfMap.values()).sort(cmpPerf);
+      if (JSON.stringify(nextPerfs) !== JSON.stringify(asArray(show.performances))) {
+        show.performances = nextPerfs;
+        changed = true;
+      }
+    }
+  }
 
   /* 이벤트: 사용자가 직접 넣었거나 고친 이벤트는 그대로, 나머지는 최신 카탈로그로.
      50차 — 예전에는 `evMap` 에 기존 이벤트를 전부 넣고 `entry.events` 의 같은 id 만
