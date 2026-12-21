@@ -6841,6 +6841,15 @@ function myRecordsFor(show) {
   return state.records.filter((r) => recordShowId(r) === show.id);
 }
 
+/* 117차 — 내가 실제로 보는(갖고 있는) 기록인지.
+   `양도·양수·나눔`(status 'transfer') 중 양수(in)·나눔 받음(share)은 내 관극 기록이지만,
+   양도(out)로 넘긴 기록은 내가 보지 않으므로 뺀다. */
+function isMyRecord(rec) {
+  if (!rec) return false;
+  if (rec.status !== 'transfer') return true;
+  return rec.transferKind === 'in' || rec.transferKind === 'share';
+}
+
 function recordForPerformance(show, perf) {
   const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
   const exact = recs.find((r) => r.date === perf.date && normTime(r.time) === normTime(perf.time));
@@ -7951,7 +7960,7 @@ function renderShowListInto(bodyEl) {
   if (!list) return;
   const q = String(state.showSearch || '').trim().toLowerCase();
   const all = state.shows.map((show) => {
-    const recs = myRecordsFor(show).filter((r) => r.status !== 'transfer');
+    const recs = myRecordsFor(show).filter(isMyRecord);
     const latest = recs.reduce((max, r) => (String(r.date || '') > max ? String(r.date || '') : max), '');
     return { show, mine: recs.length, latest };
   });
@@ -13373,7 +13382,10 @@ function castCountsOf(recs) {
 /* 한 작품의 **전 캐스트** + 내 관람 횟수.
    관람한 배우만 세면 "이 작품에 누가 나오는데 나는 누구를 봤나"를 알 수 없어서,
    작품의 전 캐스트를 배역 순서 → 나이순으로 놓고 관람한 배우만 횟수를 채운다.
-   아직 못 본 배우는 0회로 남기고, 카탈로그에 없는데 기록에만 있는 배우는 뒤에 붙인다. */
+   아직 못 본 배우는 0회로 남기고, 카탈로그에 없는데 기록에만 있는 배우는 뒤에 붙인다.
+   117차 — 1인 2역(샤이닝 쉐도우처럼 같은 배우가 여러 배역을 맡는 경우)은
+   배역마다 그 배우를 놓는다(공연정보 배우칩의 배역별 목록과 같게).
+   같은 배역 안에서만 중복을 막고, 전 캐스트 인원수는 이름 기준으로 중복 없이 센다. */
 function castTableFor(recs, show = null) {
   const counts = castCountsOf(recs);
   const genders = show ? castGendersOf(show) : {};
@@ -13381,8 +13393,10 @@ function castTableFor(recs, show = null) {
   const placed = new Set();
   for (const group of (show ? showCastGroups(show) : [])) {
     const mixed = !!group.mixed;
+    const seenInGroup = new Set();
     for (const name of group.actors) {
-      if (placed.has(name)) continue;
+      if (seenInGroup.has(name)) continue;
+      seenInGroup.add(name);
       placed.add(name);
       rows.push({ name, role: group.role || '', count: counts.get(name) || 0,
         gender: genders[name] || '', roleMixed: mixed });
@@ -13394,10 +13408,12 @@ function castTableFor(recs, show = null) {
   }
   rest.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
   rows.push(...rest);
+  const uniqueNames = new Set(rows.map((r) => r.name));
+  const seenNames = new Set(rows.filter((r) => r.count > 0).map((r) => r.name));
   return {
     rows,
-    seen: rows.filter((r) => r.count > 0).length,
-    total: rows.length,
+    seen: seenNames.size,
+    total: uniqueNames.size,
   };
 }
 

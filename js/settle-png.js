@@ -26,7 +26,9 @@ const SIDE_SPLIT = 0.58;   // 좌·우 배치: 왼쪽(정보+좌석도) 가로 �
 const STACK_SPLIT = 0.42;  // 상·하 배치: 위 줄에서 왼쪽(정보) 가로 비율(나머지는 좌석도)
 /* 53차 — 한 줄에 나란히 놓는 소규모 배역 짝 */
 const PAIR_GAP = 20;        // 두 배역 사이(가운데 세로 구분선) 여백
-const SMALL_ROLE_MAX = 2;   // 이 인원 이하인 배역끼리만 짝짓는다(3명 이상은 단독 줄)
+/* 117차 — 배우 4명 이하 배역끼리 짝짓는다(예전 2명 이하 → 4명 이하).
+   한 줄에 2배역까지, 폭이 모자라면(좌·우 배치) 예전처럼 단독 줄로 남긴다. */
+const SMALL_ROLE_MAX = 4;   // 이 인원 이하인 배역끼리만 짝짓는다(5명 이상은 단독 줄)
 /* 53차 — 배우 사진 얼굴 중심 크롭 */
 const FACE_TARGET_H = 0.6;  // 카드 높이 대비 얼굴(얼굴 박스) 높이 목표
 const FACE_FY = 0.42;       // 얼굴 중심을 두는 카드 세로 위치
@@ -491,18 +493,23 @@ function roleBlocks(group) {
   return out;
 }
 
-/* 53차 — 배우가 적은 배역 둘을 한 줄에 나란히 묶는다.
-   상·하 배치에서만. 카드가 반쪽 폭에 한 줄로 들어가는 배역끼리(기본 2명 이하)만
-   짝짓고, 3명 이상이거나 짝이 안 맞으면 단독 줄로 남긴다.
-   (예: 스위니토드 — 스위니토드·러빗부인·터핀판사는 단독, 안소니|토비아스·조안나|피렐리) */
-function pairCastBlocks(blocks, { cardW, cols }) {
+/* 53차 — 배우가 적은 배역 둘을 한 줄에 나란히 묶는다(가운데 세로 구분선).
+   117차 — 기준을 배우 2명 이하 → 4명 이하로 넓혔다. 상·하 배치에서만,
+   두 배역이 한 줄로 들어가는 폭(반쪽 폭×2 + PAIR_GAP ≤ castW)이면 짝짓고,
+   폭이 모자라거나 5명 이상이거나 짝이 안 맞으면 단독 줄로 남긴다.
+   (예: 스위니토드 — 3·4명 이하 배역끼리 2배역/1줄, 샤이닝 — 프로이트|융, 쉐도우(6명)는 단독) */
+function pairCastBlocks(blocks, { cardW, cols, castW }) {
   const singleRowW = (n) => Math.min(n, cols) * (cardW + CARD_GAP) - CARD_GAP;
   const small = (blk) => !!blk && blk.rows.length <= SMALL_ROLE_MAX && blk.rows.length <= cols;
+  const fitsPair = (a, b) => {
+    const halfW = Math.max(singleRowW(a.rows.length), singleRowW(b.rows.length));
+    return halfW * 2 + PAIR_GAP <= castW;
+  };
   const out = [];
   for (let i = 0; i < blocks.length; i += 1) {
     const a = blocks[i];
     const b = blocks[i + 1];
-    if (small(a) && small(b)) {
+    if (small(a) && small(b) && fitsPair(a, b)) {
       out.push({
         a, b,
         wA: singleRowW(a.rows.length),
@@ -639,7 +646,7 @@ export async function drawSettlePNG(model) {
     /* 53차 — 상·하 배치에서는 소규모 배역 둘을 한 줄에 짝짓고, 그 높이로 잡는다 */
     const rowWOf = (n) => Math.min(n, cols) * (cardW + CARD_GAP) - CARD_GAP;
     const castRows = plan.stacked
-      ? pairCastBlocks(blocks, { cardW, cols })
+      ? pairCastBlocks(blocks, { cardW, cols, castW: rightW })
       : blocks.map((blk) => ({ a: blk, b: null, wA: rowWOf(blk.rows.length), wB: 0 }));
     const castH = castRows.reduce((s, e) => s + blockH(Math.max(
       Math.ceil(e.a.rows.length / cols),
