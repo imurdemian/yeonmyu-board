@@ -7504,9 +7504,9 @@ function castLineIsTight(names) {
 }
 
 function spCastHTML(show) {
-  const perf = Array.isArray(show.performances) ? show.performances : [];
-  const counts = new Map();
-  for (const p of perf) for (const n of Array.isArray(p.cast) ? p.cast : []) counts.set(n, (counts.get(n) || 0) + 1);
+  /* 128차 — 배우칩 옆 숫자도 배역별 출연 횟수(그 배역으로 나온 회차 수)로 센다.
+     1인 다역 작품에서 다른 배역 횟수까지 더해지지 않게. */
+  const rounds = castRoundCountsFor(show);
   const groups = showCastGroups(show);
   if (!groups.length) {
     return `
@@ -7519,9 +7519,10 @@ function spCastHTML(show) {
   /* 31차 — 배우 프로필 사진(`show.actorPhotos`)이 있으면 이름 앞에 작고 동그란 썸네일 */
   const faceOf = (name) => actorPhotoOf(show, name);
   /* 출생연도는 정렬에만 쓰고 화면에는 표시하지 않는다 */
-  const chip = (name) => {
+  const chip = (name, role = '') => {
     const face = faceOf(name);
-    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${counts.get(name) ? ` <b>${counts.get(name)}</b>` : ''}</button>`;
+    const n = castRoundCountOf(rounds, role, name);
+    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${n ? ` <b>${n}</b>` : ''}</button>`;
   };
   /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓는다.
      성별을 모르는 배우는 뒤에 붙는다.
@@ -7530,7 +7531,7 @@ function spCastHTML(show) {
      105차 — `group.actors` 가 이미 성별 묶음 순서를 편 순서 그대로라, 그 목록을
      castRowsFor 로 줄 단위(.sp-cast-line)로 잘라 한 줄씩 렌더링한다. */
   const groupLines = (group) => castRowsFor(group.actors || []).map((names) =>
-    `<span class="sp-cast-line cols-${names.length}${castLineIsTight(names) ? ' is-tight' : ''}">${names.map(chip).join('')}</span>`
+    `<span class="sp-cast-line cols-${names.length}${castLineIsTight(names) ? ' is-tight' : ''}">${names.map((name) => chip(name, group.role || '')).join('')}</span>`
   ).join('');
   return `
   <section class="sp-sec" id="spCast">
@@ -13450,13 +13451,164 @@ function recordedCastFor(rec) {
   return showCastNames(show);
 }
 
-/* 관람 기록에 나온 배우별 횟수 (이름 → 횟수) */
-function castCountsOf(recs) {
-  const map = new Map();
-  for (const rec of recs) {
-    for (const name of new Set(recordedCastFor(rec))) map.set(name, (map.get(name) || 0) + 1);
+/* ── 128차 — 배역별 카운트 공통 헬퍼 ──────────────────────────────
+   〈샤이닝〉(프로이트·융·쉐도우)처럼 한 배우가 회차마다 다른 배역을 맡는
+   **모든 1인 다역 작품**은 배우 이름만으로 세면 배역이 섞인다(예: 양지원이
+   프로이트로 본 1회 + 쉐도우로 본 1회가 양쪽 배역 칩 모두에 2회로 붙던 문제).
+   회차 캐스팅 배열 cast[i] 가 작품 roles[i] 와 1:1 로 대응하면 (배역, 배우) 쌍으로 센다. */
+function castRolesListOf(show) {
+  return Array.isArray(show && show.roles)
+    ? show.roles.map((r) => String(r == null ? '' : r).trim())
+    : [];
+}
+
+function roleCastKey(role, name) {
+  return `${role}\u0000${name}`;
+}
+
+/* 회차 캐스팅 배열이 roles 순서와 1:1 로 대응하는지(1인 다역 판정) */
+function isRoleAlignedCast(roles, cast) {
+  return Array.isArray(roles) && roles.length > 1 && Array.isArray(cast) && cast.length === roles.length;
+}
+
+function sameNameSet(a, b) {
+  const sa = new Set(a);
+  const sb = new Set(b);
+  if (sa.size !== sb.size) return false;
+  for (const n of sa) if (!sb.has(n)) return false;
+  return true;
+}
+
+/* 128차 — 관람 기록 하나에서 본 회차의 출연진을 배역과 함께 읽는다.
+   - 기록 캐스트와 공식 회차 캐스트가 집합이 같으면 공식 순서(배역 인덱스)를 쓴다
+     (사용자가 쉼표·공백으로 순서를 섞어 적어도 배역이 어긋나지 않게).
+   - 기록 캐스트가 roles 길이와 같으면 그 순서를 배역 인덱스로 본다.
+   - rec.castByRole(배역명 → 배우) 이 있으면 그것을 우선한다.
+   - 그 밖에 배역 인덱스로 맞출 수 없으면 기존처럼 이름으로만 센다(안전 폴백). */
+function recordedRoleCastFor(rec, show = null) {
+  const resolved = showFor(rec);
+  const s = (show && (Array.isArray(show.performances) || Array.isArray(show.roles))) ? show : (resolved || show);
+  const roles = castRolesListOf(s);
+  const perfs = Array.isArray(s && s.performances) ? s.performances : [];
+  const perf = perfs.length
+    ? perfs.find((p) => p && p.date === rec.date && normTime(p.time) === normTime(rec.time))
+    : null;
+  const perfCast = perf && Array.isArray(perf.cast)
+    ? perf.cast.map((n) => String(n || '').trim()).filter(Boolean)
+    : [];
+  const own = Array.isArray(rec.cast)
+    ? rec.cast.map((n) => String(typeof n === 'string' ? n : (n && n.name) || '').trim()).filter(Boolean)
+    : [];
+  const aligned = (cast) => ({ aligned: true, roles, cast });
+  const plain = (names) => ({ aligned: false, names: Array.from(new Set(names)) });
+
+  if (roles.length > 1) {
+    if (rec.castByRole && typeof rec.castByRole === 'object' && !Array.isArray(rec.castByRole)) {
+      const byRole = roles.map((role) => {
+        const v = rec.castByRole[role];
+        const first = Array.isArray(v) ? v[0] : v;
+        return String(first || '').trim();
+      });
+      if (byRole.some(Boolean)) return aligned(byRole);
+    }
+    if (own.length) {
+      if (perfCast.length === roles.length && sameNameSet(own, perfCast)) return aligned(perfCast);
+      if (own.length === roles.length) return aligned(own);
+      return plain(own);
+    }
+    if (perfCast.length) {
+      if (perfCast.length === roles.length) return aligned(perfCast);
+      return plain(perfCast);
+    }
+    if (!perfs.length) return plain(showCastNames(s));
+    return plain([]);
   }
-  return map;
+  /* roles 가 없거나 하나뿐인 1인 1역 작품 — 예전처럼 이름으로만 센다 */
+  if (own.length) return plain(own);
+  if (perfCast.length) return plain(perfCast);
+  if (!perfs.length) return plain(showCastNames(s));
+  return plain([]);
+}
+
+/* 관람 기록에 나온 배우별 횟수 — 128차 배역별(role, actor) 기준.
+   roleCounts: 배역 인덱스로 맞춰진 기록의 (배역\0배우) 횟수
+   fallbackCounts: 배역을 맞출 수 없는 기록의 이름 횟수(기존과 같은 안전 폴백)
+   totalCounts: 이름 기준 총 횟수(배역 그룹에 없는 배우용) */
+function castCountsOf(recs, show = null) {
+  const roleCounts = new Map();
+  const fallbackCounts = new Map();
+  const totalCounts = new Map();
+  const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  for (const rec of recs) {
+    const info = recordedRoleCastFor(rec, show);
+    if (info.aligned) {
+      const seen = new Set();
+      info.roles.forEach((role, i) => {
+        const name = String(info.cast[i] || '').trim();
+        if (!name) return;
+        const key = roleCastKey(role, name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        bump(roleCounts, key);
+        bump(totalCounts, name);
+      });
+    } else {
+      for (const name of info.names) {
+        bump(fallbackCounts, name);
+        bump(totalCounts, name);
+      }
+    }
+  }
+  return { roles: castRolesListOf(show), roleCounts, fallbackCounts, totalCounts };
+}
+
+/* 행(배역+배우) 하나의 내 관람 횟수 */
+function castRowCountOf(counts, role, name) {
+  if (!counts) return 0;
+  const r = String(role || '');
+  if (Array.isArray(counts.roles) && counts.roles.includes(r)) {
+    return (counts.roleCounts.get(roleCastKey(r, name)) || 0) + (counts.fallbackCounts.get(name) || 0);
+  }
+  return counts.totalCounts.get(name) || 0;
+}
+
+/* 128차 — 작품 전체 회차의 배역별 출연 횟수(공연정보 배우칩 숫자·정산표 분모).
+   공식 performances 의 cast[i] 와 roles[i] 가 1:1 이면 배역별로, 아니면 이름으로 센다. */
+function castRoundCountsFor(show) {
+  const roles = castRolesListOf(show);
+  const perfs = Array.isArray(show && show.performances) ? show.performances : [];
+  const roleCounts = new Map();
+  const fallbackCounts = new Map();
+  const totalCounts = new Map();
+  const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  for (const p of perfs) {
+    const cast = Array.isArray(p && p.cast) ? p.cast.map((n) => String(n || '').trim()).filter(Boolean) : [];
+    if (isRoleAlignedCast(roles, cast)) {
+      const seen = new Set();
+      cast.forEach((name, i) => {
+        const key = roleCastKey(roles[i], name);
+        if (seen.has(key)) return;
+        seen.add(key);
+        bump(roleCounts, key);
+        bump(totalCounts, name);
+      });
+    } else {
+      for (const name of new Set(cast)) {
+        bump(fallbackCounts, name);
+        bump(totalCounts, name);
+      }
+    }
+  }
+  return { roles, roleCounts, fallbackCounts, totalCounts };
+}
+
+function castRoundCountOf(counts, role, name) {
+  if (!counts) return 0;
+  const r = String(role || '');
+  if (Array.isArray(counts.roles) && counts.roles.includes(r)) {
+    return (counts.roleCounts.get(roleCastKey(r, name)) || 0) + (counts.fallbackCounts.get(name) || 0);
+  }
+  return counts.totalCounts.get(name) || 0;
 }
 
 /* 한 작품의 **전 캐스트** + 내 관람 횟수.
@@ -13465,25 +13617,27 @@ function castCountsOf(recs) {
    아직 못 본 배우는 0회로 남기고, 카탈로그에 없는데 기록에만 있는 배우는 뒤에 붙인다.
    117차 — 1인 2역(샤이닝 쉐도우처럼 같은 배우가 여러 배역을 맡는 경우)은
    배역마다 그 배우를 놓는다(공연정보 배우칩의 배역별 목록과 같게).
-   같은 배역 안에서만 중복을 막고, 전 캐스트 인원수는 이름 기준으로 중복 없이 센다. */
+   같은 배역 안에서만 중복을 막고, 전 캐스트 인원수는 이름 기준으로 중복 없이 센다.
+   128차 — 횟수는 배역별로 센다(프로이트로 본 횟수와 쉐도우로 본 횟수를 섞지 않는다). */
 function castTableFor(recs, show = null) {
-  const counts = castCountsOf(recs);
+  const counts = castCountsOf(recs, show);
   const genders = show ? castGendersOf(show) : {};
   const rows = [];
   const placed = new Set();
   for (const group of (show ? showCastGroups(show) : [])) {
     const mixed = !!group.mixed;
     const seenInGroup = new Set();
+    const role = group.role || '';
     for (const name of group.actors) {
       if (seenInGroup.has(name)) continue;
       seenInGroup.add(name);
       placed.add(name);
-      rows.push({ name, role: group.role || '', count: counts.get(name) || 0,
+      rows.push({ name, role, count: castRowCountOf(counts, role, name),
         gender: genders[name] || '', roleMixed: mixed });
     }
   }
   const rest = [];
-  for (const [name, count] of counts) {
+  for (const [name, count] of counts.totalCounts) {
     if (!placed.has(name)) rest.push({ name, role: '', count, gender: genders[name] || '', roleMixed: false });
   }
   rest.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
@@ -13642,16 +13796,12 @@ function seatSettleModel() {
   const castGroups = order.map((key, i) => {
     const show = showById(key) || { id: key, title: showTitleOf(key), cast: [] };
     const table = castTableFor(byShow.get(key), show);
-    /* 42차 — 배우별 '내 관람 횟수 / 그 배우 전체 출연 회차수'와 프로필 사진 */
-    const roundCount = new Map();
-    for (const p of (Array.isArray(show.performances) ? show.performances : [])) {
-      for (const n of new Set(Array.isArray(p.cast) ? p.cast : [])) {
-        roundCount.set(n, (roundCount.get(n) || 0) + 1);
-      }
-    }
+    /* 42차 — 배우별 '내 관람 횟수 / 그 배우 전체 출연 회차수'와 프로필 사진
+       128차 — 1인 다역 작품은 그 배역으로 나온 회차 수를 분모로 쓴다 */
+    const rounds = castRoundCountsFor(show);
     const rows = table.rows.map((row) => ({
       ...row,
-      total: roundCount.get(row.name) || 0,
+      total: castRoundCountOf(rounds, row.role, row.name),
       photo: actorPhotoOf(show, row.name),
     }));
     return { title: sections[i].title, venue: sections[i].venue, rows, seen: table.seen, total: table.total };
@@ -14391,6 +14541,11 @@ window.YMB = {
   myShowGroups,
   showListBadgesHTML,
   renderShowListInto,
+  /* 128차 — 1인 다역 배역별 관람·출연 횟수 (검증용 손잡이) */
+  castTableFor,
+  castCountsOf,
+  castRoundCountsFor,
+  recordedRoleCastFor,
 };
 
 init();
