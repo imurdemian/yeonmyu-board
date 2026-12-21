@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-21T05:12:00.055Z",
+  "generatedAt": "2026-12-21T05:38:55.864Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -28056,7 +28056,8 @@
           "sourceLabel": "NOL(놀) 상품 상세 · 헝키쇼 공식 좌석배치도",
           "note": "스타스테이지. A~F열이 VIP석(주황), G~L열이 R석(초록)이며 A~F열은 가운데 블록과 좌·우 사이드 블록으로 나뉩니다. A열 1번·20번 좌석은 다른 A열 좌석보다 무대와의 공간이 좁다고 안내되어 있고, 이로 인한 관람 당일 변경·환불은 불가합니다."
         }
-      ]
+      ],
+      "venueId": "star_stage"
     },
     {
       "id": "show_cat_k-pf264855",
@@ -52804,7 +52805,8 @@
         "한겨레": [
           "강민수"
         ]
-      }
+      },
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf300790",
@@ -57225,7 +57227,8 @@
           "sourceLabel": "티켓링크 상품 공지사항 · 음악극 〈설강화〉 좌석배치도 (seat1026.jpg)",
           "note": "큐씨어터. 1층 A~K열(예매처별 R석·S석 배정 — 왼쪽 티켓링크 R석·S석, 오른쪽 YES24 R석·S석, 무대 오른쪽 사이드 블록 포함)과 2층 A열(1~10번)·B열(1~20번)·C열(1~19번). 2층은 티켓링크·YES24 시야방해석과 관찰일지석으로 나뉘며, 일부 판매보류석(회색)이 있습니다."
         }
-      ]
+      ],
+      "venueId": "q_theater"
     },
     {
       "id": "show_cat_k-pf305142",
@@ -69057,7 +69060,8 @@
           "바라스시안이",
           "최예린"
         ]
-      }
+      },
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf304960",
@@ -73881,7 +73885,8 @@
           "sourceLabel": "X @kwaksunyoung511 · 캐스팅 스케줄·좌석배치도 (2026-10-19)",
           "note": "예스24 아트원 3관. 배우 팬 계정이 올린 예매처 공식 좌석도를 그대로 저장."
         }
-      ]
+      ],
+      "venueId": "yes24_artwon3"
     },
     {
       "id": "show_cat_k-pf306618",
@@ -84458,7 +84463,8 @@
         "박해수": "./assets/actors/actor-55761.webp",
         "문슬아": "./assets/actors/actor-15319.webp",
         "우서라": "./assets/actors/actor-41973.webp"
-      }
+      },
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf306822",
@@ -112227,7 +112233,8 @@
       "kopisId": "PF307325",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-30T14:39:27+09:00",
-      "updatedAt": "2026-11-30T14:39:27+09:00"
+      "updatedAt": "2026-11-30T14:39:27+09:00",
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf307792",
@@ -113553,7 +113560,8 @@
           "구인겸"
         ]
       },
-      "castNote": "출연진·배역은 티켓링크 공식 상세 CAST(요조 역_공지수·김세환·박솔, 쓰네코(무용수) 역_오정윤·윤재)와 BAND SESSION(신디사이저_김영은, 일렉기타_최명호, 베이스_이창범, 드럼_구인겸), KOPIS 등재 출연을 대조해 정리했습니다. KOPIS 등재 출연은 7명(공지수·김세환·박솔·오정윤·이영은·최명호·이창범)뿐으로, KOPIS의 이영은은 공식 표기 김영은(신디사이저)의 오기로 확인되어 바로잡고 윤재·구인겸을 보강해 총 6개 역할·9명입니다. 회차별 cast는 티켓링크 공식 CAST SCHEDULE의 요조·쓰네코 2개 역할 10회차를 그대로 옮겼습니다(1/2 14:00 박솔·오정윤 / 1/2 17:00 공지수·윤재 / 1/3 17:00 김세환·윤재 / 1/5 20:00 박솔·윤재 / 1/6 20:00 공지수·윤재 / 1/7 20:00 김세환·오정윤 / 1/8 20:00 박솔·오정윤 / 1/9 14:00 김세환·오정윤 / 1/9 17:00 박솔·윤재 / 1/10 17:00 공지수·오정윤). 4인조 밴드(신디사이저·일렉기타·베이스·드럼)는 회차별 캐스팅 표에 오르지 않아 회차 cast에는 넣지 않았습니다. 티켓링크 기준 러닝타임 90분·관람연령 15세 이상·전석 50,000원입니다. 이벤트는 티켓링크 공식 할인정보 12종(얼리버드 25%, 재관람 35%, 제휴단체 25%, 이방인 25%, 롱블랙 셀렉션 35%, 민음사 멤버십 30%, 청소년 30%, 예술인 30%, 문화누리카드 50%, 청년문화패스 50%, 복지 50%, 단체관람 40%)과 티켓 오픈(2026-12-10 17시)을 등록했습니다. 공식 인스타그램 @2roomperson(극단 이방인)과 공식 홈페이지 2roomperson.com을 추가했습니다. 배우칩은 공식 상세의 CAST 이미지가 얼굴 조각을 조합한 예술 콜라주여서 얼굴 칩으로 쓸 수 없어 등록하지 않았습니다(공식 프로필 사진 미확인)."
+      "castNote": "출연진·배역은 티켓링크 공식 상세 CAST(요조 역_공지수·김세환·박솔, 쓰네코(무용수) 역_오정윤·윤재)와 BAND SESSION(신디사이저_김영은, 일렉기타_최명호, 베이스_이창범, 드럼_구인겸), KOPIS 등재 출연을 대조해 정리했습니다. KOPIS 등재 출연은 7명(공지수·김세환·박솔·오정윤·이영은·최명호·이창범)뿐으로, KOPIS의 이영은은 공식 표기 김영은(신디사이저)의 오기로 확인되어 바로잡고 윤재·구인겸을 보강해 총 6개 역할·9명입니다. 회차별 cast는 티켓링크 공식 CAST SCHEDULE의 요조·쓰네코 2개 역할 10회차를 그대로 옮겼습니다(1/2 14:00 박솔·오정윤 / 1/2 17:00 공지수·윤재 / 1/3 17:00 김세환·윤재 / 1/5 20:00 박솔·윤재 / 1/6 20:00 공지수·윤재 / 1/7 20:00 김세환·오정윤 / 1/8 20:00 박솔·오정윤 / 1/9 14:00 김세환·오정윤 / 1/9 17:00 박솔·윤재 / 1/10 17:00 공지수·오정윤). 4인조 밴드(신디사이저·일렉기타·베이스·드럼)는 회차별 캐스팅 표에 오르지 않아 회차 cast에는 넣지 않았습니다. 티켓링크 기준 러닝타임 90분·관람연령 15세 이상·전석 50,000원입니다. 이벤트는 티켓링크 공식 할인정보 12종(얼리버드 25%, 재관람 35%, 제휴단체 25%, 이방인 25%, 롱블랙 셀렉션 35%, 민음사 멤버십 30%, 청소년 30%, 예술인 30%, 문화누리카드 50%, 청년문화패스 50%, 복지 50%, 단체관람 40%)과 티켓 오픈(2026-12-10 17시)을 등록했습니다. 공식 인스타그램 @2roomperson(극단 이방인)과 공식 홈페이지 2roomperson.com을 추가했습니다. 배우칩은 공식 상세의 CAST 이미지가 얼굴 조각을 조합한 예술 콜라주여서 얼굴 칩으로 쓸 수 없어 등록하지 않았습니다(공식 프로필 사진 미확인).",
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf308924",
@@ -115611,7 +115619,8 @@
         "이일화": "./assets/actors/actor-2106.webp",
         "신은정": "./assets/actors/actor-41216.webp",
         "이태란": "./assets/actors/actor-2686.webp"
-      }
+      },
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf308439",
@@ -127320,7 +127329,8 @@
         "신현수": "./assets/actors/actor-35074.webp",
         "이상준": "./assets/actors/actor-57687.webp",
         "유지연": "./assets/actors/actor-2448.webp"
-      }
+      },
+      "venueId": "yes24_artwon3"
     },
     {
       "id": "show_cat_k-pf297912",
@@ -134208,7 +134218,8 @@
       "kopisId": "PF297086",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-14T14:59:38+09:00",
-      "updatedAt": "2026-10-14T14:59:38+09:00"
+      "updatedAt": "2026-10-14T14:59:38+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf300214",
@@ -138483,7 +138494,8 @@
       "kopisId": "PF282157",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-03T18:00:03+09:00",
-      "updatedAt": "2026-11-03T18:00:03+09:00"
+      "updatedAt": "2026-11-03T18:00:03+09:00",
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf301912",
@@ -138787,7 +138799,8 @@
       "kopisId": "PF301522",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-28T13:54:56+09:00",
-      "updatedAt": "2026-09-28T13:54:56+09:00"
+      "updatedAt": "2026-09-28T13:54:56+09:00",
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf304568",
@@ -141783,7 +141796,8 @@
       "kopisId": "PF301301",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T18:08:07+09:00",
-      "updatedAt": "2026-11-26T18:08:07+09:00"
+      "updatedAt": "2026-11-26T18:08:07+09:00",
+      "venueId": "coex_artium"
     },
     {
       "id": "show_cat_k-pf304867",
@@ -144509,7 +144523,8 @@
       "kopisId": "PF305438",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-09T18:00:03+09:00",
-      "updatedAt": "2026-11-09T18:00:03+09:00"
+      "updatedAt": "2026-11-09T18:00:03+09:00",
+      "venueId": "q_theater"
     },
     {
       "id": "show_cat_k-pf302012",
@@ -155595,7 +155610,8 @@
       "kopisId": "PF305016",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-02T15:00:03+09:00",
-      "updatedAt": "2026-11-02T15:00:03+09:00"
+      "updatedAt": "2026-11-02T15:00:03+09:00",
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf305214",
@@ -157481,7 +157497,8 @@
       "kopisId": "PF306812",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-18T15:00:03+09:00",
-      "updatedAt": "2026-11-18T15:00:03+09:00"
+      "updatedAt": "2026-11-18T15:00:03+09:00",
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf304784",
@@ -158814,7 +158831,8 @@
       "kopisId": "PF305940",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-10T15:00:03+09:00",
-      "updatedAt": "2026-11-10T15:00:03+09:00"
+      "updatedAt": "2026-11-10T15:00:03+09:00",
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf306330",
@@ -159782,7 +159800,8 @@
           "sourceLabel": "아트인셉션 공식 X · 좌석배치도 변경 안내 (2026-11-05)",
           "note": "한예극장. 1층 특C~E열·A~G열(R석), 2층 H~J열(S석)·K열(미판매). 기존 특A~C열이 특C~E열로 명칭 변경된 최종 배치도이며, 특C~E열·A열은 무단차 객석, 2층은 상부구조물로 시야가 일부 제한될 수 있습니다."
         }
-      ]
+      ],
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf308043",
@@ -165608,7 +165627,8 @@
           "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 3차 티켓 오픈 캐스팅 스케줄·좌석배치도 (2026-06-16)",
           "note": "세종문화회관 대극장. 1F·2F·3F 구역별 등급 좌석배치도."
         }
-      ]
+      ],
+      "venueId": "sejong_big"
     },
     {
       "id": "show_cat_k-pf290879",
@@ -168390,7 +168410,8 @@
       "kopisId": "PF291576",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-26T10:59:01+09:00",
-      "updatedAt": "2026-05-26T10:59:01+09:00"
+      "updatedAt": "2026-05-26T10:59:01+09:00",
+      "venueId": "yes24_artwon3"
     },
     {
       "id": "show_cat_k-pf292095",
@@ -170950,7 +170971,8 @@
       "kopisId": "PF292466",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-03T15:56:29+09:00",
-      "updatedAt": "2026-08-03T15:56:29+09:00"
+      "updatedAt": "2026-08-03T15:56:29+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf293742",
@@ -193778,7 +193800,8 @@
       "kopisId": "PF299959",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-18T14:47:55+09:00",
-      "updatedAt": "2026-09-18T14:47:55+09:00"
+      "updatedAt": "2026-09-18T14:47:55+09:00",
+      "venueId": "q_theater"
     },
     {
       "id": "show_cat_k-pf298290",
@@ -195662,7 +195685,8 @@
       "kopisId": "PF282153",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T17:59:03+09:00",
-      "updatedAt": "2026-10-13T17:59:03+09:00"
+      "updatedAt": "2026-10-13T17:59:03+09:00",
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf298530",
@@ -198669,7 +198693,8 @@
       "kopisId": "PF300531",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-09T18:00:00+09:00",
-      "updatedAt": "2026-09-09T18:00:00+09:00"
+      "updatedAt": "2026-09-09T18:00:00+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf299622",
@@ -199600,7 +199625,8 @@
         "나서영": "./assets/actors/show-pf300090-04.webp",
         "지준형": "./assets/actors/show-pf300090-01.webp",
         "정민우": "./assets/actors/show-pf300090-02.webp"
-      }
+      },
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf298964",
@@ -208473,7 +208499,8 @@
       "kopisId": "PF303076",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-13T15:00:00+09:00",
-      "updatedAt": "2026-10-13T15:00:00+09:00"
+      "updatedAt": "2026-10-13T15:00:00+09:00",
+      "venueId": "q_theater"
     },
     {
       "id": "show_cat_k-pf302143",
@@ -208632,7 +208659,8 @@
       "kopisId": "PF301612",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-22T18:00:00+09:00",
-      "updatedAt": "2026-09-22T18:00:00+09:00"
+      "updatedAt": "2026-09-22T18:00:00+09:00",
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf300337",
@@ -210207,7 +210235,8 @@
       "kopisId": "PF304031",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-21T15:00:00+09:00",
-      "updatedAt": "2026-10-21T15:00:00+09:00"
+      "updatedAt": "2026-10-21T15:00:00+09:00",
+      "venueId": "q_theater"
     },
     {
       "id": "show_cat_k-pf303848",
@@ -211847,7 +211876,8 @@
         "박진우": "./assets/actors/actor-30925.webp",
         "이미경": "./assets/actors/actor-9619.webp",
         "황지수": "./assets/actors/actor-47077.webp"
-      }
+      },
+      "venueId": "q_theater"
     },
     {
       "id": "show_cat_k-pf283835",
@@ -216953,7 +216983,8 @@
       "kopisId": "PF283525",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-04T11:28:34+09:00",
-      "updatedAt": "2026-06-04T11:28:34+09:00"
+      "updatedAt": "2026-06-04T11:28:34+09:00",
+      "venueId": "coex_artium"
     },
     {
       "id": "show_cat_k-pf285434",
@@ -219536,7 +219567,8 @@
         "이강우": "./assets/actors/actor-26583.webp",
         "김세환": "./assets/actors/actor-37985.webp",
         "이태구": "./assets/actors/actor-36496.webp"
-      }
+      },
+      "venueId": "yes24_artwon3"
     },
     {
       "id": "show_cat_k-pf285419",
@@ -224520,7 +224552,8 @@
       "kopisId": "PF287396",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-20T11:31:28+09:00",
-      "updatedAt": "2026-04-20T11:31:28+09:00"
+      "updatedAt": "2026-04-20T11:31:28+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf288287",
@@ -233322,7 +233355,8 @@
       "kopisId": "PF287246",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-02T17:58:13+09:00",
-      "updatedAt": "2026-07-02T17:58:13+09:00"
+      "updatedAt": "2026-07-02T17:58:13+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf290456",
@@ -236370,7 +236404,8 @@
         "홍민국": "./assets/actors/actor-57199.webp",
         "박제훈": "./assets/actors/actor-57182.webp",
         "송유준": "./assets/actors/actor-11684.webp"
-      }
+      },
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf290377",
@@ -237123,7 +237158,8 @@
       "kopisId": "PF290053",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-24T15:00:04+09:00",
-      "updatedAt": "2026-04-24T15:00:04+09:00"
+      "updatedAt": "2026-04-24T15:00:04+09:00",
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf288655",
@@ -240849,7 +240885,8 @@
       "kopisId": "PF291128",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-11T18:00:04+09:00",
-      "updatedAt": "2026-05-11T18:00:04+09:00"
+      "updatedAt": "2026-05-11T18:00:04+09:00",
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf290862",
@@ -241588,7 +241625,8 @@
       "kopisId": "PF290550",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-21T18:00:04+09:00",
-      "updatedAt": "2026-05-21T18:00:04+09:00"
+      "updatedAt": "2026-05-21T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf291026",
@@ -244863,7 +244901,8 @@
       "kopisId": "PF282128",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-06T15:56:45+09:00",
-      "updatedAt": "2026-07-06T15:56:45+09:00"
+      "updatedAt": "2026-07-06T15:56:45+09:00",
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf291362",
@@ -245041,7 +245080,8 @@
       "kopisId": "PF292805",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-02T15:00:04+09:00",
-      "updatedAt": "2026-06-02T15:00:04+09:00"
+      "updatedAt": "2026-06-02T15:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf292886",
@@ -246488,7 +246528,8 @@
       "kopisId": "PF292915",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-04T18:00:04+09:00",
-      "updatedAt": "2026-06-04T18:00:04+09:00"
+      "updatedAt": "2026-06-04T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf292530",
@@ -246610,7 +246651,8 @@
       "kopisId": "PF292351",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-27T15:00:04+09:00",
-      "updatedAt": "2026-05-27T15:00:04+09:00"
+      "updatedAt": "2026-05-27T15:00:04+09:00",
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf291550",
@@ -247299,7 +247341,8 @@
       "kopisId": "PF292667",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-01T15:00:04+09:00",
-      "updatedAt": "2026-06-01T15:00:04+09:00"
+      "updatedAt": "2026-06-01T15:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf291582",
@@ -247860,7 +247903,8 @@
       "kopisId": "PF292803",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-02T15:00:04+09:00",
-      "updatedAt": "2026-06-02T15:00:04+09:00"
+      "updatedAt": "2026-06-02T15:00:04+09:00",
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf292666",
@@ -248492,7 +248536,8 @@
       "kopisId": "PF292706",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-01T18:00:04+09:00",
-      "updatedAt": "2026-06-01T18:00:04+09:00"
+      "updatedAt": "2026-06-01T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf293630",
@@ -249631,7 +249676,8 @@
       "kopisId": "PF292801",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-02T15:00:04+09:00",
-      "updatedAt": "2026-06-02T15:00:04+09:00"
+      "updatedAt": "2026-06-02T15:00:04+09:00",
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf293627",
@@ -249788,7 +249834,8 @@
       "kopisId": "PF292659",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-12T18:00:04+09:00",
-      "updatedAt": "2026-06-12T18:00:04+09:00"
+      "updatedAt": "2026-06-12T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf293617",
@@ -250677,7 +250724,8 @@
       "kopisId": "PF292807",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-02T15:00:04+09:00",
-      "updatedAt": "2026-06-02T15:00:04+09:00"
+      "updatedAt": "2026-06-02T15:00:04+09:00",
+      "venueId": "hanye_theater"
     },
     {
       "id": "show_cat_k-pf292693",
@@ -250716,7 +250764,8 @@
       "kopisId": "PF292693",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-01T18:00:04+09:00",
-      "updatedAt": "2026-06-01T18:00:04+09:00"
+      "updatedAt": "2026-06-01T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf292503",
@@ -252132,7 +252181,8 @@
       "kopisId": "PF292710",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-02T14:25:29+09:00",
-      "updatedAt": "2026-06-02T14:25:29+09:00"
+      "updatedAt": "2026-06-02T14:25:29+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf292674",
@@ -252713,7 +252763,8 @@
       "kopisId": "PF292451",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-05-28T15:00:04+09:00",
-      "updatedAt": "2026-05-28T15:00:04+09:00"
+      "updatedAt": "2026-05-28T15:00:04+09:00",
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf293631",
@@ -252913,7 +252964,8 @@
       "kopisId": "PF292797",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-02T15:00:04+09:00",
-      "updatedAt": "2026-06-02T15:00:04+09:00"
+      "updatedAt": "2026-06-02T15:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf292726",
@@ -254680,7 +254732,8 @@
           "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 이미지",
           "note": "한국콘텐츠진흥원 CKL스테이지. 1~10열(1~19번), 1열 1~4번 휠체어석. NOL티켓 좌석 구분."
         }
-      ]
+      ],
+      "venueId": "ckl_stage"
     },
     {
       "id": "show_cat_k-pf294068",
@@ -255119,7 +255172,8 @@
       "kopisId": "PF292723",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-01T18:00:04+09:00",
-      "updatedAt": "2026-06-01T18:00:04+09:00"
+      "updatedAt": "2026-06-01T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf293111",
@@ -255673,7 +255727,8 @@
           "sourceLabel": "세종문화회관 공식 홈페이지 · 공연좌석배치도 (2026-07-09)",
           "note": "세종문화회관 M씨어터. 1F·2F, R석(분홍)·S석(연두)·미판매석(회색)·시야제한석·휠체어석 표시."
         }
-      ]
+      ],
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf294689",
@@ -265739,7 +265794,8 @@
           "sourceLabel": "신시컴퍼니 공식 X · 1차 티켓 오픈 D-1 안내 (2025-09-17)",
           "note": "코엑스아티움. 1층 OP구역·A~C구역, 2층 A~C구역. 예매처별 좌석 구분과 휠체어석·판매보류석 표시."
         }
-      ]
+      ],
+      "venueId": "coex_artium"
     },
     {
       "id": "show_cat_k-pf274845",
@@ -277627,7 +277683,8 @@
       "kopisId": "PF283008",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-01-12T18:00:03+09:00",
-      "updatedAt": "2026-01-12T18:00:03+09:00"
+      "updatedAt": "2026-01-12T18:00:03+09:00",
+      "venueId": "sejong_big"
     },
     {
       "id": "show_cat_k-pf283072",
@@ -278299,7 +278356,8 @@
           "sourceLabel": "림 컴퍼니 공식 X · 공연 정보·좌석 운영 안내 (2025-12-09)",
           "note": "스튜디오 블루. 가열·나열 2블록 1~11열. 1열 S01~S14(S석 S03~S11, 보류석 S01·S02·S12~S14), 2~10열 R석, 11열 미판매석. 보류석은 추후 오픈될 수 있습니다."
         }
-      ]
+      ],
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf282385",
@@ -279741,7 +279799,8 @@
       "kopisId": "PF282714",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-12-04T16:32:55+09:00",
-      "updatedAt": "2026-12-04T16:32:55+09:00"
+      "updatedAt": "2026-12-04T16:32:55+09:00",
+      "venueId": "sejong_big"
     },
     {
       "id": "show_cat_k-pf283277",
@@ -283417,7 +283476,8 @@
         "정원석": "./assets/actors/actor-54112.webp",
         "김경란": "./assets/actors/actor-44469.webp",
         "김연지": "./assets/actors/actor-41054.webp"
-      }
+      },
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf284258",
@@ -284443,7 +284503,8 @@
       "kopisId": "PF283280",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-03T15:31:35+09:00",
-      "updatedAt": "2026-03-03T15:31:35+09:00"
+      "updatedAt": "2026-03-03T15:31:35+09:00",
+      "venueId": "sejong_big"
     },
     {
       "id": "show_cat_k-pf282789",
@@ -286120,7 +286181,8 @@
       "kopisId": "PF285378",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-19T18:00:04+09:00",
-      "updatedAt": "2026-02-19T18:00:04+09:00"
+      "updatedAt": "2026-02-19T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf284123",
@@ -287711,7 +287773,8 @@
       "kopisId": "PF284884",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-03-06T13:10:22+09:00",
-      "updatedAt": "2026-03-06T13:10:22+09:00"
+      "updatedAt": "2026-03-06T13:10:22+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf284229",
@@ -291753,7 +291816,8 @@
       "kopisId": "PF284693",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-09T15:00:04+09:00",
-      "updatedAt": "2026-02-09T15:00:04+09:00"
+      "updatedAt": "2026-02-09T15:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf284603",
@@ -295367,7 +295431,8 @@
       "kopisId": "PF282148",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-29T14:13:58+09:00",
-      "updatedAt": "2026-04-29T14:13:58+09:00"
+      "updatedAt": "2026-04-29T14:13:58+09:00",
+      "venueId": "sejong_m"
     },
     {
       "id": "show_cat_k-pf287316",
@@ -297381,7 +297446,8 @@
       "kopisId": "PF287406",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-20T18:00:04+09:00",
-      "updatedAt": "2026-04-20T18:00:04+09:00"
+      "updatedAt": "2026-04-20T18:00:04+09:00",
+      "venueId": "studio_blue"
     },
     {
       "id": "show_cat_k-pf287583",
