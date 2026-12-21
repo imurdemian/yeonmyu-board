@@ -2271,13 +2271,396 @@ const sacTowol = {
   ],
 };
 
+/* ── 120차 — 공용 극장 좌석배치도 5차 보강 (41~52번 중 12곳) ──
+   catalog/seatmaps/ 의 공식 좌석배치도 이미지를 직접 판독해 옮긴 배치도.
+   임의로 좌석을 만들지 않고 도면에 보이는 구역·열·번호만 담는다. */
+
+/* 빈 칸(null)은 통로(gap)로, 번호는 그대로 칸으로 만든다 — 번호가 구역별로 이어지는
+   도면(터치파이브·굿씨어터)에서 줄마다 칸을 직접 적지 않으려고 쓴다. */
+const seqCells = (nums, zone = null) => {
+  const cells = [];
+  let gap = 0;
+  for (const n of nums) {
+    if (n == null) { gap += 1; continue; }
+    if (gap) { cells.push(...blank(gap)); gap = 0; }
+    cells.push(zone ? { num: n, zone } : { num: n });
+  }
+  return cells;
+};
+/* 세로 열마다 번호가 이어지는 블록(터치파이브·굿씨어터 A·C구역)을 가로 줄로 편다.
+   cols: [{ at: 첫 줄(0부터), from: 시작 번호, to: 끝 번호(내림차순 가능) }] — 왼쪽 열부터. */
+const blockRows = (nRows, cols, zone = null) => {
+  const grid = Array.from({ length: nRows }, () => Array(cols.length).fill(null));
+  cols.forEach((col, c) => {
+    const step = col.to >= col.from ? 1 : -1;
+    let n = col.from;
+    for (let i = 0; ; i += 1) {
+      if (col.at + i >= nRows) break;
+      grid[col.at + i][c] = n;
+      if (n === col.to) break;
+      n += step;
+    }
+  });
+  return grid.map((arr) => seqCells(arr, zone));
+};
+
+/* JS아트홀 (구. 고스트씨어터 구.다소니씨어터) — 185석
+   (catalog/seatmaps/elsinore-grade.jpg(2025-12 엘시노어 SEATING CHART) — 번호가 적힌 유일한 도면.
+    A~I열 9줄, 통로 하나를 사이에 둔 좌 1~10 | 우 11~21(21석).
+    D·E·G열은 왼쪽 1번 자리가 없어 2~10(20석), H열은 좌 2~11 · 우 12~21(20석)로 번호가 한 칸 밀린다.
+    판매보류석(회색)도 번호가 있는 좌석이라 그대로 담았다) */
+const jsArthall = {
+  id: 'js_arthall',
+  name: 'JS아트홀 (구. 고스트씨어터 구.다소니씨어터)',
+  aliases: ['JS아트홀 (구. 고스트씨어터 구.다소니씨어터)', 'JS아트홀 (구. 고스트씨어터 구.다소니씨어터) ', 'JS아트홀', '고스트씨어터', '다소니씨어터'],
+  match: /JS\s*아트홀/i,
+  matchRule: { include: ['JS아트홀'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: 'A', cells: [...seat(1, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'B', cells: [...seat(1, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'C', cells: [...seat(1, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'D', cells: [...blank(1), ...seat(2, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'E', cells: [...blank(1), ...seat(2, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'F', cells: [...seat(1, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'G', cells: [...blank(1), ...seat(2, 10), ...aisle(), ...seat(11, 21)] },
+      { label: 'H', cells: [...blank(1), ...seat(2, 11), ...aisle(), ...blank(1), ...seat(12, 21)] },
+      { label: 'I', cells: [...seat(1, 10), ...aisle(), ...seat(11, 21)] },
+    ],
+  }],
+};
+
+/* JTN 아트홀 (구. 대학로예술마당) (2관) — 210석
+   (catalog/seatmaps/inside-me-seatmap.jpg(인사이드 미) — JTN 아트홀 공식 홈페이지 2관 좌석배치도.
+    단층 1~12열, 통로 하나를 사이에 둔 좌 1~10 | 우 11~18(18석).
+    12열은 왼쪽 7~10 네 자리만 있고 1~6 자리는 음향 콘솔(CONSOLE)이라 비어 있다.
+    휠체어석은 1열 좌석으로 배정된다는 공식 예매 공지를 따랐다) */
+const jtnArthall2 = {
+  id: 'jtn_arthall_2',
+  name: 'JTN 아트홀(구. 대학로예술마당) (2관)',
+  aliases: ['JTN 아트홀(구. 대학로예술마당) (2관)', 'JTN 아트홀 2관', 'JTN아트홀 2관', 'JTN 아트홀(구. 대학로예술마당) 2관', '대학로예술마당 2관'],
+  match: /JTN\s*아트홀.*2\s*관/i,
+  matchRule: { include: ['JTN아트홀'], exclude: ['1관', '3관', '4관'], hall: '2관' },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((r) => ({ label: String(r), cells: [...seat(1, 10), ...aisle(), ...seat(11, 18)] })),
+      { label: '12', cells: [...blank(6), ...seat(7, 10), ...aisle(), ...seat(11, 18)] },
+    ],
+  }],
+};
+
+/* NOL 서경스퀘어 (스콘2관) — 264석 (A 48 · B 168 · C 48)
+   (catalog/seatmaps/geuttaedo-seatmap.jpg(2025-10 그때도 오늘2: 꽃신) — 공연배달서비스 간다 공식 X.
+    A·C구역 4석씩 12줄 · B구역 13석씩 12줄 + 맨 앞줄은 한 칸 들여 쓴 1~12.
+    도면에 열 이름이 없어 앞줄부터 1~12열(B구역은 1~13열)로 두었다.
+    왼쪽 위 휠체어 아이콘 4자리는 번호가 없어 넣지 않았다) */
+const seokyeong2 = {
+  id: 'seokyeong_2',
+  name: 'NOL 서경스퀘어 (스콘2관)',
+  aliases: ['NOL 서경스퀘어 (스콘2관)', 'NOL 서경스퀘어 스콘 2관', 'NOL 서경스퀘어(구. 서경대학교 공연예술센터) (스콘2관)', '서경스퀘어 스콘2관', '스콘2관'],
+  match: /스콘\s*2\s*관/i,
+  matchRule: { include: ['서경스퀘어'], exclude: ['1관'], hall: '2관' },
+  zoneNames: true,
+  keyFmt: '{zone}-{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), cells: seat(1, 4, 'A') })),
+      gapRow(),
+      { label: '1', cells: [...blank(1), ...seat(1, 12, 'B')] },
+      ...Array.from({ length: 12 }, (_, i) => ({ label: String(i + 2), cells: seat(1, 13, 'B') })),
+      gapRow(),
+      ...Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), cells: seat(1, 4, 'C') })),
+    ],
+  }],
+};
+
+/* TOUCH FIVE 전용관 — 1층 213석 (A 53 · B 69 · C 91)
+   (catalog/seatmaps/touchfive-seatmap.jpg(NOL 상품 상세 SEAT INFO) — 공식 좌석배치도.
+    1층은 무대 앞 중앙 B구역·좌 A구역·우 C구역 3블록이고, 번호는 구역마다 따로 이어지는 번호제다.
+    A구역 2~57번(1·7~9 없음) · B구역 1~78번(23~25·37~39·51·64·65 없음) · C구역 1~93번(빈 번호 없음).
+    2층은 SPECIAL ROOM(1매 4인 입장)과 BALCONY STANDING(S1~S6)으로 좌석번호가 없고 스탠딩은
+    현장 선착순 입장이라 넣지 않았다 — 1층 번호 좌석만 담는다.
+    keyFmt '{zone}-{num}' — "A구역 47번" → A-47) */
+const touchfive = {
+  id: 'touchfive',
+  name: 'TOUCH FIVE 전용관',
+  aliases: ['TOUCH FIVE 전용관', 'TOUCH FIVE', '터치파이브 전용관', '터치 파이브 전용관'],
+  match: /TOUCH\s*FIVE/i,
+  matchRule: { include: ['TOUCHFIVE'] },
+  zoneNames: true,
+  keyFmt: '{zone}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...blockRows(11, [
+        { at: 0, from: 47, to: 57 }, { at: 1, from: 37, to: 46 }, { at: 1, from: 27, to: 36 },
+        { at: 1, from: 17, to: 26 }, { at: 3, from: 10, to: 16 }, { at: 3, from: 2, to: 6 },
+      ], 'A').map((cells) => ({ label: '', cells })),
+      gapRow(),
+      { label: '', cells: [...blank(2), ...seat(1, 9, 'B'), ...blank(4)] },
+      { label: '', cells: [...seat(10, 22, 'B'), ...blank(2)] },
+      { label: '', cells: [...blank(3), ...seat(26, 36, 'B'), ...blank(1)] },
+      { label: '', cells: [...blank(3), ...seat(40, 50, 'B'), ...blank(1)] },
+      { label: '', cells: [...blank(2), ...seat(52, 63, 'B'), ...blank(1)] },
+      { label: '', cells: [...blank(2), ...seat(66, 78, 'B')] },
+      gapRow(),
+      ...blockRows(16, [
+        { at: 4, from: 7, to: 1 }, { at: 4, from: 15, to: 8 }, { at: 2, from: 26, to: 16 },
+        { at: 1, from: 39, to: 27 }, { at: 0, from: 54, to: 40 }, { at: 0, from: 70, to: 55 },
+        { at: 0, from: 86, to: 71 }, { at: 7, from: 93, to: 87 },
+      ], 'C').map((cells) => ({ label: '', cells })),
+    ],
+  }],
+};
+
+/* 구름아래소극장 — 192석
+   (catalog/seatmaps/hwinter-seatmap.jpg(NOL 상품 상세 SEAT 04 · 2026 H.WINTER) — 번호가 적힌 도면.
+    A~J열 3블록(A·B·C 각 1~6 | 4~16/7~19 | 17~19/20~25 등), 번호는 블록을 넘어 한 줄로 이어진다.
+    A~E열 1~3 | 4~16 | 17~19(19석) · F열 1~6 | 7~19 | 20~25(25석) ·
+    G·H열 1~6 | 7~18 | 19~24(24석) · I·J열 1~6 | (가운데 F.O.H 자리) | 19~24(12석).
+    위쪽 휠체어 아이콘 4자리는 번호가 없어 넣지 않았다) */
+const gureumSo = {
+  id: 'gureum_so',
+  name: '구름아래소극장',
+  aliases: ['구름아래소극장'],
+  match: /구름아래소극장/,
+  matchRule: { include: ['구름아래소극장'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...['A', 'B', 'C', 'D', 'E'].map((l) => ({ label: l, cells: [...blank(3), ...seat(1, 3), ...aisle(), ...seat(4, 16), ...aisle(), ...seat(17, 19), ...blank(3)] })),
+      { label: 'F', cells: [...seat(1, 6), ...aisle(), ...seat(7, 19), ...aisle(), ...seat(20, 25)] },
+      { label: 'G', cells: [...seat(1, 6), ...aisle(), ...seat(7, 18), ...blank(1), ...aisle(), ...seat(19, 24)] },
+      { label: 'H', cells: [...seat(1, 6), ...aisle(), ...seat(7, 18), ...blank(1), ...aisle(), ...seat(19, 24)] },
+      { label: 'I', cells: [...seat(1, 6), ...aisle(), ...blank(13), ...aisle(), ...seat(19, 24)] },
+      { label: 'J', cells: [...seat(1, 6), ...aisle(), ...blank(13), ...aisle(), ...seat(19, 24)] },
+    ],
+  }],
+};
+
+/* 굿씨어터 (더굿씨어터) — 329석 (A 91 · B 145 · C 93)
+   (catalog/seatmaps/posh-grade.jpg(2026-10 포쉬 SEAT PLAN) · posh-vendor.jpg — 두 장 번호 동일.
+    A구역(좌)·B구역(앞 중앙)·C구역(우) 3구역이 각자 1번부터 이어지는 번호제.
+    A구역 8열(왼쪽부터 83~91 · 69~82 · 55~68 · 40~54 · 27~39 · 17~26 · 8~16 · 1~7),
+    B구역 6줄(1~19 · 20~40 · 41~63 · 64~89 · 90~117 · 118~145),
+    C구역 8열(1~7 · 8~15 · 16~26 · 27~39 · 40~54 · 55~70 · 71~86 · 87~93).
+    시야제한석·판매보류석도 번호가 있는 좌석이라 그대로 담았다 — keyFmt '{zone}-{num}', "A구역 12번" → A-12) */
+const goodTheater = {
+  id: 'good_theater',
+  name: '굿씨어터',
+  aliases: ['굿씨어터', '더굿씨어터'],
+  match: /굿씨어터/,
+  matchRule: { include: ['굿씨어터'] },
+  zoneNames: true,
+  keyFmt: '{zone}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...blockRows(16, [
+        { at: 6, from: 91, to: 83 }, { at: 2, from: 82, to: 69 }, { at: 2, from: 68, to: 55 },
+        { at: 0, from: 54, to: 40 }, { at: 1, from: 39, to: 27 }, { at: 3, from: 26, to: 17 },
+        { at: 3, from: 16, to: 8 }, { at: 4, from: 7, to: 1 },
+      ], 'A').map((cells) => ({ label: '', cells })),
+      gapRow(),
+      { label: '', cells: [...blank(5), ...seat(1, 19, 'B'), ...blank(4)] },
+      { label: '', cells: [...blank(4), ...seat(20, 40, 'B'), ...blank(3)] },
+      { label: '', cells: [...blank(3), ...seat(41, 63, 'B'), ...blank(2)] },
+      { label: '', cells: [...blank(1), ...seat(64, 89, 'B'), ...blank(1)] },
+      { label: '', cells: seat(90, 117, 'B') },
+      { label: '', cells: seat(118, 145, 'B') },
+      gapRow(),
+      ...blockRows(16, [
+        { at: 4, from: 7, to: 1 }, { at: 4, from: 15, to: 8 }, { at: 2, from: 26, to: 16 },
+        { at: 1, from: 39, to: 27 }, { at: 0, from: 54, to: 40 }, { at: 0, from: 70, to: 55 },
+        { at: 0, from: 86, to: 71 }, { at: 7, from: 93, to: 87 },
+      ], 'C').map((cells) => ({ label: '', cells })),
+    ],
+  }],
+};
+
+/* 극장 PLOT (신촌) — 103석 (A 20 · B 45 · C 38)
+   (catalog/seatmaps/ilhotunnel-grade.jpg(2026-07-24 두둥프로젝트 공식 X · 일호터널 변경 안내) — 번호가 적힌 도면.
+    A구역(좌)은 세로 열 3줄이 한 줄(열)이고 번호가 앞에서 뒤로 1~7(가운데 열은 6석),
+    C구역(우)은 세로 열 5줄이 한 줄(열)이고 번호가 1~8(가운데 열은 6석) — 무대 쪽에 가까운 열부터 1열로 두었다.
+    B구역(앞 중앙)은 가로 5줄 — 1열 2~8 · 2·3열 1~9 · 4·5열 1~10(10번은 판매보류석).
+    왼쪽 위 GATE·오른쪽 출입구 표시는 좌석이 아니다 — keyFmt '{zone}-{row}-{num}', "A구역 1열 3번" → A-1-3) */
+const theaterPlot = {
+  id: 'theater_plot',
+  name: '극장 PLOT',
+  aliases: ['극장 PLOT', '극장PLOT', '신촌 극장 PLOT', 'PLOT'],
+  match: /극장\s*PLOT/i,
+  matchRule: { include: ['극장PLOT'] },
+  zoneNames: true,
+  keyFmt: '{zone}-{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: '1', cells: seat(1, 6, 'A') },
+      { label: '2', cells: seat(1, 7, 'A') },
+      { label: '3', cells: seat(1, 7, 'A') },
+      gapRow(),
+      { label: '1', cells: [...blank(1), ...seat(2, 8, 'B')] },
+      { label: '2', cells: seat(1, 9, 'B') },
+      { label: '3', cells: seat(1, 9, 'B') },
+      { label: '4', cells: seat(1, 10, 'B') },
+      { label: '5', cells: seat(1, 10, 'B') },
+      gapRow(),
+      { label: '1', cells: seat(1, 6, 'C') },
+      ...[2, 3, 4, 5].map((r) => ({ label: String(r), cells: seat(1, 8, 'C') })),
+    ],
+  }],
+};
+
+/* 극장 온 (ON) (구. CJ아지트) (공연장) — 193석
+   (catalog/seatmaps/jamesbyrondean-grade.jpg(2026-01 제임스 바이런 딘 SEAT GUIDE) — 공식 X.
+    A~F열 1~17(17석) · G열 2~16 자리 1~15(15석) · H·I열 왼쪽 1~4 · 오른쪽 5~8(8석) ·
+    J열 1~16(16석) · K·L열 1~14(14석) · M열 1~16(16석, 왼쪽 1~8은 미판매석).
+    시야제한석(H·I열 4·5번)과 미판매석도 번호가 있는 좌석이라 그대로 담았다) */
+const theaterOn = {
+  id: 'theater_on',
+  name: '극장 온 (ON) (구.CJ아지트) (공연장)',
+  aliases: ['극장 온 (ON) (구.CJ아지트) (공연장)', '극장 온 (ON)', '극장 온', '극장ON', 'CJ아지트', '극장 온(구.CJ아지트)'],
+  match: /극장\s*온\s*\(?ON/i,
+  matchRule: { include: ['극장온'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...['A', 'B', 'C', 'D', 'E', 'F'].map((l) => ({ label: l, cells: seat(1, 17) })),
+      { label: 'G', cells: [...blank(1), ...seat(1, 15), ...blank(1)] },
+      { label: 'H', cells: [...blank(1), ...seat(1, 4), ...blank(7), ...seat(5, 8), ...blank(1)] },
+      { label: 'I', cells: [...blank(1), ...seat(1, 4), ...blank(7), ...seat(5, 8), ...blank(1)] },
+      { label: 'J', cells: [...seat(1, 16), ...blank(1)] },
+      { label: 'K', cells: [...blank(1), ...seat(1, 14), ...blank(2)] },
+      { label: 'L', cells: [...blank(1), ...seat(1, 14), ...blank(2)] },
+      { label: 'M', cells: [...seat(1, 16), ...blank(1)] },
+    ],
+  }],
+};
+
+/* 나온씨어터 — 95석
+   (catalog/seatmaps/akryeong-grade.jpg(2025-11 MUSEat 공식 X · 악령 SEAT PLAN) — 번호가 적힌 도면.
+    A~I열 9줄. A·C~F열 1~12(12석) · B·G열은 한 칸 들여 쓴 1~11(11석) ·
+    H열은 왼쪽이 콘솔이고 오른쪽 1~6(6석) · I열은 오른쪽 1~7(7석, 판매보류석).
+    C~F열 1번(미판매석)과 판매보류석도 번호가 있는 좌석이라 그대로 담았다) */
+const naonTheater = {
+  id: 'naon_theater',
+  name: '나온씨어터',
+  aliases: ['나온씨어터'],
+  match: /나온씨어터/,
+  matchRule: { include: ['나온씨어터'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: 'A', cells: seat(1, 12) },
+      { label: 'B', cells: [...blank(0.5), ...seat(1, 11), ...blank(0.5)] },
+      { label: 'C', cells: seat(1, 12) },
+      { label: 'D', cells: seat(1, 12) },
+      { label: 'E', cells: seat(1, 12) },
+      { label: 'F', cells: seat(1, 12) },
+      { label: 'G', cells: [...blank(0.5), ...seat(1, 11), ...blank(0.5)] },
+      { label: 'H', cells: [...blank(6), ...seat(1, 6)] },
+      { label: 'I', cells: [...blank(6), ...seat(1, 7)] },
+    ],
+  }],
+};
+
+/* 나인진홀 (구.청년극장) (나인진홀 2관) — 94석
+   (catalog/seatmaps/badmagnet-grade.jpg(2026-06 극단 날로 공식 X · 우리들의 나쁜 자석) — 번호가 적힌 도면.
+    A~I열 9줄, 통로 하나를 사이에 둔 좌 1~6 | 우 7~10(10석). J열은 오른쪽 1~4 네 자리(4석, 판매보류석).
+    판매보류석(회색 — I열 전체·J열)도 번호가 있는 좌석이라 그대로 담았다) */
+const ninejin2 = {
+  id: 'ninejin_2',
+  name: '나인진홀 (구.청년극장) (나인진홀 2관)',
+  aliases: ['나인진홀 (구.청년극장) (나인진홀 2관)', '나인진홀 2관', '나인진홀(구.청년극장) 2관', '청년극장 2관'],
+  match: /나인진홀.*2\s*관/i,
+  matchRule: { include: ['나인진홀'], exclude: ['1관', '3관'], hall: '2관' },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((l) => ({ label: l, cells: [...seat(1, 6), ...aisle(), ...seat(7, 10)] })),
+      { label: 'J', cells: [...blank(6), ...aisle(), ...seat(1, 4)] },
+    ],
+  }],
+};
+
+/* 대학로 스카이씨어터 (2관(5층 구 JK아트홀)) — 139석
+   (catalog/seatmaps/naibyeol-grade.jpg(2026-04 MUSEat 공식 X · 나의 별) — 번호가 적힌 도면.
+    A~H열 16석이 2구역(좌) 16~13 | 1구역(중앙) 12~5 | 3구역(우) 4~1 순서로 오른쪽이 1번이다.
+    I열은 왼쪽 11~8 네 자리, 그 아래 판매보류석 줄은 7~1 일곱 자리 — 번호가 이어져 I열 7~1번으로 두었다.
+    판매보류석도 번호가 있는 좌석이라 그대로 담았다) */
+const skyTheater2 = {
+  id: 'sky_theater_2',
+  name: '대학로 스카이씨어터 (2관)',
+  aliases: ['대학로 스카이씨어터 (2관(5층 구 JK아트홀))', '대학로 스카이씨어터 (2관)', '대학로 스카이씨어터 2관', '스카이씨어터 2관', 'JK아트홀'],
+  match: /스카이\s*씨어터.*2\s*관/i,
+  matchRule: { include: ['스카이씨어터'], exclude: ['1관'], hall: '2관' },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((l) => ({ label: l, cells: [...seat(16, 13), ...aisle(), ...seat(12, 5), ...aisle(), ...seat(4, 1)] })),
+      { label: 'I', cells: [...seat(11, 8), ...aisle(), ...blank(8), ...aisle(), ...blank(4)] },
+      { label: 'I', cells: [...blank(9), ...seat(7, 1)] },
+    ],
+  }],
+};
+
+/* 대학로스타시티 (스타시티) — 128석
+   (catalog/seatmaps/takeoff-seatmap.jpg(2025-10 뮤지컬 테이크 오프 공식 X · NOL티켓 단독) — 번호가 적힌 도면.
+    A~L열 12줄, 통로 하나를 사이에 둔 좌 1~6 | 우 1~12 두 블록.
+    A열 1~5 | 6~10 · B·D·F·J열 1~6 | 7~12 · C·E·G·K열 1~5 | 6~11 · H·I열 1~5 | 6~10 · L열은 오른쪽 1~6만 있다.
+    5석 줄은 왼쪽 블록에서 반 칸 들여 놓여 있어 그대로 두었다) */
+const starCity = {
+  id: 'star_city',
+  name: '대학로스타시티 (스타시티)',
+  aliases: ['대학로스타시티 (스타시티)', '대학로스타시티', '스타시티'],
+  match: /스타시티/,
+  matchRule: { include: ['스타시티'] },
+  zoneNames: false,
+  keyFmt: '{row}-{num}',
+  floors: [{
+    label: '1층',
+    rows: [
+      { label: 'A', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 10), ...blank(1)] },
+      { label: 'B', cells: [...seat(1, 6), ...aisle(), ...seat(7, 12)] },
+      { label: 'C', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 11)] },
+      { label: 'D', cells: [...seat(1, 6), ...aisle(), ...seat(7, 12)] },
+      { label: 'E', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 11)] },
+      { label: 'F', cells: [...seat(1, 6), ...aisle(), ...seat(7, 12)] },
+      { label: 'G', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 11)] },
+      { label: 'H', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 10), ...blank(1)] },
+      { label: 'I', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 10), ...blank(1)] },
+      { label: 'J', cells: [...seat(1, 6), ...aisle(), ...seat(7, 12)] },
+      { label: 'K', cells: [...blank(0.5), ...seat(1, 5), ...blank(0.5), ...aisle(), ...seat(6, 11)] },
+      { label: 'L', cells: [...blank(6), ...aisle(), ...seat(1, 6)] },
+    ],
+  }],
+};
+
 /* ── 내장 배치도 묶음 ──────────────────────────────────────────────
    `keyFmt` 로 칸 키 함수를 붙여 앱이 그대로 쓰는 모양으로 만든다. */
 const BUILTIN = [tom1, tom2, cube, yes24, chungmu, seokyeong, yegreen, shart, linkthespace1, lguplus, yes24Artwon1,
   jeongdongSecil, jeongdong, myeongdong, linkdream3, linkBugs, yes24_2, hongikBig, daloreum, jayu,
   linkdream4, yes24_artwon2, uniplux1, plusTheater, daechiArthall, lgSignature, nolDaehakroWoori, dongdukCotton, doosanYonkang, linkPayco,
   linkdream2, vTheater, sejongS, sacJaru, yes24_3, uniplux3, chungmuBig, hongikSmall, nolDaehakroInvest, etTheatre1,
-  gwanglimBbch, haeoreum, daehakroBig, daehakroSmall, baegamArthall, sanullimSmall, arkoSmall, upstage, sacTowol]
+  gwanglimBbch, haeoreum, daehakroBig, daehakroSmall, baegamArthall, sanullimSmall, arkoSmall, upstage, sacTowol,
+  jsArthall, jtnArthall2, seokyeong2, touchfive, gureumSo, goodTheater, theaterPlot, theaterOn, naonTheater, ninejin2, skyTheater2, starCity]
   .map((layout) => ({ ...layout, ...makeSeatKey(layout.keyFmt, layout.floorMap), source: 'builtin' }));
 
 export const LAYOUTS = Object.fromEntries(BUILTIN.map((layout) => [layout.id, layout]));
@@ -2665,5 +3048,8 @@ export function seatLabel(layout, key) {
       : (/석$/.test(floorLabel) ? `${floorLabel} ` : floor));
   const rowTextPart = /^[A-Z]$/i.test(String(hit.row)) || /^\d+$/.test(String(hit.row)) ? `${hit.row}열`
     : (/^[가-힣]$/.test(String(hit.row)) ? `${hit.row}열` : String(hit.row));
-  return `${floorText}${zone ? `${zone}구역 ` : ''}${rowTextPart} ${hit.cell.num}번`;
+  /* 120차 — 열 이름이 없는 배치도(터치파이브·굿씨어터·자유소극장 2·3층)는 빈 열 자리 때문에
+     공백이 두 번 들어가지 않게 한다 */
+  const rowPart = rowTextPart ? `${rowTextPart} ` : '';
+  return `${floorText}${zone ? `${zone}구역 ` : ''}${rowPart}${hit.cell.num}번`;
 }
