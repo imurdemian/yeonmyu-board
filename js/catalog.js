@@ -302,6 +302,16 @@ function mergePhotoMaps(cur, incoming) {
   return { map: base, changed };
 }
 
+/* 161차 — 배우 사진표 두 개가 키·값 모두 같은지(순서 무관).
+   동기화로 교체할 때 실제로 달라졌을 때만 `changed` 를 세우려고 쓴다. */
+function samePhotoMap(a, b) {
+  const left = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
+  const right = b && typeof b === 'object' && !Array.isArray(b) ? b : {};
+  const keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) return false;
+  return keys.every((k) => Object.prototype.hasOwnProperty.call(right, k) && left[k] === right[k]);
+}
+
 /* ── 기존 show + 카탈로그 항목 병합 ────────────────────────────────
    사용자가 직접 고치거나 넣은 값은 절대 덮어쓰지 않는다.
    비어 있는 칸만 카탈로그 값으로 채우고, 회차·이벤트는 더하기만 한다.
@@ -401,11 +411,22 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
     const mergedGender = { ...(show.castGenders || {}), ...incomingGender };
     if (JSON.stringify(mergedGender) !== JSON.stringify(show.castGenders || {})) { show.castGenders = mergedGender; changed = true; }
   }
-  /* 31차 — 배우 프로필 사진: 기존 사진이 없을 때만 카탈로그 사진을 더한다 */
+  /* 31차 — 배우 프로필 사진.
+     161차 — `🔄 최신 정보 동기화`(additive: false)는 공용 DB의 `actorPhotos` 로
+     **교체**한다. 예전에는 `mergePhotoMaps`(빈 배우만 채우기)라서, 기기에 옛
+     일반 프로필(`actor-*.webp`)이 이미 저장돼 있으면 공용 DB의 최신 캐릭터
+     프로필(`show-pf*.webp`)로 영영 바뀌지 않았다(전 작품 공통 버그).
+     `additive: true`(공유 링크로 받은 정보 합치기)는 예전처럼 빈 배우만 더한다.
+     공용 DB의 사진 목록이 완전히 비어 있으면 기존 값을 건드리지 않는다. */
   const incomingPhotos = photoMapOf(entry);
   if (Object.keys(incomingPhotos).length) {
-    const merged = mergePhotoMaps(show.actorPhotos, incomingPhotos);
-    if (merged.changed) { show.actorPhotos = merged.map; changed = true; }
+    if (additive) {
+      const merged = mergePhotoMaps(show.actorPhotos, incomingPhotos);
+      if (merged.changed) { show.actorPhotos = merged.map; changed = true; }
+    } else if (!samePhotoMap(show.actorPhotos, incomingPhotos)) {
+      show.actorPhotos = incomingPhotos;
+      changed = true;
+    }
   }
   if (!show.castNote && entry.castNote) { show.castNote = entry.castNote; changed = true; }
   /* 46차 — 시즌 배지(초·재·삼·사 …) */
