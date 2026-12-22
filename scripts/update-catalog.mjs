@@ -155,6 +155,8 @@ function normalize(data) {
       if (perfMap.has(key)) continue;
       const row = { date: p.date, time: p.time, cast: asArray(p.cast).map((n) => String(n).trim()).filter(Boolean) };
       if (p.badge) row.badge = p.badge;
+      /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다. */
+      if (typeof p.note === 'string' && p.note.trim()) row.note = p.note.trim();
       perfMap.set(key, row);
     }
     const events = asArray(s.events).map((e) => {
