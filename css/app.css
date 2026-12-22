@@ -4191,3 +4191,121 @@ html[data-theme="dark"] .cell-friends b { color: #f2f0e8; }
   color: var(--text-muted);
   border-top: 1px solid var(--border);
 }
+
+/* ══ 157차 — 관극 카드 🎁 당일 혜택 수령 + 목록 🎁 미수령 배지 ═════════ */
+.rc-gift {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  color: var(--gold); background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.bc-sec-head { flex-wrap: wrap; }
+.bc-progress {
+  display: inline-flex; align-items: center;
+  padding: 1.5px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--accent-ink); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.bc-progress.done { color: var(--gold); background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 30%, transparent); }
+.bc-list { display: flex; flex-direction: column; gap: 6px; }
+.bc-row {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.bc-row.got { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.bc-row.is-ms { background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface-2)); }
+.bc-row-top { display: flex; align-items: flex-start; gap: 5px; min-width: 0; }
+.bc-label {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: flex-start; gap: 4px;
+  font-size: 12.5px; font-weight: 750; line-height: 1.35; color: var(--text);
+}
+.bc-ico { flex: 0 0 auto; font-size: 12px; line-height: 1.35; }
+.bc-at {
+  flex: 0 0 auto; margin-top: 1px; padding: 0 4px; border-radius: 5px;
+  font-size: 10.5px; font-weight: 800; line-height: 1.5; color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.bc-name { min-width: 0; overflow-wrap: anywhere; }
+.bc-link {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 7px;
+  font-size: 11px; font-weight: 800; text-decoration: none;
+  color: var(--accent-ink); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.bc-link:hover { background: var(--accent-soft-2); }
+.bc-src {
+  flex: 0 0 auto; padding: 1.5px 6px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  color: var(--text-sub); background: var(--surface); border: 1px solid var(--border);
+}
+.bc-src.milestone { color: var(--gold); background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 28%, transparent); }
+.bc-src.custom { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+.bc-row-bot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bc-spacer { flex: 1 1 auto; }
+.bc-toggle { min-width: 58px; }
+.bc-total-wrap {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10.5px; font-weight: 700; color: var(--text-sub); white-space: nowrap;
+}
+/* 전역 input[type=number] 규칙(높이 44·폭 100%)을 이기도록 속성을 붙인 선택자 */
+input.bc-total-input[type="number"] {
+  width: 38px; min-width: 38px; height: 26px; padding: 0 2px; text-align: center;
+  border-radius: 7px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text);
+  font-family: inherit; font-size: 11.5px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+input.bc-total-input[type="number"]:focus { border-color: var(--accent); }
+input.bc-total-input[type="number"]::-webkit-outer-spin-button,
+input.bc-total-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.bc-mini {
+  flex: 0 0 auto; padding: 4px 9px; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-sub);
+  font-family: inherit; font-size: 10.5px; font-weight: 800; line-height: 1.2; cursor: pointer;
+}
+.bc-mini:hover { background: var(--surface-3); }
+.bc-mini.bc-del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, transparent); padding: 4px 8px; }
+.bc-add-form {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px; border-radius: 10px; border: 1px dashed var(--border-strong);
+  background: var(--surface-2);
+}
+.bc-add-name {
+  flex: 1 1 150px; min-width: 0; height: 32px; padding: 0 9px;
+  border-radius: 8px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 600;
+}
+/* 전역 input[type=text] 규칙(높이 44·폭 100%) 덮어쓰기 */
+input.bc-add-name[type="text"] {
+  flex: 1 1 150px; width: auto; min-width: 0; height: 32px; padding: 0 9px;
+  border-radius: 8px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 600;
+}
+input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
+.bc-add-form .btn { padding: 7px 10px; font-size: 11.5px; }
+.bc-hidden { display: flex; flex-direction: column; gap: 6px; }
+.bc-hidden-toggle {
+  align-self: flex-start; padding: 4px 10px; border-radius: 999px;
+  border: 1px dashed var(--border-strong); background: transparent; color: var(--text-sub);
+  font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer;
+}
+.bc-hidden-toggle:hover { background: var(--surface-2); }
+.bc-hidden-list { display: flex; flex-direction: column; gap: 5px; }
+.bc-hidden-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 9px; border-radius: 9px; border: 1px dashed var(--border);
+  background: var(--surface-2); font-size: 11.5px; font-weight: 700;
+}
+.bc-hidden-row .bc-name { flex: 1 1 auto; min-width: 0; color: var(--text-sub); }
+.bc-empty { margin: 0; }
+.bc-note { margin: 0; line-height: 1.45; }

@@ -923,12 +923,18 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, ba
   const thumb = url
     ? `<img class="rc-thumb${rec.status === 'planned' ? ' is-planned' : ''}" src="${url}" alt="">`
     : `<span class="rc-thumb empty" aria-hidden="true">${st.emoji}</span>`;
+  /* 157차 — 관람 완료 기록에 아직 못 받은 당일 혜택이 있으면 목록 카드에 `🎁 미수령` 배지 */
+  const giftPending = recordBenefitPendingCount(rec);
+  const giftBadge = giftPending > 0
+    ? `<span class="rc-gift" title="받을 혜택이 ${giftPending}건 남아 있어요">🎁 미수령</span>`
+    : '';
   return `
   <button type="button" class="record-card" data-id="${esc(rec.id)}">
     ${thumb}
     <span class="rc-main">
       <span class="rc-top">
         <span class="badge ${badgeClsFinal}">${esc(badgeLabel)}</span>
+        ${giftBadge}
         ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
         ${price ? `<span class="rc-price">${price}</span>` : ''}
         ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
@@ -2507,6 +2513,9 @@ function readOnlyStars(rv) {
 function openDetail(id) {
   const rec = state.records.find((r) => r.id === id);
   if (!rec) return;
+  /* 157차 — 혜택 섹션의 펼침 상태는 카드를 새로 열 때 초기화 */
+  benefitHiddenOpenKey = '';
+  benefitAddFormOpenKey = '';
   const st = STATUS[rec.status] || STATUS.planned;
   const show = showFor(rec) || {};
   const rv = reviewHasContent(rec.review) ? rec.review : null;
@@ -2669,6 +2678,10 @@ function openDetail(id) {
         <div id="detailBoardBox">${detailBoardBoxHTML(rec, showRefId)}</div>
       </div>
 
+      <div class="card-sec" id="detailBenefitSec">
+        ${benefitSectionHTML(rec)}
+      </div>
+
       ${rec.memo ? `<div class="field"><label>관극 메모</label><div class="memo-box">${esc(rec.memo)}</div></div>` : ''}
       <input type="file" id="detailFileReceipt" accept="image/*">
       <input type="file" id="detailFileSeat" accept="image/*">
@@ -2720,8 +2733,175 @@ function openDetail(id) {
         },
       });
       /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
+      /* 157차 — 🎁 당일 혜택 수령: 자동 이벤트 · 도장판 연동 · 직접 추가 항목의 체크/수량 조절 */
+      const refreshBenefitSec = () => {
+        const sec = $('#detailBenefitSec', bodyEl);
+        if (!sec) return;
+        const freshRec = state.records.find((r) => r.id === rec.id) || rec;
+        sec.innerHTML = benefitSectionHTML(freshRec);
+      };
+      const onBenefitClick = async (ev) => {
+        const el = ev.target && ev.target.closest
+          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del]')
+          : null;
+        if (!el) return;
+        ev.preventDefault();
+        if (el.dataset.bcAddToggle !== undefined) {
+          benefitAddFormOpenKey = benefitAddFormOpenKey === rec.id ? '' : rec.id;
+          refreshBenefitSec();
+          const nameInput = $('#bcAddName', bodyEl);
+          if (nameInput) nameInput.focus({ preventScroll: true });
+          return;
+        }
+        if (el.dataset.bcAddCancel !== undefined) {
+          benefitAddFormOpenKey = '';
+          refreshBenefitSec();
+          return;
+        }
+        if (el.dataset.bcHiddenToggle !== undefined) {
+          benefitHiddenOpenKey = benefitHiddenOpenKey === rec.id ? '' : rec.id;
+          refreshBenefitSec();
+          return;
+        }
+        const key = el.dataset.bcToggle || el.dataset.bcInc || el.dataset.bcDec || el.dataset.bcHide || el.dataset.bcRestore || el.dataset.bcDel || '';
+        if (el.dataset.bcHide !== undefined) {
+          try {
+            await saveBenefitClaimsChange(rec.id, (claims) => {
+              if (!claims.hidden.includes(key)) claims.hidden.push(key);
+            });
+            refreshBenefitSec();
+            toast('혜택 항목을 숨겼어요. 아래 ‘숨긴 항목 다시 보기’에서 되돌릴 수 있어요.', '🙈');
+          } catch (err) { console.error(err); toast('혜택 항목을 숨기지 못했어요.', '⚠️'); }
+          return;
+        }
+        if (el.dataset.bcRestore !== undefined) {
+          try {
+            await saveBenefitClaimsChange(rec.id, (claims) => {
+              claims.hidden = claims.hidden.filter((k) => k !== key);
+            });
+            refreshBenefitSec();
+            toast('숨긴 혜택 항목을 다시 보이게 했어요.', '👁️');
+          } catch (err) { console.error(err); toast('혜택 항목을 되돌리지 못했어요.', '⚠️'); }
+          return;
+        }
+        if (el.dataset.bcDel !== undefined) {
+          try {
+            await saveBenefitClaimsChange(rec.id, (claims) => {
+              claims.custom = claims.custom.filter((c) => c.id !== key);
+            });
+            refreshBenefitSec();
+            toast('직접 추가한 항목을 삭제했어요.', '🗑️');
+          } catch (err) { console.error(err); toast('항목을 삭제하지 못했어요.', '⚠️'); }
+          return;
+        }
+        const fresh = state.records.find((r) => r.id === rec.id) || rec;
+        const it = benefitClaimItemsFor(fresh).find((x) => x.key === key);
+        if (!it) return;
+        let nextGot = it.got;
+        if (el.dataset.bcToggle !== undefined) nextGot = it.got >= it.total ? 0 : it.total;
+        else if (el.dataset.bcInc !== undefined) nextGot = Math.min(it.total, it.got + 1);
+        else if (el.dataset.bcDec !== undefined) nextGot = Math.max(0, it.got - 1);
+        if (nextGot === it.got) return;
+        el.disabled = true;
+        if (it.kind === 'milestone') {
+          /* 도장판 혜택은 board.usedCount 가 원본 — 도장판 탭과 같은 함수로 저장해 즉시 동기화 */
+          const board = state.stamps.find((b) => b.id === it.boardId);
+          if (!board) { refreshBenefitSec(); return; }
+          try {
+            await saveMilestoneUsed(board, it.at, nextGot, it.total);
+            renderAll();
+            refreshBenefitSec();
+          } catch (err) {
+            console.error(err);
+            toast('수령 표시를 저장하지 못했어요.', '⚠️');
+            refreshBenefitSec();
+          }
+          return;
+        }
+        try {
+          await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
+            if (it.kind === 'event') {
+              claims.events[it.key] = { got: nextGot, total: it.total, updatedAt: now };
+            } else {
+              const c = claims.custom.find((x) => x.id === it.key);
+              if (c) { c.got = nextGot; c.updatedAt = now; }
+            }
+          });
+          refreshBenefitSec();
+          if (nextGot >= it.total) toast(`수령 완료 — ${it.label}`, '🎁');
+        } catch (err) {
+          console.error(err);
+          toast('수령 표시를 저장하지 못했어요.', '⚠️');
+          refreshBenefitSec();
+        }
+      };
+      const onBenefitChange = async (ev) => {
+        const input = ev.target && ev.target.closest ? ev.target.closest('[data-bc-total]') : null;
+        if (!input) return;
+        const key = input.dataset.bcTotal;
+        const parsed = Math.round(Number(input.value) || 0);
+        const total = Math.max(1, Math.min(20, Number.isFinite(parsed) && parsed > 0 ? parsed : 1));
+        input.value = String(total);
+        const fresh = state.records.find((r) => r.id === rec.id) || rec;
+        const it = benefitClaimItemsFor(fresh).find((x) => x.key === key);
+        if (!it || it.kind === 'milestone' || it.total === total) return;
+        try {
+          await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
+            if (it.kind === 'event') {
+              claims.events[it.key] = { got: Math.min(it.got, total), total, updatedAt: now };
+            } else {
+              const c = claims.custom.find((x) => x.id === it.key);
+              if (c) { c.total = total; c.got = Math.min(c.got, total); c.updatedAt = now; }
+            }
+          });
+          refreshBenefitSec();
+          toast(`총 수량을 ${total}개로 바꿨어요.`, '🔢');
+        } catch (err) {
+          console.error(err);
+          toast('수량을 바꾸지 못했어요.', '⚠️');
+          refreshBenefitSec();
+        }
+      };
+      const onBenefitSubmit = async (ev) => {
+        const form = ev.target && ev.target.closest ? ev.target.closest('#bcAddForm') : null;
+        if (!form) return;
+        ev.preventDefault();
+        const nameInput = $('#bcAddName', form);
+        const totalInput = $('#bcAddTotal', form);
+        const label = String((nameInput && nameInput.value) || '').trim();
+        if (!label) {
+          toast('수령 항목 이름을 적어 주세요.', '✏️');
+          if (nameInput) nameInput.focus();
+          return;
+        }
+        const total = Math.max(1, Math.min(20, Math.round(Number(totalInput && totalInput.value) || 1)));
+        const fresh = state.records.find((r) => r.id === rec.id) || rec;
+        const dup = benefitClaimsOf(fresh).custom.some((c) => c.label === label && c.total === total);
+        if (dup) {
+          toast('같은 이름·수량의 항목이 이미 있어요.', 'ℹ️');
+          return;
+        }
+        try {
+          await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
+            claims.custom.push({ id: newId('bc'), label: label.slice(0, 50), got: 0, total, updatedAt: now });
+          });
+          benefitAddFormOpenKey = '';
+          refreshBenefitSec();
+          toast(`수령 항목 ‘${label}’을 추가했어요.`, '➕');
+        } catch (err) {
+          console.error(err);
+          toast('수령 항목을 추가하지 못했어요.', '⚠️');
+        }
+      };
+      bodyEl.addEventListener('click', onBenefitClick);
+      bodyEl.addEventListener('change', onBenefitChange);
+      bodyEl.addEventListener('submit', onBenefitSubmit);
+      /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
       modalCleanup = () => {
         bodyEl.removeEventListener('click', onBodyClick);
+        bodyEl.removeEventListener('click', onBenefitClick);
+        bodyEl.removeEventListener('change', onBenefitChange);
+        bodyEl.removeEventListener('submit', onBenefitSubmit);
         stopStampBind();
       };
       ['receipt', 'seat'].forEach((key) => {
@@ -7285,6 +7465,349 @@ function eventAppliesToPerf(ev, perf) {
   if (spec.startTime && first && date && date <= first) return time >= spec.startTime;
   if (spec.endTime && last && date && date >= last) return time <= spec.endTime;
   return true;
+}
+
+/* ══ 157차 — 관극 카드 `🎁 당일 혜택 수령` 풀 패키지 ═══════════════
+   관극 기록에 걸린 공용 DB 이벤트 중 ‘그날 관람하고 받을 수 있는’ 수령형 혜택만
+   자동 선별하고, 도장판 혜택(msUsedCount)·직접 추가 항목까지 한 섹션에서 체크·수량
+   조절한다. 저장 위치는 기록 자체의 `benefitClaims`:
+     rec.benefitClaims = {
+       events: { [evId]: { got, total, updatedAt } },
+       hidden: [evId, …],
+       custom: [{ id, label, got, total, updatedAt }],
+     }
+   도장판 혜택은 기존처럼 board.usedCount 가 원본이라 관극 카드 ↔ 도장판 탭이
+   같은 값을 즉시 읽고 쓴다(양방향 동기화). */
+const BENEFIT_CLAIM_INCLUDE = [
+  '증정', '엽서', '포카', '포토카드', '할인권', '티켓홀더', '북마크', '책갈피', '스티커',
+  '배지', '뱃지', '키링', '굿즈', '폴라', '폴라로이드', '싸인', '사인', '마그넷', '텀블러',
+  '에코백', '리유저블', '포스터', '프로그램북', '팜플렛', '기프트', '증정품', '선물', '럭키드로우',
+];
+/* 제외 키워드와 함께 있어도 이 명시적 수령 키워드가 있으면 수령형으로 본다 */
+const BENEFIT_CLAIM_EXPLICIT = ['증정', '엽서', '포카', '포토카드', '할인권', '키링', '기프트', '럭키드로우'];
+const BENEFIT_CLAIM_EXCLUDE = [
+  '티켓오픈', '티켓 오픈', '타임세일', '타임 세일', '링크위크', '링크 위크', 'LINK : 72',
+  '무대인사', '무대 인사', '커튼콜 데이', '커튼콜 위크', '관객과의 대화', '하이터치', '하이터치회',
+  '취소', '변경',
+];
+/* 온라인 후기·SNS 인증 이벤트는 당일 현장 수령형이 아니라서 명시 키워드가 있어도 뺀다 */
+const BENEFIT_CLAIM_ALWAYS_EXCLUDE = ['관람 후기', '관람후기', '후기 이벤트', '후기이벤트', '리뷰 이벤트', '리뷰이벤트', 'SNS', '인증샷', '인스타', '블로그'];
+
+let benefitHiddenOpenKey = '';   // ‘숨긴 항목 다시 보기’ 펼친 관극 기록 id
+let benefitAddFormOpenKey = '';  // ‘＋ 수령 항목 추가’ 폼 펼친 관극 기록 id
+
+function benefitClaimEventText(ev) {
+  return `${String((ev && ev.title) || '')} ${String((ev && ev.desc) || '')}`;
+}
+
+function isBenefitClaimEvent(ev) {
+  if (!ev || !ev.title) return false;
+  const text = benefitClaimEventText(ev);
+  if (BENEFIT_CLAIM_ALWAYS_EXCLUDE.some((k) => text.includes(k))) return false;
+  if (!BENEFIT_CLAIM_INCLUDE.some((k) => text.includes(k))) return false;
+  const excluded = BENEFIT_CLAIM_EXCLUDE.some((k) => text.includes(k))
+    || /(^|[^A-Za-z])GV([^A-Za-z]|$)/.test(text);
+  if (!excluded) return true;
+  return BENEFIT_CLAIM_EXPLICIT.some((k) => text.includes(k));
+}
+
+function benefitEventKey(ev) {
+  const id = String((ev && ev.id) || '').trim();
+  if (id) return id;
+  return `ttl:${String((ev && ev.title) || '').trim()}`;
+}
+
+/* 내 관람 매수 — 좌석 배열이 있으면 양도(out)·나눔으로 보낸 좌석을 빼고 센다. 없으면 최소 1 */
+function benefitSeatCountOf(rec) {
+  const items = seatItemsOf(rec);
+  if (!items.length) return 1;
+  let n = 0;
+  for (const it of items) {
+    if (!it) continue;
+    if (!seatIsOwn(it)) continue;
+    const seat = String(it.seat || '').trim();
+    n += seat ? countSeatsInText(seat) : 1;
+  }
+  return Math.max(1, n);
+}
+
+/* 이벤트 제목·설명의 `1매당 N종/N개/N장`, `1인당 N매/N개`, `N종 증정` 같은 명시 숫자 → 배수 N */
+function benefitMultiplierFromText(raw) {
+  const text = String(raw || '').replace(/\s+/g, ' ');
+  let mult = 0;
+  const take = (n) => { const k = Math.round(Number(n) || 0); if (k >= 1 && k <= 20) mult = Math.max(mult, k); };
+  for (const m of text.matchAll(/(?:1\s*매|1\s*인)\s*당/g)) {
+    const rest = text.slice(m.index + m[0].length);
+    const stop = rest.search(/[·\n]/);
+    const win = rest.slice(0, stop >= 0 ? Math.min(stop, 36) : 36);
+    const pick = win.match(/중\s*(?:랜덤\s*)?(\d{1,2})\s*(?:종|개|매|장|권|세트)/);
+    const inSet = win.match(/\(\s*(\d{1,2})\s*(?:종|개|매|장)\s*\)/);
+    const num = win.match(/(\d{1,2})\s*(?:종|개|장|매|권|세트)/);
+    if (pick) take(pick[1]);
+    else if (inSet) take(inSet[1]);
+    else if (num) take(num[1]);
+    else if (/랜덤/.test(win)) take(1);
+  }
+  for (const m of text.matchAll(/(\d{1,2})\s*종\s*(?:중\s*(?:랜덤\s*)?(\d{1,2})\s*종\s*)?(?:랜덤\s*)?(?:증정|지급|제공)/g)) {
+    const full = m[0];
+    if (full.includes('중') || full.includes('랜덤')) take(m[2] || 1);
+    else take(m[1]);
+  }
+  return mult;
+}
+
+function benefitAutoTotalFor(ev, rec) {
+  const base = benefitSeatCountOf(rec);
+  const mult = benefitMultiplierFromText(benefitClaimEventText(ev));
+  return Math.max(1, Math.min(20, base * (mult || 1)));
+}
+
+function normalizeBenefitClaims(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const events = {};
+  if (src.events && typeof src.events === 'object' && !Array.isArray(src.events)) {
+    for (const [k, v] of Object.entries(src.events)) {
+      const key = String(k || '').trim();
+      if (!key || !v || typeof v !== 'object') continue;
+      const total = Math.max(1, Math.min(20, Math.round(Number(v.total) || 1)));
+      const got = Math.max(0, Math.min(total, Math.round(Number(v.got) || 0)));
+      events[key] = { got, total, updatedAt: String(v.updatedAt || '') };
+    }
+  }
+  const hidden = [];
+  for (const k of Array.isArray(src.hidden) ? src.hidden : []) {
+    const key = String(k || '').trim();
+    if (key && !hidden.includes(key)) hidden.push(key);
+  }
+  const custom = [];
+  for (const it of Array.isArray(src.custom) ? src.custom : []) {
+    if (!it || typeof it !== 'object') continue;
+    const label = String(it.label || '').trim();
+    if (!label) continue;
+    const total = Math.max(1, Math.min(20, Math.round(Number(it.total) || 1)));
+    const got = Math.max(0, Math.min(total, Math.round(Number(it.got) || 0)));
+    custom.push({
+      id: String(it.id || '').trim() || `bc-${custom.length + 1}`,
+      label: label.slice(0, 60),
+      got,
+      total,
+      updatedAt: String(it.updatedAt || ''),
+    });
+  }
+  return { events, hidden, custom };
+}
+
+function benefitClaimsOf(rec) {
+  return normalizeBenefitClaims(rec && rec.benefitClaims);
+}
+
+/* 이 관극 기록(rec)에 닿은 도장판 혜택 구간 — 그 기록이 채운 도장 칸 번호 안에
+   임계 회차(at)가 들어가는 도장판 혜택만. got/total 은 도장판의 usedCount 가 원본. */
+function benefitMilestoneItemsFor(rec) {
+  const out = [];
+  if (!rec) return out;
+  const boards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
+  if (!boards.length) return out;
+  const plan = computeStampPlan();
+  for (const b of boards) {
+    const slots = plan.slotsByBoard.get(b.id) || [];
+    const mine = slots.filter((s) => s.rec && s.rec.id === rec.id).map((s) => Number(s.n)).filter((n) => n > 0);
+    if (!mine.length) continue;
+    const lo = Math.min(...mine);
+    const hi = Math.max(...mine);
+    for (const ms of (Array.isArray(b.milestones) ? b.milestones : []).slice().sort((a, b2) => Number(a.at) - Number(b2.at))) {
+      const at = Math.round(Number(ms.at) || 0);
+      if (!(at >= lo && at <= hi)) continue;
+      const total = Math.max(1, Math.min(20, Math.round(Number(ms.count) || 1)));
+      out.push({
+        kind: 'milestone',
+        key: `ms:${b.id}:${at}`,
+        boardId: b.id,
+        at,
+        label: String(ms.label || '').trim() || '혜택',
+        got: msUsedCount(b, at, total),
+        total,
+        hidden: false,
+        link: '',
+      });
+    }
+  }
+  return out;
+}
+
+/* 이 카드에 보이는 수령 항목(자동 이벤트 + 도장판 + 직접 추가, 숨김 제외) */
+function benefitClaimItemsFor(rec) {
+  const claims = benefitClaimsOf(rec);
+  const hiddenSet = new Set(claims.hidden);
+  const items = [];
+  const events = eventsForRecordOnDate(rec, showFor(rec)).filter(isBenefitClaimEvent);
+  for (const ev of events) {
+    const key = benefitEventKey(ev);
+    if (hiddenSet.has(key)) continue;
+    const saved = claims.events[key];
+    items.push({
+      kind: 'event',
+      key,
+      label: String(ev.title || '').trim(),
+      link: eventLinkOf(ev),
+      got: saved ? saved.got : 0,
+      total: saved ? saved.total : benefitAutoTotalFor(ev, rec),
+      updatedAt: saved ? saved.updatedAt : '',
+      hidden: false,
+      ev,
+    });
+  }
+  for (const m of benefitMilestoneItemsFor(rec)) items.push(m);
+  for (const c of claims.custom) {
+    items.push({ kind: 'custom', key: c.id, id: c.id, label: c.label, link: '', got: c.got, total: c.total, updatedAt: c.updatedAt, hidden: false });
+  }
+  return items;
+}
+
+/* 숨긴 자동 이벤트 항목(복원 목록용) */
+function benefitHiddenEventsFor(rec) {
+  const claims = benefitClaimsOf(rec);
+  if (!claims.hidden.length) return [];
+  const events = eventsForRecordOnDate(rec, showFor(rec)).filter(isBenefitClaimEvent);
+  const out = [];
+  for (const ev of events) {
+    const key = benefitEventKey(ev);
+    if (claims.hidden.includes(key)) {
+      out.push({ key, label: String(ev.title || '').trim(), link: eventLinkOf(ev) });
+    }
+  }
+  return out;
+}
+
+function benefitSummaryFor(rec) {
+  const items = benefitClaimItemsFor(rec);
+  let done = 0;
+  let pending = 0;
+  for (const it of items) {
+    if (it.got >= it.total) done += 1;
+    else pending += 1;
+  }
+  return { total: items.length, done, pending };
+}
+
+/* 관람 완료로 보는 기록 — 달력의 ‘관람 완료’와 같은 기준(실예매/받은 티켓 + 공연 시각 지남) */
+function isRecordWatched(rec) {
+  if (!rec || !isShowTimeReached(rec)) return false;
+  if (rec.status === 'booked') return hasOwnSeat(rec);
+  if (rec.status === 'transfer') return rec.transferKind === 'in' || rec.transferKind === 'share';
+  return false;
+}
+
+/* 관극 목록 카드의 `🎁 미수령` 배지에 쓸 미수령 개수(관람 완료 기록만) */
+function recordBenefitPendingCount(rec) {
+  if (!isRecordWatched(rec)) return 0;
+  return benefitSummaryFor(rec).pending;
+}
+
+async function saveBenefitClaimsChange(recId, mutate) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return null;
+  const claims = benefitClaimsOf(rec);
+  const now = new Date().toISOString();
+  mutate(claims, rec, now);
+  const next = { ...rec, benefitClaims: normalizeBenefitClaims(claims), updatedAt: now };
+  await db.put('records', next);
+  const idx = state.records.findIndex((r) => r.id === next.id);
+  if (idx >= 0) state.records[idx] = next; else state.records.push(next);
+  renderAll();
+  return next;
+}
+
+function benefitItemControlHTML(it) {
+  const done = it.got >= it.total;
+  const key = esc(it.key);
+  if (it.total > 1) {
+    return `<div class="ms-count bc-stepper" role="group" aria-label="${esc(it.label)} 수령 수량">
+      <button type="button" class="ms-step" data-bc-dec="${key}" ${it.got <= 0 ? 'disabled' : ''} aria-label="${esc(it.label)} 수령 하나 줄이기">−</button>
+      <span class="ms-got${done ? ' done' : ''}">${it.got}/${it.total}</span>
+      <button type="button" class="ms-step" data-bc-inc="${key}" ${done ? 'disabled' : ''} aria-label="${esc(it.label)} 수령 하나 늘리기">＋</button>
+    </div>`;
+  }
+  return `<button type="button" class="ms-toggle bc-toggle${done ? ' on' : ''}" data-bc-toggle="${key}" aria-pressed="${done ? 'true' : 'false'}">${done ? '수령 완료' : '미수령'}</button>`;
+}
+
+function benefitRowHTML(it) {
+  const done = it.got >= it.total;
+  const key = esc(it.key);
+  const icon = it.kind === 'milestone' ? '🎟️' : (it.kind === 'custom' ? '📝' : '🎉');
+  const chipText = it.kind === 'milestone' ? '도장판 자동 연동' : (it.kind === 'custom' ? '직접' : '자동');
+  const atTag = it.kind === 'milestone' ? `<span class="bc-at">${it.at}회</span>` : '';
+  const linkHTML = it.link
+    ? `<a class="bc-link" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" title="공식 공지 원문 열기" aria-label="${esc(it.label)} 공식 공지 원문 열기">↗</a>`
+    : '';
+  const totalEdit = it.kind !== 'milestone'
+    ? `<label class="bc-total-wrap"><span>총</span><input type="number" class="bc-total-input" data-bc-total="${key}" min="1" max="20" inputmode="numeric" value="${it.total}" aria-label="${esc(it.label)} 총 수량"></label>`
+    : '';
+  const sideBtn = it.kind === 'event'
+    ? `<button type="button" class="bc-mini" data-bc-hide="${key}" title="이 항목 숨기기">숨기기</button>`
+    : (it.kind === 'custom'
+      ? `<button type="button" class="bc-mini bc-del" data-bc-del="${key}" title="이 항목 삭제" aria-label="${esc(it.label)} 삭제">✕</button>`
+      : '');
+  return `<div class="bc-row${done ? ' got' : ''}${it.kind === 'milestone' ? ' is-ms' : ''}" data-bc-row="${key}">
+    <div class="bc-row-top">
+      <span class="bc-label"><span class="bc-ico" aria-hidden="true">${icon}</span>${atTag}<span class="bc-name">${esc(it.label)}</span></span>
+      ${linkHTML}
+      <span class="bc-src ${it.kind}">${esc(chipText)}</span>
+    </div>
+    <div class="bc-row-bot">
+      ${benefitItemControlHTML(it)}
+      ${totalEdit}
+      <span class="bc-spacer"></span>
+      ${sideBtn}
+    </div>
+  </div>`;
+}
+
+function benefitHiddenListHTML(rec) {
+  const hidden = benefitHiddenEventsFor(rec);
+  if (!hidden.length) return '';
+  const open = benefitHiddenOpenKey === rec.id;
+  const rows = open
+    ? `<div class="bc-hidden-list">${hidden.map((h) => `<div class="bc-hidden-row">
+        <span class="bc-name">${esc(h.label)}</span>
+        ${h.link ? `<a class="bc-link" href="${esc(h.link)}" target="_blank" rel="noopener noreferrer" title="공식 공지 원문 열기">↗</a>` : ''}
+        <button type="button" class="bc-mini" data-bc-restore="${esc(h.key)}">복원</button>
+      </div>`).join('')}</div>`
+    : '';
+  return `<div class="bc-hidden">
+    <button type="button" class="bc-hidden-toggle" data-bc-hidden-toggle aria-expanded="${open ? 'true' : 'false'}">숨긴 항목 ${hidden.length}개 다시 보기 <span aria-hidden="true">${open ? '▴' : '▾'}</span></button>
+    ${rows}
+  </div>`;
+}
+
+function benefitAddFormHTML(rec) {
+  if (benefitAddFormOpenKey !== rec.id) return '';
+  return `<form class="bc-add-form" id="bcAddForm" novalidate>
+    <input type="text" class="bc-add-name" id="bcAddName" maxlength="50" placeholder="수령 항목 이름 (예: 포토카드)" aria-label="수령 항목 이름">
+    <label class="bc-total-wrap"><span>총</span><input type="number" class="bc-total-input" id="bcAddTotal" min="1" max="20" inputmode="numeric" value="1" aria-label="수령 항목 수량"></label>
+    <button type="submit" class="btn soft sm" data-bc-add-save>추가</button>
+    <button type="button" class="btn ghost sm" data-bc-add-cancel>취소</button>
+  </form>`;
+}
+
+function benefitSectionHTML(rec) {
+  const items = benefitClaimItemsFor(rec);
+  const summary = benefitSummaryFor(rec);
+  const addOpen = benefitAddFormOpenKey === rec.id;
+  const progress = summary.total
+    ? `<span class="bc-progress${summary.pending === 0 ? ' done' : ''}">${summary.done}/${summary.total} 완료</span>`
+    : '';
+  const list = items.length
+    ? `<div class="bc-list">${items.map((it) => benefitRowHTML(it)).join('')}</div>`
+    : '<p class="field-hint bc-empty">이 회차에 자동 선별된 수령형 혜택이 없어요. 받은 게 있으면 직접 추가해 보세요.</p>';
+  return `<div class="card-sec-head bc-sec-head">
+      <span class="card-sec-title">🎁 당일 혜택 수령 ${progress}</span>
+      <button type="button" class="btn ghost sm" data-bc-add-toggle>${addOpen ? '닫기' : '＋ 수령 항목 추가'}</button>
+    </div>
+    ${addOpen ? benefitAddFormHTML(rec) : ''}
+    ${list}
+    ${benefitHiddenListHTML(rec)}
+    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. 도장판 혜택과 직접 추가한 항목도 함께 셉니다.</p>`;
 }
 
 /* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
