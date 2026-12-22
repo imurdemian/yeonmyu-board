@@ -402,7 +402,13 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
   }
   const incomingBirth = birthMapOf(entry);
   if (Object.keys(incomingBirth).length) {
-    const mergedBirth = { ...incomingBirth, ...(show.actorBirthYear || {}) };
+    /* 162차 — `🔄 최신 정보 동기화`(additive: false)는 공용 DB의 `actorBirthYear`가
+       저장값을 덮어쓴다(카탈로그가 사실 정보). 예전에는 반대로 저장값이 이겨서,
+       기기에 잘못된 출생연도가 한 번 저장되면 최신 공용 DB 값으로 고쳐지지 않았다.
+       `additive: true`(공유 링크로 받은 정보 합치기)는 예전처럼 저장값을 남긴다. */
+    const mergedBirth = additive
+      ? { ...incomingBirth, ...(show.actorBirthYear || {}) }
+      : { ...(show.actorBirthYear || {}), ...incomingBirth };
     if (JSON.stringify(mergedBirth) !== JSON.stringify(show.actorBirthYear || {})) { show.actorBirthYear = mergedBirth; changed = true; }
   }
   /* 41차 — 배우 성별: 카탈로그에 확인된 값은 사실 정보라 카탈로그를 따른다 */
