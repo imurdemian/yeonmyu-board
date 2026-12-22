@@ -189,7 +189,13 @@ function mergeInto(show, payload, parsed, changes, drops) {
     if (!isDate(p.date) || !isTime(p.time)) { drops.push(`회차 날짜·시간 형식 오류 (${p.date} ${p.time})`); continue; }
     const key = `${p.date} ${p.time}`;
     if (perfMap.has(key)) continue;
-    perfMap.set(key, { date: p.date, time: p.time, cast: castNamesOf(p.cast), ...(p.badge ? { badge: String(p.badge) } : {}) });
+    /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다. */
+    const note = typeof p.note === 'string' ? p.note.trim() : '';
+    perfMap.set(key, {
+      date: p.date, time: p.time, cast: castNamesOf(p.cast),
+      ...(p.badge ? { badge: String(p.badge) } : {}),
+      ...(note ? { note } : {}),
+    });
     addedPerf += 1;
   }
   if (addedPerf) {
@@ -241,7 +247,15 @@ function newShowFrom(payload, parsed) {
   const slug = String(s.slug || '').trim()
     || (s.kopisId ? `k-${String(s.kopisId).toLowerCase()}` : `user-${normalizeTitle(s.title).replace(/\s/g, '-').slice(0, 30)}`);
   const performances = asArray(s.performances).filter((p) => isDate(p.date) && isTime(p.time))
-    .map((p) => ({ date: p.date, time: p.time, cast: castNamesOf(p.cast), ...(p.badge ? { badge: p.badge } : {}) }))
+    .map((p) => {
+      /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다. */
+      const note = typeof p.note === 'string' ? p.note.trim() : '';
+      return {
+        date: p.date, time: p.time, cast: castNamesOf(p.cast),
+        ...(p.badge ? { badge: p.badge } : {}),
+        ...(note ? { note } : {}),
+      };
+    })
     .sort(cmpPerf);
   const events = asArray(s.events).filter((e) => e && e.title && asArray(e.dates).filter(isDate).length)
     .map((e) => {

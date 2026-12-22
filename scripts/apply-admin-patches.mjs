@@ -186,6 +186,8 @@ function normPerf(p, { keepBadge = true } = {}) {
   if (!p || !isIsoDate(p.date) || !isHhmm(p.time)) return null;
   const out = { date: str(p.date), time: str(p.time), cast: uniq(asArray(p.cast).map(castName).filter(Boolean)) };
   if (keepBadge && p.badge) out.badge = str(p.badge).slice(0, 40);
+  /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다. */
+  if (typeof p.note === 'string' && p.note.trim()) out.note = p.note.trim();
   return out;
 }
 
@@ -306,6 +308,8 @@ function opUpsertPerfs(show, payload) {
   for (const perf of list) {
     const key = `${perf.date} ${perf.time}`;
     const prev = map.get(key);
+    /* 관리자 회차 수정 패치는 note 칸을 싣지 않는다 — 같은 회차의 기존 note(전관·첫공/막공 등 태그)를 빈 값으로 덮지 않고 지킨다. */
+    if (!perf.note && prev && typeof prev.note === 'string' && prev.note.trim()) perf.note = prev.note.trim();
     if (prev && JSON.stringify(prev) === JSON.stringify(perf)) continue;
     map.set(key, perf);
     touched += 1;
