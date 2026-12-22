@@ -2855,7 +2855,7 @@ function openDetail(id) {
             }
           });
           refreshBenefitSec();
-          toast(`총 수량을 ${total}개로 바꿨어요.`, '🔢');
+          toast(`이 회차 수량을 ${total}개로 바꿨어요.`, '🔢');
         } catch (err) {
           console.error(err);
           toast('수량을 바꾸지 못했어요.', '⚠️');
@@ -7735,13 +7735,15 @@ function benefitRowHTML(it) {
   const done = it.got >= it.total;
   const key = esc(it.key);
   const icon = it.kind === 'milestone' ? '🎟️' : (it.kind === 'custom' ? '📝' : '🎉');
-  const chipText = it.kind === 'milestone' ? '도장판 자동 연동' : (it.kind === 'custom' ? '직접' : '자동');
+  /* 164차 — 수량 기준을 한눈에 구분: 자동·직접은 `이 회차`(그날 이 회차 내 좌석 기준),
+     도장판 연동은 `도장판 누적`(누적 회차 기준). */
+  const chipText = it.kind === 'milestone' ? '도장판 누적 연동' : (it.kind === 'custom' ? '직접' : '자동');
   const atTag = it.kind === 'milestone' ? `<span class="bc-at">${it.at}회</span>` : '';
   const linkHTML = it.link
     ? `<a class="bc-link" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" title="공식 공지 원문 열기" aria-label="${esc(it.label)} 공식 공지 원문 열기">↗</a>`
     : '';
   const totalEdit = it.kind !== 'milestone'
-    ? `<label class="bc-total-wrap"><span>총</span><input type="number" class="bc-total-input" data-bc-total="${key}" min="1" max="20" inputmode="numeric" value="${it.total}" aria-label="${esc(it.label)} 총 수량"></label>`
+    ? `<label class="bc-total-wrap"><span class="bc-total-label">이 회차</span><input type="number" class="bc-total-input" data-bc-total="${key}" min="1" max="20" inputmode="numeric" value="${it.total}" aria-label="${esc(it.label)} 이 회차 수량"></label>`
     : '';
   const sideBtn = it.kind === 'event'
     ? `<button type="button" class="bc-mini" data-bc-hide="${key}" title="이 항목 숨기기">숨기기</button>`
@@ -7784,7 +7786,7 @@ function benefitAddFormHTML(rec) {
   if (benefitAddFormOpenKey !== rec.id) return '';
   return `<form class="bc-add-form" id="bcAddForm" novalidate>
     <input type="text" class="bc-add-name" id="bcAddName" maxlength="50" placeholder="수령 항목 이름 (예: 포토카드)" aria-label="수령 항목 이름">
-    <label class="bc-total-wrap"><span>총</span><input type="number" class="bc-total-input" id="bcAddTotal" min="1" max="20" inputmode="numeric" value="1" aria-label="수령 항목 수량"></label>
+    <label class="bc-total-wrap"><span class="bc-total-label">이 회차</span><input type="number" class="bc-total-input" id="bcAddTotal" min="1" max="20" inputmode="numeric" value="1" aria-label="이 회차 수령 항목 수량"></label>
     <button type="submit" class="btn soft sm" data-bc-add-save>추가</button>
     <button type="button" class="btn ghost sm" data-bc-add-cancel>취소</button>
   </form>`;
@@ -7807,7 +7809,7 @@ function benefitSectionHTML(rec) {
     ${addOpen ? benefitAddFormHTML(rec) : ''}
     ${list}
     ${benefitHiddenListHTML(rec)}
-    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. 도장판 혜택과 직접 추가한 항목도 함께 셉니다.</p>`;
+    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. <b>이 회차</b> 항목은 이 회차에 있는 내 좌석 수 기준, <b>도장판 누적 연동</b> 항목은 도장판에 적립된 누적 회차 기준이에요.</p>`;
 }
 
 /* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
@@ -7943,7 +7945,13 @@ function spEventsHTML(show) {
         /* 41차 — 이 회차에만 걸리는 이벤트는 띠 색 그대로 작은 색 점으로 찍는다 */
         const dots = evs.filter((ev) => eventAppliesToPerf(ev, p) && eventSessionOf(ev))
           .map((ev) => `<i class="ep-dot" style="--bar-c:${colorOf(ev.id)}" title="${esc(ev.title)}"></i>`).join('');
-        return `<span class="ep${mineRec ? ' is-mine' : ''}"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>${dots ? `<span class="ep-dots">${dots}</span>` : ''}<i>${esc((Array.isArray(p.cast) ? p.cast : []).join(' ') || '출연진 미공개')}</i></span>`;
+        /* 164차 — 달력 칸 출연진을 전 작품 공통으로 통일: 2인 캐스트는 한 줄에 한 명씩 2줄,
+           1인은 1줄, 3인 이상은 기존처럼 공백으로 이어 자연 줄바꿈·말줄임. */
+        const castNames = (Array.isArray(p.cast) ? p.cast : []).map((n) => String(n == null ? '' : n).trim()).filter(Boolean);
+        const castHtml = castNames.length === 2
+          ? `<i class="ep-cast is-two">${castNames.map((n) => `<span class="ep-actor">${esc(n)}</span>`).join('')}</i>`
+          : `<i class="ep-cast">${esc(castNames.join(' ') || '출연진 미공개')}</i>`;
+        return `<span class="ep${mineRec ? ' is-mine' : ''}"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>${dots ? `<span class="ep-dots">${dots}</span>` : ''}${castHtml}</span>`;
       }).join('')}</span>` : '';
       return `<button type="button" class="${cls.join(' ')}" style="grid-column:${ci + 1}" data-date="${iso}" aria-label="${esc(label)}">
       <span class="enum">${d.getDate()}</span>
