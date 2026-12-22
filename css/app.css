@@ -2610,6 +2610,26 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 /* 57차 — 시각 줄을 키워 시인성을 높인다(15px 시각 + 11px 배지) */
 .ds-perf-top b { font-size: 15px; font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .ds-badge { font-size: 11px; font-weight: 800; color: var(--text-sub); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+/* 165차 — 회차 배지: 전관 시리즈(그래이공DAY·피처링·슈가데이·전관)와 자동 첫공·막공 */
+.ds-badge { max-width: 100%; white-space: nowrap; }
+.ds-badge.is-grae,
+.ds-badge.is-feat,
+.ds-badge.is-sugar,
+.ds-badge.is-group { display: inline-flex; align-items: center; gap: 4px; font-weight: 850; }
+.ds-badge.is-grae::before,
+.ds-badge.is-feat::before,
+.ds-badge.is-sugar::before,
+.ds-badge.is-group::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .8; }
+.ds-badge.is-grae { color: var(--gold); background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 30%, transparent); }
+.ds-badge.is-feat { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.ds-badge.is-sugar { color: var(--transfer); background: var(--transfer-soft); border-color: color-mix(in srgb, var(--transfer) 30%, transparent); }
+.ds-badge.is-group { color: var(--gold); background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 24%, transparent); }
+.ds-badge.is-first { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 26%, transparent); }
+.ds-badge.is-last { color: var(--transfer); background: var(--transfer-soft); border-color: color-mix(in srgb, var(--transfer) 26%, transparent); }
+@media (max-width: 430px) {
+  .ds-badge { font-size: 10.5px; padding: 2px 7px; }
+  .ds-perf-top { gap: 5px 6px; }
+}
 .ds-state { font-size: 11px; font-weight: 800; color: var(--booked); }
 .ds-cast { font-size: 11px; color: var(--text-sub); word-break: keep-all; }
 .ds-ops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

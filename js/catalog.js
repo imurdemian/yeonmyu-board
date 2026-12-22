@@ -147,7 +147,7 @@ export function validateCatalog(data) {
 /* ── 카탈로그 항목 → 저장소 show ──────────────────────────────────── */
 export function catalogToShow(entry, now = new Date().toISOString()) {
   const performances = asArray(entry.performances)
-    .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) }))
+    .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}), ...(p.note ? { note: p.note } : {}) }))
     .sort(cmpPerf);
   const events = asArray(entry.events).map((e) => catalogEvent(e));
   return {
@@ -472,7 +472,7 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
      `additive`(공유 링크 합치기)일 때만 예전처럼 기존 회차를 남기고 없는 것만 더한다. */
   if (!additive) {
     const nextPerfs = asArray(entry.performances)
-      .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) }))
+      .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}), ...(p.note ? { note: p.note } : {}) }))
       .sort(cmpPerf);
     if (JSON.stringify(nextPerfs) !== JSON.stringify(asArray(show.performances))) {
       show.performances = nextPerfs;
@@ -514,13 +514,18 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
         if (incomingBadge && !userEdited && String(next.badge || '') !== incomingBadge) {
           next = { ...next, badge: incomingBadge };
         }
+        /* 165차 — 회차 note(전관 시리즈·첫공·막공 등 안내)도 배지와 같이 공용 DB 값을 따른다 */
+        const incomingNote = String(p.note || '').trim();
+        if (incomingNote && !userEdited && String(next.note || '') !== incomingNote) {
+          next = { ...next, note: incomingNote };
+        }
         if (next !== prev) {
           perfMap.set(key, next);
           perfChanged = true;
         }
         continue;
       }
-      perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}) });
+      perfMap.set(key, { date: p.date, time: p.time, cast: asArray(p.cast).slice(), ...(p.badge ? { badge: p.badge } : {}), ...(p.note ? { note: p.note } : {}) });
       perfChanged = true;
     }
     if (perfChanged || perfMap.size !== asArray(show.performances).length) {
@@ -953,7 +958,7 @@ export function buildShowShare(show) {
       actorPhotos: photoMapOf(show),
       castNote: show.castNote || '',
       schedule: show.schedule || null,
-      performances: asArray(show.performances).map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}) })),
+      performances: asArray(show.performances).map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}), ...(p.note ? { note: p.note } : {}) })),
       events: asArray(show.events).map((e) => ({
         id: e.id, title: e.title, place: e.place || '', timeText: e.timeText || '',
         desc: e.desc || '', url: e.url || '', dates: asArray(e.dates),
@@ -1069,7 +1074,7 @@ export function buildSubmission(show) {
   if (!show || !show.title) bad('제보할 작품 정보가 없습니다.');
   const performances = asArray(show.performances)
     .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(String((p && p.date) || '')) && /^\d{2}:\d{2}$/.test(String((p && p.time) || '')))
-    .map((p) => ({ date: p.date, time: p.time, cast: uniq(asArray(p.cast).map(castNameOf).filter(Boolean)), ...(p.badge ? { badge: String(p.badge) } : {}) }))
+    .map((p) => ({ date: p.date, time: p.time, cast: uniq(asArray(p.cast).map(castNameOf).filter(Boolean)), ...(p.badge ? { badge: String(p.badge) } : {}), ...(p.note ? { note: String(p.note) } : {}) }))
     .sort(cmpPerf);
   const events = asArray(show.events)
     .filter((e) => e && e.title && asArray(e.dates).length)
@@ -1242,7 +1247,7 @@ export function parseShowShare(payload) {
     schedule: s.schedule && typeof s.schedule === 'object' ? s.schedule : null,
     performances: asArray(s.performances)
       .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) && /^\d{2}:\d{2}$/.test(String(p.time || '')))
-      .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}) }))
+      .map((p) => ({ date: p.date, time: p.time, cast: asArray(p.cast), ...(p.badge ? { badge: p.badge } : {}), ...(p.note ? { note: p.note } : {}) }))
       .sort(cmpPerf),
     events: asArray(s.events).filter((e) => e && e.title).map(catalogEvent),
     createdAt: '',

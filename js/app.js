@@ -8172,6 +8172,77 @@ function spCastHTML(show) {
   </section>`;
 }
 
+/* 165차 — 회차 배지 자동 표시 (데이터 수정 없이 코드만으로).
+   · 첫공·막공: 해당 작품 performances 의 가장 빠른/늦은 (date, time) 이고 그 날짜가
+     periodStart/periodEnd 와 **정확히** 같을 때만 붙인다. 앞뒤가 비는 작품(오픈런·부분
+     스케줄)에 가짜 첫공·막공이 붙지 않게 하기 위해서다. 이미 badge 에 같은 글자가 있으면
+     중복으로 붙이지 않는다.
+   · 전관 계열: note 에 전관·그래이공·피처링·슈가데이가 있으면 작은 배지로 보여 준다.
+     단 `전관 판매 마감`(관람권 판매 마감 안내)은 전관 회차가 아니므로 거른다. */
+function perfSeriesKind(text) {
+  const t = String(text || '');
+  if (/그래이공/i.test(t)) return 'grae';
+  if (/피처링/.test(t)) return 'feat';
+  if (/슈가\s*(?:데이|DAY)/i.test(t)) return 'sugar';
+  if (/전관/.test(t) && !/전관\s*판매\s*마감/.test(t)) return 'group';
+  return '';
+}
+function perfNoteBadge(note) {
+  const t = String(note || '');
+  const kind = perfSeriesKind(t);
+  if (!kind) return null;
+  if (kind === 'grae') {
+    const m = t.match(/#\s*(\d+)/);
+    return { text: `그래이공DAY${m ? ` #${m[1]}` : ''}`, kind };
+  }
+  if (kind === 'feat') {
+    const m = t.match(/트랙\s*#?\s*(\d+)/);
+    return { text: `피처링${m ? ` #${m[1]}` : ''}`, kind };
+  }
+  if (kind === 'sugar') {
+    const m = t.match(/#\s*(\d+)/);
+    return { text: `슈가데이${m ? ` #${m[1]}` : ''}`, kind };
+  }
+  return { text: '전관', kind };
+}
+function perfBoundaryKeys(show) {
+  const perfs = (Array.isArray(show && show.performances) ? show.performances : [])
+    .filter((p) => p && p.date && p.time);
+  let first = '';
+  let last = '';
+  for (const p of perfs) {
+    const k = `${p.date} ${normTime(p.time) || String(p.time)}`;
+    if (!first || k < first) first = k;
+    if (!last || k > last) last = k;
+  }
+  return { first, last };
+}
+function perfBadgesOf(show, p, boundary) {
+  const out = [];
+  const badgeText = String((p && p.badge) || '').trim();
+  /* 기존 badge 에 적힌 첫공·막공도 자동 배지와 같은 스타일(is-first·is-last)로 보여 준다 */
+  const seriesKind = perfSeriesKind(badgeText);
+  const badgeKind = seriesKind
+    || (badgeText.includes('첫공') ? 'first' : (badgeText.includes('막공') ? 'last' : ''));
+  const noteBadge = perfNoteBadge(p && p.note);
+  /* 이미 배지가 있으면 그것을 보여 주고, 배지가 일반 '전관'뿐이면 note 의 구체 시리즈를 대신 보여 준다 */
+  if (seriesKind && seriesKind !== 'group') out.push({ text: badgeText, kind: seriesKind });
+  else if (seriesKind === 'group' && noteBadge && noteBadge.kind !== 'group') out.push(noteBadge);
+  else {
+    if (badgeText) out.push({ text: badgeText, kind: badgeKind });
+    if (noteBadge) out.push(noteBadge);
+  }
+  const key = p ? `${p.date} ${normTime(p.time) || String(p.time)}` : '';
+  const hasBadge = (label) => badgeText.includes(label) || out.some((b) => b.text.includes(label));
+  if (boundary && p && key === boundary.first && p.date === (show && show.periodStart) && !hasBadge('첫공')) {
+    out.push({ text: '첫공', kind: 'first' });
+  }
+  if (boundary && p && key === boundary.last && p.date === (show && show.periodEnd) && !hasBadge('막공')) {
+    out.push({ text: '막공', kind: 'last' });
+  }
+  return out;
+}
+
 /* ── 날짜 칸 → 그날 회차·이벤트 상세 시트 ──────────────────────────
    회차 목록을 아래에 길게 늘어놓는 대신, 달력에서 날짜를 누르면 그날 회차의
    전체 출연진과 `관람 예정 등록`(이미 담았으면 관극 카드 열기)을 보여 준다. */
@@ -8210,6 +8281,7 @@ function openShowDateSheet(show, iso) {
       </div>`;
   }).join('');
 
+  const perfBounds = perfBoundaryKeys(show);
   const perfHtml = perfs.map((p) => {
     const rec = recordForPerformance(show, p);
     /* 41차 — 이 회차에 걸리는 이벤트를 색 점 + 이름표로 함께 적는다 */
@@ -8217,7 +8289,7 @@ function openShowDateSheet(show, iso) {
     const tags = scopeEvents.map((ev) => `<span class="ds-evtag" style="--bar-c:${colorOf(ev.id)}">${esc(ev.title)}</span>`).join('');
     return `<div class="ds-perf${rec ? ' is-mine' : ''}">
         <div class="ds-perf-top"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>
-          ${p.badge ? `<span class="ds-badge">${esc(p.badge)}</span>` : ''}
+          ${perfBadgesOf(show, p, perfBounds).map((bd) => `<span class="ds-badge${bd.kind ? ` is-${bd.kind}` : ''}">${esc(bd.text)}</span>`).join('')}
           ${rec ? `<span class="ds-state">${rec.status === 'planned' ? '📅 관람 예정' : (rec.status === 'transfer' ? `🤝 ${transferLabel(rec)}` : '🎫 실예매')}</span>` : ''}</div>
         ${/* 57차 — 배우 칩을 시각 바로 아래로 올리고 크게 키운다(날짜를 누르는 이유가 「그날 누가 하나」라서) */ ''}
         <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
@@ -15337,6 +15409,10 @@ window.YMB = {
   parseReceiptSeatItems,
   /* 105차 — 배우칩 줄 배치 규칙 (검증용 손잡이) */
   castRowSizes,
+  /* 165차 — 회차 배지(첫공·막공 자동, 전관 시리즈) (검증용 손잡이) */
+  perfBadgesOf,
+  perfNoteBadge,
+  perfBoundaryKeys,
   castRowsFor,
   castLineIsTight,
   /* 103차 — 좌석별 양도·나눔·지출 계산 (검증용 손잡이) */
