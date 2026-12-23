@@ -145,7 +145,7 @@ function validate(data) {
 /* ── 정규화 ───────────────────────────────────────────────────────── */
 const cmpPerf = (a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
 
-function normalize(data) {
+export function normalize(data) {
   const out = { ...data, schemaVersion: SCHEMA, app: data.app || 'yeonmyu-board-v2', kind: 'show-catalog' };
   out.shows = asArray(data.shows).map((s) => {
     const perfMap = new Map();
@@ -153,29 +153,42 @@ function normalize(data) {
       if (!isDate(p.date) || !isTime(p.time)) continue;
       const key = `${p.date} ${p.time}`;
       if (perfMap.has(key)) continue;
-      const row = { date: p.date, time: p.time, cast: asArray(p.cast).map((n) => String(n).trim()).filter(Boolean) };
-      if (p.badge) row.badge = p.badge;
-      /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다. */
+      /* 고정 화이트리스트로 재조립하면 새로 붙는 필드(customPerf 등)가 지워진다.
+         기존 필드는 전부 보존하되, 아래 표준 필드만 정리한다. */
+      const row = {
+        ...p,
+        date: p.date,
+        time: p.time,
+        cast: asArray(p.cast).map((n) => String(n).trim()).filter(Boolean),
+      };
+      /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다.
+         문자열이 아니거나 trim 후 비어 있으면 제거한다. */
       if (typeof p.note === 'string' && p.note.trim()) row.note = p.note.trim();
+      else delete row.note;
       perfMap.set(key, row);
     }
     const events = asArray(s.events).map((e) => {
       const dates = Array.from(new Set(asArray(e.dates).filter(isDate))).sort();
-      /* 이벤트 원문 출처(sourceUrl)는 정규화에서 빠뜨리지 않는다.
-         빈 문자열·비-URL(javascript: 등)처럼 명백히 잘못된 값만 버린다. */
-      const sourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : '';
-      return {
+      /* 고정 화이트리스트로 재조립하면 times·images·sourceLabel·category·excludedDates 같은
+         새 필드가 지워진다. 기존 필드는 전부 보존하되 표준 필드만 정리한다. */
+      const row = {
+        ...e,
         id: e.id,
         title: e.title,
         place: e.place || '',
         timeText: e.timeText || '',
         desc: e.desc || '',
         url: e.url || '',
-        ...(isHttp(sourceUrl) ? { sourceUrl } : {}),
         dates,
         dateStart: isDate(e.dateStart) ? e.dateStart : dates[0] || '',
         dateEnd: isDate(e.dateEnd) ? e.dateEnd : dates[dates.length - 1] || '',
       };
+      /* 이벤트 원문 출처(sourceUrl)는 정규화에서 빠뜨리지 않는다.
+         빈 문자열·비-URL(javascript: 등)처럼 명백히 잘못된 값만 버린다. */
+      const sourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : '';
+      if (isHttp(sourceUrl)) row.sourceUrl = sourceUrl;
+      else delete row.sourceUrl;
+      return row;
     }).sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart)) || String(a.title).localeCompare(String(b.title), 'ko'));
 
     const cast = [];
@@ -332,7 +345,11 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err && err.stack ? err.stack : err);
-  process.exit(2);
-});
+/* 단위 테스트에서 normalize()를 import 할 때는 실행하지 않는다. */
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(err && err.stack ? err.stack : err);
+    process.exit(2);
+  });
+}
