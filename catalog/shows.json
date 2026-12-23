@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-22T21:28:15.112Z",
+  "generatedAt": "2026-12-23T21:30:48.820Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -1030,6 +1030,22 @@
           "claimable": false
         },
         {
+          "id": "ev-ws-hyegong-sale",
+          "title": "혜화로운 공연생활 출연 기념 타임세일 40%",
+          "place": "예스24티켓·티켓링크·연극열전 홈페이지",
+          "timeText": "판매 12/22(화) 17:00~12/23(수) 23:59 · 적용 12/22(화)~1/10(일)",
+          "desc": "전석 40% 할인 · 1인 4매 · 예매 시 [내 얘길 들어주셨죠] 권종 선택 · 잔여석에 한해 전 예매처에서 구매 가능",
+          "url": "https://x.com/thebestplays/status/2135284210160308482",
+          "sourceUrl": "https://x.com/thebestplays/status/2135284210160308482",
+          "dates": [
+            "2026-12-22",
+            "2026-12-23"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-23",
+          "claimable": false
+        },
+        {
           "id": "ev-ws-xmas-event",
           "title": "크리스마스 특별 커튼콜 & 럭키드로우",
           "place": "대학로 TOM 1관",
@@ -1062,22 +1078,6 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-ws-hyegong-sale",
-          "title": "혜화로운 공연생활 출연 기념 타임세일 40%",
-          "place": "예스24티켓·티켓링크·연극열전 홈페이지",
-          "timeText": "판매 12/22(화) 17:00~12/23(수) 23:59 · 적용 12/22(화)~1/10(일)",
-          "desc": "전석 40% 할인 · 1인 4매 · 예매 시 [내 얘길 들어주셨죠] 권종 선택 · 잔여석에 한해 전 예매처에서 구매 가능",
-          "url": "https://x.com/thebestplays/status/2135284210160308482",
-          "sourceUrl": "https://x.com/thebestplays/status/2135284210160308482",
-          "dates": [
-            "2026-12-22",
-            "2026-12-23"
-          ],
-          "dateStart": "2026-12-22",
-          "dateEnd": "2026-12-23",
           "claimable": false
         }
       ],
@@ -2469,6 +2469,21 @@
           "claimable": false
         },
         {
+          "id": "ev-sw-open4",
+          "title": "4차 티켓오픈 (2/9~3/1)",
+          "place": "티켓링크·NOL티켓",
+          "timeText": "오픈 12/29(화) 14:00 · 오픈 회차 2027-02-09(화)~03-01(월)",
+          "desc": "4차 티켓오픈 · 오픈 12/29(화) 오후 2시 · 오픈 회차 2027-02-09(화)~03-01(월) · 예매처 티켓링크·NOL티켓",
+          "url": "https://x.com/od_musical/status/2135239612075241494",
+          "sourceUrl": "https://x.com/od_musical/status/2135239612075241494",
+          "dates": [
+            "2026-12-29"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2026-12-29",
+          "claimable": false
+        },
+        {
           "id": "ev-sw-newyear",
           "title": "HAPPY NEW YEAR 캘린더 포스터",
           "place": "디큐브 링크아트센터",
@@ -2520,21 +2535,6 @@
           "dateStart": "2027-01-28",
           "dateEnd": "2027-01-31",
           "claimable": true
-        },
-        {
-          "id": "ev-sw-open4",
-          "title": "4차 티켓오픈 (2/9~3/1)",
-          "place": "티켓링크·NOL티켓",
-          "timeText": "오픈 12/29(화) 14:00 · 오픈 회차 2027-02-09(화)~03-01(월)",
-          "desc": "4차 티켓오픈 · 오픈 12/29(화) 오후 2시 · 오픈 회차 2027-02-09(화)~03-01(월) · 예매처 티켓링크·NOL티켓",
-          "url": "https://x.com/od_musical/status/2135239612075241494",
-          "sourceUrl": "https://x.com/od_musical/status/2135239612075241494",
-          "dates": [
-            "2026-12-29"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2026-12-29",
-          "claimable": false
         }
       ],
       "updatedAt": "2026-12-23T04:30:00.000Z",
@@ -4366,21 +4366,6 @@
           "claimable": false
         },
         {
-          "id": "ev-intra-graeyday",
-          "title": "혜공 그래이공DAY 전관",
-          "place": "예스24 티켓",
-          "timeText": "12/30 16:00·20:00 · 12/31 20:00 (티켓오픈 12/7 13:00)",
-          "desc": "혜화로운 공연생활 X 예스24 전관 회차",
-          "url": "https://x.com/mbz_company/status/2128716489188614297",
-          "dates": [
-            "2026-12-30",
-            "2026-12-31"
-          ],
-          "dateStart": "2026-12-30",
-          "dateEnd": "2026-12-31",
-          "claimable": false
-        },
-        {
           "id": "ev-intra-cast1222",
           "title": "캐스팅 변경 — 12/29 20:00 · 1/23~24 앙쥬 역",
           "place": "충무아트센터 중극장 블랙",
@@ -4395,6 +4380,21 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-24",
+          "claimable": false
+        },
+        {
+          "id": "ev-intra-graeyday",
+          "title": "혜공 그래이공DAY 전관",
+          "place": "예스24 티켓",
+          "timeText": "12/30 16:00·20:00 · 12/31 20:00 (티켓오픈 12/7 13:00)",
+          "desc": "혜화로운 공연생활 X 예스24 전관 회차",
+          "url": "https://x.com/mbz_company/status/2128716489188614297",
+          "dates": [
+            "2026-12-30",
+            "2026-12-31"
+          ],
+          "dateStart": "2026-12-30",
+          "dateEnd": "2026-12-31",
           "claimable": false
         }
       ],
@@ -7020,6 +7020,11 @@
         },
         {
           "date": "2026-12-23",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-23",
           "time": "20:00",
           "cast": [
             "임별",
@@ -7541,6 +7546,21 @@
           "claimable": false
         },
         {
+          "id": "ev-nar-md-mini",
+          "title": "MD 판매 안내 — Mini 페라이올로 (38,000원)",
+          "place": "예스24 스테이지 1관 MD부스",
+          "timeText": "12/22(화) 공연부터",
+          "desc": "Mini 페라이올로 38,000원 · 금일부터 MD부스에서 구매 가능",
+          "url": "https://x.com/sum_navi/status/2135294637384540199",
+          "sourceUrl": "https://x.com/sum_navi/status/2135294637384540199",
+          "dates": [
+            "2026-12-22"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-22",
+          "claimable": false
+        },
+        {
           "id": "ev-nar-open2",
           "title": "2차 티켓오픈 (1/12~1/31)",
           "place": "예스24·티켓링크",
@@ -7611,26 +7631,6 @@
           "claimable": true
         },
         {
-          "id": "ev-nar-coupon-week",
-          "title": "쿠폰팩 증정 위크",
-          "place": "예스24 스테이지 1관",
-          "timeText": "1/26(화)~1/31(일) · 9회차",
-          "desc": "당일 유료 티켓 1매당 쿠폰팩 1매 증정 · 구성: 더블 적립권(재관람카드 도장 1개 추가 적립 · 6회차 적립 시 새 재관람 카드 발급(1회차)) / 할인 증빙 패스(복지 할인 불가) / 전석 50% 할인권(웹·앱 [마리아브론 재관람 카드 50%] 권종 선택 · 현장예매 가능) / MD 상품 3,000원 할인권(타 할인 중복 불가) · 쿠폰 사용 기간 2/2(화)~3/14(일) · 해당 회차 MD 부스 운영 시간에만 수령 가능(공연 시작 1시간 전~10분 전, 공연 종료 후 10분까지) · 지난 회차 수령 불가",
-          "url": "https://x.com/sum_navi/status/2135299600001228817",
-          "sourceUrl": "https://x.com/sum_navi/status/2135299600001228817",
-          "dates": [
-            "2027-01-26",
-            "2027-01-27",
-            "2027-01-28",
-            "2027-01-29",
-            "2027-01-30",
-            "2027-01-31"
-          ],
-          "dateStart": "2027-01-26",
-          "dateEnd": "2027-01-31",
-          "claimable": true
-        },
-        {
           "id": "ev-nar-greeting",
           "title": "첫·막공 무대인사",
           "place": "예스24 스테이지 1관",
@@ -7650,22 +7650,27 @@
           "claimable": false
         },
         {
-          "id": "ev-nar-md-mini",
-          "title": "MD 판매 안내 — Mini 페라이올로 (38,000원)",
-          "place": "예스24 스테이지 1관 MD부스",
-          "timeText": "12/22(화) 공연부터",
-          "desc": "Mini 페라이올로 38,000원 · 금일부터 MD부스에서 구매 가능",
-          "url": "https://x.com/sum_navi/status/2135294637384540199",
-          "sourceUrl": "https://x.com/sum_navi/status/2135294637384540199",
+          "id": "ev-nar-coupon-week",
+          "title": "쿠폰팩 증정 위크",
+          "place": "예스24 스테이지 1관",
+          "timeText": "1/26(화)~1/31(일) · 9회차",
+          "desc": "당일 유료 티켓 1매당 쿠폰팩 1매 증정 · 구성: 더블 적립권(재관람카드 도장 1개 추가 적립 · 6회차 적립 시 새 재관람 카드 발급(1회차)) / 할인 증빙 패스(복지 할인 불가) / 전석 50% 할인권(웹·앱 [마리아브론 재관람 카드 50%] 권종 선택 · 현장예매 가능) / MD 상품 3,000원 할인권(타 할인 중복 불가) · 쿠폰 사용 기간 2/2(화)~3/14(일) · 해당 회차 MD 부스 운영 시간에만 수령 가능(공연 시작 1시간 전~10분 전, 공연 종료 후 10분까지) · 지난 회차 수령 불가",
+          "url": "https://x.com/sum_navi/status/2135299600001228817",
+          "sourceUrl": "https://x.com/sum_navi/status/2135299600001228817",
           "dates": [
-            "2026-12-22"
+            "2027-01-26",
+            "2027-01-27",
+            "2027-01-28",
+            "2027-01-29",
+            "2027-01-30",
+            "2027-01-31"
           ],
-          "dateStart": "2026-12-22",
-          "dateEnd": "2026-12-22",
-          "claimable": false
+          "dateStart": "2027-01-26",
+          "dateEnd": "2027-01-31",
+          "claimable": true
         }
       ],
-      "updatedAt": "2026-12-23T04:30:00.000Z",
+      "updatedAt": "2026-12-23T21:29:40.807Z",
       "castRoles": {
         "나르치스": [
           "문성일",
@@ -10819,6 +10824,39 @@
           "claimable": true
         },
         {
+          "id": "ev-mah-programbook",
+          "title": "MD 판매 안내 — 프로그램북 (13,000원)",
+          "place": "MD부스",
+          "timeText": "12/22(화) 공연부터",
+          "desc": "프로그램북 13,000원 · 금일 공연부터 MD부스에서 구매 가능",
+          "url": "https://x.com/m_mahagonny/status/2135305651714937206",
+          "sourceUrl": "https://x.com/m_mahagonny/status/2135305651714937206",
+          "dates": [
+            "2026-12-22"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-22",
+          "claimable": false
+        },
+        {
+          "id": "ev-mah-xmas-gift",
+          "title": "크리스마스 이벤트 — 크리스마스 LED 반지 증정",
+          "place": "링크아트센터 페이코홀",
+          "timeText": "12/24(목)~12/27(일)",
+          "desc": "마하고니와 크리스마스를 함께해 주시는 관객분들께 크리스마스 LED 반지 증정 · 매표소에서 티켓 수령 시 유료 티켓 1매당 1개 랜덤 증정 · 증정된 LED 반지는 커튼콜 시 사용 가능",
+          "url": "https://x.com/m_mahagonny/status/2135254752552530362",
+          "sourceUrl": "https://x.com/m_mahagonny/status/2135254752552530362",
+          "dates": [
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+            "2026-12-27"
+          ],
+          "dateStart": "2026-12-24",
+          "dateEnd": "2026-12-27",
+          "claimable": true
+        },
+        {
           "id": "ev-mah-sing1",
           "title": "싱어롱 올데이",
           "place": "링크아트센터 페이코홀",
@@ -10846,39 +10884,6 @@
           ],
           "dateStart": "2027-01-02",
           "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-mah-xmas-gift",
-          "title": "크리스마스 이벤트 — 크리스마스 LED 반지 증정",
-          "place": "링크아트센터 페이코홀",
-          "timeText": "12/24(목)~12/27(일)",
-          "desc": "마하고니와 크리스마스를 함께해 주시는 관객분들께 크리스마스 LED 반지 증정 · 매표소에서 티켓 수령 시 유료 티켓 1매당 1개 랜덤 증정 · 증정된 LED 반지는 커튼콜 시 사용 가능",
-          "url": "https://x.com/m_mahagonny/status/2135254752552530362",
-          "sourceUrl": "https://x.com/m_mahagonny/status/2135254752552530362",
-          "dates": [
-            "2026-12-24",
-            "2026-12-25",
-            "2026-12-26",
-            "2026-12-27"
-          ],
-          "dateStart": "2026-12-24",
-          "dateEnd": "2026-12-27",
-          "claimable": true
-        },
-        {
-          "id": "ev-mah-programbook",
-          "title": "MD 판매 안내 — 프로그램북 (13,000원)",
-          "place": "MD부스",
-          "timeText": "12/22(화) 공연부터",
-          "desc": "프로그램북 13,000원 · 금일 공연부터 MD부스에서 구매 가능",
-          "url": "https://x.com/m_mahagonny/status/2135305651714937206",
-          "sourceUrl": "https://x.com/m_mahagonny/status/2135305651714937206",
-          "dates": [
-            "2026-12-22"
-          ],
-          "dateStart": "2026-12-22",
-          "dateEnd": "2026-12-22",
           "claimable": false
         }
       ],
@@ -55590,6 +55595,21 @@
           "claimable": false
         },
         {
+          "id": "ev-tc-cast1222",
+          "title": "캐스팅 변경 — 12/22 19:30 미스 프로스",
+          "place": "광림아트센터 BBCH홀",
+          "timeText": "12/22(화) 19:30",
+          "desc": "미스 프로스 役 최나래 배우 건강상의 이유로 12/22(화) 19:30 공연 미스 프로스役 최나래 → 나유진 변경 · 캐스팅 변경에 따른 취소·환불은 수수료 없이 예매처 고객센터 문의(무료 취소 시한 12/22 17:00까지, 웹/앱 직접 취소 시 수수료 발생) · NOL 고객센터 1544-1555 · 예스24 고객센터 1544-6399 · 멜론티켓 고객센터 1899-0042 · 쇼노트 고객센터 02-3485-8700",
+          "url": "https://x.com/shownote/status/2135238908170629523",
+          "sourceUrl": "https://x.com/shownote/status/2135238908170629523",
+          "dates": [
+            "2026-12-22"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-22",
+          "claimable": false
+        },
+        {
           "id": "ev-dc-curtain-xmas",
           "title": "크리스마스 커튼콜 위크",
           "place": "광림아트센터 BBCH홀",
@@ -55643,21 +55663,6 @@
           ],
           "dateStart": "2027-01-09",
           "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-tc-cast1222",
-          "title": "캐스팅 변경 — 12/22 19:30 미스 프로스",
-          "place": "광림아트센터 BBCH홀",
-          "timeText": "12/22(화) 19:30",
-          "desc": "미스 프로스 役 최나래 배우 건강상의 이유로 12/22(화) 19:30 공연 미스 프로스役 최나래 → 나유진 변경 · 캐스팅 변경에 따른 취소·환불은 수수료 없이 예매처 고객센터 문의(무료 취소 시한 12/22 17:00까지, 웹/앱 직접 취소 시 수수료 발생) · NOL 고객센터 1544-1555 · 예스24 고객센터 1544-6399 · 멜론티켓 고객센터 1899-0042 · 쇼노트 고객센터 02-3485-8700",
-          "url": "https://x.com/shownote/status/2135238908170629523",
-          "sourceUrl": "https://x.com/shownote/status/2135238908170629523",
-          "dates": [
-            "2026-12-22"
-          ],
-          "dateStart": "2026-12-22",
-          "dateEnd": "2026-12-22",
           "claimable": false
         }
       ],
@@ -58628,6 +58633,21 @@
           "claimable": true
         },
         {
+          "id": "ev-sgh-lastopen",
+          "title": "마지막 티켓 오픈 (1/4~1/10) 캐스팅 스케줄",
+          "place": "큐씨어터",
+          "timeText": "공지 12/22(화) 18:26 · 대상 2027-01-04(월)~01-10(일) 8회차",
+          "desc": "마지막 티켓 오픈 스케줄 안내 — 1/4(월)~1/10(일) 8회차 캐스팅 스케줄 공개 · 오픈 일시는 공지 본문·이미지에 미표기 · 1/9(토) 15:00·19:00 및 1/10(일) 14:00·18:00 회차는 이미지에 매진 표시",
+          "url": "https://x.com/pj_deboun/status/2135305859353940041",
+          "sourceUrl": "https://x.com/pj_deboun/status/2135305859353940041",
+          "dates": [
+            "2026-12-22"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-22",
+          "claimable": false
+        },
+        {
           "id": "ev-sgh-cross-curtain",
           "title": "크로스 스페셜 커튼콜 (12/23~12/26)",
           "place": "큐씨어터",
@@ -58646,6 +58666,21 @@
           "claimable": false
         },
         {
+          "id": "ev-sgh-filming",
+          "title": "공연 실황 촬영 (12/24 20:00)",
+          "place": "큐씨어터",
+          "timeText": "12/24(목) 20:00",
+          "desc": "음악극 <설강화>의 기록 및 보존을 위한 공연 실황 촬영 예정 · 당일 객석 내 촬영용 카메라 및 관련 장비 설치, 공연 중 촬영 진행 · 촬영은 공연 진행에 지장이 없는 범위 내에서 이루어짐",
+          "url": "https://x.com/pj_deboun/status/2135578224361193694",
+          "sourceUrl": "https://x.com/pj_deboun/status/2135578224361193694",
+          "dates": [
+            "2026-12-24"
+          ],
+          "dateStart": "2026-12-24",
+          "dateEnd": "2026-12-24",
+          "claimable": false
+        },
+        {
           "id": "ev-sgh-goodbye-card",
           "title": "굿바이 포토카드 증정 데이",
           "place": "큐씨어터(티켓부스)",
@@ -58660,36 +58695,6 @@
           "dateStart": "2026-12-27",
           "dateEnd": "2026-12-28",
           "claimable": true
-        },
-        {
-          "id": "ev-sgh-lastopen",
-          "title": "마지막 티켓 오픈 (1/4~1/10) 캐스팅 스케줄",
-          "place": "큐씨어터",
-          "timeText": "공지 12/22(화) 18:26 · 대상 2027-01-04(월)~01-10(일) 8회차",
-          "desc": "마지막 티켓 오픈 스케줄 안내 — 1/4(월)~1/10(일) 8회차 캐스팅 스케줄 공개 · 오픈 일시는 공지 본문·이미지에 미표기 · 1/9(토) 15:00·19:00 및 1/10(일) 14:00·18:00 회차는 이미지에 매진 표시",
-          "url": "https://x.com/pj_deboun/status/2135305859353940041",
-          "sourceUrl": "https://x.com/pj_deboun/status/2135305859353940041",
-          "dates": [
-            "2026-12-22"
-          ],
-          "dateStart": "2026-12-22",
-          "dateEnd": "2026-12-22",
-          "claimable": false
-        },
-        {
-          "id": "ev-sgh-filming",
-          "title": "공연 실황 촬영 (12/24 20:00)",
-          "place": "큐씨어터",
-          "timeText": "12/24(목) 20:00",
-          "desc": "음악극 <설강화>의 기록 및 보존을 위한 공연 실황 촬영 예정 · 당일 객석 내 촬영용 카메라 및 관련 장비 설치, 공연 중 촬영 진행 · 촬영은 공연 진행에 지장이 없는 범위 내에서 이루어짐",
-          "url": "https://x.com/pj_deboun/status/2135578224361193694",
-          "sourceUrl": "https://x.com/pj_deboun/status/2135578224361193694",
-          "dates": [
-            "2026-12-24"
-          ],
-          "dateStart": "2026-12-24",
-          "dateEnd": "2026-12-24",
-          "claimable": false
         }
       ],
       "kopisId": "PF304882",
@@ -68504,6 +68509,21 @@
           "claimable": false
         },
         {
+          "id": "ev-rnj-xmassale",
+          "title": "크리스마스 타임세일 — VIP/R석 40% · S/A석 50%",
+          "place": "예매처",
+          "timeText": "판매 12/23(수) · 적용 12/24(목)~12/27(일)",
+          "desc": "VIP석·R석 40% · S석·A석 50% 할인 · 1인 4매 · 예매 시 해당 권종 선택 필수",
+          "url": "https://x.com/musical_rnj/status/2135541560741888319",
+          "sourceUrl": "https://x.com/musical_rnj/status/2135541560741888319",
+          "dates": [
+            "2026-12-23"
+          ],
+          "dateStart": "2026-12-23",
+          "dateEnd": "2026-12-23",
+          "claimable": false
+        },
+        {
           "id": "ev-rnj-postcard",
           "title": "엽서 증정 데이",
           "place": "매표소",
@@ -68541,21 +68561,6 @@
           ],
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-10",
-          "claimable": false
-        },
-        {
-          "id": "ev-rnj-xmassale",
-          "title": "크리스마스 타임세일 — VIP/R석 40% · S/A석 50%",
-          "place": "예매처",
-          "timeText": "판매 12/23(수) · 적용 12/24(목)~12/27(일)",
-          "desc": "VIP석·R석 40% · S석·A석 50% 할인 · 1인 4매 · 예매 시 해당 권종 선택 필수",
-          "url": "https://x.com/musical_rnj/status/2135541560741888319",
-          "sourceUrl": "https://x.com/musical_rnj/status/2135541560741888319",
-          "dates": [
-            "2026-12-23"
-          ],
-          "dateStart": "2026-12-23",
-          "dateEnd": "2026-12-23",
           "claimable": false
         }
       ],
@@ -78031,21 +78036,6 @@
           "claimable": true
         },
         {
-          "id": "ev-sc-qna",
-          "title": "관객과의 대화 — 김달중 연출",
-          "place": "링크아트센터 벅스홀",
-          "timeText": "12/29(화) 20:00 공연 종료 후",
-          "desc": "연극 <슛 더 크로우> 김달중 연출과 함께하는 관객과의 대화 · 12/29(화) 20:00 공연 종료 후 약 10분 휴식 뒤 무대 위에서 진행 · 최대 40분 · 사전 질문 접수 12/22(화)~12/27(일) 구글폼(https://forms.gle/USb832DBhRibyYoA8) · 모든 촬영 및 녹취 불가 · 중간 퇴장 시 재입장 불가 · MD부스는 공연 종료 후 10분간 운영(관객과의 대화 종료 후 미운영) · 휴식시간 동안 화장실 이용 가능",
-          "url": "https://x.com/ShootTheCrow_KR/status/2135273998548398382",
-          "sourceUrl": "https://x.com/ShootTheCrow_KR/status/2135273998548398382",
-          "dates": [
-            "2026-12-29"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2026-12-29",
-          "claimable": false
-        },
-        {
           "id": "ev-sc-open3",
           "title": "3차 티켓오픈 (1/12~1/31)",
           "place": "티켓링크·예스24티켓",
@@ -78058,6 +78048,21 @@
           ],
           "dateStart": "2026-12-24",
           "dateEnd": "2026-12-24",
+          "claimable": false
+        },
+        {
+          "id": "ev-sc-qna",
+          "title": "관객과의 대화 — 김달중 연출",
+          "place": "링크아트센터 벅스홀",
+          "timeText": "12/29(화) 20:00 공연 종료 후",
+          "desc": "연극 <슛 더 크로우> 김달중 연출과 함께하는 관객과의 대화 · 12/29(화) 20:00 공연 종료 후 약 10분 휴식 뒤 무대 위에서 진행 · 최대 40분 · 사전 질문 접수 12/22(화)~12/27(일) 구글폼(https://forms.gle/USb832DBhRibyYoA8) · 모든 촬영 및 녹취 불가 · 중간 퇴장 시 재입장 불가 · MD부스는 공연 종료 후 10분간 운영(관객과의 대화 종료 후 미운영) · 휴식시간 동안 화장실 이용 가능",
+          "url": "https://x.com/ShootTheCrow_KR/status/2135273998548398382",
+          "sourceUrl": "https://x.com/ShootTheCrow_KR/status/2135273998548398382",
+          "dates": [
+            "2026-12-29"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2026-12-29",
           "claimable": false
         }
       ],
@@ -82029,6 +82034,23 @@
           "claimable": false
         },
         {
+          "id": "ev-pw-hyegong-sale",
+          "title": "혜화로운 공연생활 공부방송 기념 타임세일 — R,S석 50%",
+          "place": "예스24티켓·티켓링크·네이버예약",
+          "timeText": "판매 12/23(수) 10:00~12/25(금) 23:59 · 적용 12/23(수)~1/17(일)",
+          "desc": "R,S석 50% 할인 · 1인 2매 · 예매 시 [달빛이 이 밤을 비추듯 당신이 나를 부르네] 권종 선택 · 웹/모바일 예매 시 적용",
+          "url": "https://x.com/companyrang/status/2135541158235537834",
+          "sourceUrl": "https://x.com/companyrang/status/2135541158235537834",
+          "dates": [
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-25"
+          ],
+          "dateStart": "2026-12-23",
+          "dateEnd": "2026-12-25",
+          "claimable": false
+        },
+        {
           "id": "ev-pw-curtain",
           "title": "1차 스페셜 커튼콜 이벤트",
           "place": "플러스씨어터",
@@ -82046,23 +82068,6 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-pw-hyegong-sale",
-          "title": "혜화로운 공연생활 공부방송 기념 타임세일 — R,S석 50%",
-          "place": "예스24티켓·티켓링크·네이버예약",
-          "timeText": "판매 12/23(수) 10:00~12/25(금) 23:59 · 적용 12/23(수)~1/17(일)",
-          "desc": "R,S석 50% 할인 · 1인 2매 · 예매 시 [달빛이 이 밤을 비추듯 당신이 나를 부르네] 권종 선택 · 웹/모바일 예매 시 적용",
-          "url": "https://x.com/companyrang/status/2135541158235537834",
-          "sourceUrl": "https://x.com/companyrang/status/2135541158235537834",
-          "dates": [
-            "2026-12-23",
-            "2026-12-24",
-            "2026-12-25"
-          ],
-          "dateStart": "2026-12-23",
-          "dateEnd": "2026-12-25",
           "claimable": false
         }
       ],
@@ -84691,6 +84696,22 @@
           "claimable": false
         },
         {
+          "id": "ev-hs-xmas-sale",
+          "title": "크리스마스 기념 타임세일 40%",
+          "place": "예스24티켓·티켓링크",
+          "timeText": "판매 12/23(수) 10:00~12/24(목) 23:59 · 적용 12/23(수)~12/27(일)",
+          "desc": "전석 40% 할인 · 1인 4매 · 예매 시 [크리스마스 기념 타임세일] 권종 선택 · 잔여석에 한해 온라인 예매만 가능(현장 구매 시 적용 불가)",
+          "url": "https://x.com/arthus_initium/status/2135544813961564634",
+          "sourceUrl": "https://x.com/arthus_initium/status/2135544813961564634",
+          "dates": [
+            "2026-12-23",
+            "2026-12-24"
+          ],
+          "dateStart": "2026-12-23",
+          "dateEnd": "2026-12-24",
+          "claimable": false
+        },
+        {
           "id": "ev-hs-special-curtain",
           "title": "스페셜 커튼콜 (12/29~1/3)",
           "place": "예스24스테이지 3관",
@@ -84708,22 +84729,6 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-hs-xmas-sale",
-          "title": "크리스마스 기념 타임세일 40%",
-          "place": "예스24티켓·티켓링크",
-          "timeText": "판매 12/23(수) 10:00~12/24(목) 23:59 · 적용 12/23(수)~12/27(일)",
-          "desc": "전석 40% 할인 · 1인 4매 · 예매 시 [크리스마스 기념 타임세일] 권종 선택 · 잔여석에 한해 온라인 예매만 가능(현장 구매 시 적용 불가)",
-          "url": "https://x.com/arthus_initium/status/2135544813961564634",
-          "sourceUrl": "https://x.com/arthus_initium/status/2135544813961564634",
-          "dates": [
-            "2026-12-23",
-            "2026-12-24"
-          ],
-          "dateStart": "2026-12-23",
-          "dateEnd": "2026-12-24",
           "claimable": false
         }
       ],
@@ -85489,6 +85494,21 @@
           "claimable": false
         },
         {
+          "id": "ev-wbb-studycast",
+          "title": "혜화로운 공연생활 공부방송 — 배우 4인 출연",
+          "place": "온라인 방송(혜화로운 공연생활)",
+          "timeText": "12/29(화) 22:10 예정 · 질문 접수 12/24(목) 12:00까지",
+          "desc": "혜화로운 공연생활 #공부방송 with 이형훈·유희제·전혜주·문성일 배우 · 12/29(화) 밤 10시 10분경 방송 예정 · 작품 질문 사전 접수 12/24(목) 낮 12시까지(질문 링크 https://url.kr/dksqq5) · 보내주신 질문은 방송을 통해 답변 예정",
+          "url": "https://x.com/tank_of_fire/status/2135238907440603543",
+          "sourceUrl": "https://x.com/tank_of_fire/status/2135238907440603543",
+          "dates": [
+            "2026-12-29"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2026-12-29",
+          "claimable": false
+        },
+        {
           "id": "ev-wbb-cast1231",
           "title": "캐스팅 변경 — 12/31 20:00 제레미",
           "place": "링크 더 스페이스 2관",
@@ -85584,21 +85604,6 @@
           ],
           "dateStart": "2027-01-17",
           "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-wbb-studycast",
-          "title": "혜화로운 공연생활 공부방송 — 배우 4인 출연",
-          "place": "온라인 방송(혜화로운 공연생활)",
-          "timeText": "12/29(화) 22:10 예정 · 질문 접수 12/24(목) 12:00까지",
-          "desc": "혜화로운 공연생활 #공부방송 with 이형훈·유희제·전혜주·문성일 배우 · 12/29(화) 밤 10시 10분경 방송 예정 · 작품 질문 사전 접수 12/24(목) 낮 12시까지(질문 링크 https://url.kr/dksqq5) · 보내주신 질문은 방송을 통해 답변 예정",
-          "url": "https://x.com/tank_of_fire/status/2135238907440603543",
-          "sourceUrl": "https://x.com/tank_of_fire/status/2135238907440603543",
-          "dates": [
-            "2026-12-29"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2026-12-29",
           "claimable": false
         }
       ],
@@ -100056,6 +100061,22 @@
           "claimable": false
         },
         {
+          "id": "ev-book-xmas-gift",
+          "title": "메리크리스마스! 소설책 증정",
+          "place": "링크더스토리(구. 세우아트센터 1관)",
+          "timeText": "12/24(목) 19:30 · 12/25(금) 14:00·18:00",
+          "desc": "VIP석 유료 예매자 중 랜덤으로 <도둑맞은 책> 소설책 증정 · 회차당 20권 · 당일 VIP석 유료 티켓 예매자 중 랜덤 증정 · 티켓 봉투 내 <도둑맞은 책> 소설책 교환권 동봉 · 당첨 회차의 MD부스 운영 시간에만 수령 가능",
+          "url": "https://x.com/mhicon_musical/status/2135584610662969856",
+          "sourceUrl": "https://x.com/mhicon_musical/status/2135584610662969856",
+          "dates": [
+            "2026-12-24",
+            "2026-12-25"
+          ],
+          "dateStart": "2026-12-24",
+          "dateEnd": "2026-12-25",
+          "claimable": false
+        },
+        {
           "id": "ev-book-filming",
           "title": "공연 실황 촬영 (12/26 15:00)",
           "place": "링크더스토리 1관",
@@ -100109,22 +100130,6 @@
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-10",
           "claimable": true
-        },
-        {
-          "id": "ev-book-xmas-gift",
-          "title": "메리크리스마스! 소설책 증정",
-          "place": "링크더스토리(구. 세우아트센터 1관)",
-          "timeText": "12/24(목) 19:30 · 12/25(금) 14:00·18:00",
-          "desc": "VIP석 유료 예매자 중 랜덤으로 <도둑맞은 책> 소설책 증정 · 회차당 20권 · 당일 VIP석 유료 티켓 예매자 중 랜덤 증정 · 티켓 봉투 내 <도둑맞은 책> 소설책 교환권 동봉 · 당첨 회차의 MD부스 운영 시간에만 수령 가능",
-          "url": "https://x.com/mhicon_musical/status/2135584610662969856",
-          "sourceUrl": "https://x.com/mhicon_musical/status/2135584610662969856",
-          "dates": [
-            "2026-12-24",
-            "2026-12-25"
-          ],
-          "dateStart": "2026-12-24",
-          "dateEnd": "2026-12-25",
-          "claimable": false
         }
       ],
       "kopisId": "PF306492",
@@ -111972,6 +111977,141 @@
             "이승원"
           ],
           "badge": "막공"
+        },
+        {
+          "date": "2027-01-05",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-06",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-06",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-07",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-08",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-09",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-09",
+          "time": "19:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-10",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-10",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-12",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-13",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-13",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-14",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-15",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-16",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-16",
+          "time": "19:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-17",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-17",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-19",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-20",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-20",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-21",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-22",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-23",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-23",
+          "time": "19:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-24",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-24",
+          "time": "18:00",
+          "cast": []
         }
       ],
       "events": [
@@ -112324,7 +112464,7 @@
       "kopisId": "PF308710",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-10T18:00:03+09:00",
-      "updatedAt": "2026-12-19T12:34:37.000Z",
+      "updatedAt": "2026-12-23T21:29:18.537Z",
       "castRoles": {
         "싸진": [
           "김아론",
@@ -118025,6 +118165,22 @@
       ],
       "events": [
         {
+          "id": "ev-ham-cupchallenge",
+          "title": "컵차기 챌린지 타임세일 — R/S석 45%",
+          "place": "국립극장·NOL",
+          "timeText": "판매 12/23(수) 12:00~12/24(목) 09:59 · 적용 1/5(화)~1/17(일)",
+          "desc": "배우 컵차기 챌린지 45회 성공으로 R/S석 45% 할인 확정 · 1인 2매 · 예매 시 [컵차기 챌린지] 권종 선택 시 할인 적용",
+          "url": "https://x.com/parkcompany1/status/2135571567929385057",
+          "sourceUrl": "https://x.com/parkcompany1/status/2135571567929385057",
+          "dates": [
+            "2026-12-23",
+            "2026-12-24"
+          ],
+          "dateStart": "2026-12-23",
+          "dateEnd": "2026-12-24",
+          "claimable": false
+        },
+        {
           "id": "ev-306600-pkg3",
           "title": "3인 패키지 할인 20%",
           "place": "NOL티켓·국립극장",
@@ -118475,22 +118631,6 @@
           ],
           "dateStart": "2027-01-07",
           "dateEnd": "2027-02-05",
-          "claimable": false
-        },
-        {
-          "id": "ev-ham-cupchallenge",
-          "title": "컵차기 챌린지 타임세일 — R/S석 45%",
-          "place": "국립극장·NOL",
-          "timeText": "판매 12/23(수) 12:00~12/24(목) 09:59 · 적용 1/5(화)~1/17(일)",
-          "desc": "배우 컵차기 챌린지 45회 성공으로 R/S석 45% 할인 확정 · 1인 2매 · 예매 시 [컵차기 챌린지] 권종 선택 시 할인 적용",
-          "url": "https://x.com/parkcompany1/status/2135571567929385057",
-          "sourceUrl": "https://x.com/parkcompany1/status/2135571567929385057",
-          "dates": [
-            "2026-12-23",
-            "2026-12-24"
-          ],
-          "dateStart": "2026-12-23",
-          "dateEnd": "2026-12-24",
           "claimable": false
         }
       ],
@@ -128956,6 +129096,36 @@
       ],
       "events": [
         {
+          "id": "ev-pf294163-open1",
+          "title": "비더슈탄트 1차 티켓 오픈 (7/23~8/9)",
+          "place": "NOL티켓",
+          "timeText": "2026.06.19(금) 11:00",
+          "desc": "1차 티켓 오픈 — 7/23(목)~8/9(일) 공연 · NOL티켓 단독",
+          "url": "https://x.com/Librarytheatre_/status/2067457276382753274",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2067457276382753274",
+          "dates": [
+            "2026-06-19"
+          ],
+          "dateStart": "2026-06-19",
+          "dateEnd": "2026-06-19",
+          "claimable": false
+        },
+        {
+          "id": "ev-pf294163-open2",
+          "title": "비더슈탄트 2차 티켓 오픈 (8/11~8/30)",
+          "place": "NOL티켓",
+          "timeText": "2026.07.09(목) 11:00",
+          "desc": "2차 티켓 오픈 — 8/11(화)~8/30(일) 공연 · NOL티켓 단독",
+          "url": "https://x.com/Librarytheatre_/status/2072508054541889777",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2072508054541889777",
+          "dates": [
+            "2026-07-09"
+          ],
+          "dateStart": "2026-07-09",
+          "dateEnd": "2026-07-09",
+          "claimable": false
+        },
+        {
           "id": "ev-pf294163-ts-open",
           "title": "개막 기념 타임세일 (전석 35%)",
           "place": "NOL티켓",
@@ -129002,6 +129172,167 @@
           "dateStart": "2026-07-28",
           "dateEnd": "2026-08-30",
           "claimable": false
+        },
+        {
+          "id": "ev-pf294163-ts-topping",
+          "title": "NOL티켓 토핑데이 (전석 45%)",
+          "place": "NOL티켓",
+          "timeText": "판매 7/30(목) 10:00~23:59 · 적용 7/30(목)~8/16(일) 전석 45%",
+          "desc": "NOL티켓 토핑데이 — 전석 45% · 유효기간 7/30~8/16 · 적용 7/30~8/16 공연",
+          "url": "https://x.com/Librarytheatre_/status/2082632269554983137",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2082632269554983137",
+          "dates": [
+            "2026-07-30",
+            "2026-07-31",
+            "2026-08-01",
+            "2026-08-02",
+            "2026-08-03",
+            "2026-08-04",
+            "2026-08-05",
+            "2026-08-06",
+            "2026-08-07",
+            "2026-08-08",
+            "2026-08-09",
+            "2026-08-10",
+            "2026-08-11",
+            "2026-08-12",
+            "2026-08-13",
+            "2026-08-14",
+            "2026-08-15",
+            "2026-08-16"
+          ],
+          "dateStart": "2026-07-30",
+          "dateEnd": "2026-08-16",
+          "claimable": false
+        },
+        {
+          "id": "ev-pf294163-gift-selfie-week",
+          "title": "셀카 포토카드 증정 위크 (8/4~8/9)",
+          "place": "링크아트센터드림 드림 1관",
+          "timeText": "8/4(화)~8/9(일) 해당 회차",
+          "desc": "셀카 포토카드 증정 위크 — 해당 기간 관람객 증정",
+          "url": "https://x.com/Librarytheatre_/status/2081907492842516801",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2081907492842516801",
+          "dates": [
+            "2026-08-04",
+            "2026-08-05",
+            "2026-08-06",
+            "2026-08-07",
+            "2026-08-08",
+            "2026-08-09"
+          ],
+          "dateStart": "2026-08-04",
+          "dateEnd": "2026-08-09",
+          "claimable": true
+        },
+        {
+          "id": "ev-pf294163-open3",
+          "title": "비더슈탄트 3차 티켓 오픈 (9/1~9/20)",
+          "place": "NOL티켓",
+          "timeText": "2026.08.06(목) 11:00",
+          "desc": "3차 티켓 오픈 — 9/1(화)~9/20(일) 공연 · NOL티켓 단독",
+          "url": "https://x.com/Librarytheatre_/status/2083100361817006535",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2083100361817006535",
+          "dates": [
+            "2026-08-06"
+          ],
+          "dateStart": "2026-08-06",
+          "dateEnd": "2026-08-06",
+          "claimable": false
+        },
+        {
+          "id": "ev-pf294163-sale-naver-aug",
+          "title": "네이버 비지정석 할인 (S석 25,000원)",
+          "place": "네이버 예약",
+          "timeText": "판매 8/7(금) 10:00~8/10(월) 10:00 · 적용 8/11(화)~8/30(일) · S석 25,000원",
+          "desc": "네이버 비지정석 할인 — S석 25,000원 · 적용 8/11~8/30",
+          "url": "https://x.com/Librarytheatre_/status/2085531369711812971",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2085531369711812971",
+          "dates": [
+            "2026-08-11",
+            "2026-08-12",
+            "2026-08-13",
+            "2026-08-14",
+            "2026-08-15",
+            "2026-08-16",
+            "2026-08-17",
+            "2026-08-18",
+            "2026-08-19",
+            "2026-08-20",
+            "2026-08-21",
+            "2026-08-22",
+            "2026-08-23",
+            "2026-08-24",
+            "2026-08-25",
+            "2026-08-26",
+            "2026-08-27",
+            "2026-08-28",
+            "2026-08-29",
+            "2026-08-30"
+          ],
+          "dateStart": "2026-08-11",
+          "dateEnd": "2026-08-30",
+          "claimable": false
+        },
+        {
+          "id": "ev-pf294163-gift-concept",
+          "title": "컨셉컷 포토카드 증정 위크 (8/11~8/16)",
+          "place": "링크아트센터드림 드림 1관",
+          "timeText": "8/11(화)~8/16(일) 해당 회차",
+          "desc": "컨셉컷 포토카드 증정 위크 — 해당 기간 관람객 증정",
+          "url": "https://x.com/Librarytheatre_/status/2085561575742820550",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2085561575742820550",
+          "dates": [
+            "2026-08-11",
+            "2026-08-12",
+            "2026-08-13",
+            "2026-08-14",
+            "2026-08-15",
+            "2026-08-16"
+          ],
+          "dateStart": "2026-08-11",
+          "dateEnd": "2026-08-16",
+          "claimable": true
+        },
+        {
+          "id": "ev-pf294163-cc-aug",
+          "title": "2차 스페셜 커튼콜 위크 (8/18~8/23)",
+          "place": "링크아트센터드림 드림 1관",
+          "timeText": "8/18(화)~8/23(일) 해당 회차",
+          "desc": "스페셜 커튼콜 위크 — 해당 기간 스페셜 커튼콜 진행",
+          "url": "https://x.com/Librarytheatre_/status/2087101728722203004",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2087101728722203004",
+          "dates": [
+            "2026-08-18",
+            "2026-08-19",
+            "2026-08-20",
+            "2026-08-21",
+            "2026-08-22",
+            "2026-08-23"
+          ],
+          "dateStart": "2026-08-18",
+          "dateEnd": "2026-08-23",
+          "claimable": false
+        },
+        {
+          "id": "ev-pf294163-score",
+          "title": "악보집 증정 위크 (8/25~8/30)",
+          "place": "링크아트센터드림 드림 1관",
+          "timeText": "8/25(화)~8/30(일) 해당 회차",
+          "desc": "악보집 증정 위크 — 해당 기간 관람객 악보집 증정",
+          "url": "https://x.com/Librarytheatre_/status/2089895125225009206",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2089895125225009206",
+          "dates": [
+            "2026-08-25",
+            "2026-08-26",
+            "2026-08-27",
+            "2026-08-28",
+            "2026-08-29",
+            "2026-08-30"
+          ],
+          "dateStart": "2026-08-25",
+          "dateEnd": "2026-08-30",
+          "claimable": true
         },
         {
           "id": "ev-pf294163-open-last",
@@ -129132,6 +129463,38 @@
           "claimable": true
         },
         {
+          "id": "ev-pf294163-sugaday-ts",
+          "title": "슈가데이 타임세일 (전석 40%)",
+          "place": "NOL티켓",
+          "timeText": "오픈 8/28(금) 11:00 · 판매 8/28~9/23 · 적용 9/22(화)~9/23(수) 전석 40%",
+          "desc": "슈가데이 타임세일 — 전석 40% · 오픈 회차 9/22 19:30, 9/23 15:00·19:30 · NOL 단독",
+          "url": "https://x.com/Librarytheatre_/status/2092779127069651010",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2092779127069651010",
+          "dates": [
+            "2026-09-22",
+            "2026-09-23"
+          ],
+          "dateStart": "2026-09-22",
+          "dateEnd": "2026-09-23",
+          "claimable": false
+        },
+        {
+          "id": "ev-pf294163-sugaday",
+          "title": "NOL 슈가데이 #7 전관 회차 (9/22 · 9/23)",
+          "place": "NOL티켓",
+          "timeText": "9/22(화) 19:30 · 9/23(수) 15:00·19:30 (총 3회차 전관)",
+          "desc": "NOL 슈가데이 #7 전관 회차 — 전석 40% 할인 타임세일 · NOL 단독 판매 (오픈 8/28 11:00)",
+          "url": "https://x.com/Librarytheatre_/status/2092779127069651010",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2092779127069651010",
+          "dates": [
+            "2026-09-22",
+            "2026-09-23"
+          ],
+          "dateStart": "2026-09-22",
+          "dateEnd": "2026-09-23",
+          "claimable": false
+        },
+        {
           "id": "ev-pf294163-sale-chuseok",
           "title": "추석 기념 타임세일",
           "place": "링크아트센터드림 드림1관",
@@ -129220,229 +129583,6 @@
           ],
           "dateStart": "2026-10-10",
           "dateEnd": "2026-10-11",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-open1",
-          "title": "비더슈탄트 1차 티켓 오픈 (7/23~8/9)",
-          "place": "NOL티켓",
-          "timeText": "2026.06.19(금) 11:00",
-          "desc": "1차 티켓 오픈 — 7/23(목)~8/9(일) 공연 · NOL티켓 단독",
-          "url": "https://x.com/Librarytheatre_/status/2067457276382753274",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2067457276382753274",
-          "dates": [
-            "2026-06-19"
-          ],
-          "dateStart": "2026-06-19",
-          "dateEnd": "2026-06-19",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-open2",
-          "title": "비더슈탄트 2차 티켓 오픈 (8/11~8/30)",
-          "place": "NOL티켓",
-          "timeText": "2026.07.09(목) 11:00",
-          "desc": "2차 티켓 오픈 — 8/11(화)~8/30(일) 공연 · NOL티켓 단독",
-          "url": "https://x.com/Librarytheatre_/status/2072508054541889777",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2072508054541889777",
-          "dates": [
-            "2026-07-09"
-          ],
-          "dateStart": "2026-07-09",
-          "dateEnd": "2026-07-09",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-open3",
-          "title": "비더슈탄트 3차 티켓 오픈 (9/1~9/20)",
-          "place": "NOL티켓",
-          "timeText": "2026.08.06(목) 11:00",
-          "desc": "3차 티켓 오픈 — 9/1(화)~9/20(일) 공연 · NOL티켓 단독",
-          "url": "https://x.com/Librarytheatre_/status/2083100361817006535",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2083100361817006535",
-          "dates": [
-            "2026-08-06"
-          ],
-          "dateStart": "2026-08-06",
-          "dateEnd": "2026-08-06",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-ts-topping",
-          "title": "NOL티켓 토핑데이 (전석 45%)",
-          "place": "NOL티켓",
-          "timeText": "판매 7/30(목) 10:00~23:59 · 적용 7/30(목)~8/16(일) 전석 45%",
-          "desc": "NOL티켓 토핑데이 — 전석 45% · 유효기간 7/30~8/16 · 적용 7/30~8/16 공연",
-          "url": "https://x.com/Librarytheatre_/status/2082632269554983137",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2082632269554983137",
-          "dates": [
-            "2026-07-30",
-            "2026-07-31",
-            "2026-08-01",
-            "2026-08-02",
-            "2026-08-03",
-            "2026-08-04",
-            "2026-08-05",
-            "2026-08-06",
-            "2026-08-07",
-            "2026-08-08",
-            "2026-08-09",
-            "2026-08-10",
-            "2026-08-11",
-            "2026-08-12",
-            "2026-08-13",
-            "2026-08-14",
-            "2026-08-15",
-            "2026-08-16"
-          ],
-          "dateStart": "2026-07-30",
-          "dateEnd": "2026-08-16",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-gift-selfie-week",
-          "title": "셀카 포토카드 증정 위크 (8/4~8/9)",
-          "place": "링크아트센터드림 드림 1관",
-          "timeText": "8/4(화)~8/9(일) 해당 회차",
-          "desc": "셀카 포토카드 증정 위크 — 해당 기간 관람객 증정",
-          "url": "https://x.com/Librarytheatre_/status/2081907492842516801",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2081907492842516801",
-          "dates": [
-            "2026-08-04",
-            "2026-08-05",
-            "2026-08-06",
-            "2026-08-07",
-            "2026-08-08",
-            "2026-08-09"
-          ],
-          "dateStart": "2026-08-04",
-          "dateEnd": "2026-08-09",
-          "claimable": true
-        },
-        {
-          "id": "ev-pf294163-sale-naver-aug",
-          "title": "네이버 비지정석 할인 (S석 25,000원)",
-          "place": "네이버 예약",
-          "timeText": "판매 8/7(금) 10:00~8/10(월) 10:00 · 적용 8/11(화)~8/30(일) · S석 25,000원",
-          "desc": "네이버 비지정석 할인 — S석 25,000원 · 적용 8/11~8/30",
-          "url": "https://x.com/Librarytheatre_/status/2085531369711812971",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2085531369711812971",
-          "dates": [
-            "2026-08-11",
-            "2026-08-12",
-            "2026-08-13",
-            "2026-08-14",
-            "2026-08-15",
-            "2026-08-16",
-            "2026-08-17",
-            "2026-08-18",
-            "2026-08-19",
-            "2026-08-20",
-            "2026-08-21",
-            "2026-08-22",
-            "2026-08-23",
-            "2026-08-24",
-            "2026-08-25",
-            "2026-08-26",
-            "2026-08-27",
-            "2026-08-28",
-            "2026-08-29",
-            "2026-08-30"
-          ],
-          "dateStart": "2026-08-11",
-          "dateEnd": "2026-08-30",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-gift-concept",
-          "title": "컨셉컷 포토카드 증정 위크 (8/11~8/16)",
-          "place": "링크아트센터드림 드림 1관",
-          "timeText": "8/11(화)~8/16(일) 해당 회차",
-          "desc": "컨셉컷 포토카드 증정 위크 — 해당 기간 관람객 증정",
-          "url": "https://x.com/Librarytheatre_/status/2085561575742820550",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2085561575742820550",
-          "dates": [
-            "2026-08-11",
-            "2026-08-12",
-            "2026-08-13",
-            "2026-08-14",
-            "2026-08-15",
-            "2026-08-16"
-          ],
-          "dateStart": "2026-08-11",
-          "dateEnd": "2026-08-16",
-          "claimable": true
-        },
-        {
-          "id": "ev-pf294163-cc-aug",
-          "title": "2차 스페셜 커튼콜 위크 (8/18~8/23)",
-          "place": "링크아트센터드림 드림 1관",
-          "timeText": "8/18(화)~8/23(일) 해당 회차",
-          "desc": "스페셜 커튼콜 위크 — 해당 기간 스페셜 커튼콜 진행",
-          "url": "https://x.com/Librarytheatre_/status/2087101728722203004",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2087101728722203004",
-          "dates": [
-            "2026-08-18",
-            "2026-08-19",
-            "2026-08-20",
-            "2026-08-21",
-            "2026-08-22",
-            "2026-08-23"
-          ],
-          "dateStart": "2026-08-18",
-          "dateEnd": "2026-08-23",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-score",
-          "title": "악보집 증정 위크 (8/25~8/30)",
-          "place": "링크아트센터드림 드림 1관",
-          "timeText": "8/25(화)~8/30(일) 해당 회차",
-          "desc": "악보집 증정 위크 — 해당 기간 관람객 악보집 증정",
-          "url": "https://x.com/Librarytheatre_/status/2089895125225009206",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2089895125225009206",
-          "dates": [
-            "2026-08-25",
-            "2026-08-26",
-            "2026-08-27",
-            "2026-08-28",
-            "2026-08-29",
-            "2026-08-30"
-          ],
-          "dateStart": "2026-08-25",
-          "dateEnd": "2026-08-30",
-          "claimable": true
-        },
-        {
-          "id": "ev-pf294163-sugaday",
-          "title": "NOL 슈가데이 #7 전관 회차 (9/22 · 9/23)",
-          "place": "NOL티켓",
-          "timeText": "9/22(화) 19:30 · 9/23(수) 15:00·19:30 (총 3회차 전관)",
-          "desc": "NOL 슈가데이 #7 전관 회차 — 전석 40% 할인 타임세일 · NOL 단독 판매 (오픈 8/28 11:00)",
-          "url": "https://x.com/Librarytheatre_/status/2092779127069651010",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2092779127069651010",
-          "dates": [
-            "2026-09-22",
-            "2026-09-23"
-          ],
-          "dateStart": "2026-09-22",
-          "dateEnd": "2026-09-23",
-          "claimable": false
-        },
-        {
-          "id": "ev-pf294163-sugaday-ts",
-          "title": "슈가데이 타임세일 (전석 40%)",
-          "place": "NOL티켓",
-          "timeText": "오픈 8/28(금) 11:00 · 판매 8/28~9/23 · 적용 9/22(화)~9/23(수) 전석 40%",
-          "desc": "슈가데이 타임세일 — 전석 40% · 오픈 회차 9/22 19:30, 9/23 15:00·19:30 · NOL 단독",
-          "url": "https://x.com/Librarytheatre_/status/2092779127069651010",
-          "sourceUrl": "https://x.com/Librarytheatre_/status/2092779127069651010",
-          "dates": [
-            "2026-09-22",
-            "2026-09-23"
-          ],
-          "dateStart": "2026-09-22",
-          "dateEnd": "2026-09-23",
           "claimable": false
         }
       ],
@@ -135564,95 +135704,6 @@
       ],
       "events": [
         {
-          "id": "ev-296139-linkweek",
-          "title": "링크위크 타임세일 (전석 40%)",
-          "place": "티켓링크",
-          "timeText": "판매 8/10(월) 10:00~8/16(일) 23:59 · 적용 8/11(화)~8/23(일)",
-          "desc": "링크위크 타임세일 — 전석 40% · 적용 8/11(화)~8/23(일)",
-          "url": "https://x.com/Midnight_M2017/status/2086618537238630800",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2086618537238630800",
-          "dates": [
-            "2026-08-11",
-            "2026-08-12",
-            "2026-08-13",
-            "2026-08-14",
-            "2026-08-15",
-            "2026-08-16",
-            "2026-08-17",
-            "2026-08-18",
-            "2026-08-19",
-            "2026-08-20",
-            "2026-08-21",
-            "2026-08-22",
-            "2026-08-23"
-          ],
-          "dateStart": "2026-08-11",
-          "dateEnd": "2026-08-23",
-          "claimable": false
-        },
-        {
-          "id": "ev-296139-ts-0815",
-          "title": "광복절 타임세일 (전석 45%)",
-          "place": "NOL티켓 · 티켓링크",
-          "timeText": "판매 8/15(토) 10:00~8/17(월) 16:00 · 적용 8/15(토)~8/17(월)",
-          "desc": "광복절 타임세일 — 전석 45% · 적용 8/15(토)~8/17(월)",
-          "url": "https://x.com/Midnight_M2017/status/2088430472757977104",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2088430472757977104",
-          "dates": [
-            "2026-08-15",
-            "2026-08-16",
-            "2026-08-17"
-          ],
-          "dateStart": "2026-08-15",
-          "dateEnd": "2026-08-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-296139-ts-1006",
-          "title": "LINK TIMESALE (전석 40%)",
-          "place": "티켓링크",
-          "timeText": "판매 10/6(화) 10:00~10/8(목) 23:59 · 적용 10/6(화)~10/18(일)",
-          "desc": "LINK TIMESALE — 전석 40% · 적용 10/6(화)~10/18(일)",
-          "url": "https://x.com/Midnight_M2017/status/2107274640405987369",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2107274640405987369",
-          "dates": [
-            "2026-10-06",
-            "2026-10-07",
-            "2026-10-08",
-            "2026-10-09",
-            "2026-10-10",
-            "2026-10-11",
-            "2026-10-12",
-            "2026-10-13",
-            "2026-10-14",
-            "2026-10-15",
-            "2026-10-16",
-            "2026-10-17",
-            "2026-10-18"
-          ],
-          "dateStart": "2026-10-06",
-          "dateEnd": "2026-10-18",
-          "claimable": false
-        },
-        {
-          "id": "ev-296139-curtain",
-          "title": "커튼콜 위크 (11/24~11/27)",
-          "place": "NOL 유니플렉스 3관",
-          "timeText": "11/24(화)~11/27(금) 공연 종료 후",
-          "desc": "해당 기간 공연 종료 후 커튼콜 촬영 가능 (커튼콜 위크)",
-          "url": "https://www.ticketlink.co.kr/product/64370",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/64370",
-          "dates": [
-            "2026-11-24",
-            "2026-11-25",
-            "2026-11-26",
-            "2026-11-27"
-          ],
-          "dateStart": "2026-11-24",
-          "dateEnd": "2026-11-27",
-          "claimable": false
-        },
-        {
           "id": "ev-296139-open1",
           "title": "미드나잇: 액터뮤지션 THE CHOICE 1차 티켓오픈 (8/11~8/30)",
           "place": "NOL티켓 · 티켓링크",
@@ -135683,48 +135734,30 @@
           "claimable": false
         },
         {
-          "id": "ev-296139-open3",
-          "title": "미드나잇: 액터뮤지션 THE CHOICE 3차 티켓오픈 (9/22~10/11)",
-          "place": "NOL티켓 · 티켓링크",
-          "timeText": "2026.08.28(금) 14:00",
-          "desc": "3차 티켓오픈 — 9/22(화)~10/11(일) 공연",
-          "url": "https://x.com/Midnight_M2017/status/2090665202283118693",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2090665202283118693",
+          "id": "ev-296139-linkweek",
+          "title": "링크위크 타임세일 (전석 40%)",
+          "place": "티켓링크",
+          "timeText": "판매 8/10(월) 10:00~8/16(일) 23:59 · 적용 8/11(화)~8/23(일)",
+          "desc": "링크위크 타임세일 — 전석 40% · 적용 8/11(화)~8/23(일)",
+          "url": "https://x.com/Midnight_M2017/status/2086618537238630800",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2086618537238630800",
           "dates": [
-            "2026-08-28"
+            "2026-08-11",
+            "2026-08-12",
+            "2026-08-13",
+            "2026-08-14",
+            "2026-08-15",
+            "2026-08-16",
+            "2026-08-17",
+            "2026-08-18",
+            "2026-08-19",
+            "2026-08-20",
+            "2026-08-21",
+            "2026-08-22",
+            "2026-08-23"
           ],
-          "dateStart": "2026-08-28",
-          "dateEnd": "2026-08-28",
-          "claimable": false
-        },
-        {
-          "id": "ev-296139-open4",
-          "title": "미드나잇: 액터뮤지션 THE CHOICE 4차 티켓오픈 (10/13~11/8)",
-          "place": "NOL · 티켓링크",
-          "timeText": "2026.09.17(목) 14:00",
-          "desc": "4차 티켓오픈 — 10/13(화)~11/8(일) 공연",
-          "url": "https://x.com/Midnight_M2017/status/2098290451149168911",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2098290451149168911",
-          "dates": [
-            "2026-09-17"
-          ],
-          "dateStart": "2026-09-17",
-          "dateEnd": "2026-09-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-296139-open5",
-          "title": "미드나잇: 액터뮤지션 THE CHOICE 5차 티켓오픈 (11/10~11/29)",
-          "place": "NOL · 티켓링크",
-          "timeText": "2026.10.15(목) 11:00",
-          "desc": "5차 티켓오픈 — 11/10(화)~11/29(일) 공연",
-          "url": "https://x.com/Midnight_M2017/status/2108074917291819470",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2108074917291819470",
-          "dates": [
-            "2026-10-15"
-          ],
-          "dateStart": "2026-10-15",
-          "dateEnd": "2026-10-15",
+          "dateStart": "2026-08-11",
+          "dateEnd": "2026-08-23",
           "claimable": false
         },
         {
@@ -135743,6 +135776,23 @@
             "2026-08-17"
           ],
           "dateStart": "2026-08-13",
+          "dateEnd": "2026-08-17",
+          "claimable": false
+        },
+        {
+          "id": "ev-296139-ts-0815",
+          "title": "광복절 타임세일 (전석 45%)",
+          "place": "NOL티켓 · 티켓링크",
+          "timeText": "판매 8/15(토) 10:00~8/17(월) 16:00 · 적용 8/15(토)~8/17(월)",
+          "desc": "광복절 타임세일 — 전석 45% · 적용 8/15(토)~8/17(월)",
+          "url": "https://x.com/Midnight_M2017/status/2088430472757977104",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2088430472757977104",
+          "dates": [
+            "2026-08-15",
+            "2026-08-16",
+            "2026-08-17"
+          ],
+          "dateStart": "2026-08-15",
           "dateEnd": "2026-08-17",
           "claimable": false
         },
@@ -135786,6 +135836,21 @@
           "claimable": false
         },
         {
+          "id": "ev-296139-open3",
+          "title": "미드나잇: 액터뮤지션 THE CHOICE 3차 티켓오픈 (9/22~10/11)",
+          "place": "NOL티켓 · 티켓링크",
+          "timeText": "2026.08.28(금) 14:00",
+          "desc": "3차 티켓오픈 — 9/22(화)~10/11(일) 공연",
+          "url": "https://x.com/Midnight_M2017/status/2090665202283118693",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2090665202283118693",
+          "dates": [
+            "2026-08-28"
+          ],
+          "dateStart": "2026-08-28",
+          "dateEnd": "2026-08-28",
+          "claimable": false
+        },
+        {
           "id": "ev-296139-cc-sep",
           "title": "커튼콜 위크 (9/8~9/13)",
           "place": "NOL 유니플렉스 3관",
@@ -135826,6 +135891,21 @@
           "claimable": true
         },
         {
+          "id": "ev-296139-open4",
+          "title": "미드나잇: 액터뮤지션 THE CHOICE 4차 티켓오픈 (10/13~11/8)",
+          "place": "NOL · 티켓링크",
+          "timeText": "2026.09.17(목) 14:00",
+          "desc": "4차 티켓오픈 — 10/13(화)~11/8(일) 공연",
+          "url": "https://x.com/Midnight_M2017/status/2098290451149168911",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2098290451149168911",
+          "dates": [
+            "2026-09-17"
+          ],
+          "dateStart": "2026-09-17",
+          "dateEnd": "2026-09-17",
+          "claimable": false
+        },
+        {
           "id": "ev-296139-specialcc-sep",
           "title": "스페셜 커튼콜 위크 (9/22~9/27)",
           "place": "NOL 유니플렉스 3관",
@@ -135846,6 +135926,33 @@
           "claimable": false
         },
         {
+          "id": "ev-296139-ts-1006",
+          "title": "LINK TIMESALE (전석 40%)",
+          "place": "티켓링크",
+          "timeText": "판매 10/6(화) 10:00~10/8(목) 23:59 · 적용 10/6(화)~10/18(일)",
+          "desc": "LINK TIMESALE — 전석 40% · 적용 10/6(화)~10/18(일)",
+          "url": "https://x.com/Midnight_M2017/status/2107274640405987369",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2107274640405987369",
+          "dates": [
+            "2026-10-06",
+            "2026-10-07",
+            "2026-10-08",
+            "2026-10-09",
+            "2026-10-10",
+            "2026-10-11",
+            "2026-10-12",
+            "2026-10-13",
+            "2026-10-14",
+            "2026-10-15",
+            "2026-10-16",
+            "2026-10-17",
+            "2026-10-18"
+          ],
+          "dateStart": "2026-10-06",
+          "dateEnd": "2026-10-18",
+          "claimable": false
+        },
+        {
           "id": "ev-296139-flash-1009",
           "title": "미드나잇 반짝 할인 (전석 50%)",
           "place": "예매처",
@@ -135860,6 +135967,33 @@
           ],
           "dateStart": "2026-10-09",
           "dateEnd": "2026-10-11",
+          "claimable": false
+        },
+        {
+          "id": "ev-296139-linkweek-bc-oct",
+          "title": "링크위크 X BC카드 타임세일 (전석 40% + BC 10%)",
+          "place": "티켓링크",
+          "timeText": "판매 10/12(월) 10:00~10/18(일) 23:59 · 적용 10/13(화)~10/25(일)",
+          "desc": "링크위크 X BC카드 타임세일 — 전석 40% · BC카드 결제 시 추가 10% 할인",
+          "url": "https://x.com/Midnight_M2017/status/2109449767835320348",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2109449767835320348",
+          "dates": [
+            "2026-10-13",
+            "2026-10-14",
+            "2026-10-15",
+            "2026-10-16",
+            "2026-10-17",
+            "2026-10-18",
+            "2026-10-19",
+            "2026-10-20",
+            "2026-10-21",
+            "2026-10-22",
+            "2026-10-23",
+            "2026-10-24",
+            "2026-10-25"
+          ],
+          "dateStart": "2026-10-13",
+          "dateEnd": "2026-10-25",
           "claimable": false
         },
         {
@@ -135890,30 +136024,18 @@
           "claimable": false
         },
         {
-          "id": "ev-296139-linkweek-bc-oct",
-          "title": "링크위크 X BC카드 타임세일 (전석 40% + BC 10%)",
-          "place": "티켓링크",
-          "timeText": "판매 10/12(월) 10:00~10/18(일) 23:59 · 적용 10/13(화)~10/25(일)",
-          "desc": "링크위크 X BC카드 타임세일 — 전석 40% · BC카드 결제 시 추가 10% 할인",
-          "url": "https://x.com/Midnight_M2017/status/2109449767835320348",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2109449767835320348",
+          "id": "ev-296139-open5",
+          "title": "미드나잇: 액터뮤지션 THE CHOICE 5차 티켓오픈 (11/10~11/29)",
+          "place": "NOL · 티켓링크",
+          "timeText": "2026.10.15(목) 11:00",
+          "desc": "5차 티켓오픈 — 11/10(화)~11/29(일) 공연",
+          "url": "https://x.com/Midnight_M2017/status/2108074917291819470",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2108074917291819470",
           "dates": [
-            "2026-10-13",
-            "2026-10-14",
-            "2026-10-15",
-            "2026-10-16",
-            "2026-10-17",
-            "2026-10-18",
-            "2026-10-19",
-            "2026-10-20",
-            "2026-10-21",
-            "2026-10-22",
-            "2026-10-23",
-            "2026-10-24",
-            "2026-10-25"
+            "2026-10-15"
           ],
-          "dateStart": "2026-10-13",
-          "dateEnd": "2026-10-25",
+          "dateStart": "2026-10-15",
+          "dateEnd": "2026-10-15",
           "claimable": false
         },
         {
@@ -136026,6 +136148,24 @@
           ],
           "dateStart": "2026-11-19",
           "dateEnd": "2026-11-29",
+          "claimable": false
+        },
+        {
+          "id": "ev-296139-curtain",
+          "title": "커튼콜 위크 (11/24~11/27)",
+          "place": "NOL 유니플렉스 3관",
+          "timeText": "11/24(화)~11/27(금) 공연 종료 후",
+          "desc": "해당 기간 공연 종료 후 커튼콜 촬영 가능 (커튼콜 위크)",
+          "url": "https://www.ticketlink.co.kr/product/64370",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/64370",
+          "dates": [
+            "2026-11-24",
+            "2026-11-25",
+            "2026-11-26",
+            "2026-11-27"
+          ],
+          "dateStart": "2026-11-24",
+          "dateEnd": "2026-11-27",
           "claimable": false
         }
       ],
@@ -164669,160 +164809,6 @@
           "claimable": false
         },
         {
-          "id": "ev-299169-openlast",
-          "title": "미드나잇: 앤틀러스 마지막 티켓오픈 (10/31~11/15)",
-          "place": "NOL티켓 · 티켓링크",
-          "timeText": "2026.10.13(화) 16:00",
-          "desc": "마지막 티켓오픈 — 10/31(토)~11/15(일) 공연",
-          "url": "https://x.com/Midnight_M2017/status/2107652581954895980",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2107652581954895980",
-          "dates": [
-            "2026-10-13"
-          ],
-          "dateStart": "2026-10-13",
-          "dateEnd": "2026-10-13",
-          "claimable": false
-        },
-        {
-          "id": "ev-299169-postcard",
-          "title": "공연사진 엽서 증정 (10/27~10/29 · 10/31 · 11/4~11/5)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "10/27(화)~10/29(목) · 10/31(토) · 11/4(수)~11/5(목) 해당 회차",
-          "desc": "해당 기간 공연을 예매한 관객에게 공연사진 엽서 세트 증정 (유료티켓 1매당 1세트 · 당일 회차 출연 배우 사진 · 회차별 상이)",
-          "url": "https://www.ticketlink.co.kr/product/65093",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
-          "dates": [
-            "2026-10-27",
-            "2026-10-28",
-            "2026-10-29",
-            "2026-10-31",
-            "2026-11-04",
-            "2026-11-05"
-          ],
-          "dateStart": "2026-10-27",
-          "dateEnd": "2026-11-05",
-          "claimable": true
-        },
-        {
-          "id": "ev-299169-polaroid",
-          "title": "폴라로이드 사진 증정 (11/3 · 11/6~11/8)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "11/3(화) 20:00 · 11/6(금) 16:00 · 11/7(토) 15:00 · 11/8(일) 18:00 해당 회차",
-          "desc": "해당 기간 예매자에게 폴라로이드 사진 1매 증정 (유료티켓 1매당 1장 · 당일 회차 출연진 구성 · 1층 MD부스 옆 이벤트 부스)",
-          "url": "https://www.ticketlink.co.kr/product/65093",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
-          "dates": [
-            "2026-11-03",
-            "2026-11-06",
-            "2026-11-07",
-            "2026-11-08"
-          ],
-          "dateStart": "2026-11-03",
-          "dateEnd": "2026-11-08",
-          "claimable": true
-        },
-        {
-          "id": "ev-299169-curtain",
-          "title": "커튼콜 촬영 위크 (11/6 · 11/10~11/13)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "11/6(금) 20:00 · 11/10(화)~11/13(금) 해당 회차",
-          "desc": "해당 기간 공연 종료 후 커튼콜 시 사진 및 영상 촬영 가능",
-          "url": "https://www.ticketlink.co.kr/product/65093",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
-          "dates": [
-            "2026-11-06",
-            "2026-11-10",
-            "2026-11-11",
-            "2026-11-12",
-            "2026-11-13"
-          ],
-          "dateStart": "2026-11-06",
-          "dateEnd": "2026-11-13",
-          "claimable": false
-        },
-        {
-          "id": "ev-299169-lastgreet",
-          "title": "마지막 공연 무대인사 (11/14~11/15)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "11/14(토) 15:00·19:00 · 11/15(일) 14:00·18:00 공연 종료 후",
-          "desc": "배우별 마지막 공연 무대인사 — 11/14 15:00 고상호 / 11/14 19:00 장보람·이창용·박시인·정종환·방가희 / 11/15 14:00 김려원·신수빈·김리 / 11/15 18:00 김종구·박유덕·여은·강대운·송정은 (커튼콜 종료 후 · 촬영은 별도 포토타임에만 허용)",
-          "url": "https://www.ticketlink.co.kr/product/65093",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
-          "dates": [
-            "2026-11-14",
-            "2026-11-15"
-          ],
-          "dateStart": "2026-11-14",
-          "dateEnd": "2026-11-15",
-          "claimable": false
-        },
-        {
-          "id": "ev-299169-link72",
-          "title": "LINK72 타임세일 (R 35% / S·A 40%)",
-          "place": "티켓링크",
-          "timeText": "판매 9/21(월) 10:00~9/23(수) 23:59 · 적용 10/4(일)~10/18(일)",
-          "desc": "LINK72 타임세일 — R석 35% / S·A석 40% · 적용 10/4~10/18",
-          "url": "https://x.com/Midnight_M2017/status/2101840090503004412",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2101840090503004412",
-          "dates": [
-            "2026-10-04",
-            "2026-10-05",
-            "2026-10-06",
-            "2026-10-07",
-            "2026-10-08",
-            "2026-10-09",
-            "2026-10-10",
-            "2026-10-11",
-            "2026-10-12",
-            "2026-10-13",
-            "2026-10-14",
-            "2026-10-15",
-            "2026-10-16",
-            "2026-10-17",
-            "2026-10-18"
-          ],
-          "dateStart": "2026-10-04",
-          "dateEnd": "2026-10-18",
-          "claimable": false
-        },
-        {
-          "id": "ev-299169-hyegong-ts-0921",
-          "title": "혜공 기념 타임세일 (전석 50%)",
-          "place": "NOL티켓 · 티켓링크",
-          "timeText": "판매 9/21(월) 13:00~9/22(화) 12:59 · 적용 10/7(수)~10/29(목)",
-          "desc": "혜공 기념 타임세일 — 전석 50% · 적용 10/7~10/29",
-          "url": "https://x.com/Midnight_M2017/status/2101853928849854944",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2101853928849854944",
-          "dates": [
-            "2026-10-07",
-            "2026-10-08",
-            "2026-10-09",
-            "2026-10-10",
-            "2026-10-11",
-            "2026-10-12",
-            "2026-10-13",
-            "2026-10-14",
-            "2026-10-15",
-            "2026-10-16",
-            "2026-10-17",
-            "2026-10-18",
-            "2026-10-19",
-            "2026-10-20",
-            "2026-10-21",
-            "2026-10-22",
-            "2026-10-23",
-            "2026-10-24",
-            "2026-10-25",
-            "2026-10-26",
-            "2026-10-27",
-            "2026-10-28",
-            "2026-10-29"
-          ],
-          "dateStart": "2026-10-07",
-          "dateEnd": "2026-10-29",
-          "claimable": false
-        },
-        {
           "id": "ev-299169-open-ts-1002",
           "title": "개막 기념 타임세일 (R 40% / S·A 50%)",
           "place": "NOL티켓 · 티켓링크 · 네이버예약",
@@ -164863,6 +164849,35 @@
           "claimable": false
         },
         {
+          "id": "ev-299169-link72",
+          "title": "LINK72 타임세일 (R 35% / S·A 40%)",
+          "place": "티켓링크",
+          "timeText": "판매 9/21(월) 10:00~9/23(수) 23:59 · 적용 10/4(일)~10/18(일)",
+          "desc": "LINK72 타임세일 — R석 35% / S·A석 40% · 적용 10/4~10/18",
+          "url": "https://x.com/Midnight_M2017/status/2101840090503004412",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2101840090503004412",
+          "dates": [
+            "2026-10-04",
+            "2026-10-05",
+            "2026-10-06",
+            "2026-10-07",
+            "2026-10-08",
+            "2026-10-09",
+            "2026-10-10",
+            "2026-10-11",
+            "2026-10-12",
+            "2026-10-13",
+            "2026-10-14",
+            "2026-10-15",
+            "2026-10-16",
+            "2026-10-17",
+            "2026-10-18"
+          ],
+          "dateStart": "2026-10-04",
+          "dateEnd": "2026-10-18",
+          "claimable": false
+        },
+        {
           "id": "ev-299169-cc-oct",
           "title": "커튼콜 촬영 위크 (10/7~10/11)",
           "place": "NOL 유니플렉스 1관",
@@ -164880,6 +164895,78 @@
           "dateStart": "2026-10-07",
           "dateEnd": "2026-10-11",
           "claimable": false
+        },
+        {
+          "id": "ev-299169-hyegong-ts-0921",
+          "title": "혜공 기념 타임세일 (전석 50%)",
+          "place": "NOL티켓 · 티켓링크",
+          "timeText": "판매 9/21(월) 13:00~9/22(화) 12:59 · 적용 10/7(수)~10/29(목)",
+          "desc": "혜공 기념 타임세일 — 전석 50% · 적용 10/7~10/29",
+          "url": "https://x.com/Midnight_M2017/status/2101853928849854944",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2101853928849854944",
+          "dates": [
+            "2026-10-07",
+            "2026-10-08",
+            "2026-10-09",
+            "2026-10-10",
+            "2026-10-11",
+            "2026-10-12",
+            "2026-10-13",
+            "2026-10-14",
+            "2026-10-15",
+            "2026-10-16",
+            "2026-10-17",
+            "2026-10-18",
+            "2026-10-19",
+            "2026-10-20",
+            "2026-10-21",
+            "2026-10-22",
+            "2026-10-23",
+            "2026-10-24",
+            "2026-10-25",
+            "2026-10-26",
+            "2026-10-27",
+            "2026-10-28",
+            "2026-10-29"
+          ],
+          "dateStart": "2026-10-07",
+          "dateEnd": "2026-10-29",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-openlast",
+          "title": "미드나잇: 앤틀러스 마지막 티켓오픈 (10/31~11/15)",
+          "place": "NOL티켓 · 티켓링크",
+          "timeText": "2026.10.13(화) 16:00",
+          "desc": "마지막 티켓오픈 — 10/31(토)~11/15(일) 공연",
+          "url": "https://x.com/Midnight_M2017/status/2107652581954895980",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2107652581954895980",
+          "dates": [
+            "2026-10-13"
+          ],
+          "dateStart": "2026-10-13",
+          "dateEnd": "2026-10-13",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-postcard-open",
+          "title": "캐릭터 포스터 엽서 증정 (10/13~10/18)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "10/13(화)~10/18(일) 해당 회차",
+          "desc": "캐릭터 포스터 엽서 증정 이벤트",
+          "url": "https://x.com/Midnight_M2017/status/2107697469354315979",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2107697469354315979",
+          "dates": [
+            "2026-10-13",
+            "2026-10-14",
+            "2026-10-15",
+            "2026-10-16",
+            "2026-10-17",
+            "2026-10-18"
+          ],
+          "dateStart": "2026-10-13",
+          "dateEnd": "2026-10-18",
+          "claimable": true
         },
         {
           "id": "ev-299169-openlast-ts",
@@ -164910,46 +164997,6 @@
           ],
           "dateStart": "2026-10-13",
           "dateEnd": "2026-10-29",
-          "claimable": false
-        },
-        {
-          "id": "ev-299169-postcard-open",
-          "title": "캐릭터 포스터 엽서 증정 (10/13~10/18)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "10/13(화)~10/18(일) 해당 회차",
-          "desc": "캐릭터 포스터 엽서 증정 이벤트",
-          "url": "https://x.com/Midnight_M2017/status/2107697469354315979",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2107697469354315979",
-          "dates": [
-            "2026-10-13",
-            "2026-10-14",
-            "2026-10-15",
-            "2026-10-16",
-            "2026-10-17",
-            "2026-10-18"
-          ],
-          "dateStart": "2026-10-13",
-          "dateEnd": "2026-10-18",
-          "claimable": true
-        },
-        {
-          "id": "ev-299169-specialcc",
-          "title": "스페셜 커튼콜 위크 (10/20~10/25)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "10/20(화)~10/25(일) 해당 회차",
-          "desc": "기존 커튼콜 종료 후 스페셜 커튼콜 진행 · 스페셜 커튼콜만 촬영 가능(플래시 없이 사진·영상)",
-          "url": "https://x.com/Midnight_M2017/status/2110188885280182719",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2110188885280182719",
-          "dates": [
-            "2026-10-20",
-            "2026-10-21",
-            "2026-10-22",
-            "2026-10-23",
-            "2026-10-24",
-            "2026-10-25"
-          ],
-          "dateStart": "2026-10-20",
-          "dateEnd": "2026-10-25",
           "claimable": false
         },
         {
@@ -165004,6 +165051,46 @@
           "claimable": false
         },
         {
+          "id": "ev-299169-specialcc",
+          "title": "스페셜 커튼콜 위크 (10/20~10/25)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "10/20(화)~10/25(일) 해당 회차",
+          "desc": "기존 커튼콜 종료 후 스페셜 커튼콜 진행 · 스페셜 커튼콜만 촬영 가능(플래시 없이 사진·영상)",
+          "url": "https://x.com/Midnight_M2017/status/2110188885280182719",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2110188885280182719",
+          "dates": [
+            "2026-10-20",
+            "2026-10-21",
+            "2026-10-22",
+            "2026-10-23",
+            "2026-10-24",
+            "2026-10-25"
+          ],
+          "dateStart": "2026-10-20",
+          "dateEnd": "2026-10-25",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-postcard",
+          "title": "공연사진 엽서 증정 (10/27~10/29 · 10/31 · 11/4~11/5)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "10/27(화)~10/29(목) · 10/31(토) · 11/4(수)~11/5(목) 해당 회차",
+          "desc": "해당 기간 공연을 예매한 관객에게 공연사진 엽서 세트 증정 (유료티켓 1매당 1세트 · 당일 회차 출연 배우 사진 · 회차별 상이)",
+          "url": "https://www.ticketlink.co.kr/product/65093",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
+          "dates": [
+            "2026-10-27",
+            "2026-10-28",
+            "2026-10-29",
+            "2026-10-31",
+            "2026-11-04",
+            "2026-11-05"
+          ],
+          "dateStart": "2026-10-27",
+          "dateEnd": "2026-11-05",
+          "claimable": true
+        },
+        {
           "id": "ev-299169-hyegong-ts-1027",
           "title": "혜공 기념 타임세일 (전석 40%)",
           "place": "NOL티켓 · 티켓링크 · 네이버예약",
@@ -165036,22 +165123,6 @@
           "claimable": false
         },
         {
-          "id": "ev-299169-graeyday",
-          "title": "혜공 X YES24 그래이공DAY #44 (10/30 · 11/1 전관)",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "10/30(금) 16:00·20:00 · 11/1(일) 14:00·18:00 (총 4회차 전관)",
-          "desc": "혜화로운 공연생활 X YES24티켓 그래이공DAY #44 전관 회차 — 예매자 전원에게 보조 배터리 증정",
-          "url": "https://x.com/Midnight_M2017/status/2108029633136615438",
-          "sourceUrl": "https://x.com/culture9uide/status/2108029633136615438",
-          "dates": [
-            "2026-10-30",
-            "2026-11-01"
-          ],
-          "dateStart": "2026-10-30",
-          "dateEnd": "2026-11-01",
-          "claimable": false
-        },
-        {
           "id": "ev-299169-graey-ts",
           "title": "그래이공DAY 타임세일 (전석 50%)",
           "place": "예스24 티켓",
@@ -165068,38 +165139,38 @@
           "claimable": false
         },
         {
-          "id": "ev-299169-lottery",
-          "title": "로터리 티켓 (11/10~11/13)",
-          "place": "NOL티켓",
-          "timeText": "판매 11/2(월) 10:00~11/4(수) 23:59 · 판매 회차 11/10(화)~11/13(금) · 30,000원",
-          "desc": "로터리 티켓 — 판매 회차 11/10~11/13, 티켓가격 30,000원, NOL티켓",
-          "url": "https://x.com/Midnight_M2017/status/2117134619678323087",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2117134619678323087",
+          "id": "ev-299169-graeyday",
+          "title": "혜공 X YES24 그래이공DAY #44 (10/30 · 11/1 전관)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "10/30(금) 16:00·20:00 · 11/1(일) 14:00·18:00 (총 4회차 전관)",
+          "desc": "혜화로운 공연생활 X YES24티켓 그래이공DAY #44 전관 회차 — 예매자 전원에게 보조 배터리 증정",
+          "url": "https://x.com/Midnight_M2017/status/2108029633136615438",
+          "sourceUrl": "https://x.com/culture9uide/status/2108029633136615438",
           "dates": [
-            "2026-11-10",
-            "2026-11-11",
-            "2026-11-12",
-            "2026-11-13"
+            "2026-10-30",
+            "2026-11-01"
           ],
-          "dateStart": "2026-11-10",
-          "dateEnd": "2026-11-13",
+          "dateStart": "2026-10-30",
+          "dateEnd": "2026-11-01",
           "claimable": false
         },
         {
-          "id": "ev-299169-tatishow",
-          "title": "타임티켓 타티네쇼 전관 (11/7 19:00 · 11/8 14:00)",
-          "place": "타임티켓",
-          "timeText": "11/7(토) 19:00 · 11/8(일) 14:00 (총 2회차 전관)",
-          "desc": "타임티켓 타티네쇼 전관 회차 — 판매 11/6(금) 17:00까지 (타임티켓)",
-          "url": "https://x.com/Midnight_M2017/status/2118176493834735924",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2118176493834735924",
+          "id": "ev-299169-polaroid",
+          "title": "폴라로이드 사진 증정 (11/3 · 11/6~11/8)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "11/3(화) 20:00 · 11/6(금) 16:00 · 11/7(토) 15:00 · 11/8(일) 18:00 해당 회차",
+          "desc": "해당 기간 예매자에게 폴라로이드 사진 1매 증정 (유료티켓 1매당 1장 · 당일 회차 출연진 구성 · 1층 MD부스 옆 이벤트 부스)",
+          "url": "https://www.ticketlink.co.kr/product/65093",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
           "dates": [
+            "2026-11-03",
+            "2026-11-06",
             "2026-11-07",
             "2026-11-08"
           ],
-          "dateStart": "2026-11-07",
+          "dateStart": "2026-11-03",
           "dateEnd": "2026-11-08",
-          "claimable": false
+          "claimable": true
         },
         {
           "id": "ev-299169-bye-ts",
@@ -165121,6 +165192,75 @@
           ],
           "dateStart": "2026-11-06",
           "dateEnd": "2026-11-13",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-curtain",
+          "title": "커튼콜 촬영 위크 (11/6 · 11/10~11/13)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "11/6(금) 20:00 · 11/10(화)~11/13(금) 해당 회차",
+          "desc": "해당 기간 공연 종료 후 커튼콜 시 사진 및 영상 촬영 가능",
+          "url": "https://www.ticketlink.co.kr/product/65093",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
+          "dates": [
+            "2026-11-06",
+            "2026-11-10",
+            "2026-11-11",
+            "2026-11-12",
+            "2026-11-13"
+          ],
+          "dateStart": "2026-11-06",
+          "dateEnd": "2026-11-13",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-tatishow",
+          "title": "타임티켓 타티네쇼 전관 (11/7 19:00 · 11/8 14:00)",
+          "place": "타임티켓",
+          "timeText": "11/7(토) 19:00 · 11/8(일) 14:00 (총 2회차 전관)",
+          "desc": "타임티켓 타티네쇼 전관 회차 — 판매 11/6(금) 17:00까지 (타임티켓)",
+          "url": "https://x.com/Midnight_M2017/status/2118176493834735924",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2118176493834735924",
+          "dates": [
+            "2026-11-07",
+            "2026-11-08"
+          ],
+          "dateStart": "2026-11-07",
+          "dateEnd": "2026-11-08",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-lottery",
+          "title": "로터리 티켓 (11/10~11/13)",
+          "place": "NOL티켓",
+          "timeText": "판매 11/2(월) 10:00~11/4(수) 23:59 · 판매 회차 11/10(화)~11/13(금) · 30,000원",
+          "desc": "로터리 티켓 — 판매 회차 11/10~11/13, 티켓가격 30,000원, NOL티켓",
+          "url": "https://x.com/Midnight_M2017/status/2117134619678323087",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2117134619678323087",
+          "dates": [
+            "2026-11-10",
+            "2026-11-11",
+            "2026-11-12",
+            "2026-11-13"
+          ],
+          "dateStart": "2026-11-10",
+          "dateEnd": "2026-11-13",
+          "claimable": false
+        },
+        {
+          "id": "ev-299169-lastgreet",
+          "title": "마지막 공연 무대인사 (11/14~11/15)",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "11/14(토) 15:00·19:00 · 11/15(일) 14:00·18:00 공연 종료 후",
+          "desc": "배우별 마지막 공연 무대인사 — 11/14 15:00 고상호 / 11/14 19:00 장보람·이창용·박시인·정종환·방가희 / 11/15 14:00 김려원·신수빈·김리 / 11/15 18:00 김종구·박유덕·여은·강대운·송정은 (커튼콜 종료 후 · 촬영은 별도 포토타임에만 허용)",
+          "url": "https://www.ticketlink.co.kr/product/65093",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/65093",
+          "dates": [
+            "2026-11-14",
+            "2026-11-15"
+          ],
+          "dateStart": "2026-11-14",
+          "dateEnd": "2026-11-15",
           "claimable": false
         }
       ],
@@ -199639,7 +199779,8 @@
         "남수현",
         "조재철",
         "오령준",
-        "전현우"
+        "전현우",
+        "박혜미"
       ],
       "schedule": {
         "published": "2026.04.08 ~ 2026.08.09",
@@ -202033,52 +202174,6 @@
           "claimable": false
         },
         {
-          "id": "ev-287675-open3",
-          "title": "미드나잇: 액터뮤지션 3차 티켓오픈 (6/2~6/28)",
-          "place": "NOL티켓 · 티켓링크",
-          "timeText": "2026.04.29(수) 14:00",
-          "desc": "3차 티켓오픈 — 6/2(화)~6/28(일) 공연",
-          "url": "https://x.com/Midnight_M2017/status/2049051006256775648",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2049051006256775648",
-          "dates": [
-            "2026-04-29"
-          ],
-          "dateStart": "2026-04-29",
-          "dateEnd": "2026-04-29",
-          "claimable": false
-        },
-        {
-          "id": "ev-287675-open4",
-          "title": "미드나잇: 액터뮤지션 4차 티켓오픈 (6/30~7/26)",
-          "place": "NOL티켓 · 티켓링크",
-          "timeText": "2026.05.28(목) 11:00",
-          "desc": "4차 티켓오픈 — 6/30(화)~7/26(일) 공연",
-          "url": "https://x.com/Midnight_M2017/status/2057703055894929813",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2057703055894929813",
-          "dates": [
-            "2026-05-28"
-          ],
-          "dateStart": "2026-05-28",
-          "dateEnd": "2026-05-28",
-          "claimable": false
-        },
-        {
-          "id": "ev-287675-lastgreet",
-          "title": "마지막 공연 무대 인사 (8/8~8/9)",
-          "place": "NOL 유니플렉스 3관",
-          "timeText": "8/8(토) 19:00 · 8/9(일) 14:00·18:00 공연 종료 후",
-          "desc": "각 배우의 마지막 공연 무대 인사 — 8/8 19:00 박선영·김도하·김소정 / 8/9 14:00 박유덕·최하람·유소리·박혜민·김에스더 / 8/9 18:00 남민우·이규학·전혜주·송정은·설다혜·강대운·남수현·오령준 (커튼콜 종료 후 · 사진/영상 촬영은 별도 포토타임에만 허용)",
-          "url": "https://www.ticketlink.co.kr/product/62288",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/62288",
-          "dates": [
-            "2026-08-08",
-            "2026-08-09"
-          ],
-          "dateStart": "2026-08-08",
-          "dateEnd": "2026-08-09",
-          "claimable": false
-        },
-        {
           "id": "ev-287675-linkweek-apr",
           "title": "링크위크 타임세일 (전석 40%)",
           "place": "티켓링크",
@@ -202170,6 +202265,21 @@
           "claimable": false
         },
         {
+          "id": "ev-287675-open3",
+          "title": "미드나잇: 액터뮤지션 3차 티켓오픈 (6/2~6/28)",
+          "place": "NOL티켓 · 티켓링크",
+          "timeText": "2026.04.29(수) 14:00",
+          "desc": "3차 티켓오픈 — 6/2(화)~6/28(일) 공연",
+          "url": "https://x.com/Midnight_M2017/status/2049051006256775648",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2049051006256775648",
+          "dates": [
+            "2026-04-29"
+          ],
+          "dateStart": "2026-04-29",
+          "dateEnd": "2026-04-29",
+          "claimable": false
+        },
+        {
           "id": "ev-287675-cc-may",
           "title": "커튼콜 위크 (5/1~5/17)",
           "place": "NOL 유니플렉스 3관",
@@ -202252,6 +202362,21 @@
           ],
           "dateStart": "2026-05-19",
           "dateEnd": "2026-05-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-287675-open4",
+          "title": "미드나잇: 액터뮤지션 4차 티켓오픈 (6/30~7/26)",
+          "place": "NOL티켓 · 티켓링크",
+          "timeText": "2026.05.28(목) 11:00",
+          "desc": "4차 티켓오픈 — 6/30(화)~7/26(일) 공연",
+          "url": "https://x.com/Midnight_M2017/status/2057703055894929813",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2057703055894929813",
+          "dates": [
+            "2026-05-28"
+          ],
+          "dateStart": "2026-05-28",
+          "dateEnd": "2026-05-28",
           "claimable": false
         },
         {
@@ -202371,26 +202496,6 @@
           "claimable": false
         },
         {
-          "id": "ev-287675-todays-midnight",
-          "title": "TODAY'S MIDNIGHT 증정 (7/7~7/12)",
-          "place": "NOL 유니플렉스 3관",
-          "timeText": "7/7(화)~7/12(일) 해당 회차",
-          "desc": "TODAY'S MIDNIGHT 증정 이벤트 — 해당 기간 관람객 증정",
-          "url": "https://x.com/Midnight_M2017/status/2071458643380461742",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2071458643380461742",
-          "dates": [
-            "2026-07-07",
-            "2026-07-08",
-            "2026-07-09",
-            "2026-07-10",
-            "2026-07-11",
-            "2026-07-12"
-          ],
-          "dateStart": "2026-07-07",
-          "dateEnd": "2026-07-12",
-          "claimable": true
-        },
-        {
           "id": "ev-287675-flash-jul",
           "title": "미드나잇 반짝 할인 (전석 45%)",
           "place": "예매처",
@@ -202434,6 +202539,26 @@
           "dateStart": "2026-07-07",
           "dateEnd": "2026-07-19",
           "claimable": false
+        },
+        {
+          "id": "ev-287675-todays-midnight",
+          "title": "TODAY'S MIDNIGHT 증정 (7/7~7/12)",
+          "place": "NOL 유니플렉스 3관",
+          "timeText": "7/7(화)~7/12(일) 해당 회차",
+          "desc": "TODAY'S MIDNIGHT 증정 이벤트 — 해당 기간 관람객 증정",
+          "url": "https://x.com/Midnight_M2017/status/2071458643380461742",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2071458643380461742",
+          "dates": [
+            "2026-07-07",
+            "2026-07-08",
+            "2026-07-09",
+            "2026-07-10",
+            "2026-07-11",
+            "2026-07-12"
+          ],
+          "dateStart": "2026-07-07",
+          "dateEnd": "2026-07-12",
+          "claimable": true
         },
         {
           "id": "ev-287675-specialcc-jul",
@@ -202498,6 +202623,22 @@
           ],
           "dateStart": "2026-08-04",
           "dateEnd": "2026-08-07",
+          "claimable": false
+        },
+        {
+          "id": "ev-287675-lastgreet",
+          "title": "마지막 공연 무대 인사 (8/8~8/9)",
+          "place": "NOL 유니플렉스 3관",
+          "timeText": "8/8(토) 19:00 · 8/9(일) 14:00·18:00 공연 종료 후",
+          "desc": "각 배우의 마지막 공연 무대 인사 — 8/8 19:00 박선영·김도하·김소정 / 8/9 14:00 박유덕·최하람·유소리·박혜민·김에스더 / 8/9 18:00 남민우·이규학·전혜주·송정은·설다혜·강대운·남수현·오령준 (커튼콜 종료 후 · 사진/영상 촬영은 별도 포토타임에만 허용)",
+          "url": "https://www.ticketlink.co.kr/product/62288",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/62288",
+          "dates": [
+            "2026-08-08",
+            "2026-08-09"
+          ],
+          "dateStart": "2026-08-08",
+          "dateEnd": "2026-08-09",
           "claimable": false
         }
       ],
@@ -218428,6 +218569,21 @@
       ],
       "events": [
         {
+          "id": "ev-bmp-open1",
+          "title": "블랙메리포핀스 1차 티켓 오픈 (6/18~6/28 · HANS ver.)",
+          "place": "티켓링크 · NOL티켓 · 쇼노트",
+          "timeText": "2026.05.06(수) 14:00",
+          "desc": "1차 티켓 오픈 — 6/18(목)~6/28(일) 공연 (HANS ver.)",
+          "url": "https://x.com/shownote/status/2049352979942080959",
+          "sourceUrl": "https://x.com/shownote/status/2049352979942080959",
+          "dates": [
+            "2026-05-06"
+          ],
+          "dateStart": "2026-05-06",
+          "dateEnd": "2026-05-06",
+          "claimable": false
+        },
+        {
           "id": "ev-bmp-expect",
           "title": "기대평 EVENT",
           "place": "온라인(쇼노트 X)",
@@ -218452,6 +218608,21 @@
           ],
           "dateStart": "2026-05-19",
           "dateEnd": "2026-05-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-bmp-open2",
+          "title": "블랙메리포핀스 2차 티켓 오픈 (6/30~7/12 · HANS ver.)",
+          "place": "티켓링크 · NOL티켓 · 쇼노트",
+          "timeText": "2026.05.27(수) 14:00",
+          "desc": "2차 티켓 오픈 — 6/30(화)~7/12(일) 공연 (6/30~7/1은 리턴즈 데이 별도 오픈)",
+          "url": "https://x.com/shownote/status/2057687904286367992",
+          "sourceUrl": "https://x.com/shownote/status/2057687904286367992",
+          "dates": [
+            "2026-05-27"
+          ],
+          "dateStart": "2026-05-27",
+          "dateEnd": "2026-05-27",
           "claimable": false
         },
         {
@@ -218648,6 +218819,41 @@
           "claimable": false
         },
         {
+          "id": "ev-bmp-hermann-first",
+          "title": "헤르만 버전 첫공 무대인사 (7/17 18:00)",
+          "place": "링크아트센터 벅스홀",
+          "timeText": "7/17(금) 18:00 공연 종료 후",
+          "desc": "헤르만 버전 첫공 기념 무대인사 — 해당 공연 종료 후 진행",
+          "url": "https://x.com/shownote/status/2074025555750686916",
+          "sourceUrl": "https://x.com/shownote/status/2074025555750686916",
+          "dates": [
+            "2026-07-17"
+          ],
+          "dateStart": "2026-07-17",
+          "dateEnd": "2026-07-17",
+          "claimable": false
+        },
+        {
+          "id": "ev-bmp-hermann-voice",
+          "title": "헤르만 보이스 증언일지 (7/17~7/24 · 8회차)",
+          "place": "링크아트센터 벅스홀",
+          "timeText": "7/17(금)~7/19(일) · 7/21(화) 20:00 · 7/22(수) 20:00 · 7/24(금) 총 8회차",
+          "desc": "헤르만 보이스 증언일지 증정 — 증언일지에 헤르만의 보이스를 다운로드할 수 있는 QR코드 수록",
+          "url": "https://x.com/shownote/status/2074025805743595645",
+          "sourceUrl": "https://x.com/shownote/status/2074025805743595645",
+          "dates": [
+            "2026-07-17",
+            "2026-07-18",
+            "2026-07-19",
+            "2026-07-21",
+            "2026-07-22",
+            "2026-07-24"
+          ],
+          "dateStart": "2026-07-17",
+          "dateEnd": "2026-07-24",
+          "claimable": true
+        },
+        {
           "id": "ev-bmp-open5",
           "title": "5차 티켓 오픈 (8/14~8/23)",
           "place": "링크아트센터 벅스홀",
@@ -218792,71 +218998,6 @@
           ],
           "dateStart": "2026-09-05",
           "dateEnd": "2026-09-06",
-          "claimable": true
-        },
-        {
-          "id": "ev-bmp-open1",
-          "title": "블랙메리포핀스 1차 티켓 오픈 (6/18~6/28 · HANS ver.)",
-          "place": "티켓링크 · NOL티켓 · 쇼노트",
-          "timeText": "2026.05.06(수) 14:00",
-          "desc": "1차 티켓 오픈 — 6/18(목)~6/28(일) 공연 (HANS ver.)",
-          "url": "https://x.com/shownote/status/2049352979942080959",
-          "sourceUrl": "https://x.com/shownote/status/2049352979942080959",
-          "dates": [
-            "2026-05-06"
-          ],
-          "dateStart": "2026-05-06",
-          "dateEnd": "2026-05-06",
-          "claimable": false
-        },
-        {
-          "id": "ev-bmp-open2",
-          "title": "블랙메리포핀스 2차 티켓 오픈 (6/30~7/12 · HANS ver.)",
-          "place": "티켓링크 · NOL티켓 · 쇼노트",
-          "timeText": "2026.05.27(수) 14:00",
-          "desc": "2차 티켓 오픈 — 6/30(화)~7/12(일) 공연 (6/30~7/1은 리턴즈 데이 별도 오픈)",
-          "url": "https://x.com/shownote/status/2057687904286367992",
-          "sourceUrl": "https://x.com/shownote/status/2057687904286367992",
-          "dates": [
-            "2026-05-27"
-          ],
-          "dateStart": "2026-05-27",
-          "dateEnd": "2026-05-27",
-          "claimable": false
-        },
-        {
-          "id": "ev-bmp-hermann-first",
-          "title": "헤르만 버전 첫공 무대인사 (7/17 18:00)",
-          "place": "링크아트센터 벅스홀",
-          "timeText": "7/17(금) 18:00 공연 종료 후",
-          "desc": "헤르만 버전 첫공 기념 무대인사 — 해당 공연 종료 후 진행",
-          "url": "https://x.com/shownote/status/2074025555750686916",
-          "sourceUrl": "https://x.com/shownote/status/2074025555750686916",
-          "dates": [
-            "2026-07-17"
-          ],
-          "dateStart": "2026-07-17",
-          "dateEnd": "2026-07-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-bmp-hermann-voice",
-          "title": "헤르만 보이스 증언일지 (7/17~7/24 · 8회차)",
-          "place": "링크아트센터 벅스홀",
-          "timeText": "7/17(금)~7/19(일) · 7/21(화) 20:00 · 7/22(수) 20:00 · 7/24(금) 총 8회차",
-          "desc": "헤르만 보이스 증언일지 증정 — 증언일지에 헤르만의 보이스를 다운로드할 수 있는 QR코드 수록",
-          "url": "https://x.com/shownote/status/2074025805743595645",
-          "sourceUrl": "https://x.com/shownote/status/2074025805743595645",
-          "dates": [
-            "2026-07-17",
-            "2026-07-18",
-            "2026-07-19",
-            "2026-07-21",
-            "2026-07-22",
-            "2026-07-24"
-          ],
-          "dateStart": "2026-07-17",
-          "dateEnd": "2026-07-24",
           "claimable": true
         }
       ],
@@ -223699,6 +223840,22 @@
           "claimable": false
         },
         {
+          "id": "ev-bb-postcard-open",
+          "title": "미공개 페어 프로필 엽서 증정 (6/27~6/28)",
+          "place": "예스24아트원 1관",
+          "timeText": "6/27(토)~6/28(일) 해당 회차",
+          "desc": "미공개 페어 프로필 엽서 증정 — 해당 기간 관람객 대상",
+          "url": "https://x.com/newpro_BM/status/2064950858971066533",
+          "sourceUrl": "https://x.com/newpro_BM/status/2064950858971066533",
+          "dates": [
+            "2026-06-27",
+            "2026-06-28"
+          ],
+          "dateStart": "2026-06-27",
+          "dateEnd": "2026-06-28",
+          "claimable": true
+        },
+        {
           "id": "ev-bb-ts-time1",
           "title": "타임티켓 비지정특가 (S석 40%)",
           "place": "타임티켓",
@@ -223738,6 +223895,24 @@
           "claimable": false
         },
         {
+          "id": "ev-bb-curtonday-a",
+          "title": "커튼콜 데이 (6/30~7/3)",
+          "place": "예스24아트원 1관",
+          "timeText": "6/30(화)~7/3(금) 해당 회차",
+          "desc": "해당 기간 커튼콜 촬영 가능 이벤트",
+          "url": "https://x.com/newpro_BM/status/2064950979611799643",
+          "sourceUrl": "https://x.com/newpro_BM/status/2064950979611799643",
+          "dates": [
+            "2026-06-30",
+            "2026-07-01",
+            "2026-07-02",
+            "2026-07-03"
+          ],
+          "dateStart": "2026-06-30",
+          "dateEnd": "2026-07-03",
+          "claimable": false
+        },
+        {
           "id": "ev-bb-open3",
           "title": "3차 티켓 오픈 (8/4~8/23)",
           "place": "예스24티켓 · 티켓링크",
@@ -223751,6 +223926,132 @@
           "dateStart": "2026-07-02",
           "dateEnd": "2026-07-02",
           "claimable": false
+        },
+        {
+          "id": "ev-bb-ts-time2b",
+          "title": "타임티켓 비지정특가 (전석 40%)",
+          "place": "타임티켓",
+          "timeText": "판매 7/3(금) 00:00~23:59 · 전석 40%",
+          "desc": "타임티켓 비지정특가 — 전석 40% · 적용 회차는 공지 이미지 기준",
+          "url": "https://x.com/newpro_BM/status/2072697071325602106",
+          "sourceUrl": "https://x.com/newpro_BM/status/2072697071325602106",
+          "dates": [
+            "2026-07-03"
+          ],
+          "dateStart": "2026-07-03",
+          "dateEnd": "2026-07-03",
+          "claimable": false
+        },
+        {
+          "id": "ev-bb-songday-jul",
+          "title": "Special Song Day (7/4~7/5)",
+          "place": "예스24아트원 1관",
+          "timeText": "7/4(토)~7/5(일) 해당 회차",
+          "desc": "Special Song Day 이벤트 — 해당 기간 공연 진행",
+          "url": "https://x.com/newpro_BM/status/2064951051095302365",
+          "sourceUrl": "https://x.com/newpro_BM/status/2064951051095302365",
+          "dates": [
+            "2026-07-04",
+            "2026-07-05"
+          ],
+          "dateStart": "2026-07-04",
+          "dateEnd": "2026-07-05",
+          "claimable": false
+        },
+        {
+          "id": "ev-bb-ts-linkweek-jul",
+          "title": "7월 링크위크 타임세일 (R석 35% · S석 40%)",
+          "place": "티켓링크",
+          "timeText": "판매 7/6(월) 10:00~7/12(일) 23:59 · R석 35% · S석 40%",
+          "desc": "7월 링크위크 타임세일 — R석 35%, S석 40% · 적용 회차는 공지 이미지 기준",
+          "url": "https://x.com/newpro_BM/status/2073935585564336165",
+          "sourceUrl": "https://x.com/newpro_BM/status/2073935585564336165",
+          "dates": [
+            "2026-07-07",
+            "2026-07-08",
+            "2026-07-09",
+            "2026-07-10",
+            "2026-07-11",
+            "2026-07-12"
+          ],
+          "dateStart": "2026-07-07",
+          "dateEnd": "2026-07-12",
+          "claimable": false
+        },
+        {
+          "id": "ev-bb-ts-time2c",
+          "title": "타임티켓 비지정특가 (R석 45,000원 · S석 30,000원)",
+          "place": "타임티켓",
+          "timeText": "판매 7/10(금) 00:00~7/12(일) 23:59 · R석 45,000원 · S석 30,000원",
+          "desc": "타임티켓 비지정특가 — R석 45,000원, S석 30,000원 · 적용 회차는 공지 이미지 기준",
+          "url": "https://x.com/newpro_BM/status/2075233906828419147",
+          "sourceUrl": "https://x.com/newpro_BM/status/2075233906828419147",
+          "dates": [
+            "2026-07-10",
+            "2026-07-11",
+            "2026-07-12"
+          ],
+          "dateStart": "2026-07-10",
+          "dateEnd": "2026-07-12",
+          "claimable": false
+        },
+        {
+          "id": "ev-bb-scratch",
+          "title": "스크래치 복권 증정 위크 (7/14~7/19)",
+          "place": "예스24아트원 1관",
+          "timeText": "7/14(화)~7/19(일) 해당 회차",
+          "desc": "스크래치 복권 증정 위크 — 해당 기간 관람객 증정",
+          "url": "https://x.com/newpro_BM/status/2074373004071768321",
+          "sourceUrl": "https://x.com/newpro_BM/status/2074373004071768321",
+          "dates": [
+            "2026-07-14",
+            "2026-07-15",
+            "2026-07-16",
+            "2026-07-17",
+            "2026-07-18",
+            "2026-07-19"
+          ],
+          "dateStart": "2026-07-14",
+          "dateEnd": "2026-07-19",
+          "claimable": true
+        },
+        {
+          "id": "ev-bb-polaroid",
+          "title": "폴라로이드 증정 위크 (7/21~7/26)",
+          "place": "예스24아트원 1관",
+          "timeText": "7/21(화)~7/26(일) 해당 회차 · 7/22(수) 16:00 · 7/25(토) 14:00 · 7/26(일) 14:00 제외",
+          "desc": "폴라로이드 증정 위크 — 해당 기간 관람객 폴라로이드 증정 (일부 회차 제외)",
+          "url": "https://x.com/newpro_BM/status/2075082526641848343",
+          "sourceUrl": "https://x.com/newpro_BM/status/2075082526641848343",
+          "dates": [
+            "2026-07-21",
+            "2026-07-22",
+            "2026-07-23",
+            "2026-07-24",
+            "2026-07-25"
+          ],
+          "dateStart": "2026-07-21",
+          "dateEnd": "2026-07-25",
+          "claimable": true
+        },
+        {
+          "id": "ev-bb-ticketholder",
+          "title": "티켓 홀더 증정 데이 (7/22 · 7/25 · 7/26 · 8/1 · 8/2)",
+          "place": "예스24아트원 1관",
+          "timeText": "7/22(수) 16:00 · 7/25(토) 14:00 · 7/26(일) 14:00 · 8/1(토) 14:00 · 8/2(일) 14:00 해당 회차",
+          "desc": "티켓 홀더 증정 데이 — 해당 회차 관람객 대상 티켓 홀더 증정",
+          "url": "https://x.com/newpro_BM/status/2075761996612481164",
+          "sourceUrl": "https://x.com/newpro_BM/status/2075761996612481164",
+          "dates": [
+            "2026-07-22",
+            "2026-07-25",
+            "2026-07-26",
+            "2026-08-01",
+            "2026-08-02"
+          ],
+          "dateStart": "2026-07-22",
+          "dateEnd": "2026-08-02",
+          "claimable": true
         },
         {
           "id": "ev-bb-ts-nepp2",
@@ -223853,232 +224154,6 @@
           "claimable": false
         },
         {
-          "id": "ev-bb-gv2",
-          "title": "스페셜 관객과의 대화",
-          "place": "예스24아트원 1관",
-          "timeText": "8/14 20시",
-          "desc": "사전 질문 접수 후 스페셜 관객과의 대화",
-          "url": "https://x.com/newpro_BM/status/2085290332292612278",
-          "sourceUrl": "https://x.com/newpro_BM/status/2085290332292612278",
-          "dates": [
-            "2026-08-14"
-          ],
-          "dateStart": "2026-08-14",
-          "dateEnd": "2026-08-14",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-sign",
-          "title": "사인회 이벤트",
-          "place": "예스24아트원 1관",
-          "timeText": "8/20~8/21",
-          "desc": "배우 사인회",
-          "url": "https://x.com/newpro_BM/status/2087388695905341703",
-          "sourceUrl": "https://x.com/newpro_BM/status/2087388695905341703",
-          "dates": [
-            "2026-08-20",
-            "2026-08-21"
-          ],
-          "dateStart": "2026-08-20",
-          "dateEnd": "2026-08-21",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-lucky",
-          "title": "럭키드로우 이벤트",
-          "place": "예스24아트원 1관",
-          "timeText": "9/1~9/5 14시",
-          "desc": "럭키드로우 진행",
-          "url": "https://x.com/newpro_BM/status/2094350022016164010",
-          "sourceUrl": "https://x.com/newpro_BM/status/2094350022016164010",
-          "dates": [
-            "2026-09-01",
-            "2026-09-02",
-            "2026-09-03",
-            "2026-09-04",
-            "2026-09-05"
-          ],
-          "dateStart": "2026-09-01",
-          "dateEnd": "2026-09-05",
-          "claimable": true
-        },
-        {
-          "id": "ev-bb-farewell",
-          "title": "막공 무대 인사",
-          "place": "예스24아트원 1관",
-          "timeText": "9/5 18시·9/6 14시·18시",
-          "desc": "막공 무대 인사",
-          "url": "https://x.com/newpro_BM/status/2090302994739024105",
-          "sourceUrl": "https://x.com/newpro_BM/status/2090302994739024105",
-          "dates": [
-            "2026-09-05",
-            "2026-09-06"
-          ],
-          "dateStart": "2026-09-05",
-          "dateEnd": "2026-09-06",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-postcard-open",
-          "title": "미공개 페어 프로필 엽서 증정 (6/27~6/28)",
-          "place": "예스24아트원 1관",
-          "timeText": "6/27(토)~6/28(일) 해당 회차",
-          "desc": "미공개 페어 프로필 엽서 증정 — 해당 기간 관람객 대상",
-          "url": "https://x.com/newpro_BM/status/2064950858971066533",
-          "sourceUrl": "https://x.com/newpro_BM/status/2064950858971066533",
-          "dates": [
-            "2026-06-27",
-            "2026-06-28"
-          ],
-          "dateStart": "2026-06-27",
-          "dateEnd": "2026-06-28",
-          "claimable": true
-        },
-        {
-          "id": "ev-bb-curtonday-a",
-          "title": "커튼콜 데이 (6/30~7/3)",
-          "place": "예스24아트원 1관",
-          "timeText": "6/30(화)~7/3(금) 해당 회차",
-          "desc": "해당 기간 커튼콜 촬영 가능 이벤트",
-          "url": "https://x.com/newpro_BM/status/2064950979611799643",
-          "sourceUrl": "https://x.com/newpro_BM/status/2064950979611799643",
-          "dates": [
-            "2026-06-30",
-            "2026-07-01",
-            "2026-07-02",
-            "2026-07-03"
-          ],
-          "dateStart": "2026-06-30",
-          "dateEnd": "2026-07-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-songday-jul",
-          "title": "Special Song Day (7/4~7/5)",
-          "place": "예스24아트원 1관",
-          "timeText": "7/4(토)~7/5(일) 해당 회차",
-          "desc": "Special Song Day 이벤트 — 해당 기간 공연 진행",
-          "url": "https://x.com/newpro_BM/status/2064951051095302365",
-          "sourceUrl": "https://x.com/newpro_BM/status/2064951051095302365",
-          "dates": [
-            "2026-07-04",
-            "2026-07-05"
-          ],
-          "dateStart": "2026-07-04",
-          "dateEnd": "2026-07-05",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-ts-time2b",
-          "title": "타임티켓 비지정특가 (전석 40%)",
-          "place": "타임티켓",
-          "timeText": "판매 7/3(금) 00:00~23:59 · 전석 40%",
-          "desc": "타임티켓 비지정특가 — 전석 40% · 적용 회차는 공지 이미지 기준",
-          "url": "https://x.com/newpro_BM/status/2072697071325602106",
-          "sourceUrl": "https://x.com/newpro_BM/status/2072697071325602106",
-          "dates": [
-            "2026-07-03"
-          ],
-          "dateStart": "2026-07-03",
-          "dateEnd": "2026-07-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-ts-linkweek-jul",
-          "title": "7월 링크위크 타임세일 (R석 35% · S석 40%)",
-          "place": "티켓링크",
-          "timeText": "판매 7/6(월) 10:00~7/12(일) 23:59 · R석 35% · S석 40%",
-          "desc": "7월 링크위크 타임세일 — R석 35%, S석 40% · 적용 회차는 공지 이미지 기준",
-          "url": "https://x.com/newpro_BM/status/2073935585564336165",
-          "sourceUrl": "https://x.com/newpro_BM/status/2073935585564336165",
-          "dates": [
-            "2026-07-07",
-            "2026-07-08",
-            "2026-07-09",
-            "2026-07-10",
-            "2026-07-11",
-            "2026-07-12"
-          ],
-          "dateStart": "2026-07-07",
-          "dateEnd": "2026-07-12",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-ts-time2c",
-          "title": "타임티켓 비지정특가 (R석 45,000원 · S석 30,000원)",
-          "place": "타임티켓",
-          "timeText": "판매 7/10(금) 00:00~7/12(일) 23:59 · R석 45,000원 · S석 30,000원",
-          "desc": "타임티켓 비지정특가 — R석 45,000원, S석 30,000원 · 적용 회차는 공지 이미지 기준",
-          "url": "https://x.com/newpro_BM/status/2075233906828419147",
-          "sourceUrl": "https://x.com/newpro_BM/status/2075233906828419147",
-          "dates": [
-            "2026-07-10",
-            "2026-07-11",
-            "2026-07-12"
-          ],
-          "dateStart": "2026-07-10",
-          "dateEnd": "2026-07-12",
-          "claimable": false
-        },
-        {
-          "id": "ev-bb-scratch",
-          "title": "스크래치 복권 증정 위크 (7/14~7/19)",
-          "place": "예스24아트원 1관",
-          "timeText": "7/14(화)~7/19(일) 해당 회차",
-          "desc": "스크래치 복권 증정 위크 — 해당 기간 관람객 증정",
-          "url": "https://x.com/newpro_BM/status/2074373004071768321",
-          "sourceUrl": "https://x.com/newpro_BM/status/2074373004071768321",
-          "dates": [
-            "2026-07-14",
-            "2026-07-15",
-            "2026-07-16",
-            "2026-07-17",
-            "2026-07-18",
-            "2026-07-19"
-          ],
-          "dateStart": "2026-07-14",
-          "dateEnd": "2026-07-19",
-          "claimable": true
-        },
-        {
-          "id": "ev-bb-polaroid",
-          "title": "폴라로이드 증정 위크 (7/21~7/26)",
-          "place": "예스24아트원 1관",
-          "timeText": "7/21(화)~7/26(일) 해당 회차 · 7/22(수) 16:00 · 7/25(토) 14:00 · 7/26(일) 14:00 제외",
-          "desc": "폴라로이드 증정 위크 — 해당 기간 관람객 폴라로이드 증정 (일부 회차 제외)",
-          "url": "https://x.com/newpro_BM/status/2075082526641848343",
-          "sourceUrl": "https://x.com/newpro_BM/status/2075082526641848343",
-          "dates": [
-            "2026-07-21",
-            "2026-07-22",
-            "2026-07-23",
-            "2026-07-24",
-            "2026-07-25"
-          ],
-          "dateStart": "2026-07-21",
-          "dateEnd": "2026-07-25",
-          "claimable": true
-        },
-        {
-          "id": "ev-bb-ticketholder",
-          "title": "티켓 홀더 증정 데이 (7/22 · 7/25 · 7/26 · 8/1 · 8/2)",
-          "place": "예스24아트원 1관",
-          "timeText": "7/22(수) 16:00 · 7/25(토) 14:00 · 7/26(일) 14:00 · 8/1(토) 14:00 · 8/2(일) 14:00 해당 회차",
-          "desc": "티켓 홀더 증정 데이 — 해당 회차 관람객 대상 티켓 홀더 증정",
-          "url": "https://x.com/newpro_BM/status/2075761996612481164",
-          "sourceUrl": "https://x.com/newpro_BM/status/2075761996612481164",
-          "dates": [
-            "2026-07-22",
-            "2026-07-25",
-            "2026-07-26",
-            "2026-08-01",
-            "2026-08-02"
-          ],
-          "dateStart": "2026-07-22",
-          "dateEnd": "2026-08-02",
-          "claimable": true
-        },
-        {
           "id": "ev-bb-ts-linkweek-aug",
           "title": "8월 링크위크 타임세일 (R석 40% · S석 50%)",
           "place": "티켓링크",
@@ -224133,6 +224208,21 @@
           "claimable": false
         },
         {
+          "id": "ev-bb-gv2",
+          "title": "스페셜 관객과의 대화",
+          "place": "예스24아트원 1관",
+          "timeText": "8/14 20시",
+          "desc": "사전 질문 접수 후 스페셜 관객과의 대화",
+          "url": "https://x.com/newpro_BM/status/2085290332292612278",
+          "sourceUrl": "https://x.com/newpro_BM/status/2085290332292612278",
+          "dates": [
+            "2026-08-14"
+          ],
+          "dateStart": "2026-08-14",
+          "dateEnd": "2026-08-14",
+          "claimable": false
+        },
+        {
           "id": "ev-bb-bookmark",
           "title": "북마크 증정 데이 (8/15~8/17)",
           "place": "예스24아트원 1관",
@@ -224148,6 +224238,57 @@
           "dateStart": "2026-08-15",
           "dateEnd": "2026-08-17",
           "claimable": true
+        },
+        {
+          "id": "ev-bb-sign",
+          "title": "사인회 이벤트",
+          "place": "예스24아트원 1관",
+          "timeText": "8/20~8/21",
+          "desc": "배우 사인회",
+          "url": "https://x.com/newpro_BM/status/2087388695905341703",
+          "sourceUrl": "https://x.com/newpro_BM/status/2087388695905341703",
+          "dates": [
+            "2026-08-20",
+            "2026-08-21"
+          ],
+          "dateStart": "2026-08-20",
+          "dateEnd": "2026-08-21",
+          "claimable": false
+        },
+        {
+          "id": "ev-bb-lucky",
+          "title": "럭키드로우 이벤트",
+          "place": "예스24아트원 1관",
+          "timeText": "9/1~9/5 14시",
+          "desc": "럭키드로우 진행",
+          "url": "https://x.com/newpro_BM/status/2094350022016164010",
+          "sourceUrl": "https://x.com/newpro_BM/status/2094350022016164010",
+          "dates": [
+            "2026-09-01",
+            "2026-09-02",
+            "2026-09-03",
+            "2026-09-04",
+            "2026-09-05"
+          ],
+          "dateStart": "2026-09-01",
+          "dateEnd": "2026-09-05",
+          "claimable": true
+        },
+        {
+          "id": "ev-bb-farewell",
+          "title": "막공 무대 인사",
+          "place": "예스24아트원 1관",
+          "timeText": "9/5 18시·9/6 14시·18시",
+          "desc": "막공 무대 인사",
+          "url": "https://x.com/newpro_BM/status/2090302994739024105",
+          "sourceUrl": "https://x.com/newpro_BM/status/2090302994739024105",
+          "dates": [
+            "2026-09-05",
+            "2026-09-06"
+          ],
+          "dateStart": "2026-09-05",
+          "dateEnd": "2026-09-06",
+          "claimable": false
         }
       ],
       "kopisId": "PF292095",
@@ -301293,6 +301434,21 @@
       ],
       "events": [
         {
+          "id": "ev-284888-open1",
+          "title": "비스티 1차 티켓오픈 (3/11~3/22)",
+          "place": "티켓링크 · 예스24티켓",
+          "timeText": "2026.02.10(화) 13:00",
+          "desc": "1차 티켓오픈 — 회차 3/11(수)~3/22(일)",
+          "url": "https://x.com/NeoBeastieBoys/status/2018587710353768869",
+          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2018587710353768869",
+          "dates": [
+            "2026-02-10"
+          ],
+          "dateStart": "2026-02-10",
+          "dateEnd": "2026-02-10",
+          "claimable": false
+        },
+        {
           "id": "ev-284888-open2",
           "title": "2차 티켓오픈 (3/24~4/12)",
           "place": "티켓링크 · 예스24티켓",
@@ -301305,6 +301461,59 @@
           ],
           "dateStart": "2026-03-05",
           "dateEnd": "2026-03-05",
+          "claimable": false
+        },
+        {
+          "id": "ev-284888-ts-hegong",
+          "title": "타임세일 \"혜공에 온 걸 환영한다!\" (전석 45%)",
+          "place": "티켓링크 · 예스24티켓",
+          "timeText": "판매 3/23(월) 10:00~3/24(화) 23:59 · 적용 3/24(화)~4/5(일) 전석 45%",
+          "desc": "타임세일 \"혜공에 온 걸 환영한다!\" — 전석 45% · 적용 3/24~4/5",
+          "url": "https://x.com/NeoBeastieBoys/status/2035884232078135804",
+          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2035884232078135804",
+          "dates": [
+            "2026-03-24",
+            "2026-03-25",
+            "2026-03-26",
+            "2026-03-27",
+            "2026-03-28",
+            "2026-03-29",
+            "2026-03-30",
+            "2026-03-31",
+            "2026-04-01",
+            "2026-04-02",
+            "2026-04-03",
+            "2026-04-04",
+            "2026-04-05"
+          ],
+          "dateStart": "2026-03-24",
+          "dateEnd": "2026-04-05",
+          "claimable": false
+        },
+        {
+          "id": "ev-284888-nepp1",
+          "title": "예스24 넵프라이즈 (전석 40%)",
+          "place": "예스24티켓",
+          "timeText": "판매 3/25(수) 10:00~3/31(화) 23:59 · 적용 3/25(수)~4/5(일) 전석 40%",
+          "desc": "예스24 넵프라이즈 — 전석 40% · 적용 3/25~4/5",
+          "url": "https://x.com/NeoBeastieBoys/status/2036609314929217715",
+          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2036609314929217715",
+          "dates": [
+            "2026-03-25",
+            "2026-03-26",
+            "2026-03-27",
+            "2026-03-28",
+            "2026-03-29",
+            "2026-03-30",
+            "2026-03-31",
+            "2026-04-01",
+            "2026-04-02",
+            "2026-04-03",
+            "2026-04-04",
+            "2026-04-05"
+          ],
+          "dateStart": "2026-03-25",
+          "dateEnd": "2026-04-05",
           "claimable": false
         },
         {
@@ -301447,6 +301656,65 @@
           ],
           "dateStart": "2026-04-29",
           "dateEnd": "2026-05-03",
+          "claimable": false
+        },
+        {
+          "id": "ev-284888-nepp2",
+          "title": "예스24 넵프라이즈 (전석 40%)",
+          "place": "예스24티켓",
+          "timeText": "판매 4/29(수) 11:00~5/10(일) 23:59 · 적용 4/29(수)~5/10(일) 전석 40%",
+          "desc": "예스24 넵프라이즈 — 전석 40% · 적용 4/29~5/10",
+          "url": "https://x.com/NeoBeastieBoys/status/2049307933587169604",
+          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2049307933587169604",
+          "dates": [
+            "2026-04-29",
+            "2026-04-30",
+            "2026-05-01",
+            "2026-05-02",
+            "2026-05-03",
+            "2026-05-04",
+            "2026-05-05",
+            "2026-05-06",
+            "2026-05-07",
+            "2026-05-08",
+            "2026-05-09",
+            "2026-05-10"
+          ],
+          "dateStart": "2026-04-29",
+          "dateEnd": "2026-05-10",
+          "claimable": false
+        },
+        {
+          "id": "ev-284888-linkattack",
+          "title": "티켓링크 링크어택 특가",
+          "place": "티켓링크",
+          "timeText": "판매 4/29(수) 10:00~4/30(목) 10:00 · 적용 4/29(수)~5/17(일)",
+          "desc": "티켓링크 링크어택 특가 — 적용 4/29~5/17",
+          "url": "https://x.com/NeoBeastieBoys/status/2049292586142269894",
+          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2049292586142269894",
+          "dates": [
+            "2026-04-29",
+            "2026-04-30",
+            "2026-05-01",
+            "2026-05-02",
+            "2026-05-03",
+            "2026-05-04",
+            "2026-05-05",
+            "2026-05-06",
+            "2026-05-07",
+            "2026-05-08",
+            "2026-05-09",
+            "2026-05-10",
+            "2026-05-11",
+            "2026-05-12",
+            "2026-05-13",
+            "2026-05-14",
+            "2026-05-15",
+            "2026-05-16",
+            "2026-05-17"
+          ],
+          "dateStart": "2026-04-29",
+          "dateEnd": "2026-05-17",
           "claimable": false
         },
         {
@@ -301610,133 +301878,6 @@
           ],
           "dateStart": "2026-06-06",
           "dateEnd": "2026-06-07",
-          "claimable": false
-        },
-        {
-          "id": "ev-284888-open1",
-          "title": "비스티 1차 티켓오픈 (3/11~3/22)",
-          "place": "티켓링크 · 예스24티켓",
-          "timeText": "2026.02.10(화) 13:00",
-          "desc": "1차 티켓오픈 — 회차 3/11(수)~3/22(일)",
-          "url": "https://x.com/NeoBeastieBoys/status/2018587710353768869",
-          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2018587710353768869",
-          "dates": [
-            "2026-02-10"
-          ],
-          "dateStart": "2026-02-10",
-          "dateEnd": "2026-02-10",
-          "claimable": false
-        },
-        {
-          "id": "ev-284888-ts-hegong",
-          "title": "타임세일 \"혜공에 온 걸 환영한다!\" (전석 45%)",
-          "place": "티켓링크 · 예스24티켓",
-          "timeText": "판매 3/23(월) 10:00~3/24(화) 23:59 · 적용 3/24(화)~4/5(일) 전석 45%",
-          "desc": "타임세일 \"혜공에 온 걸 환영한다!\" — 전석 45% · 적용 3/24~4/5",
-          "url": "https://x.com/NeoBeastieBoys/status/2035884232078135804",
-          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2035884232078135804",
-          "dates": [
-            "2026-03-24",
-            "2026-03-25",
-            "2026-03-26",
-            "2026-03-27",
-            "2026-03-28",
-            "2026-03-29",
-            "2026-03-30",
-            "2026-03-31",
-            "2026-04-01",
-            "2026-04-02",
-            "2026-04-03",
-            "2026-04-04",
-            "2026-04-05"
-          ],
-          "dateStart": "2026-03-24",
-          "dateEnd": "2026-04-05",
-          "claimable": false
-        },
-        {
-          "id": "ev-284888-nepp1",
-          "title": "예스24 넵프라이즈 (전석 40%)",
-          "place": "예스24티켓",
-          "timeText": "판매 3/25(수) 10:00~3/31(화) 23:59 · 적용 3/25(수)~4/5(일) 전석 40%",
-          "desc": "예스24 넵프라이즈 — 전석 40% · 적용 3/25~4/5",
-          "url": "https://x.com/NeoBeastieBoys/status/2036609314929217715",
-          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2036609314929217715",
-          "dates": [
-            "2026-03-25",
-            "2026-03-26",
-            "2026-03-27",
-            "2026-03-28",
-            "2026-03-29",
-            "2026-03-30",
-            "2026-03-31",
-            "2026-04-01",
-            "2026-04-02",
-            "2026-04-03",
-            "2026-04-04",
-            "2026-04-05"
-          ],
-          "dateStart": "2026-03-25",
-          "dateEnd": "2026-04-05",
-          "claimable": false
-        },
-        {
-          "id": "ev-284888-linkattack",
-          "title": "티켓링크 링크어택 특가",
-          "place": "티켓링크",
-          "timeText": "판매 4/29(수) 10:00~4/30(목) 10:00 · 적용 4/29(수)~5/17(일)",
-          "desc": "티켓링크 링크어택 특가 — 적용 4/29~5/17",
-          "url": "https://x.com/NeoBeastieBoys/status/2049292586142269894",
-          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2049292586142269894",
-          "dates": [
-            "2026-04-29",
-            "2026-04-30",
-            "2026-05-01",
-            "2026-05-02",
-            "2026-05-03",
-            "2026-05-04",
-            "2026-05-05",
-            "2026-05-06",
-            "2026-05-07",
-            "2026-05-08",
-            "2026-05-09",
-            "2026-05-10",
-            "2026-05-11",
-            "2026-05-12",
-            "2026-05-13",
-            "2026-05-14",
-            "2026-05-15",
-            "2026-05-16",
-            "2026-05-17"
-          ],
-          "dateStart": "2026-04-29",
-          "dateEnd": "2026-05-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-284888-nepp2",
-          "title": "예스24 넵프라이즈 (전석 40%)",
-          "place": "예스24티켓",
-          "timeText": "판매 4/29(수) 11:00~5/10(일) 23:59 · 적용 4/29(수)~5/10(일) 전석 40%",
-          "desc": "예스24 넵프라이즈 — 전석 40% · 적용 4/29~5/10",
-          "url": "https://x.com/NeoBeastieBoys/status/2049307933587169604",
-          "sourceUrl": "https://x.com/NeoBeastieBoys/status/2049307933587169604",
-          "dates": [
-            "2026-04-29",
-            "2026-04-30",
-            "2026-05-01",
-            "2026-05-02",
-            "2026-05-03",
-            "2026-05-04",
-            "2026-05-05",
-            "2026-05-06",
-            "2026-05-07",
-            "2026-05-08",
-            "2026-05-09",
-            "2026-05-10"
-          ],
-          "dateStart": "2026-04-29",
-          "dateEnd": "2026-05-10",
           "claimable": false
         }
       ],
@@ -413929,6 +414070,66 @@
       ],
       "events": [
         {
+          "id": "ev-277616-open1",
+          "title": "보니 앤 클라이드 1차 티켓오픈 (12/11~12/21)",
+          "place": "티켓링크 · NOL티켓 · 멜론티켓",
+          "timeText": "2025.10.31(금) 14:00",
+          "desc": "1차 티켓오픈 — 12/11(목)~12/21(일) 공연",
+          "url": "https://x.com/shownote/status/1981586453290455208",
+          "sourceUrl": "https://x.com/shownote/status/1981586453290455208",
+          "dates": [
+            "2025-10-31"
+          ],
+          "dateStart": "2025-10-31",
+          "dateEnd": "2025-10-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-277616-open2",
+          "title": "보니 앤 클라이드 2차 티켓오픈 (12/23~1/4)",
+          "place": "티켓링크 · NOL티켓 · 멜론티켓",
+          "timeText": "2025.11.21(금) 14:00",
+          "desc": "2차 티켓오픈 — 12/23(화)~1/4(일) 공연",
+          "url": "https://x.com/shownote/status/1990646148311494744",
+          "sourceUrl": "https://x.com/shownote/status/1990646148311494744",
+          "dates": [
+            "2025-11-21"
+          ],
+          "dateStart": "2025-11-21",
+          "dateEnd": "2025-11-21",
+          "claimable": false
+        },
+        {
+          "id": "ev-277616-open3",
+          "title": "보니 앤 클라이드 3차 티켓오픈 (1/6~1/25)",
+          "place": "티켓링크 · NOL티켓 · 멜론티켓",
+          "timeText": "2025.12.05(금) 14:00",
+          "desc": "3차 티켓오픈 — 1/6(화)~1/25(일) 공연",
+          "url": "https://x.com/shownote/status/1995719579600040335",
+          "sourceUrl": "https://x.com/shownote/status/1995719579600040335",
+          "dates": [
+            "2025-12-05"
+          ],
+          "dateStart": "2025-12-05",
+          "dateEnd": "2025-12-05",
+          "claimable": false
+        },
+        {
+          "id": "ev-277616-collab-cocktail",
+          "title": "보니 앤 클라이드 X 오늘도 한잔 칵테일 3종",
+          "place": "오늘도 한잔 (대명길)",
+          "timeText": "2025-12-10(수) 공개~",
+          "desc": "오늘도 한잔에서 보니 앤 클라이드 스페셜 칵테일 3종 판매",
+          "url": "https://x.com/shownote/status/1998694177643901050",
+          "sourceUrl": "https://x.com/shownote/status/1998694177643901050",
+          "dates": [
+            "2025-12-10"
+          ],
+          "dateStart": "2025-12-10",
+          "dateEnd": "2025-12-10",
+          "claimable": false
+        },
+        {
           "id": "ev-277616-ts-open",
           "title": "개막 기념 타임세일 (전석 20%)",
           "place": "티켓링크 · NOL티켓",
@@ -414026,6 +414227,41 @@
           "claimable": false
         },
         {
+          "id": "ev-277616-cc-dec",
+          "title": "커튼콜 위크 (12/23~12/28 · 9회차)",
+          "place": "홍익대 대학로 아트센터 대극장",
+          "timeText": "12/23(화)~12/28(일) 총 9회차",
+          "desc": "해당 회차 커튼콜 촬영 가능 — 그 외 회차는 커튼콜 포함 모든 촬영 불가(빈 무대 촬영 가능)",
+          "url": "https://x.com/shownote/status/2001185592777093587",
+          "sourceUrl": "https://x.com/shownote/status/2001185592777093587",
+          "dates": [
+            "2025-12-23",
+            "2025-12-24",
+            "2025-12-25",
+            "2025-12-26",
+            "2025-12-27",
+            "2025-12-28"
+          ],
+          "dateStart": "2025-12-23",
+          "dateEnd": "2025-12-28",
+          "claimable": false
+        },
+        {
+          "id": "ev-277616-open4",
+          "title": "보니 앤 클라이드 4차 티켓오픈 (1/27~2/15)",
+          "place": "티켓링크 · NOL티켓 · 멜론티켓",
+          "timeText": "2025.12.26(금) 14:00",
+          "desc": "4차 티켓오픈 — 1/27(화)~2/15(일) 공연",
+          "url": "https://x.com/shownote/status/2003329721271304498",
+          "sourceUrl": "https://x.com/shownote/status/2003329721271304498",
+          "dates": [
+            "2025-12-26"
+          ],
+          "dateStart": "2025-12-26",
+          "dateEnd": "2025-12-26",
+          "claimable": false
+        },
+        {
           "id": "ev-277616-open5",
           "title": "보니 앤 클라이드 5차(마지막) 티켓오픈 (2/16~3/2)",
           "place": "티켓링크 · NOL티켓 · 멜론티켓",
@@ -414058,6 +414294,50 @@
           ],
           "dateStart": "2026-01-20",
           "dateEnd": "2026-01-25",
+          "claimable": false
+        },
+        {
+          "id": "ev-277616-ts-weekend-jan",
+          "title": "와이씨! 주말특가 타임세일 (VIP·R 30% / S·A 40%)",
+          "place": "티켓링크 · NOL티켓",
+          "timeText": "판매 1/23(금) 09:00~1/25(일) 23:59 · 적용 1/23(금)~2/1(일)",
+          "desc": "와이씨! 주말특가 타임세일 — VIP·R석 30% / S·A석 40% · 적용 1/23~2/1",
+          "url": "https://x.com/shownote/status/2014488248446554335",
+          "sourceUrl": "https://x.com/shownote/status/2014488248446554335",
+          "dates": [
+            "2026-01-23",
+            "2026-01-24",
+            "2026-01-25",
+            "2026-01-26",
+            "2026-01-27",
+            "2026-01-28",
+            "2026-01-29",
+            "2026-01-30",
+            "2026-01-31",
+            "2026-02-01"
+          ],
+          "dateStart": "2026-01-23",
+          "dateEnd": "2026-02-01",
+          "claimable": false
+        },
+        {
+          "id": "ev-277616-cc-feb",
+          "title": "2차 커튼콜 위크 (2/3~2/8 · 8회차)",
+          "place": "홍익대 대학로 아트센터 대극장",
+          "timeText": "2/3(화)~2/8(일) 총 8회차",
+          "desc": "해당 회차 커튼콜 촬영 가능 — 그 외 회차는 커튼콜 포함 모든 촬영 불가(빈 무대 촬영 가능)",
+          "url": "https://x.com/shownote/status/2016405889784414323",
+          "sourceUrl": "https://x.com/shownote/status/2016405889784414323",
+          "dates": [
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06",
+            "2026-02-07",
+            "2026-02-08"
+          ],
+          "dateStart": "2026-02-03",
+          "dateEnd": "2026-02-08",
           "claimable": false
         },
         {
@@ -414146,145 +414426,6 @@
           ],
           "dateStart": "2026-03-01",
           "dateEnd": "2026-03-02",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-open1",
-          "title": "보니 앤 클라이드 1차 티켓오픈 (12/11~12/21)",
-          "place": "티켓링크 · NOL티켓 · 멜론티켓",
-          "timeText": "2025.10.31(금) 14:00",
-          "desc": "1차 티켓오픈 — 12/11(목)~12/21(일) 공연",
-          "url": "https://x.com/shownote/status/1981586453290455208",
-          "sourceUrl": "https://x.com/shownote/status/1981586453290455208",
-          "dates": [
-            "2025-10-31"
-          ],
-          "dateStart": "2025-10-31",
-          "dateEnd": "2025-10-31",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-open2",
-          "title": "보니 앤 클라이드 2차 티켓오픈 (12/23~1/4)",
-          "place": "티켓링크 · NOL티켓 · 멜론티켓",
-          "timeText": "2025.11.21(금) 14:00",
-          "desc": "2차 티켓오픈 — 12/23(화)~1/4(일) 공연",
-          "url": "https://x.com/shownote/status/1990646148311494744",
-          "sourceUrl": "https://x.com/shownote/status/1990646148311494744",
-          "dates": [
-            "2025-11-21"
-          ],
-          "dateStart": "2025-11-21",
-          "dateEnd": "2025-11-21",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-open3",
-          "title": "보니 앤 클라이드 3차 티켓오픈 (1/6~1/25)",
-          "place": "티켓링크 · NOL티켓 · 멜론티켓",
-          "timeText": "2025.12.05(금) 14:00",
-          "desc": "3차 티켓오픈 — 1/6(화)~1/25(일) 공연",
-          "url": "https://x.com/shownote/status/1995719579600040335",
-          "sourceUrl": "https://x.com/shownote/status/1995719579600040335",
-          "dates": [
-            "2025-12-05"
-          ],
-          "dateStart": "2025-12-05",
-          "dateEnd": "2025-12-05",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-open4",
-          "title": "보니 앤 클라이드 4차 티켓오픈 (1/27~2/15)",
-          "place": "티켓링크 · NOL티켓 · 멜론티켓",
-          "timeText": "2025.12.26(금) 14:00",
-          "desc": "4차 티켓오픈 — 1/27(화)~2/15(일) 공연",
-          "url": "https://x.com/shownote/status/2003329721271304498",
-          "sourceUrl": "https://x.com/shownote/status/2003329721271304498",
-          "dates": [
-            "2025-12-26"
-          ],
-          "dateStart": "2025-12-26",
-          "dateEnd": "2025-12-26",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-collab-cocktail",
-          "title": "보니 앤 클라이드 X 오늘도 한잔 칵테일 3종",
-          "place": "오늘도 한잔 (대명길)",
-          "timeText": "2025-12-10(수) 공개~",
-          "desc": "오늘도 한잔에서 보니 앤 클라이드 스페셜 칵테일 3종 판매",
-          "url": "https://x.com/shownote/status/1998694177643901050",
-          "sourceUrl": "https://x.com/shownote/status/1998694177643901050",
-          "dates": [
-            "2025-12-10"
-          ],
-          "dateStart": "2025-12-10",
-          "dateEnd": "2025-12-10",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-cc-dec",
-          "title": "커튼콜 위크 (12/23~12/28 · 9회차)",
-          "place": "홍익대 대학로 아트센터 대극장",
-          "timeText": "12/23(화)~12/28(일) 총 9회차",
-          "desc": "해당 회차 커튼콜 촬영 가능 — 그 외 회차는 커튼콜 포함 모든 촬영 불가(빈 무대 촬영 가능)",
-          "url": "https://x.com/shownote/status/2001185592777093587",
-          "sourceUrl": "https://x.com/shownote/status/2001185592777093587",
-          "dates": [
-            "2025-12-23",
-            "2025-12-24",
-            "2025-12-25",
-            "2025-12-26",
-            "2025-12-27",
-            "2025-12-28"
-          ],
-          "dateStart": "2025-12-23",
-          "dateEnd": "2025-12-28",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-ts-weekend-jan",
-          "title": "와이씨! 주말특가 타임세일 (VIP·R 30% / S·A 40%)",
-          "place": "티켓링크 · NOL티켓",
-          "timeText": "판매 1/23(금) 09:00~1/25(일) 23:59 · 적용 1/23(금)~2/1(일)",
-          "desc": "와이씨! 주말특가 타임세일 — VIP·R석 30% / S·A석 40% · 적용 1/23~2/1",
-          "url": "https://x.com/shownote/status/2014488248446554335",
-          "sourceUrl": "https://x.com/shownote/status/2014488248446554335",
-          "dates": [
-            "2026-01-23",
-            "2026-01-24",
-            "2026-01-25",
-            "2026-01-26",
-            "2026-01-27",
-            "2026-01-28",
-            "2026-01-29",
-            "2026-01-30",
-            "2026-01-31",
-            "2026-02-01"
-          ],
-          "dateStart": "2026-01-23",
-          "dateEnd": "2026-02-01",
-          "claimable": false
-        },
-        {
-          "id": "ev-277616-cc-feb",
-          "title": "2차 커튼콜 위크 (2/3~2/8 · 8회차)",
-          "place": "홍익대 대학로 아트센터 대극장",
-          "timeText": "2/3(화)~2/8(일) 총 8회차",
-          "desc": "해당 회차 커튼콜 촬영 가능 — 그 외 회차는 커튼콜 포함 모든 촬영 불가(빈 무대 촬영 가능)",
-          "url": "https://x.com/shownote/status/2016405889784414323",
-          "sourceUrl": "https://x.com/shownote/status/2016405889784414323",
-          "dates": [
-            "2026-02-03",
-            "2026-02-04",
-            "2026-02-05",
-            "2026-02-06",
-            "2026-02-07",
-            "2026-02-08"
-          ],
-          "dateStart": "2026-02-03",
-          "dateEnd": "2026-02-08",
           "claimable": false
         }
       ],
@@ -418046,6 +418187,51 @@
       ],
       "events": [
         {
+          "id": "ev-bj-open1",
+          "title": "비틀쥬스 1차 티켓 오픈 (프리뷰 12/16~12/21)",
+          "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
+          "timeText": "2025.10.14(화) 14:00",
+          "desc": "1차 티켓 오픈 — 12/16(화)~12/21(일) 프리뷰·오픈위크 공연",
+          "url": "https://x.com/XIAFRAME/status/1977935746423284184",
+          "sourceUrl": "https://x.com/XIAFRAME/status/1977935746423284184",
+          "dates": [
+            "2025-10-14"
+          ],
+          "dateStart": "2025-10-14",
+          "dateEnd": "2025-10-14",
+          "claimable": false
+        },
+        {
+          "id": "ev-bj-open2",
+          "title": "비틀쥬스 2차 티켓 오픈",
+          "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
+          "timeText": "2025.10.28(화) 14:00",
+          "desc": "2차 티켓 오픈 — 10/28(화) 14:00",
+          "url": "https://x.com/XIAFRAME/status/1983026169130955227",
+          "sourceUrl": "https://x.com/XIAFRAME/status/1983026169130955227",
+          "dates": [
+            "2025-10-28"
+          ],
+          "dateStart": "2025-10-28",
+          "dateEnd": "2025-10-28",
+          "claimable": false
+        },
+        {
+          "id": "ev-bj-open3",
+          "title": "비틀쥬스 3차 티켓 오픈 (1/6~1/25)",
+          "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
+          "timeText": "2025.11.25(화) 14:00",
+          "desc": "3차 티켓 오픈 — 1/6(화)~1/25(일) 공연",
+          "url": "https://x.com/XIAFRAME/status/1991052805512327227",
+          "sourceUrl": "https://x.com/XIAFRAME/status/1991052805512327227",
+          "dates": [
+            "2025-11-25"
+          ],
+          "dateStart": "2025-11-25",
+          "dateEnd": "2025-11-25",
+          "claimable": false
+        },
+        {
           "id": "ev-bj-sandworm",
           "title": "샌드웜 팝튜브 증정",
           "place": "LG아트센터 서울",
@@ -418100,113 +418286,18 @@
           "claimable": true
         },
         {
-          "id": "ev-bj-monlive",
-          "title": "월요라이브 타임세일 (라이브 중 40% · 종료 후 30%)",
-          "place": "NOL티켓",
-          "timeText": "2026.01.12(월) 19:00 라이브",
-          "desc": "NOL 월요라이브 〈비틀쥬스〉 편 연계 타임세일 — 라이브 중 VIP·R·S·A석 40%, 종료 후 30%",
-          "url": "https://x.com/NOL_always/status/2010517080555037112",
-          "sourceUrl": "https://x.com/NOL_always/status/2010517080555037112",
-          "dates": [
-            "2026-01-12"
-          ],
-          "dateStart": "2026-01-12",
-          "dateEnd": "2026-01-12",
-          "claimable": false
-        },
-        {
-          "id": "ev-bj-openlast",
-          "title": "마지막 티켓 오픈 (3/4~3/22)",
-          "place": "티켓링크",
-          "timeText": "2026.01.29(목) 14:00",
-          "desc": "마지막 티켓 오픈 — 오픈 회차 3/4(수)~3/22(일) · 선착순 예매수수료 면제 쿠폰 증정",
-          "url": "https://x.com/nhn_ticketlink/status/2016677677931835859",
-          "sourceUrl": "https://x.com/nhn_ticketlink/status/2016677677931835859",
-          "dates": [
-            "2026-01-29"
-          ],
-          "dateStart": "2026-01-29",
-          "dateEnd": "2026-01-29",
-          "claimable": false
-        },
-        {
-          "id": "ev-bj-op",
-          "title": "OP석 추가 운영 (추첨·일반 판매)",
-          "place": "LG아트센터 서울 · X-PASS",
-          "timeText": "1/31(토) 14:00 공연",
-          "desc": "X-PASS OP석 추가 운영 — 1/31(토) 14:00 공연 OP석 잔여 좌석 일부 추첨 및 일반 판매",
-          "url": "https://x.com/XPASS_OFFICIAL/status/2016059089508565337",
-          "sourceUrl": "https://x.com/XPASS_OFFICIAL/status/2016059089508565337",
-          "dates": [
-            "2026-01-31"
-          ],
-          "dateStart": "2026-01-31",
-          "dateEnd": "2026-01-31",
-          "claimable": false
-        },
-        {
-          "id": "ev-bj-white",
-          "title": "화이트데이 기념 타임세일 (전석 40%)",
-          "place": "티켓링크",
-          "timeText": "판매 3/10(화) 11:00~3/13(금) 23:59 · 적용 3/10(화)~3/15(일) · 1인 4매",
-          "desc": "화이트데이 기념 타임세일 — 전석 40% · 적용 3/10~3/15",
-          "url": "https://x.com/nhn_ticketlink/status/2031200267346313331",
-          "sourceUrl": "https://x.com/nhn_ticketlink/status/2031200267346313331",
-          "dates": [
-            "2026-03-10",
-            "2026-03-11",
-            "2026-03-12",
-            "2026-03-13",
-            "2026-03-14",
-            "2026-03-15"
-          ],
-          "dateStart": "2026-03-10",
-          "dateEnd": "2026-03-15",
-          "claimable": false
-        },
-        {
-          "id": "ev-bj-open1",
-          "title": "비틀쥬스 1차 티켓 오픈 (프리뷰 12/16~12/21)",
+          "id": "ev-bj-open4",
+          "title": "비틀쥬스 4차 티켓 오픈 (1/27~2/8)",
           "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
-          "timeText": "2025.10.14(화) 14:00",
-          "desc": "1차 티켓 오픈 — 12/16(화)~12/21(일) 프리뷰·오픈위크 공연",
-          "url": "https://x.com/XIAFRAME/status/1977935746423284184",
-          "sourceUrl": "https://x.com/XIAFRAME/status/1977935746423284184",
+          "timeText": "2025.12.26(금) 14:00",
+          "desc": "4차 티켓 오픈 — 1/27(화)~2/8(일) 공연",
+          "url": "https://x.com/XIAFRAME/status/2001943554491559988",
+          "sourceUrl": "https://x.com/XIAFRAME/status/2001943554491559988",
           "dates": [
-            "2025-10-14"
+            "2025-12-26"
           ],
-          "dateStart": "2025-10-14",
-          "dateEnd": "2025-10-14",
-          "claimable": false
-        },
-        {
-          "id": "ev-bj-open2",
-          "title": "비틀쥬스 2차 티켓 오픈",
-          "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
-          "timeText": "2025.10.28(화) 14:00",
-          "desc": "2차 티켓 오픈 — 10/28(화) 14:00",
-          "url": "https://x.com/XIAFRAME/status/1983026169130955227",
-          "sourceUrl": "https://x.com/XIAFRAME/status/1983026169130955227",
-          "dates": [
-            "2025-10-28"
-          ],
-          "dateStart": "2025-10-28",
-          "dateEnd": "2025-10-28",
-          "claimable": false
-        },
-        {
-          "id": "ev-bj-open3",
-          "title": "비틀쥬스 3차 티켓 오픈 (1/6~1/25)",
-          "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
-          "timeText": "2025.11.25(화) 14:00",
-          "desc": "3차 티켓 오픈 — 1/6(화)~1/25(일) 공연",
-          "url": "https://x.com/XIAFRAME/status/1991052805512327227",
-          "sourceUrl": "https://x.com/XIAFRAME/status/1991052805512327227",
-          "dates": [
-            "2025-11-25"
-          ],
-          "dateStart": "2025-11-25",
-          "dateEnd": "2025-11-25",
+          "dateStart": "2025-12-26",
+          "dateEnd": "2025-12-26",
           "claimable": false
         },
         {
@@ -418230,18 +418321,18 @@
           "claimable": false
         },
         {
-          "id": "ev-bj-open4",
-          "title": "비틀쥬스 4차 티켓 오픈 (1/27~2/8)",
-          "place": "NOL티켓 · LG아트센터 서울 · 티켓링크",
-          "timeText": "2025.12.26(금) 14:00",
-          "desc": "4차 티켓 오픈 — 1/27(화)~2/8(일) 공연",
-          "url": "https://x.com/XIAFRAME/status/2001943554491559988",
-          "sourceUrl": "https://x.com/XIAFRAME/status/2001943554491559988",
+          "id": "ev-bj-monlive",
+          "title": "월요라이브 타임세일 (라이브 중 40% · 종료 후 30%)",
+          "place": "NOL티켓",
+          "timeText": "2026.01.12(월) 19:00 라이브",
+          "desc": "NOL 월요라이브 〈비틀쥬스〉 편 연계 타임세일 — 라이브 중 VIP·R·S·A석 40%, 종료 후 30%",
+          "url": "https://x.com/NOL_always/status/2010517080555037112",
+          "sourceUrl": "https://x.com/NOL_always/status/2010517080555037112",
           "dates": [
-            "2025-12-26"
+            "2026-01-12"
           ],
-          "dateStart": "2025-12-26",
-          "dateEnd": "2025-12-26",
+          "dateStart": "2026-01-12",
+          "dateEnd": "2026-01-12",
           "claimable": false
         },
         {
@@ -418299,6 +418390,51 @@
           "claimable": false
         },
         {
+          "id": "ev-bj-openlast",
+          "title": "마지막 티켓 오픈 (3/4~3/22)",
+          "place": "티켓링크",
+          "timeText": "2026.01.29(목) 14:00",
+          "desc": "마지막 티켓 오픈 — 오픈 회차 3/4(수)~3/22(일) · 선착순 예매수수료 면제 쿠폰 증정",
+          "url": "https://x.com/nhn_ticketlink/status/2016677677931835859",
+          "sourceUrl": "https://x.com/nhn_ticketlink/status/2016677677931835859",
+          "dates": [
+            "2026-01-29"
+          ],
+          "dateStart": "2026-01-29",
+          "dateEnd": "2026-01-29",
+          "claimable": false
+        },
+        {
+          "id": "ev-bj-op",
+          "title": "OP석 추가 운영 (추첨·일반 판매)",
+          "place": "LG아트센터 서울 · X-PASS",
+          "timeText": "1/31(토) 14:00 공연",
+          "desc": "X-PASS OP석 추가 운영 — 1/31(토) 14:00 공연 OP석 잔여 좌석 일부 추첨 및 일반 판매",
+          "url": "https://x.com/XPASS_OFFICIAL/status/2016059089508565337",
+          "sourceUrl": "https://x.com/XPASS_OFFICIAL/status/2016059089508565337",
+          "dates": [
+            "2026-01-31"
+          ],
+          "dateStart": "2026-01-31",
+          "dateEnd": "2026-01-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-bj-xpass",
+          "title": "X-PASS × 코인원 전관 이벤트 (1/31 14:00)",
+          "place": "X-PASS",
+          "timeText": "응모 1/2(금)~1/18(일) · 대상 회차 1/31(토) 14:00",
+          "desc": "X-PASS × 코인원 전관 이벤트 — 거래대금 상위 10명 OP석 1,000원 예매권 (1/31 14:00 회차)",
+          "url": "https://x.com/XPASS_OFFICIAL/status/2006955903359267021",
+          "sourceUrl": "https://x.com/XPASS_OFFICIAL/status/2006955903359267021",
+          "dates": [
+            "2026-01-31"
+          ],
+          "dateStart": "2026-01-31",
+          "dateEnd": "2026-01-31",
+          "claimable": false
+        },
+        {
           "id": "ev-bj-ts-ipchun",
           "title": "입춘대길 타임세일 (VIP/R 40%)",
           "place": "LG아트센터 서울",
@@ -418343,18 +418479,23 @@
           "claimable": false
         },
         {
-          "id": "ev-bj-xpass",
-          "title": "X-PASS × 코인원 전관 이벤트 (1/31 14:00)",
-          "place": "X-PASS",
-          "timeText": "응모 1/2(금)~1/18(일) · 대상 회차 1/31(토) 14:00",
-          "desc": "X-PASS × 코인원 전관 이벤트 — 거래대금 상위 10명 OP석 1,000원 예매권 (1/31 14:00 회차)",
-          "url": "https://x.com/XPASS_OFFICIAL/status/2006955903359267021",
-          "sourceUrl": "https://x.com/XPASS_OFFICIAL/status/2006955903359267021",
+          "id": "ev-bj-white",
+          "title": "화이트데이 기념 타임세일 (전석 40%)",
+          "place": "티켓링크",
+          "timeText": "판매 3/10(화) 11:00~3/13(금) 23:59 · 적용 3/10(화)~3/15(일) · 1인 4매",
+          "desc": "화이트데이 기념 타임세일 — 전석 40% · 적용 3/10~3/15",
+          "url": "https://x.com/nhn_ticketlink/status/2031200267346313331",
+          "sourceUrl": "https://x.com/nhn_ticketlink/status/2031200267346313331",
           "dates": [
-            "2026-01-31"
+            "2026-03-10",
+            "2026-03-11",
+            "2026-03-12",
+            "2026-03-13",
+            "2026-03-14",
+            "2026-03-15"
           ],
-          "dateStart": "2026-01-31",
-          "dateEnd": "2026-01-31",
+          "dateStart": "2026-03-10",
+          "dateEnd": "2026-03-15",
           "claimable": false
         }
       ],
@@ -423766,6 +423907,190 @@
           "claimable": false
         },
         {
+          "id": "ev-279460-review",
+          "title": "관람 후기 이벤트",
+          "place": "티켓링크 · NOL티켓",
+          "timeText": "12/20(토)~2/15(일) · 당첨자 발표 2/20(금)",
+          "desc": "예매처에 관람 후기 작성 후 추첨 — 레비 인형 키링 + 사인 프로그램북 증정 (당첨자 발표 2/20)",
+          "url": "https://x.com/joodacul/status/2002356742920024178",
+          "sourceUrl": "https://x.com/joodacul/status/2002356742920024178",
+          "dates": [
+            "2025-12-20",
+            "2025-12-21",
+            "2025-12-22",
+            "2025-12-23",
+            "2025-12-24",
+            "2025-12-25",
+            "2025-12-26",
+            "2025-12-27",
+            "2025-12-28",
+            "2025-12-29",
+            "2025-12-30",
+            "2025-12-31",
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03",
+            "2026-01-04",
+            "2026-01-05",
+            "2026-01-06",
+            "2026-01-07",
+            "2026-01-08",
+            "2026-01-09",
+            "2026-01-10",
+            "2026-01-11",
+            "2026-01-12",
+            "2026-01-13",
+            "2026-01-14",
+            "2026-01-15",
+            "2026-01-16",
+            "2026-01-17",
+            "2026-01-18",
+            "2026-01-19",
+            "2026-01-20",
+            "2026-01-21",
+            "2026-01-22",
+            "2026-01-23",
+            "2026-01-24",
+            "2026-01-25",
+            "2026-01-26",
+            "2026-01-27",
+            "2026-01-28",
+            "2026-01-29",
+            "2026-01-30",
+            "2026-01-31",
+            "2026-02-01",
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06",
+            "2026-02-07",
+            "2026-02-08",
+            "2026-02-09",
+            "2026-02-10",
+            "2026-02-11",
+            "2026-02-12",
+            "2026-02-13",
+            "2026-02-14",
+            "2026-02-15"
+          ],
+          "dateStart": "2025-12-20",
+          "dateEnd": "2026-02-15",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-ts-linkw-dec",
+          "title": "링크위크 타임세일 (전석 35%)",
+          "place": "티켓링크",
+          "timeText": "적용 12/24(수)~1/4(일) · 일부 회차 제외 · 전석 35%",
+          "desc": "링크위크 타임세일 — 적용 12/24(수)~1/4(일) 공연 일부 회차 제외 · 전석 35% · 티켓링크",
+          "url": "https://x.com/joodacul/status/1997833509067493770",
+          "sourceUrl": "https://x.com/joodacul/status/1997833509067493770",
+          "dates": [
+            "2025-12-24",
+            "2025-12-25",
+            "2025-12-26",
+            "2025-12-27",
+            "2025-12-28",
+            "2025-12-29",
+            "2025-12-30",
+            "2025-12-31",
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03",
+            "2026-01-04"
+          ],
+          "dateStart": "2025-12-24",
+          "dateEnd": "2026-01-04",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-farewell-dec",
+          "title": "배웅회 이벤트 (12/24~12/25)",
+          "place": "백암아트홀",
+          "timeText": "12/24(수) · 12/25(목) 전 회차 공연 종료 후",
+          "desc": "해당 기간 공연 종료 후 배웅회 진행",
+          "url": "https://x.com/joodacul/status/2003058595903226305",
+          "sourceUrl": "https://x.com/joodacul/status/2003058595903226305",
+          "dates": [
+            "2025-12-24",
+            "2025-12-25"
+          ],
+          "dateStart": "2025-12-24",
+          "dateEnd": "2025-12-25",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-tk-event",
+          "title": "티켓링크 예매 이벤트 (전석 40% + 당일 캐스트 포토카드)",
+          "place": "티켓링크",
+          "timeText": "적용 12/24(수)~12/25(목) 전 회차 · 전석 40%",
+          "desc": "티켓링크 예매 시 전석 40% 할인 + 당일 캐스트 포토카드 증정",
+          "url": "https://x.com/joodacul/status/2002650305339838635",
+          "sourceUrl": "https://x.com/joodacul/status/2002650305339838635",
+          "dates": [
+            "2025-12-24",
+            "2025-12-25"
+          ],
+          "dateStart": "2025-12-24",
+          "dateEnd": "2025-12-25",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-ts-open",
+          "title": "개막 기념 타임세일 (전석 35%)",
+          "place": "티켓링크 · NOL티켓",
+          "timeText": "적용 12/26(금)~12/31(수) 전 회차 · 전석 35%",
+          "desc": "개막 기념 타임세일 — 전석 35% · 적용 12/26~12/31 전 회차",
+          "url": "https://x.com/joodacul/status/2004356493215199742",
+          "sourceUrl": "https://x.com/joodacul/status/2004356493215199742",
+          "dates": [
+            "2025-12-26",
+            "2025-12-27",
+            "2025-12-28",
+            "2025-12-29",
+            "2025-12-30",
+            "2025-12-31"
+          ],
+          "dateStart": "2025-12-26",
+          "dateEnd": "2025-12-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-ts-2026",
+          "title": "웰컴 2026 타임세일 (전석 50%)",
+          "place": "티켓링크 · NOL티켓",
+          "timeText": "적용 1/2(금)~1/4(일) 전 회차 · 전석 50%",
+          "desc": "웰컴 2026 타임세일 — 전석 50% · 적용 1/2~1/4 전 회차",
+          "url": "https://x.com/joodacul/status/2006274125401391528",
+          "sourceUrl": "https://x.com/joodacul/status/2006274125401391528",
+          "dates": [
+            "2026-01-02",
+            "2026-01-03",
+            "2026-01-04"
+          ],
+          "dateStart": "2026-01-02",
+          "dateEnd": "2026-01-04",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-pola-jan1",
+          "title": "폴라데이 (1/6 · 1/13 · 1/14)",
+          "place": "백암아트홀 MD부스",
+          "timeText": "1/6(화) 20:00 · 1/13(화) 20:00 · 1/14(수) 20:00 해당 회차",
+          "desc": "해당 회차 유료 티켓 1매당 당일 회차 출연 배우 폴라로이드 사진 1매 증정 (배우 선택 불가 · 매표소 옆 MD부스)",
+          "url": "https://x.com/joodacul/status/2004537684346232958",
+          "sourceUrl": "https://x.com/joodacul/status/2004537684346232958",
+          "dates": [
+            "2026-01-06",
+            "2026-01-13",
+            "2026-01-14"
+          ],
+          "dateStart": "2026-01-06",
+          "dateEnd": "2026-01-14",
+          "claimable": true
+        },
+        {
           "id": "ev-279460-curtain-jan",
           "title": "스페셜 커튼콜 (1/7~1/9 · 1/15~1/16 · 1/21~1/23)",
           "place": "백암아트홀",
@@ -423785,6 +424110,25 @@
           ],
           "dateStart": "2026-01-07",
           "dateEnd": "2026-01-23",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-curtainday",
+          "title": "커튼콜데이 (1/10 · 1/11 · 1/17 · 1/24 · 1/25)",
+          "place": "백암아트홀",
+          "timeText": "1/10(토) 15:00·19:00 · 1/11(일) 14:00 · 1/17(토) 15:00 · 1/24(토) 15:00·19:00 · 1/25(일) 14:00·18:00",
+          "desc": "해당 회차에 한해 공연 종료 후 커튼콜 촬영 가능 (본 공연 제외 · 플래시 없는 사진·영상만)",
+          "url": "https://x.com/joodacul/status/2004537684346232958",
+          "sourceUrl": "https://x.com/joodacul/status/2004537684346232958",
+          "dates": [
+            "2026-01-10",
+            "2026-01-11",
+            "2026-01-17",
+            "2026-01-24",
+            "2026-01-25"
+          ],
+          "dateStart": "2026-01-10",
+          "dateEnd": "2026-01-25",
           "claimable": false
         },
         {
@@ -423839,6 +424183,48 @@
           "claimable": true
         },
         {
+          "id": "ev-279460-ts-link72",
+          "title": "티켓링크 'LINK:72' 타임세일 (전석 50%)",
+          "place": "티켓링크",
+          "timeText": "적용 1/23(금)~2/1(일) · 일부 회차 제외 · 전석 50%",
+          "desc": "티켓링크 'LINK:72' 타임세일 — 적용 1/23~2/1 공연 일부 회차 제외 · 전석 50%",
+          "url": "https://x.com/joodacul/status/2014595783421788492",
+          "sourceUrl": "https://x.com/joodacul/status/2014595783421788492",
+          "dates": [
+            "2026-01-23",
+            "2026-01-24",
+            "2026-01-25",
+            "2026-01-26",
+            "2026-01-27",
+            "2026-01-28",
+            "2026-01-29",
+            "2026-01-30",
+            "2026-01-31",
+            "2026-02-01"
+          ],
+          "dateStart": "2026-01-23",
+          "dateEnd": "2026-02-01",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-pola-jan2",
+          "title": "폴라데이 (1/27~1/30 전 회차)",
+          "place": "백암아트홀 MD부스",
+          "timeText": "1/27(화)~1/30(금) 전 회차",
+          "desc": "해당 회차 유료 티켓 1매당 당일 회차 출연 배우 폴라로이드 사진 1매 증정 (배우 선택 불가)",
+          "url": "https://x.com/joodacul/status/2014541096227836068",
+          "sourceUrl": "https://x.com/joodacul/status/2014541096227836068",
+          "dates": [
+            "2026-01-27",
+            "2026-01-28",
+            "2026-01-29",
+            "2026-01-30"
+          ],
+          "dateStart": "2026-01-27",
+          "dateEnd": "2026-01-30",
+          "claimable": true
+        },
+        {
           "id": "ev-279460-01",
           "title": "스페셜 커튼콜",
           "place": "백암아트홀",
@@ -423852,6 +424238,22 @@
           ],
           "dateStart": "2026-01-31",
           "dateEnd": "2026-02-01",
+          "claimable": false
+        },
+        {
+          "id": "ev-279460-usher-day",
+          "title": "스페셜 어셔 데이 (2/1 · 2/3)",
+          "place": "백암아트홀 MD부스",
+          "timeText": "2/1(일) 18:00 · 2/3(화) 20:00 해당 회차 · 공연 시작 40분 전~20분 전",
+          "desc": "해당 회차 레비가 스페셜 어셔가 되어 공연 시작 전 재관람 도장을 찍어 드리는 이벤트 (MD부스)",
+          "url": "https://x.com/joodacul/status/2014541096227836068",
+          "sourceUrl": "https://x.com/joodacul/status/2014541096227836068",
+          "dates": [
+            "2026-02-01",
+            "2026-02-03"
+          ],
+          "dateStart": "2026-02-01",
+          "dateEnd": "2026-02-03",
           "claimable": false
         },
         {
@@ -423960,267 +424362,6 @@
           ],
           "dateStart": "2026-02-14",
           "dateEnd": "2026-02-15",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-ts-linkw-dec",
-          "title": "링크위크 타임세일 (전석 35%)",
-          "place": "티켓링크",
-          "timeText": "적용 12/24(수)~1/4(일) · 일부 회차 제외 · 전석 35%",
-          "desc": "링크위크 타임세일 — 적용 12/24(수)~1/4(일) 공연 일부 회차 제외 · 전석 35% · 티켓링크",
-          "url": "https://x.com/joodacul/status/1997833509067493770",
-          "sourceUrl": "https://x.com/joodacul/status/1997833509067493770",
-          "dates": [
-            "2025-12-24",
-            "2025-12-25",
-            "2025-12-26",
-            "2025-12-27",
-            "2025-12-28",
-            "2025-12-29",
-            "2025-12-30",
-            "2025-12-31",
-            "2026-01-01",
-            "2026-01-02",
-            "2026-01-03",
-            "2026-01-04"
-          ],
-          "dateStart": "2025-12-24",
-          "dateEnd": "2026-01-04",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-review",
-          "title": "관람 후기 이벤트",
-          "place": "티켓링크 · NOL티켓",
-          "timeText": "12/20(토)~2/15(일) · 당첨자 발표 2/20(금)",
-          "desc": "예매처에 관람 후기 작성 후 추첨 — 레비 인형 키링 + 사인 프로그램북 증정 (당첨자 발표 2/20)",
-          "url": "https://x.com/joodacul/status/2002356742920024178",
-          "sourceUrl": "https://x.com/joodacul/status/2002356742920024178",
-          "dates": [
-            "2025-12-20",
-            "2025-12-21",
-            "2025-12-22",
-            "2025-12-23",
-            "2025-12-24",
-            "2025-12-25",
-            "2025-12-26",
-            "2025-12-27",
-            "2025-12-28",
-            "2025-12-29",
-            "2025-12-30",
-            "2025-12-31",
-            "2026-01-01",
-            "2026-01-02",
-            "2026-01-03",
-            "2026-01-04",
-            "2026-01-05",
-            "2026-01-06",
-            "2026-01-07",
-            "2026-01-08",
-            "2026-01-09",
-            "2026-01-10",
-            "2026-01-11",
-            "2026-01-12",
-            "2026-01-13",
-            "2026-01-14",
-            "2026-01-15",
-            "2026-01-16",
-            "2026-01-17",
-            "2026-01-18",
-            "2026-01-19",
-            "2026-01-20",
-            "2026-01-21",
-            "2026-01-22",
-            "2026-01-23",
-            "2026-01-24",
-            "2026-01-25",
-            "2026-01-26",
-            "2026-01-27",
-            "2026-01-28",
-            "2026-01-29",
-            "2026-01-30",
-            "2026-01-31",
-            "2026-02-01",
-            "2026-02-02",
-            "2026-02-03",
-            "2026-02-04",
-            "2026-02-05",
-            "2026-02-06",
-            "2026-02-07",
-            "2026-02-08",
-            "2026-02-09",
-            "2026-02-10",
-            "2026-02-11",
-            "2026-02-12",
-            "2026-02-13",
-            "2026-02-14",
-            "2026-02-15"
-          ],
-          "dateStart": "2025-12-20",
-          "dateEnd": "2026-02-15",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-tk-event",
-          "title": "티켓링크 예매 이벤트 (전석 40% + 당일 캐스트 포토카드)",
-          "place": "티켓링크",
-          "timeText": "적용 12/24(수)~12/25(목) 전 회차 · 전석 40%",
-          "desc": "티켓링크 예매 시 전석 40% 할인 + 당일 캐스트 포토카드 증정",
-          "url": "https://x.com/joodacul/status/2002650305339838635",
-          "sourceUrl": "https://x.com/joodacul/status/2002650305339838635",
-          "dates": [
-            "2025-12-24",
-            "2025-12-25"
-          ],
-          "dateStart": "2025-12-24",
-          "dateEnd": "2025-12-25",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-farewell-dec",
-          "title": "배웅회 이벤트 (12/24~12/25)",
-          "place": "백암아트홀",
-          "timeText": "12/24(수) · 12/25(목) 전 회차 공연 종료 후",
-          "desc": "해당 기간 공연 종료 후 배웅회 진행",
-          "url": "https://x.com/joodacul/status/2003058595903226305",
-          "sourceUrl": "https://x.com/joodacul/status/2003058595903226305",
-          "dates": [
-            "2025-12-24",
-            "2025-12-25"
-          ],
-          "dateStart": "2025-12-24",
-          "dateEnd": "2025-12-25",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-ts-open",
-          "title": "개막 기념 타임세일 (전석 35%)",
-          "place": "티켓링크 · NOL티켓",
-          "timeText": "적용 12/26(금)~12/31(수) 전 회차 · 전석 35%",
-          "desc": "개막 기념 타임세일 — 전석 35% · 적용 12/26~12/31 전 회차",
-          "url": "https://x.com/joodacul/status/2004356493215199742",
-          "sourceUrl": "https://x.com/joodacul/status/2004356493215199742",
-          "dates": [
-            "2025-12-26",
-            "2025-12-27",
-            "2025-12-28",
-            "2025-12-29",
-            "2025-12-30",
-            "2025-12-31"
-          ],
-          "dateStart": "2025-12-26",
-          "dateEnd": "2025-12-31",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-ts-2026",
-          "title": "웰컴 2026 타임세일 (전석 50%)",
-          "place": "티켓링크 · NOL티켓",
-          "timeText": "적용 1/2(금)~1/4(일) 전 회차 · 전석 50%",
-          "desc": "웰컴 2026 타임세일 — 전석 50% · 적용 1/2~1/4 전 회차",
-          "url": "https://x.com/joodacul/status/2006274125401391528",
-          "sourceUrl": "https://x.com/joodacul/status/2006274125401391528",
-          "dates": [
-            "2026-01-02",
-            "2026-01-03",
-            "2026-01-04"
-          ],
-          "dateStart": "2026-01-02",
-          "dateEnd": "2026-01-04",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-ts-link72",
-          "title": "티켓링크 'LINK:72' 타임세일 (전석 50%)",
-          "place": "티켓링크",
-          "timeText": "적용 1/23(금)~2/1(일) · 일부 회차 제외 · 전석 50%",
-          "desc": "티켓링크 'LINK:72' 타임세일 — 적용 1/23~2/1 공연 일부 회차 제외 · 전석 50%",
-          "url": "https://x.com/joodacul/status/2014595783421788492",
-          "sourceUrl": "https://x.com/joodacul/status/2014595783421788492",
-          "dates": [
-            "2026-01-23",
-            "2026-01-24",
-            "2026-01-25",
-            "2026-01-26",
-            "2026-01-27",
-            "2026-01-28",
-            "2026-01-29",
-            "2026-01-30",
-            "2026-01-31",
-            "2026-02-01"
-          ],
-          "dateStart": "2026-01-23",
-          "dateEnd": "2026-02-01",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-pola-jan1",
-          "title": "폴라데이 (1/6 · 1/13 · 1/14)",
-          "place": "백암아트홀 MD부스",
-          "timeText": "1/6(화) 20:00 · 1/13(화) 20:00 · 1/14(수) 20:00 해당 회차",
-          "desc": "해당 회차 유료 티켓 1매당 당일 회차 출연 배우 폴라로이드 사진 1매 증정 (배우 선택 불가 · 매표소 옆 MD부스)",
-          "url": "https://x.com/joodacul/status/2004537684346232958",
-          "sourceUrl": "https://x.com/joodacul/status/2004537684346232958",
-          "dates": [
-            "2026-01-06",
-            "2026-01-13",
-            "2026-01-14"
-          ],
-          "dateStart": "2026-01-06",
-          "dateEnd": "2026-01-14",
-          "claimable": true
-        },
-        {
-          "id": "ev-279460-curtainday",
-          "title": "커튼콜데이 (1/10 · 1/11 · 1/17 · 1/24 · 1/25)",
-          "place": "백암아트홀",
-          "timeText": "1/10(토) 15:00·19:00 · 1/11(일) 14:00 · 1/17(토) 15:00 · 1/24(토) 15:00·19:00 · 1/25(일) 14:00·18:00",
-          "desc": "해당 회차에 한해 공연 종료 후 커튼콜 촬영 가능 (본 공연 제외 · 플래시 없는 사진·영상만)",
-          "url": "https://x.com/joodacul/status/2004537684346232958",
-          "sourceUrl": "https://x.com/joodacul/status/2004537684346232958",
-          "dates": [
-            "2026-01-10",
-            "2026-01-11",
-            "2026-01-17",
-            "2026-01-24",
-            "2026-01-25"
-          ],
-          "dateStart": "2026-01-10",
-          "dateEnd": "2026-01-25",
-          "claimable": false
-        },
-        {
-          "id": "ev-279460-pola-jan2",
-          "title": "폴라데이 (1/27~1/30 전 회차)",
-          "place": "백암아트홀 MD부스",
-          "timeText": "1/27(화)~1/30(금) 전 회차",
-          "desc": "해당 회차 유료 티켓 1매당 당일 회차 출연 배우 폴라로이드 사진 1매 증정 (배우 선택 불가)",
-          "url": "https://x.com/joodacul/status/2014541096227836068",
-          "sourceUrl": "https://x.com/joodacul/status/2014541096227836068",
-          "dates": [
-            "2026-01-27",
-            "2026-01-28",
-            "2026-01-29",
-            "2026-01-30"
-          ],
-          "dateStart": "2026-01-27",
-          "dateEnd": "2026-01-30",
-          "claimable": true
-        },
-        {
-          "id": "ev-279460-usher-day",
-          "title": "스페셜 어셔 데이 (2/1 · 2/3)",
-          "place": "백암아트홀 MD부스",
-          "timeText": "2/1(일) 18:00 · 2/3(화) 20:00 해당 회차 · 공연 시작 40분 전~20분 전",
-          "desc": "해당 회차 레비가 스페셜 어셔가 되어 공연 시작 전 재관람 도장을 찍어 드리는 이벤트 (MD부스)",
-          "url": "https://x.com/joodacul/status/2014541096227836068",
-          "sourceUrl": "https://x.com/joodacul/status/2014541096227836068",
-          "dates": [
-            "2026-02-01",
-            "2026-02-03"
-          ],
-          "dateStart": "2026-02-01",
-          "dateEnd": "2026-02-03",
           "claimable": false
         }
       ],
@@ -473992,12 +474133,83 @@
       "roles": [],
       "cast": [],
       "schedule": null,
-      "performances": [],
+      "performances": [
+        {
+          "date": "2026-12-24",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-25",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-25",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2026-12-25",
+          "time": "19:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-26",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-26",
+          "time": "17:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-27",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-29",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-30",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-31",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-01",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-02",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-02",
+          "time": "17:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-03",
+          "time": "15:00",
+          "cast": []
+        }
+      ],
       "events": [],
       "kopisId": "PF309295",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-21T15:00:03+09:00",
-      "updatedAt": "2026-12-21T15:00:03+09:00"
+      "updatedAt": "2026-12-23T21:29:10.084Z"
     },
     {
       "id": "show_cat_k-pf309305",
@@ -474269,6 +474481,342 @@
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-21T12:43:02+09:00",
       "updatedAt": "2026-12-21T12:43:02+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309499",
+      "slug": "k-pf309499",
+      "origin": "catalog",
+      "title": "사춘기 LIVE CONCERT with 뷰렛",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "예그린씨어터",
+      "venueId": "yegreen",
+      "periodStart": "2026-12-28",
+      "periodEnd": "2027-01-25",
+      "runtimeMin": 100,
+      "runtimeText": "1시간 40분",
+      "posterUrl": "./catalog/posters/k-pf309499.jpg",
+      "officialLinks": [
+        {
+          "label": "NHN티켓링크 예매",
+          "kind": "ticket",
+          "url": "http://www.ticketlink.co.kr/product/67787"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "이승준",
+        "김석주",
+        "송영미",
+        "이서영",
+        "임찬민",
+        "전하영",
+        "김이담"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309499",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-23T15:00:03+09:00",
+      "updatedAt": "2026-12-23T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309448",
+      "slug": "k-pf309448",
+      "origin": "catalog",
+      "title": "제1회 STA 서울연극대상",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "서울연극창작센터 (서울씨어터 202 (5F) )",
+      "periodStart": "2026-12-30",
+      "periodEnd": "2026-12-30",
+      "runtimeMin": 150,
+      "runtimeText": "2시간 30분",
+      "posterUrl": "./catalog/posters/k-pf309448.jpg",
+      "officialLinks": [
+        {
+          "label": "플레이티켓 예매",
+          "kind": "ticket",
+          "url": "http://playticket.co.kr/nav/detail.html?idx=4839"
+        }
+      ],
+      "roles": [],
+      "cast": [],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309448",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-23T15:00:03+09:00",
+      "updatedAt": "2026-12-23T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf308470",
+      "slug": "k-pf308470",
+      "origin": "catalog",
+      "title": "그 방의 여자",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "드림시어터 [대학로] (소극장)",
+      "periodStart": "2027-01-21",
+      "periodEnd": "2027-01-31",
+      "runtimeMin": 150,
+      "runtimeText": "2시간 30분",
+      "posterUrl": "./catalog/posters/k-pf308470.jpg",
+      "officialLinks": [
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26017384"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "강아영",
+        "고서현",
+        "김수아",
+        "조민진",
+        "최현진",
+        "황선주",
+        "김유상"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF308470",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-08T15:00:03+09:00",
+      "updatedAt": "2026-12-08T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309340",
+      "slug": "k-pf309340",
+      "origin": "catalog",
+      "title": "내가 모르는 시대의 너는",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "달밤엔씨어터",
+      "periodStart": "2027-01-21",
+      "periodEnd": "2027-01-24",
+      "runtimeMin": 80,
+      "runtimeText": "1시간 20분",
+      "posterUrl": "./catalog/posters/k-pf309340.jpg",
+      "officialLinks": [
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26017636"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "지민정",
+        "김혜민",
+        "홍대열",
+        "이재은",
+        "이선규",
+        "배민섭",
+        "장소은"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309340",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-21T15:00:03+09:00",
+      "updatedAt": "2026-12-21T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309454",
+      "slug": "k-pf309454",
+      "origin": "catalog",
+      "title": "사라지는 것들",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "문래예술공장 (박스씨어터)",
+      "periodStart": "2027-01-21",
+      "periodEnd": "2027-01-24",
+      "runtimeMin": 80,
+      "runtimeText": "1시간 20분",
+      "posterUrl": "./catalog/posters/k-pf309454.jpg",
+      "officialLinks": [
+        {
+          "label": "플레이티켓 예매",
+          "kind": "ticket",
+          "url": "http://playticket.co.kr/nav/detail.html?idx=4852"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "남윤지",
+        "박소진",
+        "정소린",
+        "김용범",
+        "김서현",
+        "김한빈",
+        "허정환"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309454",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-23T15:00:03+09:00",
+      "updatedAt": "2026-12-23T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309152",
+      "slug": "k-pf309152",
+      "origin": "catalog",
+      "title": "샤갈 내 5억!: 바람처럼 스쳐가는",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "두산아트센터 (Space111)",
+      "periodStart": "2027-01-21",
+      "periodEnd": "2027-01-23",
+      "runtimeMin": 75,
+      "runtimeText": "1시간 15분",
+      "posterUrl": "./catalog/posters/k-pf309152.jpg",
+      "officialLinks": [
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26017639"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "최아련",
+        "변준섭"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309152",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-17T18:00:03+09:00",
+      "updatedAt": "2026-12-17T18:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf306119",
+      "slug": "k-pf306119",
+      "origin": "catalog",
+      "title": "해밀턴 내한공연 (Musical HAMILTON)",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [
+        "해밀턴 내한공연 (Musical HAMILTON) [서울]"
+      ],
+      "venue": "세종문화회관 (세종대극장)",
+      "venueId": "sejong_big",
+      "periodStart": "2027-01-21",
+      "periodEnd": "2027-03-20",
+      "runtimeMin": 170,
+      "runtimeText": "2시간 50분",
+      "posterUrl": "./catalog/posters/k-pf306119.jpg",
+      "officialLinks": [
+        {
+          "label": "네이버N예약 예매",
+          "kind": "ticket",
+          "url": "https://booking.naver.com/booking/12/bizes/1777278"
+        },
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "https://nol.yanolja.com/ticket/products/26015650"
+        },
+        {
+          "label": "세종문화회관 예매",
+          "kind": "ticket",
+          "url": "https://www.sejongpac.or.kr/portal/performance/performance/performTicket.do?performIdx=37873&menuNo=200320"
+        },
+        {
+          "label": "예스24 예매",
+          "kind": "ticket",
+          "url": "https://ticket.yes24.com/Perf/61037"
+        },
+        {
+          "label": "클립서비스주식회사 예매",
+          "kind": "ticket",
+          "url": "https://ticket.clipservice.co.kr/Clipservice/Ticket/ShowDetail?playNum=79530"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "마크 앤더슨",
+        "제이슨 애로우",
+        "조던 캐슬",
+        "존 데버로",
+        "니콜라 에스파야르도",
+        "제이크 할시-존스",
+        "조렐 하비에르"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF306119",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-16T11:33:07+09:00",
+      "updatedAt": "2026-12-16T11:33:07+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309028",
+      "slug": "k-pf309028",
+      "origin": "catalog",
+      "title": "황홀한 그림자",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [
+        "황홀한 그림자 [대학로]"
+      ],
+      "venue": "SH아트홀",
+      "venueId": "shart",
+      "periodStart": "2027-01-21",
+      "periodEnd": "2027-04-04",
+      "runtimeMin": 100,
+      "runtimeText": "1시간 40분",
+      "posterUrl": "./catalog/posters/k-pf309028.jpg",
+      "officialLinks": [
+        {
+          "label": "NHN티켓링크 예매",
+          "kind": "ticket",
+          "url": "http://www.ticketlink.co.kr/product/67669"
+        },
+        {
+          "label": "네이버N예약 예매",
+          "kind": "ticket",
+          "url": "https://booking.naver.com/booking/12/bizes/1804846"
+        },
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26017658"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "홍성원",
+        "박주혁",
+        "정지우",
+        "문경초",
+        "임준혁",
+        "이동수",
+        "신주협"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309028",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-16T15:00:03+09:00",
+      "updatedAt": "2026-12-16T15:00:03+09:00"
     }
   ],
   "sources": [
@@ -474276,8 +474824,8 @@
       "name": "KOPIS 공연예술통합전산망",
       "url": "https://www.kopis.or.kr",
       "kind": "public-api",
-      "collectedAt": "2026-12-22T21:26:18.383Z",
-      "window": "2026-12-22 ~ 2027-01-20"
+      "collectedAt": "2026-12-23T21:28:54.523Z",
+      "window": "2026-12-23 ~ 2027-01-21"
     }
   ],
   "kopisSkippedChild": [
@@ -474737,6 +475285,7 @@
     "PF308848",
     "PF308849",
     "PF308882",
+    "PF308964",
     "PF309047"
   ],
   "lastAdminPatchAt": "2026-12-17T19:26:54.453Z",
