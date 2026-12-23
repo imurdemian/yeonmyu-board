@@ -438,6 +438,8 @@ const state = {
   },
   /* 1단계 — 공용 극장 좌석배치도(catalog/venues.json) */
   venues: [],
+  /* 171차 — 재관람·다관람 공지 색인(catalog/revisit-cards.json) — 도장판 자동 채움용 */
+  revisits: [],
 };
 
 /* ── DOM ──────────────────────────────────────────────────────────── */
@@ -5627,6 +5629,11 @@ async function copyBoardEmpty(board) {
     skip: [],
     assigned: [],
     image: board.image || null,
+    ...(board.noticeId ? { noticeId: board.noticeId } : {}),
+    ...(board.noticeOff ? { noticeOff: true } : {}),
+    ...(board.noticeTitle ? { noticeTitle: board.noticeTitle } : {}),
+    ...(board.noticeMemo ? { noticeMemo: board.noticeMemo } : {}),
+    ...(board.noticeUrl ? { noticeUrl: board.noticeUrl } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -6008,6 +6015,183 @@ function compareStampRecent(a, b) {
   return b.created.localeCompare(a.created) || b.id.localeCompare(a.id);
 }
 
+/* ── 171차 — 도장판의 재관람 공지 자동 채움 ───────────────────────────
+   `catalog/revisit-cards.json`에 작품별로 보관한 재관람·다관람 공지 중
+   대표 공지 하나를 골라 도장판에 이미지·안내·출처 링크를 자동으로 보여 준다.
+   · 도장판을 새로 만들면 대표 공지 id 가 `noticeId` 로 저장된다.
+   · 공지를 고르면 `noticeId`, 끄면 `noticeOff` 가 저장된다.
+   · 사용자가 직접 고친 제목·메모·링크는 `noticeTitle`·`noticeMemo`·`noticeUrl` 로
+     저장되어 자동 공지보다 먼저 쓰인다(자동 채움은 사용자의 값을 덮어쓰지 않는다).
+   · 사용자가 직접 올린 도장판 이미지(`board.image`)는 공지 이미지보다 우선한다. */
+function revisitShowOfBoard(board) {
+  if (!board) return null;
+  const key = boardShowKey(board);
+  const ids = [key, board.showId].filter(Boolean);
+  for (const id of ids) {
+    if (id.startsWith('id:') || id.startsWith('title:')) continue;
+    const hit = (state.revisits || []).find((s) => s && s.showId === id);
+    if (hit) return hit;
+  }
+  return cat.revisitShowFor(state.revisits || [], '', board.showTitle || board.title || '');
+}
+
+function noticeImageList(notice) {
+  return (notice && Array.isArray(notice.images) ? notice.images : [])
+    .map((x) => (typeof x === 'string' ? x : (x && (x.src || x.url)) || ''))
+    .filter(Boolean);
+}
+
+/* 이 도장판에 지금 보여 줄 공지 — 없으면 null(빈 상태). */
+function boardNoticeView(board) {
+  if (!board) return null;
+  const rshow = revisitShowOfBoard(board);
+  const notices = (rshow && Array.isArray(rshow.notices)) ? rshow.notices : [];
+  const customTitle = String(board.noticeTitle || '').trim();
+  const customMemo = String(board.noticeMemo || '').trim();
+  const customUrl = String(board.noticeUrl || '').trim();
+  const hasCustom = !!(customTitle || customMemo || customUrl);
+  let picked = null;
+  if (board.noticeId) picked = notices.find((n) => n.id === board.noticeId) || null;
+  if (!picked && !board.noticeOff && notices.length) {
+    /* 예전 도장판에 사용자가 직접 올린 이미지가 있으면 공지 이미지를 자동으로 끼워 넣지 않는다 */
+    const userImageOnly = !!board.image && !board.noticeId && !hasCustom;
+    if (!userImageOnly) picked = cat.pickRevisitNotice(notices);
+  }
+  if (!picked && !hasCustom) return null;
+  const images = board.image ? [] : noticeImageList(picked);
+  return {
+    rshow, notices, picked, hasCustom,
+    title: customTitle || (picked && picked.title) || '재관람 공지',
+    summary: customMemo || (picked && picked.summary) || '',
+    url: customUrl || (picked && picked.sourceUrl) || '',
+    date: (picked && picked.date) || '',
+    kind: (picked && picked.kind) || '',
+    images,
+    isAuto: !board.noticeId && !hasCustom && !!picked,
+  };
+}
+
+function boardNoticeHTML(board) {
+  const v = boardNoticeView(board);
+  if (!v) return '';
+  const firstImg = v.images[0] || '';
+  const extra = v.images.slice(1);
+  const count = v.notices.length;
+  return `<div class="sb-notice" data-notice-board="${esc(board.id)}">
+    <div class="sb-notice-top">
+      <span class="sb-notice-tag">📌 ${v.picked ? '재관람 공지' : '공지 메모'}${v.isAuto ? ' · 자동' : ''}</span>
+      ${v.date ? `<span class="sb-notice-date">${esc(v.date)}</span>` : ''}
+    </div>
+    ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(v.title)}" aria-label="${esc(v.title)} 크게 보기"><img src="${esc(firstImg)}" alt="${esc(v.title)}" loading="lazy" decoding="async"></button>` : ''}
+    ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(v.title)}" aria-label="공지 이미지 크게 보기"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+    <div class="sb-notice-body">
+      <div class="sb-notice-title">${esc(v.title)}</div>
+      ${v.summary ? `<p class="sb-notice-sum">${esc(v.summary)}</p>` : ''}
+      <div class="sb-notice-links">
+        ${v.url ? `<a class="sb-notice-src" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>` : ''}
+        ${count ? `<button type="button" class="sb-notice-more" data-notice-list="${esc(board.id)}">📋 공지 ${count}건 모두 보기</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* 도장판 카드에서 `공지 N건 모두 보기` — 목록에서 다른 공지를 골라 바꾼다. */
+function openNoticeListSheet(boardId) {
+  const board = state.stamps.find((b) => b.id === boardId);
+  if (!board) return;
+  const rshow = revisitShowOfBoard(board);
+  if (!rshow || !Array.isArray(rshow.notices) || !rshow.notices.length) {
+    toast('이 작품에 보관된 재관람 공지가 없어요.', '📌');
+    return;
+  }
+  const current = boardNoticeView(board);
+  const currentId = current && current.picked ? current.picked.id : '';
+  const def = cat.pickRevisitNotice(rshow.notices);
+  const notices = rshow.notices.slice().sort((a, b) => {
+    if (a.id === currentId) return -1;
+    if (b.id === currentId) return 1;
+    return String(b.date || '').localeCompare(String(a.date || '')) || String(a.id).localeCompare(String(b.id));
+  });
+  const itemHTML = (n) => {
+    const imgs = noticeImageList(n);
+    const thumb = imgs[0];
+    const on = n.id === currentId;
+    return `<div class="nl-item${on ? ' on' : ''}">
+      ${thumb ? `<button type="button" class="nl-thumb" data-nl-zoom="${esc(thumb)}" data-nl-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(thumb)}" alt="" loading="lazy" decoding="async">${imgs.length > 1 ? `<span class="nl-thumb-n">${imgs.length}장</span>` : ''}</button>` : '<span class="nl-thumb nl-thumb-empty" aria-hidden="true">📌</span>'}
+      <div class="nl-main">
+        <div class="nl-title">${esc(n.title || '재관람 공지')}</div>
+        <div class="nl-meta">${n.date ? `${esc(n.date)}${n.kind ? ' · ' : ''}` : ''}${n.kind ? esc(n.kind) : ''}</div>
+        ${n.summary ? `<p class="nl-sum">${esc(n.summary)}</p>` : ''}
+        <div class="nl-actions">
+          <button type="button" class="btn ${on ? 'soft' : 'primary'} sm" data-nl-pick="${esc(board.id)}" data-nl-id="${esc(n.id)}"${on ? ' disabled' : ''}>${on ? '지금 표시 중' : '이 공지로 설정'}</button>
+          ${n.sourceUrl ? `<a class="btn ghost sm" href="${esc(n.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">원문 ↗</a>` : ''}
+          ${imgs.length > 1 ? imgs.slice(1).map((src, i) => `<button type="button" class="btn ghost sm" data-nl-zoom="${esc(src)}" data-nl-zoom-label="${esc(n.title || '재관람 공지')}">🖼️ ${i + 2}</button>`).join('') : ''}
+        </div>
+      </div>
+    </div>`;
+  };
+  openModal({
+    title: `📌 재관람 공지 ${rshow.notices.length}건`,
+    body: `<div class="notice-list">
+      <p class="set-note" style="margin-top:0"><b>${esc(board.title || rshow.title || '도장판')}</b>에 표시할 공지를 골라 주세요. 고른 공지는 이 기기에 저장되고, 나중에 자동으로 바뀌지 않아요.</p>
+      ${notices.map(itemHTML).join('')}
+      <div class="nl-foot">
+        <button type="button" class="btn ghost sm" data-nl-reset="${esc(board.id)}">↩️ 대표 공지로 되돌리기</button>
+      </div>
+    </div>`,
+    foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      bodyEl.addEventListener('click', async (ev) => {
+        const zoom = ev.target.closest('[data-nl-zoom]');
+        if (zoom) { openLightbox(zoom.dataset.nlZoom, { label: zoom.dataset.nlZoomLabel || '재관람 공지' }); return; }
+        const pick = ev.target.closest('[data-nl-pick]');
+        if (pick) {
+          const bid = pick.dataset.nlPick;
+          const b = state.stamps.find((x) => x.id === bid);
+          const id = pick.dataset.nlId;
+          if (!b || !id) return;
+          pick.disabled = true;
+          try {
+            const next = { ...b, noticeId: id, noticeOff: false, updatedAt: new Date().toISOString() };
+            delete next.noticeOff;
+            await db.put('stamps', next);
+            await loadAll();
+            renderAll();
+            closeModal();
+            toast('이 공지를 도장판에 표시할게요.', '📌');
+          } catch (err) {
+            console.error(err);
+            toast('공지를 바꾸지 못했어요.', '⚠️');
+            pick.disabled = false;
+          }
+          return;
+        }
+        const reset = ev.target.closest('[data-nl-reset]');
+        if (reset) {
+          const b = state.stamps.find((x) => x.id === reset.dataset.nlReset);
+          const d = cat.pickRevisitNotice(rshow.notices);
+          if (!b || !d) return;
+          reset.disabled = true;
+          try {
+            const next = { ...b, noticeId: d.id, updatedAt: new Date().toISOString() };
+            delete next.noticeOff;
+            await db.put('stamps', next);
+            await loadAll();
+            renderAll();
+            closeModal();
+            toast('대표 공지로 되돌렸어요.', '↩️');
+          } catch (err) {
+            console.error(err);
+            toast('공지를 되돌리지 못했어요.', '⚠️');
+            reset.disabled = false;
+          }
+        }
+      });
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+    },
+  });
+}
+
 function renderStampsPanel() {
   pruneBoardImageCache();
   const boards = state.stamps.slice().sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
@@ -6160,6 +6344,7 @@ function renderStampsPanel() {
       ${autoNote}
       <div class="sb-grid">${grid}</div>
       ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
+      ${boardNoticeHTML(board)}
       <div class="sb-actions">
         ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
         <button type="button" class="btn ghost sm" data-board-assign="${esc(groupShowId || board.showId)}">🔀 회차 배정</button>
@@ -6316,8 +6501,28 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
     : [{ at: 3, label: '', count: 1 }];
   const imageUrl = board && board.image ? trackUrl(URL.createObjectURL(board.image)) : '';
   const rule = stampRuleOf(board);
-  state.boardDraft = { image: (board && board.image) || null, milestones };
   const editShowId = board ? (board.showId || '') : '';
+  /* 171차 — 재관람 공지 자동 채움 초안. 새 도장판은 대표 공지를 미리 골라 둔다. */
+  const noticePickId = (rshow) => { const p = cat.pickRevisitNotice(rshow && rshow.notices); return p ? p.id : ''; };
+  const editRefShow = board ? showRefOf(board.showId, board.showTitle || '') : null;
+  const editRShow = editRefShow ? cat.revisitShowFor(state.revisits, editRefShow.id, editRefShow.title) : null;
+  const presetRShow = presetShow ? cat.revisitShowFor(state.revisits, presetShow.id, presetShow.title) : null;
+  const legacyAutoNotice = !!board && !board.image && !board.noticeId && !board.noticeOff
+    && !board.noticeTitle && !board.noticeMemo && !board.noticeUrl;
+  state.boardDraft = {
+    image: (board && board.image) || null,
+    milestones,
+    notice: {
+      id: board ? ((board.noticeId || (legacyAutoNotice ? noticePickId(editRShow) : '')) || '') : noticePickId(presetRShow),
+      off: !!(board && board.noticeOff),
+      title: (board && board.noticeTitle) || '',
+      memo: (board && board.noticeMemo) || '',
+      url: (board && board.noticeUrl) || '',
+      listOpen: false,
+      /* 새 도장판·예전 빈 도장판은 작품을 바꾸면 그 작품의 대표 공지로 따라 바뀐다 */
+      autoPick: !board || legacyAutoNotice || !!(board && !board.image && !board.noticeOff && board.noticeId),
+    },
+  };
 
   const msRowsHTML = (list) => list.map((m, i) => `
     <div class="ms-edit-row" data-ms-row="${i}">
@@ -6364,11 +6569,18 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             </label>
             <div class="poster-side">
               <p class="field-hint" style="margin:0">공식 도장판·혜택 안내 이미지를 올려 두면 카드에서 크게 볼 수 있어요.</p>
-              <button type="button" class="btn soft sm sb-ocr-btn" data-sb="image" id="btnBoardOcr"${(board && board.image) ? '' : ' hidden'}>🔎 이미지로 자동 채우기</button>
+              <div class="poster-side-btns">
+                <button type="button" class="btn soft sm sb-ocr-btn" data-sb="image" id="btnBoardOcr"${(board && board.image) ? '' : ' hidden'}>🔎 이미지로 자동 채우기</button>
+                <button type="button" class="btn ghost sm" id="btnBoardImgClear"${imageUrl ? '' : ' hidden'}>🗑️ 이미지 지우기</button>
+              </div>
             </div>
           </div>
           <input type="file" id="boardFile" accept="image/*">
           <p class="ai-status" data-sb="status" id="boardOcrStatus" hidden></p>
+        </div>
+        <div class="field">
+          <label for="bNoticeTitle">재관람 공지 (선택)</label>
+          <div class="nb-box" id="nbSlot"></div>
         </div>
         <div class="field">
           <label>혜택 구간</label>
@@ -6389,6 +6601,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
     onMount: ({ bodyEl, footEl }) => {
       const msList = $('#msList', bodyEl);
       const draft = state.boardDraft;
+      let noticeEditorReady = false;
 
       const redrawMs = () => { msList.innerHTML = msRowsHTML(draft.milestones); wireMs(); };
       const wireMs = () => {
@@ -6444,6 +6657,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         } else {
           showHint.innerHTML = '이름을 <b>2글자 이상</b> 치면 디비에 있는 작품이 목록으로 떠요. 목록에 없으면 그 이름으로 새 작품을 저장해요.';
         }
+        if (noticeEditorReady && typeof renderNoticeEditor === 'function') renderNoticeEditor();
       };
       if (showInput) {
         bindTitleAutocomplete(showInput, {
@@ -6481,10 +6695,152 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       const setBoardImage = (blob) => {
         if (!blob) return;
         draft.image = blob;
-        const tile = $('.poster-pick', bodyEl);
-        if (tile) tile.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="도장판 미리보기">`;
-        if (sbBtn) sbBtn.hidden = false;
+        paintBoardImageTile();
       };
+
+      /* ── 171차 — 재관람 공지 자동 채움/선택/직접 수정 ────────────────────
+         작품을 고르면 그 작품의 대표 공지를 자동으로 잡고, 다른 공지로 바꾸거나
+         끌 수 있다. 직접 올린 이미지(draft.image)는 공지 이미지보다 우선한다. */
+      const nbSlot = $('#nbSlot', bodyEl);
+      const nb = draft.notice;
+      function noticeCurrentShow() {
+        if (isEdit) return showRefOf(board.showId, board.showTitle || '') || null;
+        const picked = pickedShowId ? showById(pickedShowId) : null;
+        if (picked) return picked;
+        const typed = (($('#bShow', bodyEl) || {}).value || '').trim();
+        if (typed.length >= 2) {
+          return cat.matchShowByTitle(state.shows, typed)
+            || state.shows.find((x) => String(x.title || '').trim().toLowerCase() === typed.toLowerCase()) || null;
+        }
+        return null;
+      }
+      function noticeShowNow() {
+        const show = noticeCurrentShow();
+        return show ? cat.revisitShowFor(state.revisits, show.id, show.title) : null;
+      }
+      function readNoticeFields() {
+        const t = $('#bNoticeTitle', bodyEl); if (t) nb.title = (t.value || '').trim();
+        const m = $('#bNoticeMemo', bodyEl); if (m) nb.memo = (m.value || '').trim();
+        const u = $('#bNoticeUrl', bodyEl); if (u) nb.url = (u.value || '').trim();
+      }
+      function pickedNoticeNow() {
+        const rshow = noticeShowNow();
+        const notices = (rshow && rshow.notices) || [];
+        if (nb.off) return { rshow, notices, picked: null };
+        let picked = nb.id ? notices.find((n) => n.id === nb.id) || null : null;
+        if (!picked && notices.length && nb.autoPick && !draft.image) {
+          const p = cat.pickRevisitNotice(notices);
+          if (p) { nb.id = p.id; picked = p; }
+        }
+        return { rshow, notices, picked };
+      }
+      function paintBoardImageTile() {
+        const tile = $('.poster-pick', bodyEl);
+        const clearBtn = $('#btnBoardImgClear', bodyEl);
+        if (clearBtn) clearBtn.hidden = !draft.image;
+        if (sbBtn) sbBtn.hidden = !draft.image;
+        if (!tile) return;
+        tile.setAttribute('aria-label', `도장판 이미지 ${draft.image ? '바꾸기' : '등록'}`);
+        if (draft.image) {
+          tile.innerHTML = `<img src="${trackUrl(URL.createObjectURL(draft.image))}" alt="도장판 미리보기">`;
+          return;
+        }
+        const { picked } = pickedNoticeNow();
+        const src = picked ? (noticeImageList(picked)[0] || '') : '';
+        tile.innerHTML = src
+          ? `<img src="${esc(src)}" alt="재관람 공지 이미지 미리보기"><span class="poster-auto-tag">📌 자동</span>`
+          : '<span aria-hidden="true">🎟️</span><span>이미지<br>등록</span>';
+      }
+      function renderNoticeEditor() {
+        if (!nbSlot) return;
+        const rshow = noticeShowNow();
+        const notices = (rshow && rshow.notices) || [];
+        if (nb.id && !notices.some((n) => n.id === nb.id)) {
+          nb.id = (!nb.off && nb.autoPick) ? noticePickId(rshow) : '';
+        }
+        if (!nb.id && !nb.off && notices.length && nb.autoPick && !draft.image) nb.id = noticePickId(rshow);
+        const picked = nb.id ? notices.find((n) => n.id === nb.id) || null : null;
+        const imgs = picked && !draft.image ? noticeImageList(picked) : [];
+        let head = '';
+        if (nb.off) {
+          head = `<div class="nb-head"><div class="nb-state">🚫 재관람 공지 자동 채움을 꺼 두었어요.${notices.length ? ` <span class="nb-sub">(이 작품 공지 ${notices.length}건)</span>` : ''}</div>`
+            + (notices.length ? '<button type="button" class="btn soft sm" data-nb="on">다시 켜기</button>' : '') + '</div>';
+        } else if (picked) {
+          head = `<div class="nb-card">
+              ${imgs[0] ? `<button type="button" class="nb-thumb" data-nb-zoom="${esc(imgs[0])}" data-nb-zoom-label="${esc(picked.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(imgs[0])}" alt="" loading="lazy" decoding="async">${imgs.length > 1 ? `<span class="nb-thumb-n">${imgs.length}장</span>` : ''}</button>` : ''}
+              <div class="nb-card-main">
+                <div class="nb-card-title">${esc(picked.title || '재관람 공지')}</div>
+                <div class="nb-card-meta">${picked.date ? esc(picked.date) : ''}${picked.date && picked.kind ? ' · ' : ''}${picked.kind ? esc(picked.kind) : ''}</div>
+                ${picked.sourceUrl ? `<a class="nb-src" href="${esc(picked.sourceUrl)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>` : ''}
+              </div>
+            </div>
+            <div class="nb-btns">
+              ${notices.length > 1 ? `<button type="button" class="btn soft sm" data-nb-list>${nb.listOpen ? '▲ 공지 목록 닫기' : `🔄 다른 공지 고르기 (${notices.length}건)`}</button>` : ''}
+              <button type="button" class="btn ghost sm" data-nb-off>🚫 공지 지우기</button>
+            </div>`;
+        } else if (notices.length) {
+          head = `<div class="nb-head"><div class="nb-state">📌 이 작품의 재관람 공지가 <b>${notices.length}건</b> 있어요.<br><span class="nb-sub">대표 공지를 불러오면 이미지·안내·출처가 도장판에 채워져요.${draft.image ? ' 직접 올린 도장판 이미지는 그대로 둬요.' : ''}</span></div>
+              <button type="button" class="btn soft sm" data-nb="on">📌 공지 불러오기</button></div>`;
+        } else if (!noticeCurrentShow()) {
+          head = '<p class="field-hint" style="margin:0">작품을 고르면 그 작품의 재관람 공지가 있을 때 대표 공지를 자동으로 채워요.</p>';
+        } else {
+          head = '<p class="field-hint" style="margin:0">이 작품에 보관된 재관람 공지가 없어요. 도장판 이미지를 올리거나, 아래에 공지 문구·링크를 직접 적으면 도장판 카드에 보여요.</p>';
+        }
+        const listHTML = (nb.listOpen && !nb.off && notices.length)
+          ? `<div class="nb-list">${notices.slice().sort((a, b) => {
+            if (a.id === nb.id) return -1; if (b.id === nb.id) return 1;
+            return String(b.date || '').localeCompare(String(a.date || ''));
+          }).map((n) => `<button type="button" class="nb-list-item${n.id === nb.id ? ' on' : ''}" data-nb-pick="${esc(n.id)}">
+              ${noticeImageList(n)[0] ? `<img src="${esc(noticeImageList(n)[0])}" alt="" loading="lazy" decoding="async">` : '<span class="nb-list-ico" aria-hidden="true">📌</span>'}
+              <span class="nb-list-txt"><b>${esc(n.title || '재관람 공지')}</b><small>${n.date ? esc(n.date) : ''}${n.kind ? ` · ${esc(n.kind)}` : ''}</small></span>
+              ${n.id === nb.id ? '<em>표시 중</em>' : ''}
+            </button>`).join('')}</div>` : '';
+        nbSlot.innerHTML = `${head}${listHTML}
+          <details class="nb-manual"${(nb.title || nb.memo || nb.url) ? ' open' : ''}>
+            <summary>✏️ 공지 제목·안내·링크 직접 수정</summary>
+            <div class="nb-fields">
+              <label for="bNoticeTitle">공지 제목</label>
+              <input type="text" id="bNoticeTitle" maxlength="80" value="${esc(nb.title)}" placeholder="${esc(picked ? picked.title : '예: 재관람 카드 혜택 안내')}">
+              <label for="bNoticeMemo">공지 안내 문구</label>
+              <textarea id="bNoticeMemo" rows="3" maxlength="1200" placeholder="${esc(picked && picked.summary ? picked.summary.slice(0, 120) : '예: 3회 40% 할인권 / 5회 폴라로이드')}">${esc(nb.memo)}</textarea>
+              <label for="bNoticeUrl">공지 출처 링크</label>
+              <input type="url" id="bNoticeUrl" inputmode="url" autocomplete="off" spellcheck="false" value="${esc(nb.url)}" placeholder="${esc(picked && picked.sourceUrl ? picked.sourceUrl : 'https://x.com/…')}">
+            </div>
+          </details>`;
+        paintBoardImageTile();
+      }
+      if (nbSlot) {
+        nbSlot.addEventListener('click', (ev) => {
+          const zoom = ev.target.closest('[data-nb-zoom]');
+          if (zoom) { openLightbox(zoom.dataset.nbZoom, { label: zoom.dataset.nbZoomLabel || '재관람 공지' }); return; }
+          readNoticeFields();
+          if (ev.target.closest('[data-nb="on"]')) {
+            nb.off = false; nb.autoPick = true;
+            nb.id = nb.id || noticePickId(noticeShowNow());
+            nb.listOpen = false;
+            renderNoticeEditor();
+            return;
+          }
+          if (ev.target.closest('[data-nb-off]')) {
+            nb.off = true; nb.id = ''; nb.listOpen = false;
+            renderNoticeEditor();
+            return;
+          }
+          if (ev.target.closest('[data-nb-list]')) { nb.listOpen = !nb.listOpen; renderNoticeEditor(); return; }
+          const pick = ev.target.closest('[data-nb-pick]');
+          if (pick) { nb.id = pick.dataset.nbPick; nb.off = false; nb.autoPick = false; nb.listOpen = false; renderNoticeEditor(); }
+        });
+        nbSlot.addEventListener('input', () => { readNoticeFields(); });
+      }
+      const imgClearBtn = $('#btnBoardImgClear', bodyEl);
+      if (imgClearBtn) imgClearBtn.addEventListener('click', () => {
+        draft.image = null;
+        if (boardInput) boardInput.value = '';
+        if (sbStatus) { sbStatus.hidden = true; sbStatus.textContent = ''; }
+        paintBoardImageTile();
+      });
+      noticeEditorReady = true;
+      renderNoticeEditor();
       const normTitle = (v) => String(v || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, '');
 
       /* 판독 결과를 폼에 반영 — force=true(버튼으로 직접 실행)면 칸 수·혜택을 덮어쓴다.
@@ -6661,6 +7017,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         btn.disabled = true;
         try {
           readMs();
+          readNoticeFields();
           const now = new Date().toISOString();
           let showId = board ? board.showId : '';
           let showTitle = board ? board.showTitle : '';
@@ -6718,6 +7075,16 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             createdAt: fresh ? fresh.createdAt : now,
             updatedAt: now,
           };
+          /* 171차 — 재관람 공지 설정 저장. 사용자가 직접 고친 값이 자동 공지보다 먼저 쓰인다. */
+          const nbFinal = state.boardDraft.notice || {};
+          if (nbFinal.off) row.noticeOff = true; else delete row.noticeOff;
+          if (!nbFinal.off && nbFinal.id) row.noticeId = String(nbFinal.id); else delete row.noticeId;
+          const nTitle = String(nbFinal.title || '').trim().slice(0, 80);
+          const nMemo = String(nbFinal.memo || '').trim().slice(0, 1200);
+          const nUrl = String(nbFinal.url || '').trim().slice(0, 500);
+          if (nTitle) row.noticeTitle = nTitle; else delete row.noticeTitle;
+          if (nMemo) row.noticeMemo = nMemo; else delete row.noticeMemo;
+          if (nUrl) row.noticeUrl = nUrl; else delete row.noticeUrl;
           await db.put('stamps', row);
           await loadAll();
           renderAll();
@@ -8991,6 +9358,21 @@ async function loadVenues({ bust = false, quiet = true } = {}) {
   }
 }
 
+/* ── 171차 — 재관람·다관람 공지 색인 (catalog/revisit-cards.json) ──────
+   재관람 카드·매니아 카드·다관람 혜택·도장판 공지 원문과 이미지를 작품별로
+   따로 모아 둔 공용 파일이다. 도장판을 만들 때 그 작품의 공지 이미지·안내·
+   출처 링크를 자동으로 채우는 데 쓴다. 못 읽어도 도장판 기능은 그대로 동작한다. */
+async function loadRevisits({ bust = false, quiet = true } = {}) {
+  try {
+    const data = await cat.fetchRevisitCards({ bust });
+    state.revisits = Array.isArray(data.shows) ? data.shows : [];
+    return state.revisits;
+  } catch (err) {
+    if (!quiet) console.info('재관람 공지를 받지 못했습니다:', err && err.message);
+    return state.revisits;
+  }
+}
+
 /* `🔄 최신 정보 동기화` — 서비스워커·HTTP 캐시를 건너뛰고 공용 DB(작품 정보·
    극장 좌석배치도)를 새로 받아 화면(달력·회차·이벤트·좌석배치도)을 바로 갱신한다.
    **내 관극 기록·좌석·금액은 건드리지 않는다** — 공용 정보만 새로 받는다. */
@@ -9004,6 +9386,7 @@ async function refreshLatest() {
   }
   try {
     const venues = await loadVenues({ bust: true, quiet: false });
+    await loadRevisits({ bust: true, quiet: false });
     const result = await syncCatalog({ bust: true });
     /* 28차 수정 — 동기화하면서 저장된 이벤트의 중복도 함께 정리한다 */
     const cleaned = await dedupeAllStoredEvents();
@@ -9012,6 +9395,7 @@ async function refreshLatest() {
     if (result && result.status === 'ok') {
       const bits = [`작품 ${Number(result.total || 0).toLocaleString('ko-KR')}편`];
       if (venues.length) bits.push(`극장 좌석도 ${venues.length}곳`);
+      if (state.revisits.length) bits.push(`재관람 공지 ${state.revisits.length}작품`);
       if (cleaned.removed) bits.push(`중복 이벤트 ${cleaned.removed}건 정리`);
       toast(`최신 정보로 새로 고쳤어요 — ${bits.join(' · ')}`, '🔄');
     } else if (cleaned.removed) {
@@ -14954,6 +15338,8 @@ function bindPanelActions() {
     els.stampsList.addEventListener('click', async (ev) => {
       const zoom = ev.target.closest('[data-zoom]');
       if (zoom) { openLightbox(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '도장판 이미지' }); return; }
+      const noticeListBtn = ev.target.closest('[data-notice-list]');
+      if (noticeListBtn) { openNoticeListSheet(noticeListBtn.dataset.noticeList); return; }
       const addForShow = ev.target.closest('[data-show-add]');
       if (addForShow) { openBoardSheet({ presetShowId: addForShow.dataset.showAdd }); return; }
       const assignBtn = ev.target.closest('[data-board-assign]');
@@ -15304,6 +15690,10 @@ async function init() {
      못 읽어도 js/seatmap.js 의 내장 배치도로 그대로 그려진다. */
   loadVenues()
     .then((venues) => { if (venues.length) renderAll(); })
+    .catch(() => {});
+  /* 171차 — 재관람·다관람 공지 색인도 함께 읽어 둔다(도장판 자동 채움에 쓴다) */
+  loadRevisits()
+    .then((list) => { if (list.length) renderAll(); })
     .catch(() => {});
   const lastSync = state.settings['catalog.lastSyncAt'] || '';
   const stale = !lastSync || (Date.now() - new Date(lastSync).getTime()) > 6 * 3600 * 1000;

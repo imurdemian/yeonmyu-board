@@ -926,6 +926,82 @@ export async function fetchCatalog({ url = CATALOG_PATH, timeoutMs = 12000, bust
   }
 }
 
+/* ── 재관람·다관람 공지 색인 (catalog/revisit-cards.json) ──────────────
+   재관람 카드·매니아 카드·다관람 혜택·도장판 공지 원문과 이미지를 작품별로
+   따로 보관한 공용 파일이다. 이벤트 달력(catalog/shows.json)과 분리되어 있고,
+   도장판을 만들 때 그 작품의 공지 이미지·안내·출처 링크를 자동으로 채우는 데 쓴다.
+   파일을 못 읽어도 앱은 도장판 기능을 그대로 쓸 수 있다(자동 채움만 건너뜀). */
+export const REVISIT_PATH = './catalog/revisit-cards.json';
+export const REVISIT_SCHEMA = 1;
+
+export function validateRevisitCards(data) {
+  if (!data || typeof data !== 'object') bad('재관람 공지 파일을 읽을 수 없습니다.');
+  if (data.kind && data.kind !== 'yeonmyu-revisit-cards') bad('재관람 공지 파일이 아닙니다.');
+  if (Number(data.schemaVersion || 0) > REVISIT_SCHEMA) {
+    bad('더 새로운 형식의 재관람 공지 파일입니다. 앱을 새로 고쳐 주세요.');
+  }
+  return Array.isArray(data.shows);
+}
+
+export async function fetchRevisitCards({ url = REVISIT_PATH, timeoutMs = 12000, bust = false } = {}) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  const target = bust ? `${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}` : url;
+  try {
+    const res = await fetch(target, { cache: bust ? 'no-store' : 'no-cache', signal: ctrl ? ctrl.signal : undefined });
+    if (!res.ok) throw new Error(`재관람 공지를 받지 못했습니다 (HTTP ${res.status})`);
+    const data = await res.json();
+    validateRevisitCards(data);
+    return data;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/* 재관람 공지 목록에서 대표 공지 하나를 고른다.
+   카드 ‘혜택 안내’처럼 처음 보여 줄 공지를 우선하고, 실물 공개·수령 안내·지연/소진
+   공지는 뒤로 둔다. 이미지가 있는 공지를 살짝 우대한다. */
+export function pickRevisitNotice(notices) {
+  const list = asArray(notices).filter((n) => n && (n.title || n.summary));
+  if (!list.length) return null;
+  const score = (n) => {
+    const t = String(n.title || '');
+    const k = String(n.kind || '');
+    let v = 0;
+    if (/혜택\s*안내|발급.*안내|운영\s*안내|카드\s*안내|적립.*안내/.test(t)) v += 5;
+    if (/안내/.test(t)) v += 2;
+    if (/(소진|지연|변경|연장|추가\s*수령|재입고|수령\s*안내|실물\s*공개|공개$|트랙리스트)/.test(t)) v -= 3;
+    if (/재관람 카드|매니아 카드|다관람\s*카드|재관람 혜택|다관람 혜택/.test(k)) v += 3;
+    if (/적립|도장 이벤트/.test(k)) v -= 2;
+    if (asArray(n.images).length) v += 2;
+    return v;
+  };
+  return list.slice().sort((a, b) => score(b) - score(a)
+    || String(a.date || '9999').localeCompare(String(b.date || '9999'))
+    || String(a.id || '').localeCompare(String(b.id || '')))[0];
+}
+
+export function revisitShowFor(data, showId, titleHint = '') {
+  const shows = asArray(data && data.shows ? data.shows : data);
+  const want = String(showId || '').trim();
+  if (want) {
+    const hit = shows.find((s) => s && s.showId === want);
+    if (hit) return hit;
+  }
+  const t = String(titleHint || '').trim();
+  if (!t) return null;
+  const norm = normalizeTitle(t);
+  const hit = shows.find((s) => s && normalizeTitle(s.title || '') === norm);
+  return hit || null;
+}
+
+/* 공지에서 대표 이미지(첫 장)를 돌려준다. 로컬 파일이 없으면 외부 URL 이라도 쓴다. */
+export function revisitImageSrc(notice) {
+  const img = asArray(notice && notice.images).find((x) => x && (x.src || typeof x === 'string'));
+  if (!img) return '';
+  return typeof img === 'string' ? img : (img.src || img.url || '');
+}
+
 /* ── 공연 JSON 내보내기 / 가져오기 ────────────────────────────────── */
 export const SHARE_KIND = 'show-share';
 

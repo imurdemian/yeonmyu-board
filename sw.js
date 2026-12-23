@@ -6,7 +6,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv2-p4-v170';
+const CACHE_VERSION = 'ymv2-p4-v171';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const CORE_ASSETS = [
   './js/settle-png.js',
   './catalog/shows.json',
   './catalog/venues.json',
+  './catalog/revisit-cards.json',
   './assets/actors/faces.json',
   './manifest.webmanifest',
   './icons/icon-32.png',
@@ -30,7 +31,7 @@ const CORE_ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
 ];
-const NETWORK_FIRST = [/\/catalog\/shows\.json$/, /\/catalog\/venues\.json$/];
+const NETWORK_FIRST = [/\/catalog\/shows\.json$/, /\/catalog\/venues\.json$/, /\/catalog\/revisit-cards\.json$/];
 
 /* 22차 수정 — GitHub Pages 는 정적 파일에 `cache-control: max-age=600` 을 준다.
    그래서 배포 직후(=10분 안에) 새 버전을 설치하면 `caches.addAll()` 이 브라우저
