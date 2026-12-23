@@ -7882,13 +7882,20 @@ const BENEFIT_CLAIM_INCLUDE = [
   '배지', '뱃지', '키링', '굿즈', '폴라', '폴라로이드', '싸인', '사인', '마그넷', '텀블러',
   '에코백', '리유저블', '포스터', '프로그램북', '팜플렛', '기프트', '증정품', '선물', '럭키드로우',
 ];
-/* 제외 키워드와 함께 있어도 이 명시적 수령 키워드가 있으면 수령형으로 본다 */
-const BENEFIT_CLAIM_EXPLICIT = ['증정', '엽서', '포카', '포토카드', '할인권', '키링', '기프트', '럭키드로우'];
+/* 제외 키워드와 함께 있어도 이 명시적 수령 키워드가 있으면 수령형으로 본다
+   (182차: '럭키드로우' 제거 — 티켓오픈·할인·무대인사 같은 복합 행사에서 추첨 이벤트 문구만으로
+   수령형에 걸리지 않도록. 단독 럭키드로우 위크는 INCLUDE 키워드로 그대로 잡힌다.) */
+const BENEFIT_CLAIM_EXPLICIT = ['증정', '엽서', '포카', '포토카드', '할인권', '키링', '기프트'];
 const BENEFIT_CLAIM_EXCLUDE = [
   '티켓오픈', '티켓 오픈', '타임세일', '타임 세일', '링크위크', '링크 위크', 'LINK : 72',
   '무대인사', '무대 인사', '커튼콜 데이', '커튼콜 위크', '관객과의 대화', '하이터치', '하이터치회',
+  '슈가데이', '슈가DAY', '그래이공', '피처링', '포토타임',
   '취소', '변경',
 ];
+/* 182차 — 제목 자체가 할인·특가·타임세일 같은 판매/할인 공지인데 제목에 명시적 증정 키워드
+   (증정·엽서·포토카드·할인권 등)가 없으면, 설명(desc)의 부수 문구 때문에 수령형으로 보지 않는다.
+   예) ‘슈가데이 50% (NOL 단독)’ → 제외 / ‘3회 40% 할인권 증정’ → 유지 */
+const BENEFIT_CLAIM_TITLE_DISCOUNT = /\d+\s*%|할인|특가|타임\s*세일|TIME\s*SALE|슈가\s*데이|슈가DAY/i;
 /* 온라인 후기·SNS 인증 이벤트는 당일 현장 수령형이 아니라서 명시 키워드가 있어도 뺀다 */
 const BENEFIT_CLAIM_ALWAYS_EXCLUDE = ['관람 후기', '관람후기', '후기 이벤트', '후기이벤트', '리뷰 이벤트', '리뷰이벤트', 'SNS', '인증샷', '인스타', '블로그'];
 
@@ -7904,6 +7911,9 @@ function isBenefitClaimEvent(ev) {
   const text = benefitClaimEventText(ev);
   if (BENEFIT_CLAIM_ALWAYS_EXCLUDE.some((k) => text.includes(k))) return false;
   if (!BENEFIT_CLAIM_INCLUDE.some((k) => text.includes(k))) return false;
+  const title = String(ev.title || '');
+  if (BENEFIT_CLAIM_TITLE_DISCOUNT.test(title)
+    && !BENEFIT_CLAIM_EXPLICIT.some((k) => title.includes(k))) return false;
   const excluded = BENEFIT_CLAIM_EXCLUDE.some((k) => text.includes(k))
     || /(^|[^A-Za-z])GV([^A-Za-z]|$)/.test(text);
   if (!excluded) return true;
