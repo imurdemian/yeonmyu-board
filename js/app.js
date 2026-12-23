@@ -497,6 +497,7 @@ const els = {
   showPage: $('#showPage'),
   showPageBody: $('#showPageBody'),
   spTitle: $('#spTitle'),
+  btnShowFav: $('#btnShowFav'),
 };
 
 /* ── 토스트 · 모달 ────────────────────────────────────────────────── */
@@ -7573,6 +7574,7 @@ function renderShowPage({ keepScroll = true } = {}) {
   if (!show) { closeShowPage(); return; }
   const scrollTop = keepScroll ? els.showPage.scrollTop : 0;
   els.spTitle.textContent = show.title || '공연정보';
+  updateShowPageFavButton();
   /* 51차 — 섹션 순서: 요약 → 출연진·페어 필터 → 이벤트·회차 달력.
      페어를 고르면 바로 아래 달력에서 그 배우 회차만 남으므로 한 흐름으로 보인다.
      페이지 가운데 큰 `🪑 공식 좌석배치도` 카드는 뺐고(#spSeatMaps → 팝업),
@@ -9016,6 +9018,79 @@ async function registerPlanned(show, perf) {
   }
 }
 
+/* ── 185차 — 공연정보 즐겨찾기 (최대 5개) ───────────────────────────
+   · 저장: settings 스토어 `favoriteShowIds` (string[], 최대 5개). state.settings 에
+     그대로 들어 있어 JSON 백업/복원·기기 이동에도 함께 따라간다. 없으면 빈 배열.
+   · 검색창이 비어 있으면 즐겨찾기한 작품만, 검색어를 치면 전체 DB에서 검색한다. */
+const MAX_FAVORITE_SHOWS = 5;
+function favoriteShowIds() {
+  const raw = state.settings && state.settings.favoriteShowIds;
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const id of raw) {
+    if (typeof id !== 'string' || !id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= MAX_FAVORITE_SHOWS) break;
+  }
+  return out;
+}
+const isFavoriteShow = (id) => !!id && favoriteShowIds().includes(id);
+
+function updateShowPageFavButton() {
+  const btn = els.btnShowFav;
+  if (!btn) return;
+  const showId = state.showPage ? state.showPage.showId : '';
+  const on = !!showId && isFavoriteShow(showId);
+  const label = on ? '즐겨찾기 해제' : '즐겨찾기에 추가';
+  btn.classList.toggle('is-on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  const star = btn.querySelector('.sp-fav-star');
+  if (star) star.textContent = on ? '★' : '☆';
+}
+
+function refreshFavoriteUI() {
+  if (!els.overlay.hidden) {
+    const bodyEl = els.modalBody;
+    if (bodyEl && $('#slList', bodyEl)) {
+      const inputEl = $('#showSearch', bodyEl);
+      if (inputEl) state.showSearch = inputEl.value;
+      const scrollTop = bodyEl.scrollTop;
+      renderShowListInto(bodyEl);
+      bodyEl.scrollTop = scrollTop;
+    }
+  }
+  if (state.showPage && !els.showPage.hidden) updateShowPageFavButton();
+}
+
+async function toggleFavoriteShow(showId) {
+  const show = showById(showId);
+  if (!show) return false;
+  const cur = favoriteShowIds();
+  const on = cur.includes(showId);
+  if (!on && cur.length >= MAX_FAVORITE_SHOWS) {
+    toast(`즐겨찾기는 최대 ${MAX_FAVORITE_SHOWS}개까지 지정할 수 있어요. 기존 별을 먼저 해제해 주세요.`, '⭐');
+    return false;
+  }
+  const next = on ? cur.filter((id) => id !== showId) : cur.concat(showId);
+  state.settings = { ...state.settings, favoriteShowIds: next };
+  refreshFavoriteUI();
+  toast(on ? '즐겨찾기에서 해제했어요.' : `즐겨찾기에 담았어요 (${next.length}/${MAX_FAVORITE_SHOWS})`, on ? '☆' : '★');
+  try {
+    await db.settingSet('favoriteShowIds', next);
+  } catch (err) {
+    console.error(err);
+    state.settings = { ...state.settings, favoriteShowIds: cur };
+    refreshFavoriteUI();
+    toast('즐겨찾기를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+    return false;
+  }
+  return true;
+}
+
 /* ── 작품 목록(공연정보 목록 시트) ──────────────────────────────── */
 function openShowList() {
   /* 124차 — 목록을 새로 열면 펼쳐 둔 폐막작 연도는 접는다 */
@@ -9040,6 +9115,7 @@ function openShowList() {
         <input type="search" id="showSearch" placeholder="작품명·공연장 검색" autocomplete="off" value="${esc(state.showSearch || '')}">
         <button type="button" class="btn soft sm" data-act="sync" title="공용 공연정보를 지금 새로 고쳐요">🔄 새로고침</button>
       </div>
+      <p class="sl-favbar"><span class="sl-fav-count" id="slFavCount">즐겨찾기 0/${MAX_FAVORITE_SHOWS}</span></p>
       <p class="field-hint" id="catalogNote"></p>
       <div class="sl-list" id="slList"></div>`,
     foot: footHTML,
@@ -9074,6 +9150,14 @@ function openShowList() {
         }, 120);
       });
       bodyEl.addEventListener('click', (ev) => {
+        /* 185차 — 별 버튼은 즐겨찾기만 토글하고 상세 페이지로 넘어가지 않는다 */
+        const favBtn = ev.target.closest('.sl-fav');
+        if (favBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          toggleFavoriteShow(favBtn.dataset.showId);
+          return;
+        }
         /* 131차 — 검색 결과 '더 보기': 40편씩 이어서 펼친다 */
         const moreBtn = ev.target.closest('[data-act="more-shows"]');
         if (moreBtn) {
@@ -9106,6 +9190,15 @@ function openShowList() {
           closeModal();
           openShowPage(id, {});
         }
+      });
+      /* 185차 — 목록 항목은 role=button div 이므로 키보드 Enter/Space 도 연다 */
+      bodyEl.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        if (ev.target.closest('.sl-fav')) return;
+        const row = ev.target.closest('.sl-row');
+        if (!row) return;
+        ev.preventDefault();
+        row.click();
       });
       const addBtn = footEl.querySelector('[data-act="addshow"]');
       if (addBtn) addBtn.addEventListener('click', () => openShowSheet('', {}));
@@ -9219,8 +9312,14 @@ function getShowListIndex() {
       latest: m ? m.latest : '',
     };
   });
+  /* 185차 — idx.list 가 제목 가나다순인지 한 번만 확인해 두고(보통 loadAll 이 정렬해 둠),
+     검색 결과는 제목순을 그대로 살린 채 `내 기록 있음` 부분만 다시 정렬한다. */
+  let titleOrdered = true;
+  for (let i = 1; i < list.length; i += 1) {
+    if (compareKo(list[i - 1].title, list[i].title) > 0) { titleOrdered = false; break; }
+  }
   showListIndexVersion += 1;
-  showListIndexCache = { version: showListIndexVersion, showsRef: shows, recordsRef: records, shows, list, mine, rows: new Map() };
+  showListIndexCache = { version: showListIndexVersion, showsRef: shows, recordsRef: records, shows, list, mine, titleOrdered, rows: new Map(), rowParts: new Map() };
   return showListIndexCache;
 }
 
@@ -9229,8 +9328,23 @@ function searchShowRows(q) {
   const idx = getShowListIndex();
   const hit = idx.rows.get(q);
   if (hit) return hit;
-  const rows = idx.list.filter((e) => e.hay.includes(q));
-  rows.sort((a, b) => (b.mine - a.mine) || compareKo(a.title, b.title));
+  /* 185차 — 전체 일치 목록을 다시 정렬하지 않는다.
+     idx.list 는 제목순이므로 `내 기록 있음` 과 `없음` 으로 한 번만 나눠 담고,
+     내 기록 있는 쪽(보통 수십 건 이하)만 정렬하면 기존과 같은 순서가 나온다. */
+  const plain = [];
+  const mineRows = [];
+  for (const e of idx.list) {
+    if (!e.hay.includes(q)) continue;
+    if (e.mine) mineRows.push(e); else plain.push(e);
+  }
+  let rows;
+  if (idx.titleOrdered) {
+    if (mineRows.length > 1) mineRows.sort((a, b) => (b.mine - a.mine) || compareKo(a.title, b.title));
+    rows = mineRows.length ? mineRows.concat(plain) : plain;
+  } else {
+    rows = mineRows.concat(plain);
+    rows.sort((a, b) => (b.mine - a.mine) || compareKo(a.title, b.title));
+  }
   if (idx.rows.size >= 40) idx.rows.clear();
   idx.rows.set(q, rows);
   return rows;
@@ -9283,7 +9397,11 @@ function renderShowListInto(bodyEl) {
   const q = String(state.showSearch || '').trim().toLowerCase();
   /* 검색어가 바뀌면 표시 수를 40편으로 되돌린다(같은 검색어에서 '더 보기'로 늘린 수는 유지) */
   if (showListQueryKey !== q) { showListQueryKey = q; showListShownLimit = SHOW_LIST_PAGE; }
-  const idx = getShowListIndex();
+  const favIds = favoriteShowIds();
+  const favSet = new Set(favIds);
+  const favSig = favIds.join(',');
+  const favCount = $('#slFavCount', bodyEl);
+  if (favCount) favCount.textContent = `즐겨찾기 ${favIds.length}/${MAX_FAVORITE_SHOWS}`;
   const updateNote = () => {
     if (!note) return;
     const c = state.catalog;
@@ -9293,36 +9411,75 @@ function renderShowListInto(bodyEl) {
     else note.textContent = '공용 카탈로그는 하루 한 번 새로 확인해요. 지금도 내려받을 수 있어요.';
   };
 
-  const rowHTML = ({ show, mine, latestRec = null }) => {
-    const url = posterUrlFor(show);
-    const bits = [show.venue, fmtPeriod(show)].filter(Boolean);
-    const noEvents = !(Array.isArray(show.events) && show.events.length);
-    const badges = showListBadgesHTML(show, latestRec);
-    const titleText = `${show.title || ''}${show.subtitle ? ` ${show.subtitle}` : ''}`;
-    return `
-    <button type="button" class="sl-row" data-show="${esc(show.id)}">
-      <span class="sl-poster">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '<span aria-hidden="true">🎭</span>'}</span>
-      <span class="sl-main">
-        <span class="sl-title"><span class="sl-title-name" title="${esc(titleText)}">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>${badges}</span>
-        <span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span>
-      </span>
-      <span class="sl-side">${noEvents ? '<span class="sl-badge is-warn">⚠️ 이벤트 없음</span>' : ''}${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>
-    </button>`;
+  /* 185차 — 항목 한 줄에서 별 버튼을 뺀 나머지 HTML 은 작품별로 한 번만 만들어 캐시한다
+     (같은 작품이 여러 검색어에 걸려 다시 그려져도 esc·문자열 조립을 반복하지 않는다) */
+  const rowHTML = (entry, cache) => {
+    const { show, mine, latestRec = null } = entry;
+    let parts = cache ? cache.get(show.id) : null;
+    if (!parts) {
+      const url = posterUrlFor(show);
+      const bits = [show.venue, fmtPeriod(show)].filter(Boolean);
+      const noEvents = !(Array.isArray(show.events) && show.events.length);
+      const badges = showListBadgesHTML(show, latestRec);
+      const titleText = `${show.title || ''}${show.subtitle ? ` ${show.subtitle}` : ''}`;
+      parts = {
+        pre: `<span class="sl-poster">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '<span aria-hidden="true">🎭</span>'}</span>`
+          + '<span class="sl-main"><span class="sl-title">'
+          + `<span class="sl-title-name" title="${esc(titleText)}">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>`,
+        post: `${badges}</span>`
+          + `<span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span></span>`
+          + `<span class="sl-side">${noEvents ? '<span class="sl-badge is-warn">⚠️ 이벤트 없음</span>' : ''}${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>`,
+      };
+      if (cache) cache.set(show.id, parts);
+    }
+    const on = favSet.has(show.id);
+    const label = on ? '즐겨찾기 해제' : '즐겨찾기에 추가';
+    const star = `<button type="button" class="sl-fav${on ? ' is-on' : ''}" data-act="fav-show" data-show-id="${esc(show.id)}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${label}" title="${label}"><span class="sl-fav-star" aria-hidden="true">${on ? '★' : '☆'}</span></button>`;
+    return `<div class="sl-row" role="button" tabindex="0" data-show="${esc(show.id)}">${parts.pre}${star}${parts.post}</div>`;
+  };
+
+  /* 즐겨찾기 화면용 항목 — 검색 인덱스(2,400여 편)를 만들지 않고 해당 작품만 골라 본다.
+     내 기록이 있으면(보통 수십 건) 한 번만 순회해 showId 별 횟수·최근 회차를 모은다. */
+  const favoriteEntries = () => {
+    const recByShow = new Map();
+    if (favIds.length && state.records.length) {
+      const byId = new Map();
+      for (const s of state.shows) if (s && s.id) byId.set(s.id, s);
+      for (const rec of state.records) {
+        if (!isMyRecord(rec)) continue;
+        const id = rec.showId && byId.has(rec.showId) ? rec.showId : recordShowId(rec);
+        if (!id) continue;
+        const hit = recByShow.get(id);
+        if (!hit) recByShow.set(id, { count: 1, latestRec: rec });
+        else {
+          hit.count += 1;
+          if (myRecordSortKey(rec) > myRecordSortKey(hit.latestRec)) hit.latestRec = rec;
+        }
+      }
+    }
+    return favIds.map((id) => {
+      const show = showById(id);
+      if (!show) return null;
+      const hit = recByShow.get(id);
+      return { show, mine: hit ? hit.count : 0, latestRec: hit ? hit.latestRec : null };
+    }).filter(Boolean);
   };
 
   let sig = '';
   let html = '';
 
   if (q) {
-    /* ③ 검색 결과는 상위 40편부터 — 남은 작품은 '더 보기'로 40편씩 이어서 펼친다 */
+    /* ③ 검색 결과는 상위 40편부터 — 남은 작품은 '더 보기'로 40편씩 이어서 펼친다.
+       185차 — 검색할 때만 인덱스를 만든다(빈 검색어 즐겨찾기 화면은 인덱스 없이 O(5)). */
+    const idx = getShowListIndex();
     const rows = searchShowRows(q);
     const shown = rows.slice(0, showListShownLimit);
     const remain = rows.length - shown.length;
-    /* ④ 마지막으로 그린 목록과 같은 결과(검색어·표시 수·작품 순서)면 DOM 을 다시 만들지 않는다 */
-    sig = `q|${idx.version}|${q}|${rows.length}|${showListShownLimit}|${shown.map((r) => r.show.id).join(',')}`;
+    /* ④ 마지막으로 그린 목록과 같은 결과(검색어·표시 수·즐겨찾기·작품 순서)면 DOM 을 다시 만들지 않는다 */
+    sig = `q|${idx.version}|${q}|${rows.length}|${showListShownLimit}|${favSig}|${shown.map((r) => r.show.id).join(',')}`;
     if (list.dataset.renderSig === sig) { updateNote(); return; }
     html = shown.length
-      ? shown.map(rowHTML).join('')
+      ? shown.map((r) => rowHTML(r, idx.rowParts)).join('')
         + (remain > 0
           ? '<div class="sl-more">'
             + `<p class="sl-hint sl-hint-inline">검색 결과 ${rows.length.toLocaleString('ko-KR')}편 중 ${shown.length}편 표시 중<small>‘더 보기’를 누르면 ${SHOW_LIST_PAGE}편씩 더 보여요</small></p>`
@@ -9331,32 +9488,16 @@ function renderShowListInto(bodyEl) {
           : '')
       : `<p class="sp-empty">찾는 작품이 없어요. ${adminMode ? '<b>＋ 공연 직접 등록</b>' : '<b>📮 공연 등록 요청</b>'}으로 추가할 수 있어요.</p>`;
   } else {
-    /* 검색어가 없을 때만 124·129차 화면 — 공연 중인 내 관극 작품 → 폐막작 연도별 링크.
-       (검색 중에는 myShowGroups() 를 아예 실행하지 않는다) */
-    const { ongoing, closedYears } = myShowGroups();
-    const closedYear = String(state.showListClosedYear || '');
-    sig = `e|${idx.version}|${closedYear}|${ongoing.map((it) => it.show.id).join(',')}|${closedYears.map(({ year, items }) => `${year}:${items.length}`).join(',')}|${closedYears.length ? '' : 'none'}`;
+    /* 185차 — 검색창이 비어 있으면 즐겨찾기한 작품(최대 5개)만 깔끔하게 보여 준다 */
+    sig = `f|${favSig}|${state.shows.length}|${state.catalog.syncedAt || ''}`;
     if (list.dataset.renderSig === sig) { updateNote(); return; }
-    if (ongoing.length || closedYears.length) {
-      const ongoingHTML = ongoing.length
-        ? ongoing.map(rowHTML).join('')
-        : '<p class="sl-hint sl-hint-inline">지금 공연 중인 관극 작품이 없어요<small>폐막한 작품은 아래 연도별로 볼 수 있어요</small></p>';
-      const closedHTML = closedYears.length
-        ? '<p class="sl-section sl-section-closed">📁 폐막한 관극 작품 <small>연도별 · 최근 관람 순</small></p>'
-          + closedYears.map(({ year, items }) => {
-            const open = closedYear === year;
-            return `<button type="button" class="sl-year-link${open ? ' is-open' : ''}" data-closed-year="${esc(year)}" aria-expanded="${open ? 'true' : 'false'}">`
-              + `<span class="sl-year-label"><span aria-hidden="true">📁</span> ${esc(year)}년 폐막작</span>`
-              + `<span class="sl-year-meta">${items.length}편${open ? ' · 접기' : ''}<span class="sl-year-arrow" aria-hidden="true">›</span></span>`
-              + '</button>'
-              + (open ? `<div class="sl-closed-panel" data-closed-panel="${esc(year)}">${items.map(rowHTML).join('')}</div>` : '');
-          }).join('')
-        : '';
-      html = `<p class="sl-section">🎟️ 내 관극 작품 <small>공연 중 · 최근 관람 순</small></p>${ongoingHTML}${closedHTML}`
-        + `<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small></p>`;
+    const favEntries = favoriteEntries();
+    if (favEntries.length) {
+      html = `<p class="sl-section">⭐ 즐겨찾기한 작품 <small>${favEntries.length}/${MAX_FAVORITE_SHOWS}</small></p>`
+        + favEntries.map((e) => rowHTML(e, null)).join('');
     } else {
-      html = '<p class="sl-hint">🔍 작품명이나 공연장을 검색해 보세요'
-        + `<small>공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편이 들어 있어요</small>`;
+      html = '<p class="sl-hint sl-fav-empty">자주 보는 작품 제목 옆 ☆를 눌러 즐겨찾기해 보세요 (최대 5개)'
+        + `<small>검색창에 작품명·공연장을 입력하면 공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편에서 찾아볼 수 있어요</small></p>`;
     }
   }
 
@@ -15489,6 +15630,11 @@ function bindEvents() {
     if (state.showPage) openShowSheet(state.showPage.showId, {});
   });
   $('#btnShowList').addEventListener('click', openShowList);
+  /* 185차 — 공연정보 상세 제목 옆 별: 즐겨찾기 토글 */
+  if (els.btnShowFav) els.btnShowFav.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (state.showPage) toggleFavoriteShow(state.showPage.showId);
+  });
   bindShowPage();
   $('#btnPrevMonth').addEventListener('click', () => shiftMonth(-1));
   $('#btnNextMonth').addEventListener('click', () => shiftMonth(1));
@@ -15874,6 +16020,12 @@ window.YMB = {
   getShowListIndex,
   searchShowRows,
   invalidateShowListCache,
+  /* 185차 — 공연정보 즐겨찾기 (검증용 손잡이) */
+  MAX_FAVORITE_SHOWS,
+  favoriteShowIds,
+  isFavoriteShow,
+  toggleFavoriteShow,
+  updateShowPageFavButton,
   /* 128차 — 1인 다역 배역별 관람·출연 횟수 (검증용 손잡이) */
   castTableFor,
   castCountsOf,

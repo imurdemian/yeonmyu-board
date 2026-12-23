@@ -2208,8 +2208,10 @@ span.rv-star { cursor: default; }
   border-bottom: 1px solid var(--border);
   padding-top: calc(10px + env(safe-area-inset-top));
 }
+/* 185차 — 제목 옆 즐겨찾기 별을 바로 붙일 수 있게 제목+별을 한 묶음으로 */
+.sp-bar-title { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 2px; }
 .sp-bar h2 {
-  flex: 1 1 auto; min-width: 0;
+  flex: 0 1 auto; min-width: 0;
   font-size: 15px; font-weight: 800; letter-spacing: -0.02em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -2942,6 +2944,31 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   display: flex; flex-direction: column; gap: 5px;
   margin: 1px 0 4px 9px; padding-left: 7px; border-left: 2px solid var(--border-strong);
 }
+
+/* ── 185차 — 공연정보 즐겨찾기 (최대 5개 · ☆/★ 토글) ──
+   별은 뚱뚱한 버튼 안에 넣지 않고, 36px 터치 영역만 잡은 맨 별로 둔다.
+   빈 별은 은은한 회색(var(--text-muted)), 담은 별은 선명한 골드(#f59e0b). */
+.sl-favbar { margin: 5px 2px 0; display: flex; align-items: center; }
+.sl-fav-count {
+  font-size: 10.5px; font-weight: 800; letter-spacing: -0.01em;
+  color: var(--text-sub); font-variant-numeric: tabular-nums;
+}
+.sl-fav, .sp-fav {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 36px; height: 36px; padding: 0; margin: 0;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--text-muted); font-family: inherit; font-size: 19px; line-height: 1;
+  transition: color .12s ease, background-color .12s ease, transform .12s ease;
+}
+.sl-fav-star, .sp-fav-star { display: block; line-height: 1; transform: translateY(-0.5px); }
+.sl-fav:hover, .sp-fav:hover { background: color-mix(in srgb, #f59e0b 12%, transparent); }
+.sl-fav:active, .sp-fav:active { background: color-mix(in srgb, #f59e0b 20%, transparent); transform: scale(.94); }
+.sl-fav:focus-visible, .sp-fav:focus-visible { outline: 2px solid #f59e0b; outline-offset: 1px; }
+.sl-fav.is-on, .sp-fav.is-on { color: #f59e0b; }
+.sl-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sl-fav-empty { margin-top: 6px; padding: 20px 14px; }
+.sp-fav { width: 34px; height: 34px; font-size: 19px; margin-right: -2px; }
 
 @media (min-width: 560px) {
   .sp-body { max-width: 780px; margin: 0 auto; width: 100%; }

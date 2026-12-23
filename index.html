@@ -233,7 +233,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v2 · 4단계 · 184차 수정</span>
+    <span>연뮤 정산판 v2 · 4단계 · 185차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -325,7 +325,10 @@
 <div class="showpage" id="showPage" hidden role="dialog" aria-modal="true" aria-labelledby="spTitle">
   <div class="sp-bar">
     <button type="button" class="icon-btn sm" id="btnShowBack" aria-label="뒤로">‹</button>
-    <h2 id="spTitle">공연정보</h2>
+    <div class="sp-bar-title">
+      <h2 id="spTitle">공연정보</h2>
+      <button type="button" class="sp-fav" id="btnShowFav" aria-label="즐겨찾기에 추가" aria-pressed="false" title="즐겨찾기에 추가"><span class="sp-fav-star" aria-hidden="true">☆</span></button>
+    </div>
     <div class="sp-bar-actions">
       <button type="button" class="icon-btn sm" id="btnShowEdit" aria-label="작품 정보 수정" title="작품 정보 수정" hidden>✏️</button>
       <button type="button" class="icon-btn sm" id="btnShowList" aria-label="작품 목록" title="작품 목록">☰</button>
