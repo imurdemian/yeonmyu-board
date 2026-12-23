@@ -3002,7 +3002,7 @@ function openDetail(id) {
           const board = state.stamps.find((b) => b.id === it.boardId);
           if (!board) { refreshBenefitSec(); return; }
           try {
-            await saveMilestoneUsed(board, it.at, nextGot, it.total);
+            await saveMilestoneUsed(board, it.at, nextGot, it.total, it.label);
             renderAll();
             refreshBenefitSec();
           } catch (err) {
@@ -6011,6 +6011,7 @@ async function copyBoardEmpty(board) {
       at: Number(m.at) || 1,
       label: String(m.label || ''),
       count: Math.max(1, Number(m.count) || 1),
+      ...(normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
     }))
     : [];
   const row = {
@@ -6021,6 +6022,7 @@ async function copyBoardEmpty(board) {
     slots: Math.max(1, Number(board.slots) || DEFAULT_SLOTS),
     slotRule: stampRuleOf(board),
     milestones,
+    benefitUses: {},
     used: [],
     usedCount: {},
     skip: [],
@@ -6038,32 +6040,511 @@ async function copyBoardEmpty(board) {
   return row;
 }
 
-/* 55차 보완 — 이 도장판에서 그 회차 혜택을 몇 개 받았는지(0~count).
-   예전 자료(`used: [3,7]`)는 "받음"만 있어서 그 회차 수량을 다 받은 것으로 본다. */
-function msUsedCount(board, at, total) {
-  const count = Math.max(1, Number(total) || 1);
-  const map = board && board.usedCount;
-  let n = map && typeof map === 'object' ? Number(map[at]) : NaN;
-  if (!Number.isFinite(n)) {
-    const legacy = Array.isArray(board && board.used) && board.used.map(Number).includes(Number(at));
-    n = legacy ? count : 0;
-  }
-  return Math.min(count, Math.max(0, Math.round(n)));
+/* ── 194차 — 재관람 혜택 할인권 1매 단위 관리 (board.benefitUses) ─────────
+   board.benefitUses[`${at}::${label}`] = [
+     { status: 'pending' | 'got' | 'used', usedDate: 'YYYY-MM-DD', expiresAt: 'YYYY-MM-DD', note: '', updatedAt: '' }, …
+   ]
+   · 같은 회차(at)에 혜택 종류가 여러 개 있어도 `${at}::${label}` 키로 구분한다(중복 행은 #2, #3…).
+   · 기존 board.usedCount[at] · board.used 는 benefitUses 가 없을 때 앞 매수부터 `보유(got)`로
+     자동 변환해 손실 없이 읽는다. 저장할 때는 usedCount · used 도 함께 맞춰 관극 카드
+     `도장판 누적 연동`과 100% 양방향 호환을 유지한다. */
+
+function normalIsoDate(v) {
+  const s = String(v || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
 }
 
-async function saveMilestoneUsed(board, at, next, total) {
-  if (!board) return;
-  const count = Math.max(1, Number(total) || 1);
-  const n = Math.min(count, Math.max(0, Math.round(Number(next) || 0)));
-  const map = { ...(board && typeof board.usedCount === 'object' && board.usedCount ? board.usedCount : {}) };
-  if (n <= 0) delete map[at]; else map[at] = n;
-  const used = Object.keys(map).map(Number).filter((k) => Number(map[k]) > 0).sort((a, b) => a - b);
-  const nextBoard = { ...board, usedCount: map, used, updatedAt: new Date().toISOString() };
+function benefitUseKey(at, label) {
+  return `${Math.round(Number(at) || 0)}::${String(label || '').trim() || '혜택'}`;
+}
+
+function normalizeBenefitUseItem(raw) {
+  const st = raw && (raw.status === 'got' || raw.status === 'used') ? raw.status : 'pending';
+  return {
+    status: st,
+    usedDate: st === 'used' ? normalIsoDate(raw && raw.usedDate) : '',
+    expiresAt: normalIsoDate(raw && raw.expiresAt),
+    note: String((raw && raw.note) || '').trim().slice(0, 200),
+    updatedAt: String((raw && raw.updatedAt) || ''),
+  };
+}
+
+function benefitUseKeysFor(board) {
+  const msList = Array.isArray(board && board.milestones) ? board.milestones : [];
+  const seen = {};
+  return msList.map((ms) => {
+    const base = benefitUseKey(ms && ms.at, ms && ms.label);
+    seen[base] = (seen[base] || 0) + 1;
+    return seen[base] === 1 ? base : `${base}#${seen[base]}`;
+  });
+}
+
+function benefitMsCountOf(ms) {
+  return Math.max(1, Math.min(20, Math.round(Number(ms && ms.count) || 1)));
+}
+
+function benefitMsIndex(board, ms) {
+  const msList = Array.isArray(board && board.milestones) ? board.milestones : [];
+  const i = msList.indexOf(ms);
+  if (i >= 0) return i;
+  const at = Math.round(Number(ms && ms.at) || 0);
+  const label = String((ms && ms.label) || '').trim() || '혜택';
+  return msList.findIndex((m) => Math.round(Number(m.at) || 0) === at
+    && (String(m.label || '').trim() || '혜택') === label);
+}
+
+function benefitUsesOf(board) {
+  const msList = Array.isArray(board && board.milestones) ? board.milestones : [];
+  const saved = board && board.benefitUses && typeof board.benefitUses === 'object' ? board.benefitUses : {};
+  const keys = benefitUseKeysFor(board);
+  const out = {};
+  const savedAt = new Set();
+  for (const k of Object.keys(saved)) {
+    if (!Array.isArray(saved[k])) continue;
+    const at = Math.round(Number(String(k).split('::')[0]) || 0);
+    if (at >= 1) savedAt.add(at);
+  }
+  const groupsByAt = new Map();
+  msList.forEach((ms, i) => {
+    const at = Math.round(Number(ms.at) || 0);
+    if (!(at >= 1)) return;
+    const count = benefitMsCountOf(ms);
+    const key = keys[i];
+    const rawArr = Array.isArray(saved[key]) ? saved[key] : null;
+    const arr = [];
+    for (let j = 0; j < count; j += 1) arr.push(normalizeBenefitUseItem(rawArr ? rawArr[j] : null));
+    out[key] = arr;
+    if (!groupsByAt.has(at)) groupsByAt.set(at, []);
+    groupsByAt.get(at).push(arr);
+  });
+  /* 기존 usedCount · used → benefitUses 가 아직 없는 회차만 앞 매수부터 `보유`로 자동 변환(손실 0) */
+  const uMap = board && board.usedCount && typeof board.usedCount === 'object' ? board.usedCount : {};
+  const legacyUsed = Array.isArray(board && board.used) ? board.used.map(Number) : [];
+  for (const [at, arrs] of groupsByAt.entries()) {
+    if (savedAt.has(at)) continue;
+    let n = Number(uMap[at]);
+    if (!Number.isFinite(n)) n = legacyUsed.includes(at) ? arrs.reduce((s, a) => s + a.length, 0) : 0;
+    n = Math.max(0, Math.round(n));
+    for (const arr of arrs) {
+      for (let j = 0; j < arr.length && n > 0; j += 1, n -= 1) {
+        arr[j] = { ...arr[j], status: 'got' };
+      }
+    }
+  }
+  return out;
+}
+
+function benefitUsedCountFromUses(board, uses, keys) {
+  const msList = Array.isArray(board && board.milestones) ? board.milestones : [];
+  const map = {};
+  msList.forEach((ms, i) => {
+    const at = Math.round(Number(ms.at) || 0);
+    if (!(at >= 1)) return;
+    const arr = (uses && uses[keys[i]]) || [];
+    const got = arr.filter((x) => x && (x.status === 'got' || x.status === 'used')).length;
+    if (got > 0) map[at] = (map[at] || 0) + got;
+  });
+  return map;
+}
+
+async function saveBoardBenefitUses(board, uses) {
+  if (!board) return null;
+  const msList = Array.isArray(board.milestones) ? board.milestones : [];
+  const keys = benefitUseKeysFor(board);
+  const out = {};
+  msList.forEach((ms, i) => {
+    const count = benefitMsCountOf(ms);
+    const key = keys[i];
+    const src = Array.isArray(uses && uses[key]) ? uses[key] : [];
+    out[key] = Array.from({ length: count }, (_, j) => normalizeBenefitUseItem(src[j] || null));
+  });
+  const usedCount = benefitUsedCountFromUses(board, out, keys);
+  const used = Object.keys(usedCount).map(Number).filter((k) => usedCount[k] > 0).sort((a, b) => a - b);
+  const nextBoard = { ...board, benefitUses: out, usedCount, used, updatedAt: new Date().toISOString() };
   await db.put('stamps', nextBoard);
   state.stamps = state.stamps.map((b) => (b.id === nextBoard.id ? nextBoard : b));
+  return nextBoard;
+}
+
+function benefitExpiryOf(board, msIdx, item) {
+  const ms = (board && Array.isArray(board.milestones) ? board.milestones[msIdx] : null) || {};
+  return normalIsoDate(item && item.expiresAt) || normalIsoDate(ms.expiresAt) || '';
+}
+
+function benefitDaysLeft(iso) {
+  const d = parseISO(iso);
+  if (!d) return null;
+  return Math.round((d - parseISO(todayISO())) / 86400000);
+}
+
+function benefitDDayLabel(days) {
+  if (days == null) return '';
+  if (days === 0) return 'D-DAY';
+  return days > 0 ? `D-${days}` : `D+${-days}`;
+}
+
+function fmtMonthDay(iso) {
+  const d = parseISO(iso);
+  if (!d) return '';
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+/* 도장판 하나의 혜택 구간별 1매 단위 상태(칩 렌더·요약용) */
+function benefitMsViews(board) {
+  const msList = Array.isArray(board && board.milestones) ? board.milestones : [];
+  const keys = benefitUseKeysFor(board);
+  const uses = benefitUsesOf(board);
+  return msList.map((ms, i) => {
+    const arr = uses[keys[i]] || [];
+    const items = arr.map((item, j) => {
+      const expiresAt = benefitExpiryOf(board, i, item);
+      const daysLeft = expiresAt ? benefitDaysLeft(expiresAt) : null;
+      return { item, idx: j, expiresAt, daysLeft, urgent: item.status === 'got' && daysLeft != null && daysLeft <= 7 };
+    });
+    return {
+      ms,
+      msIndex: i,
+      key: keys[i],
+      at: Math.round(Number(ms.at) || 0),
+      label: String(ms.label || '').trim() || '혜택',
+      total: arr.length,
+      items,
+      used: items.filter((x) => x.item.status === 'used').length,
+      held: items.filter((x) => x.item.status === 'got').length,
+      pending: items.filter((x) => x.item.status === 'pending').length,
+      defaultExpiresAt: normalIsoDate(ms.expiresAt),
+    };
+  });
+}
+
+/* 모든 작품의 할인권 1매 단위를 한 줄로 펼쳐 모아보기·상단 요약에 쓴다 */
+function allBenefitUseItems() {
+  const out = [];
+  for (const board of state.stamps) {
+    const views = benefitMsViews(board);
+    const boardLabel = board.title || board.showTitle || '도장판';
+    for (const v of views) {
+      for (const x of v.items) {
+        out.push({
+          boardId: board.id,
+          boardLabel,
+          showTitle: board.showTitle || '',
+          key: v.key,
+          msIndex: v.msIndex,
+          at: v.at,
+          label: v.label,
+          idx: x.idx,
+          total: v.total,
+          item: x.item,
+          expiresAt: x.expiresAt,
+          daysLeft: x.daysLeft,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function benefitWalletSummary() {
+  const items = allBenefitUseItems();
+  const held = items.filter((x) => x.item.status === 'got');
+  const used = items.filter((x) => x.item.status === 'used');
+  const urgent = held.filter((x) => x.daysLeft != null && x.daysLeft <= 7);
+  return { items, held, used, urgent };
+}
+
+/* 55차 보완 → 194차 개편 — 이 도장판에서 그 회차 혜택을 몇 개 받았는지(0~count). */
+function msUsedCount(board, at, total) {
+  const count = Math.max(1, Number(total) || 1);
+  const msList = Array.isArray(board && board.milestones) ? board.milestones : [];
+  const target = msList.find((m) => Math.round(Number(m.at) || 0) === Number(at));
+  if (!target) {
+    const map = board && board.usedCount;
+    const n = map && typeof map === 'object' ? Number(map[at]) : NaN;
+    const legacy = Array.isArray(board && board.used) && board.used.map(Number).includes(Number(at));
+    return Math.min(count, Math.max(0, Math.round(Number.isFinite(n) ? n : (legacy ? count : 0))));
+  }
+  const views = benefitMsViews(board);
+  const v = views[benefitMsIndex(board, target)];
+  return v ? Math.min(count, v.total - v.pending) : 0;
+}
+
+/* 관극 카드 `도장판 누적 연동` −/＋ · 토글 → board.benefitUses 의 해당 혜택 매수를 맞춘다.
+   이미 `사용 완료(used)` 로 기록한 매수의 사용 기록은 이 경로에서 지우지 않는다. */
+async function saveMilestoneUsed(board, at, next, total, label = '') {
+  if (!board) return;
+  const msList = Array.isArray(board.milestones) ? board.milestones : [];
+  const atNum = Math.round(Number(at) || 0);
+  const lb = String(label || '').trim();
+  let msIdx = lb
+    ? msList.findIndex((m) => Math.round(Number(m.at) || 0) === atNum && (String(m.label || '').trim() || '혜택') === lb)
+    : -1;
+  if (msIdx < 0) msIdx = msList.findIndex((m) => Math.round(Number(m.at) || 0) === atNum);
+  if (msIdx < 0) return;
+  const keys = benefitUseKeysFor(board);
+  const uses = benefitUsesOf(board);
+  const key = keys[msIdx];
+  const arr = (uses[key] || []).map((x) => normalizeBenefitUseItem(x));
+  const count = arr.length;
+  const n = Math.min(count, Math.max(0, Math.round(Number(next) || 0)));
+  const received = arr.filter((x) => x.status !== 'pending').length;
+  const now = new Date().toISOString();
+  if (n > received) {
+    let need = n - received;
+    for (let i = 0; i < arr.length && need > 0; i += 1) {
+      if (arr[i].status === 'pending') {
+        arr[i] = { ...arr[i], status: 'got', updatedAt: now };
+        need -= 1;
+      }
+    }
+  } else if (n < received) {
+    let need = received - n;
+    for (let i = arr.length - 1; i >= 0 && need > 0; i -= 1) {
+      if (arr[i].status === 'got') {
+        arr[i] = { ...arr[i], status: 'pending', updatedAt: now };
+        need -= 1;
+      }
+    }
+    /* 보유를 다 풀어도 부족하면 사용 완료 기록은 지우지 않고 그대로 둔다(사용 기록 보호) */
+  }
+  uses[key] = arr;
+  await saveBoardBenefitUses(board, uses);
   renderStampsPanel();
-  if (count > 1) toast(`${at}회 혜택 수령 ${n}/${count}`, n ? '🎁' : '↩️');
-  else toast(n ? '혜택 수령 완료로 표시했어요.' : '수령 표시를 풀었어요.', n ? '🎁' : '↩️');
+  const gotNow = arr.filter((x) => x.status !== 'pending').length;
+  if (count > 1) toast(`${atNum}회 혜택 수령 ${gotNow}/${count}`, gotNow ? '🎁' : '↩️');
+  else toast(gotNow ? '혜택 수령 완료로 표시했어요.' : '수령 표시를 풀었어요.', gotNow ? '🎁' : '↩️');
+}
+
+/* 도장판 혜택 칩 탭 — 미수령은 1탭으로 보유 전환, 보유·사용 완료는 사용 기록 미니 팝업 */
+async function onBenefitChipTap(board, key, idx, chipEl = null) {
+  if (!board) return;
+  const view = benefitMsViews(board).find((v) => v.key === key);
+  const x = view && view.items[idx];
+  if (!view || !x) return;
+  if (x.item.status === 'pending') {
+    if (chipEl) chipEl.disabled = true;
+    const uses = benefitUsesOf(board);
+    const arr = (uses[key] || []).slice();
+    if (!arr[idx]) return;
+    arr[idx] = normalizeBenefitUseItem({ ...arr[idx], status: 'got', updatedAt: new Date().toISOString() });
+    uses[key] = arr;
+    try {
+      await saveBoardBenefitUses(board, uses);
+      renderAll();
+      toast(`${view.label}${view.total > 1 ? ` ${idx + 1}번째` : ''} 보유로 표시했어요.`, '🎟️');
+    } catch (err) {
+      console.error(err);
+      toast('혜택 상태를 저장하지 못했어요.', '⚠️');
+      if (chipEl) chipEl.disabled = false;
+    }
+    return;
+  }
+  openBenefitUseSheet(board.id, key, idx, { fromCollection: false });
+}
+
+/* ── 194차 — 보유 할인권 모아보기 · 사용 기록 미니 팝업 ─────────────── */
+
+function benefitCollectionRowHTML(x, tab) {
+  const it = x.item;
+  const ordTxt = x.total > 1 ? `<span class="bu-idx">${x.idx + 1}/${x.total}매</span>` : '';
+  if (tab === 'used') {
+    return `<button type="button" class="bu-row" data-bu-open data-bu-board="${esc(x.boardId)}" data-bu-key="${esc(x.key)}" data-bu-idx="${x.idx}" data-bu-tab="used" aria-label="${esc(x.showTitle || x.boardLabel)} ${x.at}회 ${esc(x.label)} 사용 기록 수정">
+      <span class="bu-row-top">
+        <span class="bu-show">🎭 ${esc(x.showTitle || x.boardLabel)}</span>
+        <span class="bu-badge used">사용 ${esc(it.usedDate ? fmtDateSlash(it.usedDate) : '')}</span>
+      </span>
+      <span class="bu-row-main"><span class="bu-at">${x.at}회</span><b>${esc(x.label)}</b>${ordTxt}</span>
+      <span class="bu-row-sub">${esc(x.boardLabel)}${it.note ? ` · ${esc(it.note)}` : ''}</span>
+    </button>`;
+  }
+  const urgent = x.daysLeft != null && x.daysLeft <= 7;
+  const expBadge = x.expiresAt
+    ? `<span class="bu-badge${urgent ? ' urgent' : ''}">~${esc(fmtMonthDay(x.expiresAt))}${urgent ? ` · ${esc(benefitDDayLabel(x.daysLeft))}` : ''}</span>`
+    : '<span class="bu-badge">유효기간 없음</span>';
+  return `<button type="button" class="bu-row" data-bu-open data-bu-board="${esc(x.boardId)}" data-bu-key="${esc(x.key)}" data-bu-idx="${x.idx}" data-bu-tab="held" aria-label="${esc(x.showTitle || x.boardLabel)} ${x.at}회 ${esc(x.label)} 사용 기록하기">
+    <span class="bu-row-top">
+      <span class="bu-show">🎭 ${esc(x.showTitle || x.boardLabel)}</span>
+      ${expBadge}
+    </span>
+    <span class="bu-row-main"><span class="bu-at">${x.at}회</span><b>${esc(x.label)}</b>${ordTxt}</span>
+    <span class="bu-row-sub">${esc(x.boardLabel)}${it.note ? ` · ${esc(it.note)}` : ''}</span>
+  </button>`;
+}
+
+function openBenefitCollectionSheet(initialTab = 'held') {
+  let tab = initialTab === 'used' ? 'used' : 'held';
+  const sortHeld = (a, b) => {
+    const ae = a.expiresAt ? 0 : 1;
+    const be = b.expiresAt ? 0 : 1;
+    if (ae !== be) return ae - be;
+    if (a.expiresAt && b.expiresAt && a.expiresAt !== b.expiresAt) return a.expiresAt.localeCompare(b.expiresAt);
+    return String(a.showTitle || a.boardLabel).localeCompare(String(b.showTitle || b.boardLabel), 'ko')
+      || a.at - b.at || a.idx - b.idx;
+  };
+  const sortUsed = (a, b) => String(b.item.usedDate || '').localeCompare(String(a.item.usedDate || ''))
+    || String(b.item.updatedAt || '').localeCompare(String(a.item.updatedAt || ''))
+    || String(a.showTitle || a.boardLabel).localeCompare(String(b.showTitle || b.boardLabel), 'ko');
+
+  openModal({
+    title: '🎟️ 보유 할인권 모아보기',
+    body: `<div class="bu-sheet">
+      <div class="bu-tabs" role="tablist" aria-label="할인권 보기">
+        <button type="button" class="bu-tab is-on" role="tab" data-bu-tab-btn="held" aria-selected="true">보유 중 <b>0</b></button>
+        <button type="button" class="bu-tab" role="tab" data-bu-tab-btn="used" aria-selected="false">사용 완료 <b>0</b></button>
+      </div>
+      <div class="bu-list" id="buList" role="tabpanel"></div>
+    </div>`,
+    foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const listEl = $('#buList', bodyEl);
+      const tabs = $$('[data-bu-tab-btn]', bodyEl);
+      const paint = () => {
+        const items = allBenefitUseItems();
+        const held = items.filter((x) => x.item.status === 'got').sort(sortHeld);
+        const used = items.filter((x) => x.item.status === 'used').sort(sortUsed);
+        const heldBtn = tabs.find((t) => t.dataset.buTabBtn === 'held');
+        const usedBtn = tabs.find((t) => t.dataset.buTabBtn === 'used');
+        heldBtn.querySelector('b').textContent = String(held.length);
+        usedBtn.querySelector('b').textContent = String(used.length);
+        tabs.forEach((t) => {
+          const on = t.dataset.buTabBtn === tab;
+          t.classList.toggle('is-on', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        const rows = tab === 'used' ? used : held;
+        listEl.innerHTML = rows.length
+          ? rows.map((x) => benefitCollectionRowHTML(x, tab)).join('')
+          : `<p class="bu-empty">${tab === 'used' ? '아직 사용 완료한 혜택이 없어요.' : '보유 중인 할인권이 없어요.<br>도장판에서 혜택 구간에 닿으면 <b>○ 미수령</b> 칩을 눌러 <b>● 보유</b>로 바꿀 수 있어요.'}</p>`;
+      };
+      tabs.forEach((t) => t.addEventListener('click', () => {
+        tab = t.dataset.buTabBtn === 'used' ? 'used' : 'held';
+        paint();
+      }));
+      listEl.addEventListener('click', (ev) => {
+        const row = ev.target.closest('[data-bu-open]');
+        if (!row) return;
+        openBenefitUseSheet(row.dataset.buBoard, row.dataset.buKey, Number(row.dataset.buIdx) || 0, { fromCollection: true, collectionTab: tab });
+      });
+      paint();
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+    },
+  });
+}
+
+function openBenefitUseSheet(boardId, key, idx, { fromCollection = false, collectionTab = 'held' } = {}) {
+  const board = state.stamps.find((b) => b.id === boardId);
+  if (!board) return;
+  const view = benefitMsViews(board).find((v) => v.key === key);
+  const x = view && view.items[idx];
+  if (!view || !x) return;
+  const it = x.item;
+  const status = it.status;
+  const showTitle = board.showTitle || '작품';
+  const boardLabel = board.title || board.showTitle || '도장판';
+  const statusBadge = status === 'used'
+    ? `<span class="bu-badge used">✓ 사용 완료${it.usedDate ? ` · ${esc(it.usedDate)}` : ''}</span>`
+    : (status === 'got'
+      ? '<span class="bu-badge got">● 보유</span>'
+      : '<span class="bu-badge">○ 미수령</span>');
+  const expHint = view.defaultExpiresAt
+    ? `비우면 혜택 구간 기본 유효기간(${esc(view.defaultExpiresAt)})을 써요.`
+    : '비우면 유효기간을 두지 않아요.';
+
+  const footHTML = status === 'got'
+    ? `<button type="button" class="btn ghost" data-bu-act="save-got">보유 유지</button>
+       <button type="button" class="btn primary" data-bu-act="use">사용 완료로 저장</button>`
+    : (status === 'used'
+      ? `<button type="button" class="btn ghost" data-bu-act="got">보유로 되돌리기</button>
+         <button type="button" class="btn primary" data-bu-act="save-used">수정 저장</button>`
+      : '<button type="button" class="btn primary" data-bu-act="use">사용 완료로 저장</button>');
+
+  const revertHTML = status !== 'pending'
+    ? '<button type="button" class="bu-revert" data-bu-act="pending">미수령으로 되돌리기</button>'
+    : '';
+
+  openModal({
+    title: '🎟️ 혜택 사용 기록',
+    body: `<form class="form" id="benefitUseForm" novalidate>
+      <div class="bu-info">
+        <div class="bu-info-top">
+          <span class="bu-show">🎭 ${esc(showTitle)}</span>
+          ${statusBadge}
+        </div>
+        <div class="bu-info-main"><span class="bu-at">${view.at}회</span><b>${esc(view.label)}</b><span class="bu-idx">${idx + 1}/${view.total}매</span></div>
+        <div class="bu-info-sub">${esc(boardLabel)}</div>
+      </div>
+      <div class="field">
+        <label for="buDate">사용 날짜</label>
+        <input type="date" id="buDate" value="${esc(it.usedDate || todayISO())}">
+        <p class="field-hint">‘사용 완료로 저장’을 누를 때 이 날짜로 기록돼요.</p>
+      </div>
+      <div class="field">
+        <label for="buExpires">유효기간 (선택)</label>
+        <div class="bu-exp-row">
+          <input type="date" id="buExpires" value="${esc(x.expiresAt)}">
+          <button type="button" class="btn ghost sm" data-bu-clear-exp>비우기</button>
+        </div>
+        <p class="field-hint">${expHint}</p>
+      </div>
+      <div class="field">
+        <label for="buNote">메모 / 사용 회차 (선택)</label>
+        <input type="text" id="buNote" maxlength="200" value="${esc(it.note || '')}" placeholder="예: 윌삼 12/20 밤공 예매에 사용">
+      </div>
+      ${revertHTML}
+    </form>`,
+    foot: footHTML,
+    onMount: ({ bodyEl, footEl }) => {
+      const readForm = () => ({
+        usedDate: ($('#buDate', bodyEl) || {}).value || '',
+        expiresAt: ($('#buExpires', bodyEl) || {}).value || '',
+        note: String(($('#buNote', bodyEl) || {}).value || '').trim().slice(0, 200),
+      });
+      const clearExp = bodyEl.querySelector('[data-bu-clear-exp]');
+      if (clearExp) clearExp.addEventListener('click', () => {
+        const el = $('#buExpires', bodyEl);
+        if (el) el.value = '';
+      });
+      const apply = async (patch, message, icon) => {
+        const freshBoard = state.stamps.find((b) => b.id === boardId) || board;
+        const uses = benefitUsesOf(freshBoard);
+        const arr = (uses[key] || []).slice();
+        if (!arr[idx]) return;
+        arr[idx] = normalizeBenefitUseItem({ ...arr[idx], ...patch, updatedAt: new Date().toISOString() });
+        uses[key] = arr;
+        try {
+          await saveBoardBenefitUses(freshBoard, uses);
+          renderAll();
+          closeModal();
+          toast(message, icon);
+          if (fromCollection) openBenefitCollectionSheet(collectionTab);
+        } catch (err) {
+          console.error(err);
+          toast('혜택 상태를 저장하지 못했어요.', '⚠️');
+        }
+      };
+      footEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-bu-act]');
+        if (!btn) return;
+        const act = btn.dataset.buAct;
+        const f = readForm();
+        if (act === 'use') {
+          void apply({ status: 'used', usedDate: f.usedDate || todayISO(), expiresAt: f.expiresAt, note: f.note }, '사용 완료로 기록했어요.', '🎟️');
+        } else if (act === 'save-used') {
+          void apply({ status: 'used', usedDate: f.usedDate || todayISO(), expiresAt: f.expiresAt, note: f.note }, '사용 기록을 수정했어요.', '✏️');
+        } else if (act === 'save-got') {
+          void apply({ status: 'got', expiresAt: f.expiresAt, note: f.note }, '보유 정보를 저장했어요.', '🎟️');
+        } else if (act === 'got') {
+          void apply({ status: 'got', expiresAt: f.expiresAt, note: f.note }, '보유로 되돌렸어요.', '↩️');
+        }
+      });
+      bodyEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-bu-act="pending"]');
+        if (!btn) return;
+        const f = readForm();
+        void apply({ status: 'pending', expiresAt: f.expiresAt, note: '' }, '미수령으로 되돌렸어요.', '↩️');
+      });
+    },
+  });
 }
 
 /* ── 좌석별 적립 설정 저장 ────────────────────────────────────────── */
@@ -6694,6 +7175,15 @@ function openNoticeListSheet(boardId) {
   });
 }
 
+/* 194차 — 도장판 탭 상단 `🎟️ 보유 할인권 N매` 요약 칩 */
+function walletChipHTML() {
+  const wallet = benefitWalletSummary();
+  if (!wallet.items.length) return '';
+  return `<button type="button" class="benefit-wallet-chip${wallet.urgent.length ? ' has-urgent' : ''}" data-benefit-wallet aria-label="보유 할인권 ${wallet.held.length}매 모아보기">
+      <span aria-hidden="true">🎟️</span> 보유 할인권 <b>${wallet.held.length}</b>매${wallet.urgent.length ? `<span class="bwc-urgent">임박 ${wallet.urgent.length}매</span>` : ''}
+    </button>`;
+}
+
 function renderStampsPanel() {
   pruneBoardImageCache();
   const boards = state.stamps.slice().sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
@@ -6711,6 +7201,7 @@ function renderStampsPanel() {
       `<span class="stat-pill">도장판 <b>${boards.length}</b>장</span>`,
       `<span class="stat-pill">작품 <b>${shows.size}</b>개</span>`,
       `<span class="stat-pill">모은 도장 <b>${totalStamps}</b>개</span>`,
+      walletChipHTML(),
     ].join('')
     : '<span class="stat-pill">아직 만든 도장판이 없어요</span>';
 
@@ -6829,26 +7320,44 @@ function renderStampsPanel() {
       ? `<div class="sb-ex-note">⇄ 교환 도장 ${exOverflow}개는 빈 칸이 없어 아직 표시되지 않아요 — 새 도장판을 발급하거나 수정에서 칸 수를 늘려 주세요.</div>`
       : '';
 
-    const msList = (board.milestones || []).slice()
-      .sort((a, b) => Number(a.at) - Number(b.at))
-      .map((ms) => {
-        const at = Number(ms.at);
-        const reached = filled >= at;
-        const msTotal = Math.max(1, Number(ms.count) || 1);
-        const got = msUsedCount(board, at, msTotal);
-        const done = got >= msTotal;
-        /* 55차 보완 — 혜택 수령 체크(1개) · 수량 체크(2개 이상) */
-        const control = msTotal > 1
-          ? `<div class="ms-count" role="group" aria-label="${at}회 혜택 수령 수량">
-               <button type="button" class="ms-step" data-ms-dec="${at}" ${got <= 0 ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 줄이기">−</button>
-               <span class="ms-got${done ? ' done' : ''}">${got}/${msTotal}</span>
-               <button type="button" class="ms-step" data-ms-inc="${at}" ${done ? 'disabled' : ''} aria-label="${at}회 혜택 수령 하나 늘리기">＋</button>
-             </div>`
-          : `<button type="button" class="ms-toggle${done ? ' on' : ''}" data-ms-use="${at}" aria-pressed="${done ? 'true' : 'false'}">${done ? '수령 완료' : '미수령'}</button>`;
-        return `<div class="ms-row${reached ? ' reached' : ''}${done ? ' got' : ''}">
-          <span class="ms-at">${at}회</span>
-          <span class="ms-label">${esc(ms.label || '혜택')}</span>
-          ${control}
+    /* 194차 — 혜택 구간을 1매당 3단계(미수령/보유/사용 완료) 개별 칩으로 표시 */
+    const msList = benefitMsViews(board)
+      .filter((v) => v.at >= 1)
+      .sort((a, b) => a.at - b.at)
+      .map((v) => {
+        const reached = filled >= v.at;
+        const sumBits = [];
+        if (v.used) {
+          sumBits.push(`사용 ${v.used}/${v.total}`);
+          if (v.total - v.used > 0) sumBits.push(`남은 ${v.total - v.used}매`);
+        } else if (v.held) {
+          sumBits.push(`보유 ${v.held}매`);
+          if (v.pending) sumBits.push(`미수령 ${v.pending}매`);
+        } else {
+          sumBits.push(`미수령 ${v.total}매`);
+        }
+        const summary = sumBits.join(' · ');
+        const chips = v.items.map((x) => {
+          const it = x.item;
+          const ord = v.total > 1 ? `<span class="ms-chip-n" aria-hidden="true">${x.idx + 1}</span>` : '';
+          if (it.status === 'pending') {
+            return `<button type="button" class="ms-chip pending" data-ms-chip="${esc(v.key)}" data-ms-idx="${x.idx}" title="눌러서 보유로 표시" aria-label="${v.at}회 ${esc(v.label)} ${x.idx + 1}번째 매수 · 미수령 · 눌러서 보유로 표시">${ord}<span class="ms-chip-ico" aria-hidden="true">○</span>미수령</button>`;
+          }
+          if (it.status === 'got') {
+            const expTxt = x.expiresAt ? `~${fmtMonthDay(x.expiresAt)}` : '';
+            const dayTxt = x.expiresAt ? benefitDDayLabel(x.daysLeft) : '';
+            return `<button type="button" class="ms-chip got${x.urgent ? ' urgent' : ''}" data-ms-chip="${esc(v.key)}" data-ms-idx="${x.idx}" title="${esc(`눌러서 사용 기록·유효기간·메모${x.expiresAt ? ` · 유효기간 ~${x.expiresAt}${dayTxt ? ` (${dayTxt})` : ''}` : ''}${it.note ? ` · ${it.note}` : ''}`)}" aria-label="${v.at}회 ${esc(v.label)} ${x.idx + 1}번째 매수 · 보유${x.expiresAt ? ` · 유효기간 ${x.expiresAt} ${dayTxt}` : ''}">${ord}<span class="ms-chip-ico" aria-hidden="true">●</span>보유${expTxt ? `<span class="ms-chip-exp">${expTxt}${x.urgent ? ` ${dayTxt}` : ''}</span>` : ''}</button>`;
+          }
+          const usedTxt = it.usedDate ? fmtDateSlash(it.usedDate) : '사용';
+          return `<button type="button" class="ms-chip used" data-ms-chip="${esc(v.key)}" data-ms-idx="${x.idx}" title="${esc(`눌러서 사용 기록 수정${it.usedDate ? ` · ${it.usedDate} 사용` : ''}${it.note ? ` · ${it.note}` : ''}`)}" aria-label="${v.at}회 ${esc(v.label)} ${x.idx + 1}번째 매수 · 사용 완료${it.usedDate ? ` ${it.usedDate}` : ''}">${ord}<span class="ms-chip-ico" aria-hidden="true">✓</span>${esc(usedTxt)}${it.note ? '<span class="ms-chip-note" aria-hidden="true">📝</span>' : ''}</button>`;
+        }).join('');
+        return `<div class="ms-row${reached ? ' reached' : ' locked'}" data-ms-row="${v.at}">
+          <div class="ms-row-head">
+            <span class="ms-at">${v.at}회</span>
+            <span class="ms-label">${esc(v.label)}<span class="ms-total">${v.total}매</span></span>
+            <span class="ms-sum">${esc(summary)}</span>
+          </div>
+          <div class="ms-chips" role="group" aria-label="${v.at}회 ${esc(v.label)} 매수별 상태">${chips}</div>
         </div>`;
       }).join('');
 
@@ -7088,8 +7597,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
   const presetShow = !board && presetShowId ? showById(presetShowId) : null;
   let pickedShowId = presetShow ? presetShow.id : '';
   const milestones = Array.isArray(board && board.milestones) && board.milestones.length
-    ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || ''), count: Math.max(1, Number(m.count) || 1) }))
-    : [{ at: 3, label: '', count: 1 }];
+    ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || ''), count: Math.max(1, Number(m.count) || 1), expiresAt: normalIsoDate(m.expiresAt) }))
+    : [{ at: 3, label: '', count: 1, expiresAt: '' }];
   const imageUrl = board && board.image ? trackUrl(URL.createObjectURL(board.image)) : '';
   const rule = stampRuleOf(board);
   const editShowId = board ? (board.showId || '') : '';
@@ -7117,10 +7626,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
 
   const msRowsHTML = (list) => list.map((m, i) => `
     <div class="ms-edit-row" data-ms-row="${i}">
-      <input type="number" class="ms-at-input" min="1" max="99" inputmode="numeric" value="${Number(m.at) || ''}" aria-label="혜택 회차">
-      <input type="text" class="ms-label-input" maxlength="40" placeholder="혜택 이름 (예: 40% 할인권)" value="${esc(m.label)}">
-      <input type="number" class="ms-count-input" min="1" max="20" inputmode="numeric" value="${Math.max(1, Number(m.count) || 1)}" aria-label="혜택 수량">
-      <button type="button" class="icon-btn sm" data-ms-del="${i}" aria-label="이 혜택 구간 지우기">✕</button>
+      <div class="ms-edit-main">
+        <input type="number" class="ms-at-input" min="1" max="99" inputmode="numeric" value="${Number(m.at) || ''}" aria-label="혜택 회차">
+        <input type="text" class="ms-label-input" maxlength="40" placeholder="혜택 이름 (예: 40% 할인권)" value="${esc(m.label)}">
+        <input type="number" class="ms-count-input" min="1" max="20" inputmode="numeric" value="${Math.max(1, Number(m.count) || 1)}" aria-label="혜택 수량">
+        <button type="button" class="icon-btn sm" data-ms-del="${i}" aria-label="이 혜택 구간 지우기">✕</button>
+      </div>
+      <label class="ms-edit-exp"><span>유효기간</span><input type="date" class="ms-exp-input" value="${esc(normalIsoDate(m.expiresAt))}" aria-label="혜택 구간 기본 유효기간 (선택)"></label>
     </div>`).join('');
 
   openModal({
@@ -7178,7 +7690,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           <div class="ms-edit-head" aria-hidden="true"><span>회차</span><span>혜택</span><span>수량</span><span></span></div>
           <div class="ms-edit" id="msList">${msRowsHTML(milestones)}</div>
           <button type="button" class="btn ghost sm" data-act="msadd">＋ 혜택 구간 추가</button>
-          <p class="field-hint">예: 3회 → 40% 할인권 · 수량 2. 회차에 닿으면 카드에서 <b>혜택 수령</b>과 <b>수량(예: 1/2)</b>을 체크할 수 있어요.</p>
+          <p class="field-hint">예: 3회 → 40% 할인권 · 수량 2. 회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 → 사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요. 유효기간을 비워 두면 매수마다 따로 넣을 수 있어요.</p>
         </div>
         ${isEdit ? `
           <div class="field">
@@ -7213,7 +7725,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           btn.addEventListener('click', () => {
             readMs();
             draft.milestones.splice(Number(btn.dataset.msDel), 1);
-            if (!draft.milestones.length) draft.milestones.push({ at: 1, label: '', count: 1 });
+            if (!draft.milestones.length) draft.milestones.push({ at: 1, label: '', count: 1, expiresAt: '' });
             redrawMs();
           });
         });
@@ -7223,12 +7735,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           at: Number($('.ms-at-input', row).value) || 0,
           label: ($('.ms-label-input', row).value || '').trim(),
           count: Math.max(1, Math.min(20, Number(($('.ms-count-input', row) || {}).value) || 1)),
+          expiresAt: normalIsoDate(($('.ms-exp-input', row) || {}).value),
         }));
       };
       wireMs();
       bodyEl.querySelector('[data-act="msadd"]').addEventListener('click', () => {
         readMs();
-        draft.milestones.push({ at: draft.milestones.length ? Math.max(...draft.milestones.map((m) => m.at || 0)) + 1 : 3, label: '', count: 1 });
+        draft.milestones.push({ at: draft.milestones.length ? Math.max(...draft.milestones.map((m) => m.at || 0)) + 1 : 3, label: '', count: 1, expiresAt: '' });
         redrawMs();
       });
 
@@ -7843,10 +8356,44 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           const slotRule = ruleEl && ruleEl.value === 'none' ? 'none' : 'show';
           const milestones = state.boardDraft.milestones
             .filter((m) => m.at >= 1 && m.label)
-            .map((m) => ({ at: clamp(m.at, 1, 99), label: m.label, count: clamp(m.count || 1, 1, 20) }));
+            .map((m) => ({
+              at: clamp(m.at, 1, 99),
+              label: m.label,
+              count: clamp(m.count || 1, 1, 20),
+              ...(normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
+            }));
           const title = ($('#bTitle', bodyEl).value || '').trim() || `${showTitle} 도장판`;
           /* 94차 — 수정 중에 적립 관리로 바뀐 값(assigned·skip 등)이 있으므로 최신 보드에서 읽는다 */
           const fresh = isEdit ? (state.stamps.find((b) => b.id === board.id) || board) : null;
+
+          /* 194차 — 혜택 1매 단위 기록(benefitUses)을 혜택 구간 변경(이름·수량·회차 수정·삭제) 뒤에도 이어 붙인다(손실 0) */
+          const nextKeys = benefitUseKeysFor({ milestones });
+          const nextUses = {};
+          if (fresh) {
+            const prevMs = Array.isArray(fresh.milestones) ? fresh.milestones : [];
+            const prevKeys = benefitUseKeysFor(fresh);
+            const prevUses = benefitUsesOf(fresh);
+            const matched = prevKeys.map(() => false);
+            milestones.forEach((m, i) => {
+              const key = nextKeys[i];
+              const count = benefitMsCountOf(m);
+              let src = null;
+              const keyIdx = prevKeys.indexOf(key);
+              if (keyIdx >= 0 && !matched[keyIdx]) { src = prevUses[prevKeys[keyIdx]] || []; matched[keyIdx] = true; }
+              if (!src) {
+                const at = Math.round(Number(m.at) || 0);
+                const cand = prevMs.findIndex((om, oi) => !matched[oi] && Math.round(Number(om.at) || 0) === at);
+                if (cand >= 0) { src = prevUses[prevKeys[cand]] || []; matched[cand] = true; }
+              }
+              nextUses[key] = Array.from({ length: count }, (_, j) => normalizeBenefitUseItem(src ? src[j] : null));
+            });
+          } else {
+            milestones.forEach((m, i) => {
+              nextUses[nextKeys[i]] = Array.from({ length: benefitMsCountOf(m) }, () => normalizeBenefitUseItem(null));
+            });
+          }
+          const derivedUsedCount = benefitUsedCountFromUses({ milestones }, nextUses, nextKeys);
+          const derivedUsed = Object.keys(derivedUsedCount).map(Number).filter((k) => derivedUsedCount[k] > 0).sort((a, b) => a - b);
 
           const row = {
             ...(fresh || {}),
@@ -7857,10 +8404,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             slots,
             slotRule,
             milestones,
-            used: (fresh && Array.isArray(fresh.used) ? fresh.used : []).filter((at) => milestones.some((m) => m.at === Number(at))),
-            usedCount: Object.fromEntries(Object.entries((fresh && typeof fresh.usedCount === 'object' && fresh.usedCount) || {})
-              .map(([k, v]) => [Number(k), Number(v)])
-              .filter(([at, v]) => v >= 1 && milestones.some((m) => m.at === at))),
+            benefitUses: nextUses,
+            used: derivedUsed,
+            usedCount: derivedUsedCount,
             skip: fresh && Array.isArray(fresh.skip) ? fresh.skip : [],
             assigned: fresh && Array.isArray(fresh.assigned) ? fresh.assigned : [],
             image: state.boardDraft.image || null,
@@ -8828,18 +9374,20 @@ function benefitMilestoneItemsFor(rec) {
     if (!mine.length) continue;
     const lo = Math.min(...mine);
     const hi = Math.max(...mine);
+    const views = benefitMsViews(b);
     for (const ms of (Array.isArray(b.milestones) ? b.milestones : []).slice().sort((a, b2) => Number(a.at) - Number(b2.at))) {
-      const at = Math.round(Number(ms.at) || 0);
+      const view = views[benefitMsIndex(b, ms)];
+      if (!view) continue;
+      const at = view.at;
       if (!(at >= lo && at <= hi)) continue;
-      const total = Math.max(1, Math.min(20, Math.round(Number(ms.count) || 1)));
       out.push({
         kind: 'milestone',
-        key: `ms:${b.id}:${at}`,
+        key: `ms:${b.id}:${at}:${view.key}`,
         boardId: b.id,
         at,
-        label: String(ms.label || '').trim() || '혜택',
-        got: msUsedCount(b, at, total),
-        total,
+        label: view.label,
+        got: view.total - view.pending,
+        total: view.total,
         hidden: false,
         link: '',
       });
@@ -16452,6 +17000,13 @@ function renderAll() {
 }
 
 function bindPanelActions() {
+  /* 194차 — 도장판 탭 상단 `🎟️ 보유 할인권 N매` 요약 칩 → 모아보기 팝업 */
+  if (els.stampSummary && !els.stampSummary.dataset.wired) {
+    els.stampSummary.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-benefit-wallet]')) openBenefitCollectionSheet('held');
+    });
+    els.stampSummary.dataset.wired = '1';
+  }
   /* 도장판 카드의 버튼·도장·이미지 (매 렌더마다 다시 붙인다) */
   if (!els.stampsList.dataset.wired) {
     els.stampsList.addEventListener('click', async (ev) => {
@@ -16522,30 +17077,16 @@ function bindPanelActions() {
       }
     });
     els.stampsList.dataset.wired = '1';
-    /* 55차 보완 — 혜택 수령 체크(1개) · 수령 수량 체크(2개 이상, ＋/−) */
-    const setUsedFromButton = async (btn) => {
-      const holder = btn.closest('[data-board]');
-      const board = holder && state.stamps.find((b) => b.id === holder.dataset.board);
-      if (!board) return;
-      const at = Number(btn.dataset.msUse || btn.dataset.msInc || btn.dataset.msDec);
-      const ms = (board.milestones || []).find((m) => Number(m.at) === at) || {};
-      const total = Math.max(1, Number(ms.count) || 1);
-      const got = msUsedCount(board, at, total);
-      let next = got;
-      if (btn.dataset.msUse) next = got >= total ? 0 : total;
-      else if (btn.dataset.msInc) next = got + 1;
-      else if (btn.dataset.msDec) next = got - 1;
-      if (next === got) return;
-      btn.disabled = true;
-      try { await saveMilestoneUsed(board, at, next, total); }
-      catch (err) { console.error(err); toast('수령 표시를 저장하지 못했어요.', '⚠️'); }
-    };
+    /* 194차 — 혜택 칩: 미수령 1탭 → 보유 전환 / 보유·사용 완료 탭 → 사용 기록 미니 팝업 */
     els.stampsList.addEventListener('click', (ev) => {
-      const armed = ev.target.closest('[data-ms-use], [data-ms-inc], [data-ms-dec]');
-      if (!armed) return;
+      const chip = ev.target.closest('[data-ms-chip]');
+      if (!chip) return;
       ev.preventDefault();
       ev.stopPropagation();
-      setUsedFromButton(armed);
+      const holder = chip.closest('[data-board]');
+      const board = holder && state.stamps.find((b) => b.id === holder.dataset.board);
+      if (!board) return;
+      void onBenefitChipTap(board, chip.dataset.msChip, Number(chip.dataset.msIdx) || 0, chip);
     }, true);
 
   }
@@ -16999,6 +17540,15 @@ window.YMB = {
   openExchangeSheet,
   stampSessionDnLabel,
   stampSlotDateLabel,
+  /* 194차 — 재관람 혜택 할인권 1매 단위 수령·사용·유효기간 (검증용 손잡이) */
+  benefitUsesOf,
+  benefitMsViews,
+  allBenefitUseItems,
+  benefitWalletSummary,
+  openBenefitCollectionSheet,
+  openBenefitUseSheet,
+  saveBoardBenefitUses,
+  saveMilestoneUsed,
 };
 
 init();

@@ -1912,22 +1912,70 @@ span.rv-star { cursor: default; }
 .stamp-slot.on .sn { font-size: 12px; }
 .stamp-slot .sd { font-size: 8px; font-weight: 700; opacity: 0.85; font-variant-numeric: tabular-nums; }
 .stamp-slot[data-rec] { cursor: pointer; }
-.sb-ms { display: flex; flex-direction: column; gap: 5px; }
+.sb-ms { display: flex; flex-direction: column; gap: 6px; }
+/* 194차 — 혜택 구간 행: 제목줄 + 1매 단위 3단계(미수령/보유/사용 완료) 칩 */
 .ms-row {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
   font-size: 12px;
-  padding: 6px 9px;
-  border-radius: 9px;
+  padding: 8px 9px;
+  border-radius: 10px;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
 .ms-row.reached { border-color: color-mix(in srgb, var(--accent) 36%, transparent); background: var(--accent-soft); }
+.ms-row.locked { opacity: .55; }
+.ms-row-head { display: flex; align-items: baseline; gap: 5px 7px; flex-wrap: wrap; min-width: 0; }
 .ms-row .ms-at { flex: 0 0 auto; font-weight: 800; color: var(--text-sub); font-variant-numeric: tabular-nums; }
-.ms-row .ms-label { flex: 1 1 auto; min-width: 0; }
+.ms-row .ms-label { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.ms-total {
+  display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-ink);
+}
 .ms-row .ms-state { flex: 0 0 auto; font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+.ms-sum {
+  flex: 0 0 auto; margin-left: auto; font-size: 10.5px; font-weight: 700;
+  color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 .ms-row input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
-/* 55차 보완 — 혜택 수령 체크 · 수령 수량(＋/−) */
-.ms-row.got { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ms-chip {
+  appearance: none; font-family: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+  font-variant-numeric: tabular-nums; transition: transform 0.12s ease;
+}
+.ms-chip:active { transform: scale(0.96); }
+.ms-chip:disabled { opacity: .5; }
+.ms-chip-ico { font-size: 9px; line-height: 1; }
+.ms-chip-n {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; border-radius: 999px; font-size: 9px; font-weight: 800;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.ms-chip.pending {
+  border: 1.5px dashed var(--border-strong); background: var(--surface); color: var(--text-muted);
+}
+.ms-chip.got {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.ms-chip.got.urgent {
+  border-color: color-mix(in srgb, var(--gold) 75%, transparent);
+  background: var(--gold-soft); color: var(--gold);
+}
+.ms-chip .ms-chip-exp {
+  font-size: 9.5px; font-weight: 800; letter-spacing: -0.01em; opacity: .92;
+}
+.ms-chip.got.urgent .ms-chip-exp { font-weight: 900; opacity: 1; }
+.ms-chip.used {
+  border: 1.5px solid color-mix(in srgb, #2e9e5b 55%, transparent);
+  background: color-mix(in srgb, #2e9e5b 12%, var(--surface));
+  color: color-mix(in srgb, #2e9e5b 72%, var(--text));
+}
+.ms-chip-note { font-size: 9.5px; line-height: 1; }
+/* 55차 보완 — 관극 카드 `도장판 누적 연동` 수령 수량(＋/−) */
 .ms-toggle {
   flex: 0 0 auto; min-width: 62px; padding: 4px 8px; border-radius: 999px;
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-sub);
@@ -2112,16 +2160,103 @@ span.rv-star { cursor: default; }
 .field-select { width: 100%; }
 
 /* 도장판 편집: 혜택 구간 행 */
-.ms-edit { display: flex; flex-direction: column; gap: 6px; }
-.ms-edit-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px; align-items: center; }
+.ms-edit { display: flex; flex-direction: column; gap: 10px; }
+.ms-edit-row { display: flex; flex-direction: column; gap: 4px; }
+.ms-edit-main { display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px; align-items: center; }
 .ms-edit-row input { min-width: 0; }
 .ms-edit-row .icon-btn { width: 28px; height: 30px; font-size: 12px; }
 .ms-count-input { text-align: center; }
+.ms-edit-exp {
+  display: flex; align-items: center; gap: 6px; padding-left: 2px;
+  font-size: 10px; font-weight: 700; color: var(--text-muted);
+}
+.ms-edit-exp input[type="date"] { flex: 0 0 auto; width: auto; min-height: 28px; padding: 3px 6px; font-size: 11px; }
 .ms-edit-head {
   display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px;
   margin: 0 0 4px; padding: 0 2px; font-size: 10px; font-weight: 700; color: var(--text-muted);
 }
 .ms-edit-head span:nth-child(3) { text-align: center; }
+
+/* 194차 — 도장판 탭 상단 `🎟️ 보유 할인권 N매` 요약 칩 + 임박 배지 */
+.benefit-wallet-chip {
+  appearance: none; font-family: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 8px 12px; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 12px; font-weight: 800; white-space: nowrap; letter-spacing: -0.01em;
+}
+.benefit-wallet-chip b { font-size: 13.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.benefit-wallet-chip.has-urgent { border-color: color-mix(in srgb, var(--gold) 70%, transparent); background: var(--gold-soft); color: var(--gold); }
+.bwc-urgent {
+  margin-left: 3px; padding: 1px 6px; border-radius: 999px;
+  background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+
+/* 194차 — 보유 할인권 모아보기 · 사용 기록 미니 팝업 */
+.bu-sheet { display: flex; flex-direction: column; gap: 10px; }
+.bu-tabs { display: flex; gap: 6px; }
+.bu-tab {
+  flex: 1 1 0; appearance: none; font-family: inherit; cursor: pointer;
+  padding: 8px 10px; border-radius: 999px;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text-sub);
+  font-size: 12.5px; font-weight: 800;
+}
+.bu-tab b { margin-left: 3px; font-variant-numeric: tabular-nums; }
+.bu-tab.is-on { border-color: var(--accent); background: var(--accent); color: #fff; }
+.bu-list { display: flex; flex-direction: column; gap: 7px; }
+.bu-row {
+  appearance: none; font-family: inherit; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 9px 11px; border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); color: var(--text);
+}
+.bu-row:active { transform: scale(0.995); }
+.bu-row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.bu-show {
+  min-width: 0; font-size: 11px; font-weight: 700; color: var(--text-sub);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bu-badge {
+  flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-sub);
+  font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.bu-badge.urgent {
+  background: var(--gold-soft); color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+}
+.bu-badge.used {
+  background: color-mix(in srgb, #2e9e5b 14%, var(--surface));
+  color: color-mix(in srgb, #2e9e5b 72%, var(--text));
+  border: 1px solid color-mix(in srgb, #2e9e5b 45%, transparent);
+}
+.bu-badge.got {
+  background: var(--accent-soft); color: var(--accent-ink);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.bu-row-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; font-size: 12.5px; font-weight: 800; }
+.bu-at {
+  flex: 0 0 auto; padding: 1px 6px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: 10.5px; font-weight: 800;
+}
+.bu-idx { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+.bu-row-sub { font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
+.bu-empty { padding: 18px 10px; text-align: center; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.bu-info {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 11px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+}
+.bu-info-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.bu-info-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; font-size: 13.5px; font-weight: 800; }
+.bu-info-sub { font-size: 11px; color: var(--text-muted); }
+.bu-exp-row { display: flex; align-items: center; gap: 6px; }
+.bu-exp-row input[type="date"] { flex: 1 1 auto; min-width: 0; }
+.bu-revert {
+  align-self: flex-start; appearance: none; font-family: inherit; cursor: pointer;
+  padding: 5px 2px; border: 0; background: none;
+  font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px;
+}
 
 /* 포스터 선택 */
 .poster-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }
