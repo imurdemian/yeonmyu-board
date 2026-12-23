@@ -970,24 +970,51 @@ export async function fetchRevisitCards({ url = REVISIT_PATH, timeoutMs = 12000,
 }
 
 /* 재관람 공지 목록에서 대표 공지 하나를 고른다.
-   카드 ‘혜택 안내’처럼 처음 보여 줄 공지를 우선하고, 실물 공개·수령 안내·지연/소진
-   공지는 뒤로 둔다. 이미지가 있는 공지를 살짝 우대한다. */
+   176차 — ① 재관람·다관람 ‘혜택/발급 안내’ 카드 그래픽을 최우선으로 하고,
+   ② 실물 공개·지연/품절/소진/변경/위조 안내·당첨자 발표·수령/운영 안내·적립 이벤트는
+   감점해 뒤로 둔다. ‘적립.*안내’ 같은 탐욕적 정규식을 없애 ‘지연 안내’에 1순위 보너스가
+   붙지 않게 했고, 동점은 회차 혜택 개수 → 날짜 → id 순으로 가린다. */
 export function pickRevisitNotice(notices) {
   const list = asArray(notices).filter((n) => n && (n.title || n.summary));
   if (!list.length) return null;
+
+  const NON_REP = /(소진|품절|지연|변경|연장|종료|중단|위조|당첨자|재입고|추가\s*수령|수령\s*안내|실물\s*공개|도장\s*공개|공개$|트랙리스트|입고\s*안내|작업\s*중|운영\s*안내|더블\s*적립|적립\s*이벤트|도장\s*2배|스페셜\s*도장)/;
+  const BENEFIT_GUIDE = /(혜택\s*안내|혜택\s*공지|발급\s*(?:및\s*)?(?:혜택\s*)?안내|카드\s*안내|적립\s*안내)/;
+  const BENEFIT_ITEM = /할인권|증정|OST|폴라로이드|엽서|다이어리|프로그램북|승선권|동행증/;
+  const KIND_CARD = /재관람 카드|매니아 카드|다관람\s*카드|재관람 혜택|다관람 혜택/;
+  const KIND_STAMP = /적립|도장 이벤트|도장 적립/;
+  const GENERIC_DISCOUNT_TABLE = /할인정보\s*\(DISCOUNT\)|NOL\s+\d+\s+할인정보/;
+  const OFFICIAL_SNS = /^https?:\/\/(?:www\.)?(?:x|twitter)\.com\//;
+
+  const tierCount = (n) => {
+    const txt = `${n.title || ''} ${n.summary || ''}`;
+    return new Set(txt.match(/(?:[1-9]|1[0-9])회/g) || []).size;
+  };
+
   const score = (n) => {
     const t = String(n.title || '');
     const k = String(n.kind || '');
+    const s = String(n.summary || '');
+    const low = NON_REP.test(t);
     let v = 0;
-    if (/혜택\s*안내|발급.*안내|운영\s*안내|카드\s*안내|적립.*안내/.test(t)) v += 5;
-    if (/안내/.test(t)) v += 2;
-    if (/(소진|지연|변경|연장|추가\s*수령|재입고|수령\s*안내|실물\s*공개|공개$|트랙리스트)/.test(t)) v -= 3;
-    if (/재관람 카드|매니아 카드|다관람\s*카드|재관람 혜택|다관람 혜택/.test(k)) v += 3;
-    if (/적립|도장 이벤트/.test(k)) v -= 2;
+
+    if (!low && BENEFIT_GUIDE.test(t)) v += 6;
+    else if (!low && /혜택/.test(t)) v += 2;
+    if (!low && /구성\s*(?:공개|안내)/.test(t)) v += 4;
+    if (/안내/.test(t)) v += 1;
+    if (low) v -= 5;
+    if (BENEFIT_ITEM.test(t)) v += 2;
+    if (KIND_CARD.test(k)) v += 2;
+    if (KIND_STAMP.test(k)) v -= 4;
     if (asArray(n.images).length) v += 2;
+    if (OFFICIAL_SNS.test(String(n.sourceUrl || ''))) v += 1;
+    if (GENERIC_DISCOUNT_TABLE.test(s)) v -= 2;
+
     return v;
   };
+
   return list.slice().sort((a, b) => score(b) - score(a)
+    || tierCount(b) - tierCount(a)
     || String(a.date || '9999').localeCompare(String(b.date || '9999'))
     || String(a.id || '').localeCompare(String(b.id || '')))[0];
 }
@@ -1006,9 +1033,12 @@ export function revisitShowFor(data, showId, titleHint = '') {
   return hit || null;
 }
 
-/* 공지에서 대표 이미지(첫 장)를 돌려준다. 로컬 파일이 없으면 외부 URL 이라도 쓴다. */
+/* 공지에서 대표 이미지(첫 장)를 돌려준다. 로컬 파일이 없으면 외부 URL 이라도 쓴다.
+   176차 — images 안에 role:'card' 이미지가 있으면 그걸 대표로 고른다.
+   문자열 배열·role 이 없는 기존 형식은 그대로 첫 장을 쓴다. */
 export function revisitImageSrc(notice) {
-  const img = asArray(notice && notice.images).find((x) => x && (x.src || typeof x === 'string'));
+  const imgs = asArray(notice && notice.images).filter((x) => x && (x.src || typeof x === 'string'));
+  const img = imgs.find((x) => typeof x === 'object' && x.role === 'card') || imgs[0];
   if (!img) return '';
   return typeof img === 'string' ? img : (img.src || img.url || '');
 }

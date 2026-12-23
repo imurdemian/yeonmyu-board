@@ -1753,6 +1753,21 @@ function acKey(text) {
     .replace(/[\s·・.,:;'"“”‘’()\[\]{}<>〈〉《》\-_/\\|!?~`^*+@#$%&=]/g, '');
 }
 
+/* 176차 — 제목·짧은 제목·별칭이 정확히 1글자인 작품(판·탓·굴)을 찾는다.
+   1글자 입력은 이렇게 정확히 일치하는 작품이 있을 때만 자동완성·자동 공지에 쓴다.
+   다른 1글자 입력(예: 'ㅋ', '아')은 null 이라 검색 잡음이 생기지 않는다. */
+function titleAcShortExact(shows, query) {
+  const key = acKey(query);
+  if (key.length !== 1) return null;
+  for (const s of (Array.isArray(shows) ? shows : [])) {
+    if (!s) continue;
+    if (acKey(s.title) === key) return s;
+    if (s.shortTitle && acKey(s.shortTitle) === key) return s;
+    if (Array.isArray(s.aliases) && s.aliases.some((a) => acKey(a) === key)) return s;
+  }
+  return null;
+}
+
 /* 작품 목록을 비교용으로 한 번만 펼쳐 둔다 — state.shows 가 새로 들어오면 다시 만든다 */
 let titleAcCache = { ref: null, len: -1, rows: [] };
 function titleAcRows(shows) {
@@ -1779,13 +1794,17 @@ function titleAcRows(shows) {
    순서: 첫 말로 시작하는 제목 → 별칭 앞 → 제목 중간 → 별칭 중간 → 그 밖 */
 function titleAcMatches(shows, query) {
   const tokens = String(query || '').trim().toLowerCase().split(/\s+/).map(acKey).filter(Boolean);
-  if (!tokens.length || tokens.join('').length < TITLE_AC_MIN) return { items: [], total: 0 };
+  if (!tokens.length) return { items: [], total: 0 };
+  const joined = tokens.join('');
+  /* 176차 — 1글자 입력은 제목·별칭이 정확히 그 1글자인 작품만 후보로 둔다 */
+  const short = joined.length < TITLE_AC_MIN;
+  if (short && !titleAcShortExact(shows, query)) return { items: [], total: 0 };
   const hasAll = (hay) => tokens.every((t) => hay.includes(t));
   const t0 = tokens[0];
   const scored = [];
   for (const row of titleAcRows(shows)) {
-    const inTitle = hasAll(row.key);
-    const inExtra = row.extraKey.some(hasAll);
+    const inTitle = short ? row.key === joined : hasAll(row.key);
+    const inExtra = short ? row.extraKey.includes(joined) : row.extraKey.some(hasAll);
     if (!inTitle && !inExtra) continue;
     let score = 4;
     if (inTitle && row.key.startsWith(t0)) score = 0;
@@ -1888,13 +1907,16 @@ function bindTitleAutocomplete(input, { enabled = () => true, onPick = null } = 
 
   const show = () => {
     const typed = String(input.value || '').trim();
-    if (input.disabled || input.readOnly || !enabled() || acKey(typed).length < TITLE_AC_MIN) {
+    const key = acKey(typed);
+    /* 176차 — 1글자 제목 작품(판·탓·굴)은 정확히 일치할 때만 목록을 띄운다 */
+    const shortOk = key.length === 1 && !!titleAcShortExact(state.shows, typed);
+    if (input.disabled || input.readOnly || !enabled() || (key.length < TITLE_AC_MIN && !shortOk)) {
       hide();
       return;
     }
     const { items: found, total } = titleAcMatches(state.shows, typed);
-    /* 이미 정식 제목을 다 적었으면 다시 띄우지 않는다 */
-    if (!found.length || (found.length === 1 && found[0].title === typed)) {
+    /* 이미 정식 제목을 다 적었으면 다시 띄우지 않는다 (1글자 제목은 눌러서 고를 수 있게 남긴다) */
+    if (!found.length || (found.length === 1 && found[0].title === typed && key.length >= TITLE_AC_MIN)) {
       hide();
       return;
     }
@@ -6036,9 +6058,17 @@ function revisitShowOfBoard(board) {
 }
 
 function noticeImageList(notice) {
+  /* 176차 — images 안에 role:'card'(혜택 안내 카드 그래픽)가 있으면 대표(첫 장)로 올린다.
+     문자열 배열·role 이 없는 기존 형식은 순서 그대로 쓴다. */
   return (notice && Array.isArray(notice.images) ? notice.images : [])
-    .map((x) => (typeof x === 'string' ? x : (x && (x.src || x.url)) || ''))
-    .filter(Boolean);
+    .map((x, i) => ({
+      src: typeof x === 'string' ? x : ((x && (x.src || x.url)) || ''),
+      card: !!(x && typeof x === 'object' && x.role === 'card'),
+      i,
+    }))
+    .filter((x) => x.src)
+    .sort((a, b) => (Number(b.card) - Number(a.card)) || (a.i - b.i))
+    .map((x) => x.src);
 }
 
 /* 이 도장판에 지금 보여 줄 공지 — 없으면 null(빈 상태). */
@@ -6648,7 +6678,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         const picked = pickedShowId ? showById(pickedShowId) : null;
         if (picked && picked.title === title) {
           showHint.innerHTML = `🎭 <b>${esc(picked.title)}</b> 작품으로 저장해요.`;
-        } else if (title.length >= 2) {
+        } else if (title.length >= 2 || titleAcShortExact(state.shows, title)) {
           const hit = cat.matchShowByTitle(state.shows, title)
             || state.shows.find((s) => String(s.title || '').trim().toLowerCase() === title.toLowerCase());
           showHint.innerHTML = hit
@@ -6712,6 +6742,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           return cat.matchShowByTitle(state.shows, typed)
             || state.shows.find((x) => String(x.title || '').trim().toLowerCase() === typed.toLowerCase()) || null;
         }
+        /* 176차 — 1글자 제목 작품(판·탓·굴)은 정확히 일치할 때만 자동 공지를 잡는다 */
+        if (typed.length === 1) return titleAcShortExact(state.shows, typed);
         return null;
       }
       function noticeShowNow() {
