@@ -7016,6 +7016,63 @@ function openBoardAssignSheet(showId) {
   });
 }
 
+/* ── 193차 — 재관람 공지 글에서 도장판 칸 수·혜택 구간 추출 ────────────
+   새 도장판에서 작품을 고르면 대표 재관람 공지의 글(제목·요약)에서 바로 혜택을
+   채우는 1차 파서이자, OCR 서버·키가 없거나 이미지 판독이 실패했을 때의 폴백.
+   예) "재관람 카드(도장판) 총 3칸 · 3회 적립 시 40% 할인권 2매"
+       → { slots: 3, milestones: [{ at: 3, label: '40% 할인권 2매', count: 2 }], bonusNote: '' }
+       "3회 포토카드 9종 / 7회 지정 폴라로이드 사진 1장 + 실황 OST"
+       → { slots: 7, milestones: [3회…, 7회…], bonusNote: '' } */
+function stampReadingFromNoticeText(raw) {
+  const src = String(raw || '').replace(/\r/g, ' ').replace(/\u00a0/g, ' ')
+    .replace(/([가-힣A-Za-z)\]%])\.(?=\s|$)/g, '$1\n')
+    .replace(/,\s*(?=(?:[1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지)))/g, '\n');
+  const empty = { slots: 0, milestones: [], bonusNote: '' };
+  if (!src.trim()) return empty;
+  const BENEFIT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|책|%|원)/i;
+  const STRONG = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%)/i;
+  const segments = src.split(/\n|[·•|]|\s\/\s|—|–/)
+    .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const pieces = [];
+  for (const seg of segments) {
+    const headRe = /(?:^|[^\d])([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지))/g;
+    const ms = [...seg.matchAll(headRe)];
+    if (!ms.length) continue;
+    ms.forEach((m, i) => {
+      const digitAt = m.index + m[0].search(/\d/);
+      const next = ms[i + 1];
+      const end = next ? next.index + next[0].search(/\d/) : seg.length;
+      pieces.push(seg.slice(digitAt, end).trim());
+    });
+  }
+  const found = [];
+  for (const piece of pieces) {
+    const m = piece.match(/^([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)\s*(?:(?:유료\s*)?관람|적립|도장|달성|완료)?\s*(?:시|하면|후|에|마다|완료\s*시)?\s*[:：\-–,]?\s*(.+)$/);
+    if (!m) continue;
+    const at = Number(m[1]);
+    let label = m[2]
+      .replace(/^[\s:：·,\-–]+/, '')
+      .replace(/^(?:유료\s*)?(?:관람|적립|도장|달성|완료)\s*(?:시|후|하면|완료\s*시)?\s*/, '')
+      .replace(/^(?:혜택|보상)\s*[:：]?\s*/, '')
+      .replace(/[\s,]+$/, '');
+    const open = label.lastIndexOf('(');
+    if (open > 6 && !label.includes(')', open)) label = label.slice(0, open).trim();
+    label = label.slice(0, 40).trim();
+    if (label.length < 2 || !BENEFIT.test(label)) continue;
+    if (/(공연일|운영시간|지참|불가|중복\s*적립|제외|유의사항)/.test(label) && !STRONG.test(label)) continue;
+    const cm = label.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
+    const count = Math.min(20, Math.max(1, cm ? Number(cm[1]) : 1));
+    const prev = found.find((x) => x.at === at);
+    if (prev) { if (label.length > prev.label.length) { prev.label = label; prev.count = count; } continue; }
+    found.push({ at, label, count });
+  }
+  found.sort((a, b) => a.at - b.at);
+  const slotMatch = src.match(/(?:총|전체|합계)?\s*(\d{1,2})\s*(?:칸|스탬프)/) || src.match(/(?:총|전체)\s*(\d{1,2})\s*(?:개|장)/);
+  const lastAt = found.length ? found[found.length - 1].at : 0;
+  const slots = Math.min(30, Math.max(slotMatch ? Number(slotMatch[1]) : 0, lastAt));
+  return { slots, milestones: found, bonusNote: '' };
+}
+
 /* 75차 — 도장판 만들기/수정 모달. 상단의 `✨ 재관람 공지 이미지로 자동 채우기`,
    `🔗 공지 링크·글 붙여넣기로 채우기` 박스는 걷어냈다. 작품은 `<select>` 대신
    69차 작품명 자동완성(2글자 이상)이 붙는 검색 입력으로 고른다.
@@ -7112,7 +7169,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           <input type="file" id="boardFile" accept="image/*">
           <p class="ai-status" data-sb="status" id="boardOcrStatus" hidden></p>
         </div>
-        <div class="field">
+        <div class="field" id="boardNoticeField">
           <label for="bNoticeTitle">재관람 공지 (선택)</label>
           <div class="nb-box" id="nbSlot"></div>
         </div>
@@ -7136,6 +7193,19 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       const msList = $('#msList', bodyEl);
       const draft = state.boardDraft;
       let noticeEditorReady = false;
+
+      /* 193차 — 재관람 공지 자동 OCR 결과 캐시(같은 작품·공지에 한 번만 실행) */
+      const autoNoticeCache = new Map();
+      const autoNoticeInflight = new Set();
+      const autoFilled = { slots: false, ms: false };
+      let autoNoticeAppliedKey = '';
+      let autoNoticeTimer = null;
+      let autoNoticeSeq = 0;
+      let boardSheetAlive = true;
+      modalCleanup = () => {
+        boardSheetAlive = false;
+        if (autoNoticeTimer) { clearTimeout(autoNoticeTimer); autoNoticeTimer = null; }
+      };
 
       const redrawMs = () => { msList.innerHTML = msRowsHTML(draft.milestones); wireMs(); };
       const wireMs = () => {
@@ -7237,6 +7307,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
          끌 수 있다. 직접 올린 이미지(draft.image)는 공지 이미지보다 우선한다. */
       const nbSlot = $('#nbSlot', bodyEl);
       const nb = draft.notice;
+      /* 193차 — `재관람 공지 (선택)` 영역은 관리자 모드에서만 보인다(일반 사용자에게는 숨김) */
+      const nbField = $('#boardNoticeField', bodyEl);
+      if (nbField) nbField.hidden = !adminMode;
       function noticeCurrentShow() {
         if (isEdit) return showRefOf(board.showId, board.showTitle || '') || null;
         const picked = pickedShowId ? showById(pickedShowId) : null;
@@ -7297,6 +7370,14 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         if (!nb.id && !nb.off && notices.length && nb.autoPick && !draft.image) nb.id = noticePickId(rshow);
         const picked = nb.id ? notices.find((n) => n.id === nb.id) || null : null;
         const imgs = picked && !draft.image ? noticeImageList(picked) : [];
+        /* 193차 — `재관람 공지 (선택)` 영역은 관리자 모드에서만 그린다. 일반 사용자 모드에서도
+           대표 공지 선택(nb.id) · 이미지 미리보기 · 자동 OCR → 혜택 구간 채움은 그대로 동작한다. */
+        if (!adminMode) {
+          nbSlot.innerHTML = '';
+          paintBoardImageTile();
+          scheduleAutoNoticeFill();
+          return;
+        }
         let head = '';
         if (nb.off) {
           head = `<div class="nb-head"><div class="nb-state">🚫 재관람 공지 자동 채움을 꺼 두었어요.${notices.length ? ` <span class="nb-sub">(이 작품 공지 ${notices.length}건)</span>` : ''}</div>`
@@ -7344,6 +7425,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             </div>
           </details>`;
         paintBoardImageTile();
+        scheduleAutoNoticeFill();
       }
       if (nbSlot) {
         nbSlot.addEventListener('click', (ev) => {
@@ -7532,6 +7614,180 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           if (sbBtn) sbBtn.disabled = false;
         }
       };
+
+      /* ── 193차 — 작품을 고르면 대표 재관람 공지에서 칸 수·혜택 구간을 자동으로 구성 ──
+         새 도장판(!isEdit)에서만 돈다. ① 공지 제목·요약 글에서 먼저 즉시 추출하고,
+         ② 중계 서버나 무료 OCR 키가 있으면 대표 공지 이미지도 이어서 판독한다.
+         · 사용자가 이미 손댄 값(touched)은 덮어쓰지 않는다.
+         · 같은 (작품, 공지)는 한 번만 OCR 하고 결과를 캐시한다(중복 호출 방지).
+         · OCR 서버·키가 없거나 실패해도 공지 글 추출값을 그대로 두고 안내한다. */
+      const autoNoticeKeyOf = (show, notice) => `${(show && (show.id || show.title)) || ''}::${(notice && (notice.id || notice.title)) || ''}`;
+      const autoNoticeTextOf = (notice) => [notice && notice.title, notice && notice.summary, notice && notice.body, notice && notice.memo]
+        .filter(Boolean).join('\n');
+      const fetchNoticeImageBlob = async (src) => {
+        try {
+          const res = await fetch(src, { cache: 'force-cache' });
+          if (!res.ok) return null;
+          const raw = await res.blob();
+          if (!raw || !raw.size) return null;
+          if (/^image\//i.test(raw.type || '')) return raw;
+          /* 정적 서버가 webp 를 octet-stream 으로 줄 때가 있어 — 확장자로 이미지 형식을 맞춘다 */
+          const ext = (String(src).split('?')[0].match(/\.(webp|png|jpe?g|gif)$/i) || [])[1] || '';
+          const type = ext ? `image/${ext.toLowerCase() === 'jpg' ? 'jpeg' : ext.toLowerCase()}` : 'image/webp';
+          return new Blob([raw], { type });
+        } catch (err) {
+          console.warn('[revisit notice image]', err);
+          return null;
+        }
+      };
+      /* 이전 작품의 자동 채움값(손대지 않은 칸만)을 기본값으로 되돌린다 */
+      const resetAutoFilled = () => {
+        if (!touched.slots && autoFilled.slots) {
+          const el = $('#bSlots', bodyEl);
+          if (el) el.value = String(DEFAULT_SLOTS);
+          autoFilled.slots = false;
+        }
+        if (!touched.ms && autoFilled.ms) {
+          draft.milestones = [{ at: 3, label: '', count: 1 }];
+          redrawMs();
+          autoFilled.ms = false;
+        }
+      };
+      const applyAutoNoticeReading = (reading) => {
+        const slots = clamp(Number(reading && reading.slots) || 0, 0, 30);
+        const milestones = (Array.isArray(reading && reading.milestones) ? reading.milestones : [])
+          .map((m) => ({
+            at: clamp(Number(m && m.at) || 0, 1, 30),
+            label: String((m && m.label) || '').trim().slice(0, 40),
+            count: clamp(Number(m && m.count) || 1, 1, 20),
+          }))
+          .filter((m) => m.at >= 1 && m.label)
+          .sort((a, b) => a.at - b.at);
+        if (!slots && !milestones.length) return;
+        /* 칸 수·혜택만 반영한다(작품·도장판 이름은 건드리지 않음). force=false — 사용자가 만진 칸은 유지 */
+        const { filled, kept } = applyStampReading({
+          showTitle: '', boardTitle: '', slots, milestones, bonusNote: (reading && reading.bonusNote) || '',
+        }, { force: false });
+        const filledMs = filled.some((x) => /^혜택/.test(x));
+        const filledSlots = filled.some((x) => /^도장 칸/.test(x));
+        if (filledMs) autoFilled.ms = true;
+        if (filledSlots) autoFilled.slots = true;
+        const n = milestones.length;
+        const bits = [];
+        if (filledMs && filledSlots) {
+          bits.push(`혜택 구간 ${n}개와 도장 칸 ${slots}칸을 자동으로 채웠어요! 맞는지 확인해 주세요.`);
+        } else if (filledMs) {
+          bits.push(`혜택 구간 ${n}개를 자동으로 채웠어요! 맞는지 확인해 주세요.`);
+        } else if (filledSlots) {
+          bits.push(`도장 칸 수를 ${slots}칸으로 자동으로 채웠어요! 맞는지 확인해 주세요.`);
+        }
+        if (kept.length) bits.push(`이미 적어 둔 값(${kept.join(' · ')})은 그대로 뒀어요.${!filledMs && n ? ` (공지에서 읽은 혜택 구간 ${n}개)` : ''}`);
+        if (bits.length) setAiStatus(sbStatus, filled.length ? 'done' : 'warn', bits.join(' '));
+      };
+
+      function scheduleAutoNoticeFill() {
+        if (isEdit) return;
+        if (autoNoticeTimer) clearTimeout(autoNoticeTimer);
+        autoNoticeTimer = setTimeout(() => { autoNoticeTimer = null; void runAutoNoticeFill(); }, 260);
+      }
+
+      async function runAutoNoticeFill() {
+        if (isEdit || !boardSheetAlive) return;
+        const { picked } = pickedNoticeNow();
+        if (!picked) {
+          if (autoNoticeAppliedKey) { resetAutoFilled(); autoNoticeAppliedKey = ''; }
+          return;
+        }
+        const show = noticeCurrentShow();
+        const key = autoNoticeKeyOf(show, picked);
+        if (autoNoticeAppliedKey !== key) resetAutoFilled();   /* 다른 작품·공지로 바뀜 → 이전 자동 채움값 걷어내기 */
+        const seq = ++autoNoticeSeq;
+
+        /* 이미 읽어 둔 작품·공지 → 저장해 둔 결과만 다시 반영(OCR 중복 호출 없음) */
+        if (autoNoticeCache.has(key)) {
+          const cached = autoNoticeCache.get(key);
+          if (cached && (cached.slots || (cached.milestones || []).length)) {
+            if (autoNoticeAppliedKey === key) return;   /* 이미 같은 작품·공지 결과를 반영했으면 다시 안 함 */
+            autoNoticeAppliedKey = key;
+            applyAutoNoticeReading(cached);
+          }
+          return;
+        }
+        if (autoNoticeInflight.has(key)) return;
+
+        const noticeText = autoNoticeTextOf(picked);
+        const textReading = stampReadingFromNoticeText(noticeText);
+        const hasText = !!(textReading.slots || textReading.milestones.length);
+        if (hasText) { autoNoticeAppliedKey = key; applyAutoNoticeReading(textReading); }
+
+        /* 대표 공지 이미지 — 중계 서버나 무료 OCR 키가 있을 때만 이어서 판독한다 */
+        const imgSrc = noticeImageList(picked)[0] || '';
+        const worker = workerUrlNow();
+        let ocrKey = '';
+        if (imgSrc && !worker) { try { ocrKey = await ocrKeyNow(); } catch (_) { ocrKey = ''; } }
+        if (!imgSrc || (!worker && !ocrKey)) {
+          autoNoticeCache.set(key, { ...textReading });
+          if (!hasText) setAiStatus(sbStatus, 'warn', '재관람 공지에서 혜택 구간을 찾지 못했어요. 직접 입력해 주세요.');
+          return;
+        }
+        if (seq !== autoNoticeSeq || !boardSheetAlive) return;
+
+        autoNoticeInflight.add(key);
+        setAiStatus(sbStatus, 'loading', '⏳ 재관람 공지 이미지에서 혜택 구간을 읽고 있어요…');
+        let reading = null;
+        try {
+          const blob = await fetchNoticeImageBlob(imgSrc);
+          if (blob) {
+            let useWorker = !!worker;
+            if (useWorker) {
+              try {
+                const imageBase64 = await blobDataUrl(blob);
+                const data = await workerFetch(worker, {
+                  method: 'POST',
+                  timeout: 150000,
+                  payload: { mode: 'stamp-board', showTitle: (show && show.title) || '', noticeUrl: '', noticeText: noticeText.slice(0, 2000), imageBase64 },
+                });
+                if (data && data.ok) {
+                  reading = { slots: Number(data.slots) || 0, milestones: Array.isArray(data.milestones) ? data.milestones : [], bonusNote: data.bonusNote || '' };
+                } else if (data && data.reason === 'no-vision') {
+                  useWorker = false;   /* 판독 키 없는 서버 → 아래 OCR.space 로 한 번 더 */
+                } else {
+                  console.warn('[revisit ocr]', data && (data.error || data.reason));
+                }
+              } catch (err) { console.warn('[revisit ocr · worker]', err); }
+            }
+            if (!reading && !useWorker) {
+              const keyNow = ocrKey || await ocrKeyNow().catch(() => '');
+              if (keyNow) {
+                try {
+                  const raw = await ocrSpaceParse(blob, keyNow);
+                  const parsed = stampReadingFromNoticeText(raw);
+                  if (parsed.slots || parsed.milestones.length) reading = parsed;
+                } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
+              }
+            }
+          }
+        } finally {
+          autoNoticeInflight.delete(key);
+        }
+
+        const okReading = !!(reading && (reading.slots || (reading.milestones || []).length));
+        autoNoticeCache.set(key, okReading ? { ...reading } : { ...textReading });
+
+        /* 판독 중에 모달이 닫히거나 다른 작품·공지로 바뀌면 화면은 건드리지 않는다 */
+        if (!boardSheetAlive || seq !== autoNoticeSeq) return;
+        if (autoNoticeKeyOf(noticeCurrentShow(), pickedNoticeNow().picked) !== key) return;
+
+        if (okReading) {
+          autoNoticeAppliedKey = key;
+          applyAutoNoticeReading(reading);
+        } else if (hasText) {
+          autoNoticeAppliedKey = key;
+          applyAutoNoticeReading(textReading);   /* OCR 실패 — 글에서 뽑은 값 그대로 안내 */
+        } else {
+          setAiStatus(sbStatus, 'warn', '재관람 공지 이미지에서 혜택 구간을 자동으로 찾지 못했어요. 직접 입력해 주세요.');
+        }
+      }
 
       boardInput.addEventListener('change', async () => {
         const blob = await readFileAsBlob(boardInput, { maxW: 1200, quality: 0.85, maxBytes: 1100000 });
@@ -16629,6 +16885,7 @@ window.YMB = {
   openSettings,
   openDetail,
   openBoardSheet,
+  stampReadingFromNoticeText,
   openShowPage,
   openShowList,
   openShowDateSheet,
