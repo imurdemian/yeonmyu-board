@@ -351,12 +351,23 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
     changed = true;
   } else if (links.length && show.origin !== 'user') {
     /* 31차 — 카탈로그에서 온 작품은 **공식 SNS·홈페이지** 링크가 빠져 있으면 더한다(제작사 SNS 병합).
-       예매 링크(kind='ticket')는 사용자가 지웠을 수 있어 건드리지 않는다. */
+       172차 — `🔄 최신 정보 동기화`(additive: false)는 정식 예매처 링크(kind='ticket')도
+       누락분을 함께 더한다. 예전에는 예매 링크를 건너뛰어서, 기기에 예전 링크
+       (X·네이버예약·타임티켓 등)가 이미 있으면 카탈로그에 새로 붙은 정식 예매처
+       (티켓링크·예스24 등)가 영영 내려오지 않았다. 기존 링크는 그대로 두고 같은
+       주소가 없을 때만 더한다(사용자가 직접 더한 링크도 보존). 공유 링크로 받은
+       정보 합치기(additive: true)는 예전처럼 예매 링크를 건드리지 않는다. */
     const keyOf = (u) => String(u || '').trim().replace(/\/+$/, '').replace(/^http:/i, 'https:').toLowerCase();
     const have = new Set(links.filter((l) => l && l.url).map((l) => keyOf(l.url)));
-    const extra = asArray(entry.officialLinks)
-      .filter((l) => l && l.url && String(l.kind || 'sns') !== 'ticket' && !have.has(keyOf(l.url)))
-      .map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'sns' }));
+    const extra = [];
+    for (const l of asArray(entry.officialLinks)) {
+      if (!l || !l.url) continue;
+      if (additive && String(l.kind || 'sns') === 'ticket') continue;
+      const key = keyOf(l.url);
+      if (have.has(key)) continue;
+      have.add(key);
+      extra.push({ label: l.label || l.url, url: l.url, kind: l.kind || 'sns' });
+    }
     if (extra.length) { show.officialLinks = links.concat(extra); changed = true; }
   }
 
