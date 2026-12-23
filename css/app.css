@@ -4487,3 +4487,95 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
   border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--text);
 }
 .nb-fields textarea { resize: vertical; line-height: 1.5; }
+
+/* ── 188차 — 도장칸 D/N/MD · 교환 도장 · 좌석별 혜택 체크 ──────────── */
+/* D/N/MD 가 붙은 날짜 라벨(12/12 D · 12/31 MD)은 글자를 조금 줄여 원 안에 담는다 */
+.stamp-slot.has-dn .sd { font-size: 7.5px; letter-spacing: -0.02em; white-space: nowrap; }
+/* 교환 도장 칸 — 금색 테두리 + `교환` 배지 + 날짜/회차 구분 */
+.stamp-slot.ex {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  background: var(--gold-soft);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gold) 14%, transparent);
+  cursor: pointer;
+}
+.stamp-slot.ex .sn.ex-badge {
+  font-size: 7.5px; font-weight: 800; line-height: 1.1;
+  padding: 1px 4px 1.5px; border-radius: 999px;
+  background: var(--gold); color: #fff;
+}
+.stamp-slot.ex .sd { font-size: 7.5px; line-height: 1.1; white-space: nowrap; }
+.stamp-slot.ex { gap: 2px; }
+.sb-ex-list { display: flex; flex-direction: column; gap: 4px; }
+.sb-ex-item {
+  display: block; width: 100%; text-align: left; font-family: inherit;
+  font-size: 11px; font-weight: 700; color: var(--text-sub);
+  background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent);
+  border-radius: 8px; padding: 5px 8px; cursor: pointer; overflow-wrap: anywhere;
+}
+.sb-ex-item b { color: var(--gold); font-weight: 800; margin-right: 3px; }
+.sb-ex-note { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; }
+/* 교환 도장 입력 모달의 회차 구분 4택 칩(없음 / D / N / MD) */
+.ex-slot-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ex-chip {
+  appearance: none; min-width: 52px; padding: 8px 13px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-sub);
+  font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.ex-chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ex-form { margin-top: 10px; }
+
+/* 좌석별 혜택 수령 체크 ○ / ✓ / ⇄ */
+.bc-checks { display: flex; flex-wrap: wrap; gap: 5px; }
+.bc-chk {
+  appearance: none; min-width: 46px; padding: 4px 8px 3px; border-radius: 10px;
+  border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text-muted);
+  font-family: inherit; display: inline-flex; flex-direction: column; align-items: center;
+  gap: 0; line-height: 1.15; cursor: pointer;
+}
+.bc-chk .bc-chk-sym { font-size: 14px; font-weight: 800; }
+.bc-chk .bc-chk-seat { font-size: 9.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.bc-chk.got { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); color: var(--accent-ink); }
+.bc-chk.traded { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: var(--gold-soft); color: var(--gold); }
+.bc-trade-notes { display: flex; flex-wrap: wrap; gap: 4px; }
+.bc-trade-note {
+  display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; color: var(--gold); background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); overflow-wrap: anywhere;
+}
+.bc-trade-note em { font-style: normal; font-weight: 700; opacity: .75; margin-left: 3px; }
+/* 좌석·상태 선택 미니 시트 */
+.bc-pick {
+  display: flex; flex-direction: column; gap: 7px; margin-top: 2px;
+  padding: 9px 10px; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.bc-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.bc-pick-title { font-size: 11.5px; font-weight: 800; color: var(--text-sub); }
+.bc-pick-x {
+  appearance: none; width: 24px; height: 24px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-sub);
+  font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.bc-pick-row { display: flex; align-items: flex-start; gap: 6px; }
+.bc-pick-lab { flex: 0 0 auto; width: 30px; padding-top: 6px; font-size: 10.5px; font-weight: 800; color: var(--text-muted); }
+.bc-pick-chips { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.bc-pick-chip {
+  appearance: none; padding: 6px 10px; border-radius: 999px;
+  border: 1.5px solid var(--border-strong); background: var(--surface-2); color: var(--text-sub);
+  font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.bc-pick-chip small { font-size: 9px; font-weight: 700; opacity: .7; }
+.bc-pick-chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bc-pick-chip.traded.is-on { background: var(--gold); border-color: var(--gold); color: #fff; }
+.bc-pick-chip:disabled { opacity: .42; cursor: default; }
+input.bc-pick-input[type="text"] {
+  width: 100%; min-width: 0; height: 36px; padding: 0 10px;
+  border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface-2);
+  color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600;
+}
+input.bc-pick-input[type="text"]:focus { border-color: var(--accent); }
+.bc-pick-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bc-pick-actions .btn { padding: 7px 11px; font-size: 11.5px; }

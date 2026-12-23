@@ -364,6 +364,12 @@ function fmtDateDot(iso) {
   if (!d) return '';
   return `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`;
 }
+/* 188차 — 도장칸의 `12/12 D` · `12/24 N` · `12/31 MD` 표기용 슬래시 날짜 */
+function fmtDateSlash(iso) {
+  const d = parseISO(iso);
+  if (!d) return '';
+  return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+}
 /* 금액 표시 — 0원도 그대로 보여야 하는 곳(지출 정산)에서 쓴다 */
 function moneyText(n) {
   return `${(Number(n) || 0).toLocaleString('ko-KR')}원`;
@@ -2785,12 +2791,155 @@ function openDetail(id) {
         const freshRec = state.records.find((r) => r.id === rec.id) || rec;
         sec.innerHTML = benefitSectionHTML(freshRec);
       };
+      /* 188차 — 좌석별 체크(슬롯) 하나를 바꿔 저장한다 */
+      const patchBenefitSlot = async (it, slotIdx, patch) => {
+        await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
+          if (it.kind === 'event') {
+            if (!claims.events[it.key]) {
+              claims.events[it.key] = { got: 0, total: it.total, updatedAt: now, slots: normalizeBenefitSlots(null, it.total, 0) };
+            }
+            const e = claims.events[it.key];
+            e.updatedAt = now;
+            if (!Array.isArray(e.slots) || e.slots.length < it.total) e.slots = normalizeBenefitSlots(e.slots, it.total, e.got);
+            e.slots[slotIdx] = { ...(e.slots[slotIdx] || {}), ...patch, updatedAt: now };
+          } else {
+            const c = claims.custom.find((x) => x.id === it.key);
+            if (!c) return;
+            c.updatedAt = now;
+            if (!Array.isArray(c.slots) || c.slots.length < it.total) c.slots = normalizeBenefitSlots(c.slots, it.total, c.got);
+            c.slots[slotIdx] = { ...(c.slots[slotIdx] || {}), ...patch, updatedAt: now };
+          }
+        });
+      };
       const onBenefitClick = async (ev) => {
         const el = ev.target && ev.target.closest
-          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del]')
+          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del],[data-bc-slot],[data-bcp-seat],[data-bcp-status],[data-bcp-cancel],[data-bcp-save],[data-bcp-reset]')
           : null;
         if (!el) return;
         ev.preventDefault();
+        /* 188차 — 좌석별 체크 ○/✓/⇄ 탭 */
+        if (el.dataset.bcSlot !== undefined) {
+          const fresh = state.records.find((r) => r.id === rec.id) || rec;
+          const slotKey = el.dataset.bcKey || '';
+          const slotIdx = Number(el.dataset.bcSlot) || 0;
+          const item = benefitClaimItemsFor(fresh).find((x) => x.key === slotKey);
+          if (!item) return;
+          const slotList = Array.isArray(item.slots) ? item.slots : [];
+          const curSlot = slotList[slotIdx] || { seat: '', status: 'pending', note: '' };
+          const seats = benefitSeatListOf(fresh);
+          if (seats.length <= 1 && curSlot.status === 'pending') {
+            /* 좌석이 1석뿐이면 선택 팝업 없이 바로 수령(✓) — 가볍게 1탭 */
+            el.disabled = true;
+            try {
+              await patchBenefitSlot(item, slotIdx, { seat: seats[0] || curSlot.seat || '', status: 'got', note: '' });
+              benefitPickState = null;
+              refreshBenefitSec();
+              toast(`수령 완료 — ${item.label}`, '🎁');
+            } catch (err) {
+              console.error(err);
+              toast('수령 표시를 저장하지 못했어요.', '⚠️');
+              refreshBenefitSec();
+            }
+            return;
+          }
+          /* 좌석이 여럿이거나 이미 찍힌 칸 → 좌석·상태 선택 미니 시트 */
+          const usedSeats = new Set(slotList.filter((s, i) => i !== slotIdx && s.status !== 'pending' && s.seat).map((s) => s.seat));
+          let seat = curSlot.seat || '';
+          if (!seat) seat = seats.find((s) => !usedSeats.has(s)) || seats[0] || '';
+          benefitPickState = {
+            recId: rec.id,
+            key: item.key,
+            slotIdx,
+            seat,
+            status: curSlot.status === 'pending' ? 'got' : curSlot.status,
+            note: curSlot.note || '',
+            active: curSlot.status !== 'pending',
+          };
+          refreshBenefitSec();
+          return;
+        }
+        if (el.dataset.bcpSeat !== undefined) {
+          const p = benefitPickState;
+          if (!p) return;
+          const fresh = state.records.find((r) => r.id === rec.id) || rec;
+          const seats = benefitSeatListOf(fresh);
+          const i = Number(el.dataset.bcpSeat) || 0;
+          if (!seats[i]) return;
+          p.seat = seats[i];
+          el.parentElement.querySelectorAll('[data-bcp-seat]').forEach((b) => {
+            const on = b === el;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          return;
+        }
+        if (el.dataset.bcpStatus !== undefined) {
+          const p = benefitPickState;
+          if (!p) return;
+          p.status = el.dataset.bcpStatus === 'traded' ? 'traded' : 'got';
+          const wrap = el.closest('[data-bcp]');
+          if (wrap) {
+            wrap.querySelectorAll('[data-bcp-status]').forEach((b) => {
+              const on = b.dataset.bcpStatus === p.status;
+              b.classList.toggle('is-on', on);
+              b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            const noteWrap = wrap.querySelector('[data-bcp-note-wrap]');
+            if (noteWrap) noteWrap.hidden = p.status !== 'traded';
+            if (p.status === 'traded') {
+              const inp = wrap.querySelector('[data-bcp-note]');
+              if (inp) inp.focus({ preventScroll: true });
+            }
+          }
+          return;
+        }
+        if (el.dataset.bcpCancel !== undefined) {
+          benefitPickState = null;
+          refreshBenefitSec();
+          return;
+        }
+        if (el.dataset.bcpSave !== undefined) {
+          const p = benefitPickState;
+          if (!p) return;
+          const fresh = state.records.find((r) => r.id === rec.id) || rec;
+          const item = benefitClaimItemsFor(fresh).find((x) => x.key === p.key);
+          if (!item) { benefitPickState = null; refreshBenefitSec(); return; }
+          const wrap = el.closest('[data-bcp]');
+          const noteInput = wrap ? wrap.querySelector('[data-bcp-note]') : null;
+          const note = p.status === 'traded' ? String((noteInput && noteInput.value) || '').trim().slice(0, 80) : '';
+          el.disabled = true;
+          try {
+            await patchBenefitSlot(item, p.slotIdx, { seat: p.seat || '', status: p.status, note });
+            benefitPickState = null;
+            refreshBenefitSec();
+            if (p.status === 'traded') toast(`교환으로 표시했어요${note ? ` — ${note}` : ''}`, '⇄');
+            else toast(`수령 완료 — ${item.label}`, '🎁');
+          } catch (err) {
+            console.error(err);
+            toast('수령 표시를 저장하지 못했어요.', '⚠️');
+            refreshBenefitSec();
+          }
+          return;
+        }
+        if (el.dataset.bcpReset !== undefined) {
+          const p = benefitPickState;
+          if (!p) return;
+          const fresh = state.records.find((r) => r.id === rec.id) || rec;
+          const item = benefitClaimItemsFor(fresh).find((x) => x.key === p.key);
+          if (!item) { benefitPickState = null; refreshBenefitSec(); return; }
+          el.disabled = true;
+          try {
+            await patchBenefitSlot(item, p.slotIdx, { seat: '', status: 'pending', note: '' });
+            benefitPickState = null;
+            refreshBenefitSec();
+            toast('미수령으로 되돌렸어요.', '↩️');
+          } catch (err) {
+            console.error(err);
+            toast('수령 표시를 저장하지 못했어요.', '⚠️');
+            refreshBenefitSec();
+          }
+          return;
+        }
         if (el.dataset.bcAddToggle !== undefined) {
           benefitAddFormOpenKey = benefitAddFormOpenKey === rec.id ? '' : rec.id;
           refreshBenefitSec();
@@ -2893,7 +3042,8 @@ function openDetail(id) {
         try {
           await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
             if (it.kind === 'event') {
-              claims.events[it.key] = { got: Math.min(it.got, total), total, updatedAt: now };
+              const prevSlots = Array.isArray(it.slots) ? it.slots : [];
+              claims.events[it.key] = { got: Math.min(it.got, total), total, updatedAt: now, slots: prevSlots.slice(0, total) };
             } else {
               const c = claims.custom.find((x) => x.id === it.key);
               if (c) { c.total = total; c.got = Math.min(c.got, total); c.updatedAt = now; }
@@ -2938,15 +3088,22 @@ function openDetail(id) {
           toast('수령 항목을 추가하지 못했어요.', '⚠️');
         }
       };
+      const onBenefitInput = (ev) => {
+        const inp = ev.target && ev.target.closest ? ev.target.closest('[data-bcp-note]') : null;
+        if (inp && benefitPickState) benefitPickState.note = String(inp.value || '').slice(0, 80);
+      };
       bodyEl.addEventListener('click', onBenefitClick);
       bodyEl.addEventListener('change', onBenefitChange);
+      bodyEl.addEventListener('input', onBenefitInput);
       bodyEl.addEventListener('submit', onBenefitSubmit);
       /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
       modalCleanup = () => {
         bodyEl.removeEventListener('click', onBodyClick);
         bodyEl.removeEventListener('click', onBenefitClick);
         bodyEl.removeEventListener('change', onBenefitChange);
+        bodyEl.removeEventListener('input', onBenefitInput);
         bodyEl.removeEventListener('submit', onBenefitSubmit);
+        benefitPickState = null;
         stopStampBind();
       };
       ['receipt', 'seat'].forEach((key) => {
@@ -5156,6 +5313,194 @@ function stampSeatsOf(rec) {
   return [{ idx: 0, seat: String((rec && rec.seat) || '').trim() || '좌석 1' }];
 }
 
+/* ── 188차 — 도장칸 `D` / `N` / `MD` 표기 ────────────────────────────
+   혜영 님 확정 규칙(하루 2회차 이상인 날에만):
+     · 22:00 이후 시작 야간 회차 → `MD`
+     · 그 밖의 회차 중 가장 이른 회차 → `D`, 나머지(늦은) 회차 → `N`
+     · 하루 1회차뿐인 날 · 시각이 비어 있는 기록 → 표시 없음(날짜만)
+   판별 목록은 공용 DB(show.performances)의 같은 날짜 회차 시각을 시각 순으로.
+   공용 DB 회차가 없는 수동 기록이면 내 state.records 의 같은 작품·같은 날짜 시각으로. */
+const STAMP_DN_LATE = '22:00';
+
+function stampSessionTimesFor(rec) {
+  const date = String((rec && rec.date) || '');
+  if (!date) return [];
+  const show = showFor(rec);
+  let times = [];
+  if (show && Array.isArray(show.performances)) {
+    for (const p of show.performances) {
+      if (!p || p.date !== date) continue;
+      const t = normTime(p.time);
+      if (t) times.push(t);
+    }
+  }
+  if (!times.length) {
+    const refId = recordShowId(rec);
+    const title = String((rec && rec.showTitle) || '').trim().toLowerCase();
+    for (const r of state.records) {
+      if (!r || r.date !== date) continue;
+      const t = normTime(r.time);
+      if (!t) continue;
+      const same = refId ? recordShowId(r) === refId : (!!title && String(r.showTitle || '').trim().toLowerCase() === title);
+      if (same) times.push(t);
+    }
+  }
+  return Array.from(new Set(times)).sort();
+}
+
+/* 이 회차가 낮(D)·밤(N)·야간(MD) 중 무엇인지 — 해당 없으면 '' */
+function stampSessionDnLabel(rec) {
+  const t = normTime(rec && rec.time);
+  if (!t) return '';
+  const times = stampSessionTimesFor(rec).slice();
+  if (!times.includes(t)) times.push(t);
+  const uniq = Array.from(new Set(times)).sort();
+  if (uniq.length < 2) return '';
+  if (t >= STAMP_DN_LATE) return 'MD';
+  const daytime = uniq.filter((x) => x < STAMP_DN_LATE);
+  if (!daytime.length) return '';
+  return t === daytime[0] ? 'D' : 'N';
+}
+
+/* 도장칸 라벨 — `12/12` · `12/12 D` · `12/31 MD` (시각이 비면 날짜만) */
+function stampSlotDateLabel(date, dn = '') {
+  const d = fmtDateSlash(date);
+  if (!d) return '';
+  return dn ? `${d} ${dn}` : d;
+}
+
+/* ── 188차 — 도장·혜택 ‘교환’ — 도장판 전용 exchangeStamps ───────────
+   실제 관극 기록(state.records)·결제 금액·지출 통계·좌석표에는 절대 섞지 않고
+   도장판에만 `교환` 도장으로 따로 쌓는다. 백업(db.exportPayload)에도 boards 안에 포함된다.
+     board.exchangeStamps = [{ id, date, slot: ''|'D'|'N'|'MD', note, createdAt }] */
+const EXCHANGE_SLOTS = ['', 'D', 'N', 'MD'];
+
+function exchangeStampsOf(board) {
+  const raw = board && Array.isArray(board.exchangeStamps) ? board.exchangeStamps : [];
+  const out = [];
+  for (const it of raw) {
+    if (!it || typeof it !== 'object') continue;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : '';
+    const slotRaw = String(it.slot || '');
+    const slot = EXCHANGE_SLOTS.includes(slotRaw) ? slotRaw : '';
+    out.push({
+      id: String(it.id || '').trim() || `ex-${out.length + 1}`,
+      date,
+      slot,
+      note: String(it.note || '').trim().slice(0, 80),
+      createdAt: String(it.createdAt || ''),
+    });
+  }
+  return out;
+}
+
+function exchangeStampSort(a, b) {
+  return String(a.date || '9999-99-99').localeCompare(String(b.date || '9999-99-99'))
+    || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+}
+
+async function saveExchangeStamps(boardId, list) {
+  const board = state.stamps.find((b) => b.id === boardId);
+  if (!board) return null;
+  const cleaned = exchangeStampsOf({ exchangeStamps: list });
+  const nextBoard = { ...board, exchangeStamps: cleaned, updatedAt: new Date().toISOString() };
+  await db.put('stamps', nextBoard);
+  state.stamps = state.stamps.map((b) => (b.id === boardId ? nextBoard : b));
+  stampPlanCache = null;
+  return nextBoard;
+}
+
+/* 도장칸이 채워졌나 — 실제 도장 또는 교환 도장 */
+function slotFilled(slot) {
+  return !!(slot && (slot.rec || slot.exchange));
+}
+
+/* ⇄ 교환 도장 추가·수정 모달 — 날짜 + 회차 구분(없음/D/N/MD) + 교환 메모 */
+function openExchangeSheet(boardId, exId = '') {
+  const board = state.stamps.find((b) => b.id === boardId);
+  if (!board) return;
+  const list = exchangeStampsOf(board);
+  const cur = exId ? list.find((x) => x.id === exId) : null;
+  if (exId && !cur) { toast('교환 도장을 찾지 못했어요.', '⚠️'); return; }
+  let slotVal = cur ? cur.slot : '';
+  const label = boardDisplayLabels(stampBoardsForShow(board.showId, board.showTitle || '')).get(board.id) || board.title || '도장판';
+  openModal({
+    title: cur ? '⇄ 교환 도장 수정' : '⇄ 교환 도장 추가',
+    body: `
+      <p class="set-note"><b>${esc(label)}</b>에 <b>교환</b> 도장으로 따로 쌓아요. 실제 관극 기록·결제 금액·지출 통계·좌석표에는 들어가지 않아요.</p>
+      <div class="form ex-form">
+        <div class="field">
+          <label for="exDate">도장 받은 날짜</label>
+          <input type="date" id="exDate" value="${esc(cur && cur.date ? cur.date : todayISO())}">
+        </div>
+        <div class="field">
+          <label>회차 구분</label>
+          <div class="ex-slot-chips" role="group" aria-label="회차 구분">
+            ${EXCHANGE_SLOTS.map((v) => `<button type="button" class="ex-chip${slotVal === v ? ' is-on' : ''}" data-ex-slot="${v}" aria-pressed="${slotVal === v ? 'true' : 'false'}">${v || '없음'}</button>`).join('')}
+          </div>
+        </div>
+        <div class="field">
+          <label for="exNote">교환 메모</label>
+          <input type="text" id="exNote" maxlength="80" value="${esc(cur ? cur.note : '')}" placeholder="예: 12/12 N 도장과 교환 · 윌삼 엽서와 교환">
+        </div>
+      </div>`,
+    foot: `${cur ? '<button type="button" class="btn danger-soft" data-act="exdel">삭제</button>' : ''}
+      <button type="button" class="btn ghost" data-act="cancel">취소</button>
+      <button type="button" class="btn primary" data-act="save">저장</button>`,
+    onMount: ({ bodyEl, footEl }) => {
+      bodyEl.querySelectorAll('[data-ex-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          slotVal = btn.dataset.exSlot || '';
+          bodyEl.querySelectorAll('[data-ex-slot]').forEach((x) => {
+            const on = x === btn;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        });
+      });
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      const delBtn = footEl.querySelector('[data-act="exdel"]');
+      if (delBtn) delBtn.addEventListener('click', async () => {
+        delBtn.disabled = true;
+        try {
+          await saveExchangeStamps(boardId, list.filter((x) => x.id !== cur.id));
+          closeModal();
+          renderAll();
+          toast('교환 도장을 지웠어요.', '🗑️');
+        } catch (err) {
+          console.error(err);
+          toast('교환 도장을 지우지 못했어요.', '⚠️');
+          delBtn.disabled = false;
+        }
+      });
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        const date = String(($('#exDate', bodyEl) || {}).value || '').trim();
+        const note = String(($('#exNote', bodyEl) || {}).value || '').trim().slice(0, 80);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          toast('도장 받은 날짜를 골라 주세요.', '📅');
+          return;
+        }
+        const now = new Date().toISOString();
+        const next = cur
+          ? list.map((x) => (x.id === cur.id ? { ...x, date, slot: slotVal, note } : x))
+          : [...list, { id: newId('ex'), date, slot: slotVal, note, createdAt: now }];
+        btn.disabled = true;
+        try {
+          await saveExchangeStamps(boardId, next);
+          closeModal();
+          renderAll();
+          toast(cur ? '교환 도장을 수정했어요.' : '교환 도장을 추가했어요.', '⇄');
+        } catch (err) {
+          console.error(err);
+          toast('교환 도장을 저장하지 못했어요.', '⚠️');
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
 /* ── 112차 — 도장 적립 배수 이벤트(더블·트리플·쿼드·N배·N개 적립) ─────
    공용 DB show.events 에서 도장 적립 배수 이벤트를 찾아, 그 이벤트가 걸린 회차
    (날짜·기간·회차 시간)면 자동 적립 수를 2/3/4… 로 올린다.
@@ -5619,6 +5964,15 @@ function computeStampPlan() {
         if (i >= slots.length) return;
         slots[i] = { n: i + 1, rec: u.rec, seatIdx: u.seatIdx, seat: u.seat, part: u.part, partTotal: u.partTotal };
       });
+      /* 188차 — 실제 도장 뒤 남은 빈 칸에 `교환` 도장(board.exchangeStamps)을 날짜 순으로 채운다.
+         관극 기록(state.records)과는 별개라 여기서만 합쳐 보여 준다. */
+      const exList = exchangeStampsOf(b).slice().sort(exchangeStampSort);
+      let exIdx = 0;
+      for (let i = 0; i < slots.length && exIdx < exList.length; i += 1) {
+        if (slots[i].rec) continue;
+        slots[i] = { ...slots[i], exchange: exList[exIdx] };
+        exIdx += 1;
+      }
       out.set(b.id, slots);
     }
   }
@@ -5631,7 +5985,7 @@ function allBoardSlots() {
 }
 
 function boardStamps(boardId) {
-  return boardSlotsFor(boardId).filter((s) => s.rec).length;
+  return boardSlotsFor(boardId).filter(slotFilled).length;
 }
 
 /* 76차 — 도장판 빈 판 복사.
@@ -6253,7 +6607,7 @@ function renderStampsPanel() {
 
   const shows = new Set(boards.map((b) => boardShowKey(b) || b.showId || ''));
   let totalStamps = 0;
-  for (const b of boards) totalStamps += (slotsMap.get(b.id) || []).filter((s) => s.rec).length;
+  for (const b of boards) totalStamps += (slotsMap.get(b.id) || []).filter(slotFilled).length;
 
   els.stampSummary.innerHTML = boards.length
     ? [
@@ -6331,9 +6685,12 @@ function renderStampsPanel() {
     const multi = inGroup.length >= 2;
     const groupShowId = g.showId;
     const slots = slotsMap.get(board.id) || [];
-    const filled = slots.filter((s) => s.rec).length;
+    const filled = slots.filter(slotFilled).length;
     const total = slots.length;
     const rule = stampRuleOf(board);
+    const exList = exchangeStampsOf(board).slice().sort(exchangeStampSort);
+    const exShown = slots.filter((s) => s.exchange).length;
+    const exOverflow = exList.length - exShown;
     /* 112차 — 이 도장판에 더블·트리플 적립 이벤트로 자동 2·3개 찍힌 회차가 있으면 짧은 안내를 붙인다 */
     const autoLabels = [];
     for (const st of plan.statusByRec.values()) {
@@ -6349,13 +6706,32 @@ function renderStampsPanel() {
       if (slot.rec) {
         const seatLabel = slot.seat ? ` · ${slot.seat}` : '';
         const partLabel = slot.partTotal > 1 ? ` (${slot.part}/${slot.partTotal})` : '';
-        return `<button type="button" class="stamp-slot on${slot.partTotal > 1 ? ' split' : ''}" data-rec="${esc(slot.rec.id)}" title="${esc(fmtDateLong(slot.rec.date))}${slot.rec.time ? ` ${esc(slot.rec.time)}` : ''}${esc(seatLabel)}${partLabel} 관극 카드">
-          <span class="sn">✓</span><span class="sd">${esc(fmtDateDot(slot.rec.date))}</span>
+        /* 188차 — 하루 2회차 이상인 날에만 낮 D · 밤 N · 야간(22:00+) MD 를 날짜 옆에 붙인다 */
+        const dn = stampSessionDnLabel(slot.rec);
+        const dateTxt = stampSlotDateLabel(slot.rec.date, dn);
+        const dnLong = dn === 'MD' ? '야간 공연 MD' : (dn === 'D' ? '낮 공연 D' : (dn === 'N' ? '밤 공연 N' : ''));
+        return `<button type="button" class="stamp-slot on${slot.partTotal > 1 ? ' split' : ''}${dn ? ' has-dn' : ''}" data-rec="${esc(slot.rec.id)}" data-dn="${esc(dn)}" title="${esc(fmtDateLong(slot.rec.date))}${slot.rec.time ? ` ${esc(slot.rec.time)}` : ''}${dnLong ? ` · ${dnLong}` : ''}${esc(seatLabel)}${partLabel} 관극 카드">
+          <span class="sn">✓</span><span class="sd">${esc(dateTxt)}</span>
           ${slot.partTotal > 1 ? `<span class="sp-part">${slot.part}/${slot.partTotal}</span>` : ''}
+        </button>`;
+      }
+      if (slot.exchange) {
+        /* 188차 — 교환 도장: `교환` 배지 + `12/27 N` — 탭하면 메모 확인·수정·삭제 */
+        const ex = slot.exchange;
+        const exDate = stampSlotDateLabel(ex.date, ex.slot);
+        const exTitle = `교환 도장${exDate ? ` · ${exDate}` : ''}${ex.note ? ` · ${ex.note}` : ''} — 눌러서 메모 수정·삭제`;
+        return `<button type="button" class="stamp-slot on ex" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" title="${esc(exTitle)}" aria-label="${esc(exTitle)}">
+          <span class="sn ex-badge">교환</span><span class="sd">${esc(exDate)}</span>
         </button>`;
       }
       return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
     }).join('');
+    const exListHTML = exList.length
+      ? `<div class="sb-ex-list" aria-label="교환 도장 목록">${exList.map((ex) => `<button type="button" class="sb-ex-item" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"><b>⇄ ${esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정')}</b>${ex.note ? ` ${esc(ex.note)}` : ''}</button>`).join('')}</div>`
+      : '';
+    const exOverflowNote = exOverflow > 0
+      ? `<div class="sb-ex-note">⇄ 교환 도장 ${exOverflow}개는 빈 칸이 없어 아직 표시되지 않아요 — 새 도장판을 발급하거나 수정에서 칸 수를 늘려 주세요.</div>`
+      : '';
 
     const msList = (board.milestones || []).slice()
       .sort((a, b) => Number(a.at) - Number(b.at))
@@ -6394,11 +6770,14 @@ function renderStampsPanel() {
       </div>
       ${autoNote}
       <div class="sb-grid">${grid}</div>
+      ${exOverflowNote}
+      ${exListHTML}
       ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
       ${boardNoticeHTML(board)}
       <div class="sb-actions">
         ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
         <button type="button" class="btn ghost sm" data-board-assign="${esc(groupShowId || board.showId)}">🔀 회차 배정</button>
+        <button type="button" class="btn soft sm" data-ex-add="${esc(board.id)}">＋ 교환 도장</button>
         <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
         <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
         <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
@@ -6476,7 +6855,7 @@ function detailBoardBoxHTML(rec, showId) {
   const multi = boards.length >= 2;
   const rows = boards.map((b) => {
     const slots = plan.slotsByBoard.get(b.id) || [];
-    const filled = slots.filter((s) => s.rec).length;
+    const filled = slots.filter(slotFilled).length;
     const total = slots.length || Math.max(1, Number(b.slots) || DEFAULT_SLOTS);
     const pct = Math.round((filled / Math.max(1, total)) * 100);
     const has = slots.some((s) => s.rec && s.rec.id === rec.id);
@@ -6506,7 +6885,7 @@ function openBoardAssignSheet(showId) {
     const plan = computeStampPlan();
     return boards.map((b) => {
       const slots = plan.slotsByBoard.get(b.id) || [];
-      const filled = slots.filter((s) => s.rec).length;
+      const filled = slots.filter(slotFilled).length;
       return `<span class="ba-pill">${esc(labels.get(b.id))} <b>${filled}/${slots.length}</b> · ${esc(stampRuleLabel(stampRuleOf(b)))}</span>`;
     }).join('');
   };
@@ -7923,6 +8302,8 @@ const BENEFIT_CLAIM_ALWAYS_EXCLUDE = ['관람 후기', '관람후기', '후기 �
 
 let benefitHiddenOpenKey = '';   // ‘숨긴 항목 다시 보기’ 펼친 관극 기록 id
 let benefitAddFormOpenKey = '';  // ‘＋ 수령 항목 추가’ 폼 펼친 관극 기록 id
+/* 188차 — 좌석·상태 선택 미니 시트가 열린 체크칸: { recId, key, slotIdx, seat, status, note, active } */
+let benefitPickState = null;
 
 function benefitClaimEventText(ev) {
   return `${String((ev && ev.title) || '')} ${String((ev && ev.desc) || '')}`;
@@ -7999,6 +8380,38 @@ function benefitAutoTotalFor(ev, rec) {
   return Math.max(1, Math.min(20, base * (mult || 1)));
 }
 
+/* 188차 — 혜택 수령을 좌석별 개별 체크로 확장.
+   한 항목의 체크칸(slots)은 항목 수량(total)만큼 만들고, 각 칸은
+     { seat: '예매 좌석 표기', status: 'pending' | 'got' | 'traded', note: '교환 메모', updatedAt }
+   로 저장한다. 예전 `{ got, total }` 값만 있는 자료는 앞의 got 개를 'got' 칸으로
+   바꿔 그대로 유지하므로(100% 하위 호환) 절대 사라지지 않는다. got 은 늘 slots 에서 다시 센다. */
+function normalizeBenefitSlots(rawSlots, total, legacyGot) {
+  const T = Math.max(1, Math.min(20, Math.round(Number(total) || 1)));
+  const out = [];
+  if (Array.isArray(rawSlots)) {
+    for (const s of rawSlots) {
+      if (out.length >= T) break;
+      const st = s && typeof s === 'object' ? s : {};
+      const status = st.status === 'got' || st.status === 'traded' ? st.status : 'pending';
+      out.push({
+        seat: String(st.seat || '').trim().slice(0, 60),
+        status,
+        note: status === 'traded' ? String(st.note || '').trim().slice(0, 80) : '',
+        updatedAt: String(st.updatedAt || ''),
+      });
+    }
+    while (out.length < T) out.push({ seat: '', status: 'pending', note: '', updatedAt: '' });
+  } else {
+    const g = Math.max(0, Math.min(T, Math.round(Number(legacyGot) || 0)));
+    for (let i = 0; i < T; i += 1) out.push({ seat: '', status: i < g ? 'got' : 'pending', note: '', updatedAt: '' });
+  }
+  return out;
+}
+
+function benefitSlotsDoneCount(slots) {
+  return (Array.isArray(slots) ? slots : []).filter((s) => s && s.status && s.status !== 'pending').length;
+}
+
 function normalizeBenefitClaims(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const events = {};
@@ -8007,8 +8420,9 @@ function normalizeBenefitClaims(raw) {
       const key = String(k || '').trim();
       if (!key || !v || typeof v !== 'object') continue;
       const total = Math.max(1, Math.min(20, Math.round(Number(v.total) || 1)));
-      const got = Math.max(0, Math.min(total, Math.round(Number(v.got) || 0)));
-      events[key] = { got, total, updatedAt: String(v.updatedAt || '') };
+      const slots = normalizeBenefitSlots(v.slots, total, v.got);
+      const got = benefitSlotsDoneCount(slots);
+      events[key] = { got, total, updatedAt: String(v.updatedAt || ''), slots };
     }
   }
   const hidden = [];
@@ -8022,13 +8436,15 @@ function normalizeBenefitClaims(raw) {
     const label = String(it.label || '').trim();
     if (!label) continue;
     const total = Math.max(1, Math.min(20, Math.round(Number(it.total) || 1)));
-    const got = Math.max(0, Math.min(total, Math.round(Number(it.got) || 0)));
+    const slots = normalizeBenefitSlots(it.slots, total, it.got);
+    const got = benefitSlotsDoneCount(slots);
     custom.push({
       id: String(it.id || '').trim() || `bc-${custom.length + 1}`,
       label: label.slice(0, 60),
       got,
       total,
       updatedAt: String(it.updatedAt || ''),
+      slots,
     });
   }
   return { events, hidden, custom };
@@ -8082,13 +8498,15 @@ function benefitClaimItemsFor(rec) {
     const key = benefitEventKey(ev);
     if (hiddenSet.has(key)) continue;
     const saved = claims.events[key];
+    const total = saved ? saved.total : benefitAutoTotalFor(ev, rec);
     items.push({
       kind: 'event',
       key,
       label: String(ev.title || '').trim(),
       link: eventLinkOf(ev),
       got: saved ? saved.got : 0,
-      total: saved ? saved.total : benefitAutoTotalFor(ev, rec),
+      total,
+      slots: saved ? saved.slots : normalizeBenefitSlots(null, total, 0),
       updatedAt: saved ? saved.updatedAt : '',
       hidden: false,
       ev,
@@ -8096,7 +8514,7 @@ function benefitClaimItemsFor(rec) {
   }
   for (const m of benefitMilestoneItemsFor(rec)) items.push(m);
   for (const c of claims.custom) {
-    items.push({ kind: 'custom', key: c.id, id: c.id, label: c.label, link: '', got: c.got, total: c.total, updatedAt: c.updatedAt, hidden: false });
+    items.push({ kind: 'custom', key: c.id, id: c.id, label: c.label, link: '', got: c.got, total: c.total, slots: c.slots, updatedAt: c.updatedAt, hidden: false });
   }
   return items;
 }
@@ -8168,7 +8586,105 @@ function benefitItemControlHTML(it) {
   return `<button type="button" class="ms-toggle bc-toggle${done ? ' on' : ''}" data-bc-toggle="${key}" aria-pressed="${done ? 'true' : 'false'}">${done ? '수령 완료' : '미수령'}</button>`;
 }
 
-function benefitRowHTML(it) {
+/* 188차 — 이 회차에 예매한 내 좌석 목록(양도로 보낸 좌석 제외). 좌석 표기가 없으면 빈 배열 */
+function benefitSeatListOf(rec) {
+  const out = [];
+  for (const it of ownSeatItemsOf(rec)) {
+    const raw = String((it && it.seat) || '').trim();
+    if (!raw) continue;
+    const parsed = parseSeatText(raw);
+    if (parsed.length) {
+      for (const p of parsed) out.push(String(p.raw || raw).trim());
+    } else {
+      for (const chunk of raw.split(/[·,、/]/).map((s) => s.trim()).filter(Boolean)) out.push(chunk);
+    }
+  }
+  return out.filter((s, i) => s && out.indexOf(s) === i);
+}
+
+/* 좌석 표기를 짧게 — `R석 1층 B열 12번` → `B12`, `R석 2열 12번` → `2열 12번` */
+function seatShortLabel(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return '';
+  const parsed = parseSeatText(raw);
+  if (parsed.length === 1) {
+    const p = parsed[0];
+    const num = p.num != null ? String(p.num) : '';
+    const row = String(p.row || '').trim();
+    if (row && num) {
+      if (/^[A-Za-z]{1,2}\d*$/.test(row)) return `${row}${num}`;
+      if (/^\d+$/.test(row)) return `${row}열 ${num}번`;
+      return `${row} ${num}번`;
+    }
+    if (num) return `${num}번`;
+  }
+  return raw.length > 12 ? `${raw.slice(0, 11)}…` : raw;
+}
+
+/* 좌석별 개별 체크 — 빈 칸 ○ · 수령 ✓ · 교환 ⇄ (활성 체크 아래에는 짧은 좌석번호) */
+function benefitSlotChecksHTML(it) {
+  const slots = Array.isArray(it.slots) ? it.slots : [];
+  const key = esc(it.key);
+  const checks = slots.map((s, i) => {
+    const st = s.status || 'pending';
+    const sym = st === 'got' ? '✓' : (st === 'traded' ? '⇄' : '○');
+    const short = st === 'pending' ? '' : (s.seat ? seatShortLabel(s.seat) : '');
+    const stateText = st === 'got' ? '수령 완료' : (st === 'traded' ? `교환${s.note ? ` — ${s.note}` : ''}` : '미수령');
+    return `<button type="button" class="bc-chk ${st}" data-bc-slot="${i}" data-bc-key="${key}" aria-label="${esc(it.label)} ${i + 1}번 체크 · ${esc(stateText)}${short ? ` · ${esc(short)}` : ''}" aria-pressed="${st !== 'pending' ? 'true' : 'false'}" title="${esc(stateText)}"><span class="bc-chk-sym" aria-hidden="true">${sym}</span>${short ? `<span class="bc-chk-seat">${esc(short)}</span>` : ''}</button>`;
+  }).join('');
+  return `<div class="bc-checks" role="group" aria-label="${esc(it.label)} 좌석별 수령 체크">${checks}</div>`;
+}
+
+/* ⇄ 교환 항목의 메모/배지 — 무엇과 교환했는지 한눈에 */
+function benefitTradeNotesHTML(it) {
+  const slots = Array.isArray(it.slots) ? it.slots : [];
+  const notes = slots.map((s) => {
+    if (!s || s.status !== 'traded') return '';
+    const short = s.seat ? seatShortLabel(s.seat) : '';
+    return `<span class="bc-trade-note">⇄ ${esc(s.note || '교환')}${short ? ` <em>· ${esc(short)}</em>` : ''}</span>`;
+  }).filter(Boolean);
+  return notes.length ? `<div class="bc-trade-notes">${notes.join('')}</div>` : '';
+}
+
+/* 188차 — 좌석·상태 선택 미니 시트(관극 카드 안 인라인). benefitPickState 로 어느 칸인지 기억 */
+function benefitPickHTML(it, rec) {
+  const p = benefitPickState;
+  if (!p || p.recId !== rec.id || p.key !== it.key) return '';
+  const slots = Array.isArray(it.slots) ? it.slots : [];
+  const seats = benefitSeatListOf(rec);
+  const used = new Set(slots.filter((s, i) => i !== p.slotIdx && s.status !== 'pending' && s.seat).map((s) => s.seat));
+  const seatRow = seats.length > 1
+    ? `<div class="bc-pick-row"><span class="bc-pick-lab">좌석</span><div class="bc-pick-chips" role="group" aria-label="좌석 선택">
+        ${seats.map((full, i) => {
+          const on = p.seat === full;
+          const busy = used.has(full) && !on;
+          return `<button type="button" class="bc-pick-chip${on ? ' is-on' : ''}" data-bcp-seat="${i}" aria-pressed="${on ? 'true' : 'false'}"${busy ? ' disabled' : ''}>${esc(seatShortLabel(full))}${busy ? '<small>사용됨</small>' : ''}</button>`;
+        }).join('')}
+      </div></div>`
+    : '';
+  return `<div class="bc-pick" data-bcp>
+    <div class="bc-pick-head">
+      <span class="bc-pick-title">${p.slotIdx + 1}번 체크 · 좌석·상태 선택</span>
+      <button type="button" class="bc-pick-x" data-bcp-cancel aria-label="닫기">✕</button>
+    </div>
+    ${seatRow}
+    <div class="bc-pick-row"><span class="bc-pick-lab">상태</span><div class="bc-pick-chips" role="group" aria-label="수령 상태">
+      <button type="button" class="bc-pick-chip got${p.status === 'got' ? ' is-on' : ''}" data-bcp-status="got" aria-pressed="${p.status === 'got' ? 'true' : 'false'}">수령 ✓</button>
+      <button type="button" class="bc-pick-chip traded${p.status === 'traded' ? ' is-on' : ''}" data-bcp-status="traded" aria-pressed="${p.status === 'traded' ? 'true' : 'false'}">교환 ⇄</button>
+    </div></div>
+    <div class="bc-pick-note" data-bcp-note-wrap${p.status === 'traded' ? '' : ' hidden'}>
+      <input type="text" class="bc-pick-input" data-bcp-note maxlength="80" value="${esc(p.note || '')}" placeholder="무엇과 교환했나요? (예: 12/27 N 도장과 교환)" aria-label="교환 메모">
+    </div>
+    <div class="bc-pick-actions">
+      ${p.active ? '<button type="button" class="btn ghost sm" data-bcp-reset>미수령으로 되돌리기</button>' : ''}
+      <span class="bc-spacer"></span>
+      <button type="button" class="btn ghost sm" data-bcp-cancel>취소</button>
+      <button type="button" class="btn primary sm" data-bcp-save>저장</button>
+    </div>
+  </div>`;
+}
+
+function benefitRowHTML(it, rec) {
   const done = it.got >= it.total;
   const key = esc(it.key);
   const icon = it.kind === 'milestone' ? '🎟️' : (it.kind === 'custom' ? '📝' : '🎉');
@@ -8187,6 +8703,7 @@ function benefitRowHTML(it) {
     : (it.kind === 'custom'
       ? `<button type="button" class="bc-mini bc-del" data-bc-del="${key}" title="이 항목 삭제" aria-label="${esc(it.label)} 삭제">✕</button>`
       : '');
+  const slotItem = it.kind === 'event' || it.kind === 'custom';
   return `<div class="bc-row${done ? ' got' : ''}${it.kind === 'milestone' ? ' is-ms' : ''}" data-bc-row="${key}">
     <div class="bc-row-top">
       <span class="bc-label"><span class="bc-ico" aria-hidden="true">${icon}</span>${atTag}<span class="bc-name">${esc(it.label)}</span></span>
@@ -8194,11 +8711,13 @@ function benefitRowHTML(it) {
       <span class="bc-src ${it.kind}">${esc(chipText)}</span>
     </div>
     <div class="bc-row-bot">
-      ${benefitItemControlHTML(it)}
+      ${slotItem ? benefitSlotChecksHTML(it) : benefitItemControlHTML(it)}
       ${totalEdit}
       <span class="bc-spacer"></span>
       ${sideBtn}
     </div>
+    ${slotItem ? benefitTradeNotesHTML(it) : ''}
+    ${slotItem ? benefitPickHTML(it, rec) : ''}
   </div>`;
 }
 
@@ -8237,7 +8756,7 @@ function benefitSectionHTML(rec) {
     ? `<span class="bc-progress${summary.pending === 0 ? ' done' : ''}">${summary.done}/${summary.total} 완료</span>`
     : '';
   const list = items.length
-    ? `<div class="bc-list">${items.map((it) => benefitRowHTML(it)).join('')}</div>`
+    ? `<div class="bc-list">${items.map((it) => benefitRowHTML(it, rec)).join('')}</div>`
     : '<p class="field-hint bc-empty">이 회차에 자동 선별된 수령형 혜택이 없어요. 받은 게 있으면 직접 추가해 보세요.</p>';
   return `<div class="card-sec-head bc-sec-head">
       <span class="card-sec-title">🎁 당일 혜택 수령 ${progress}</span>
@@ -8246,7 +8765,7 @@ function benefitSectionHTML(rec) {
     ${addOpen ? benefitAddFormHTML(rec) : ''}
     ${list}
     ${benefitHiddenListHTML(rec)}
-    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. <b>이 회차</b> 항목은 이 회차에 있는 내 좌석 수 기준, <b>도장판 누적 연동</b> 항목은 도장판에 적립된 누적 회차 기준이에요.</p>`;
+    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. <b>○</b> 체크를 누르면 좌석별로 <b>수령 ✓</b> · <b>교환 ⇄</b>을 표시할 수 있고, 좌석이 여럿이면 좌석을 골라요. <b>도장판 누적 연동</b> 항목은 도장판에 적립된 누적 회차 기준이에요.</p>`;
 }
 
 /* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
@@ -15586,6 +16105,11 @@ function bindPanelActions() {
       if (addForShow) { openBoardSheet({ presetShowId: addForShow.dataset.showAdd }); return; }
       const assignBtn = ev.target.closest('[data-board-assign]');
       if (assignBtn) { openBoardAssignSheet(assignBtn.dataset.boardAssign); return; }
+      /* 188차 — 교환 도장: 추가 버튼 · 채워진 [교환] 칸/목록 탭 → 메모 확인·수정·삭제 */
+      const exAdd = ev.target.closest('[data-ex-add]');
+      if (exAdd) { openExchangeSheet(exAdd.dataset.exAdd); return; }
+      const exSlot = ev.target.closest('[data-ex-stamp]');
+      if (exSlot) { openExchangeSheet(exSlot.dataset.exBoard, exSlot.dataset.exStamp); return; }
       const slot = ev.target.closest('[data-rec]');
       if (slot && slot.dataset.rec) { openDetail(slot.dataset.rec); return; }
       const card = ev.target.closest('[data-board-card]');
@@ -16103,6 +16627,16 @@ window.YMB = {
   castCountsOf,
   castRoundCountsFor,
   recordedRoleCastFor,
+  /* 188차 — 도장 D/N/MD · 교환 도장 · 좌석별 혜택 체크 (검증용 손잡이) */
+  benefitClaimItemsFor,
+  benefitClaimsOf,
+  benefitSeatListOf,
+  seatShortLabel,
+  exchangeStampsOf,
+  saveExchangeStamps,
+  openExchangeSheet,
+  stampSessionDnLabel,
+  stampSlotDateLabel,
 };
 
 init();
