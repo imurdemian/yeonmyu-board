@@ -851,7 +851,7 @@ function renderDayPanel(byDate, posterUrl, friendByDate = null) {
     els.dayList.innerHTML = `<div class="empty-inline">이 날은 등록된 일정이 없어요.<br><b>＋ 일정 추가</b>로 첫 관극을 채워 보세요.</div>`;
     return;
   }
-  els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl })).join('') + friendDaySectionHTML(fEntries);
+  els.dayList.innerHTML = recs.map((rec) => recordCardHTML(rec, { posterUrl, fav: true })).join('') + friendDaySectionHTML(fEntries);
 }
 
 /* 날짜를 고르면 달력 아래 '그날 일정' 카드로 부드럽게 이동한다.
@@ -901,7 +901,7 @@ function runtimeShortOf(show) {
   return m ? `${m[1]}분` : text;
 }
 
-function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, badgeText = '', badgeCls = '', seatHTMLOverride = null, priceOverride = null } = {}) {
+function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, badgeText = '', badgeCls = '', seatHTMLOverride = null, priceOverride = null, fav = false } = {}) {
   const st = STATUS[rec.status] || STATUS.planned;
   const badgeLabel = badgeText || (rec.status === 'transfer' ? transferLabel(rec) : st.label);
   const badgeClsFinal = badgeCls || st.cls;
@@ -926,13 +926,22 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, ba
   const thumb = url
     ? `<img class="rc-thumb${rec.status === 'planned' ? ' is-planned' : ''}" src="${url}" alt="">`
     : `<span class="rc-thumb empty" aria-hidden="true">${st.emoji}</span>`;
+  /* 186차 — 달력 아래 일정 요약 카드: 작품 제목 옆 ☆/★ 즐겨찾기 토글.
+     공용 DB(내 작품 포함)에 매칭되는 작품이 없으면 별을 숨긴다(임의 ID 생성 금지). */
+  const favId = fav && show && show.id ? show.id : '';
+  const titleHTML = `<span class="rc-title"><span class="rc-title-name">${esc(rec.showTitle || '제목 없음')}</span>${titleMeta}</span>`;
+  const titleRow = favId
+    ? `<span class="rc-title-row">${titleHTML}${favStarButtonHTML(favId, 'rc-fav')}</span>`
+    : titleHTML;
   /* 157차 — 관람 완료 기록에 아직 못 받은 당일 혜택이 있으면 목록 카드에 `🎁 미수령` 배지 */
   const giftPending = recordBenefitPendingCount(rec);
   const giftBadge = giftPending > 0
     ? `<span class="rc-gift" title="받을 혜택이 ${giftPending}건 남아 있어요">🎁 미수령</span>`
     : '';
+  /* 186차 — 별 버튼을 카드 안에 넣으려면 바깥을 button 대신 role=button div 로 둔다
+     (button 안에 button 을 넣을 수 없어서). 키보드 Enter/Space 는 record-list 핸들러가 받는다. */
   return `
-  <button type="button" class="record-card" data-id="${esc(rec.id)}">
+  <div class="record-card" role="button" tabindex="0" data-id="${esc(rec.id)}">
     ${thumb}
     <span class="rc-main">
       <span class="rc-top">
@@ -942,10 +951,10 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, ba
         ${price ? `<span class="rc-price">${price}</span>` : ''}
         ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
       </span>
-      <span class="rc-title"><span class="rc-title-name">${esc(rec.showTitle || '제목 없음')}</span>${titleMeta}</span>
+      ${titleRow}
       <span class="rc-sub">${sub}</span>
     </span>
-  </button>`;
+  </div>`;
 }
 
 function monthRecords() {
@@ -2643,7 +2652,10 @@ function openDetail(id) {
           : `<span class="detail-poster" aria-hidden="true">${st.emoji}</span>`}
         <div class="detail-head">
           <div class="rc-top"><span class="badge ${st.cls}">${st.label}</span>${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}${detailRuntimeChip}</div>
-          <div class="detail-title"><span class="detail-title-name">${esc(rec.showTitle)}</span>${detailMeta}</div>
+          <div class="detail-title-row">
+            <div class="detail-title"><span class="detail-title-name">${esc(rec.showTitle)}</span>${detailMeta}</div>
+            ${show.id ? favStarButtonHTML(show.id, 'df-fav') : ''}
+          </div>
           <div class="detail-meta">${esc(fmtDateLong(rec.date))}${rec.venue ? ` · ${esc(rec.venue)}` : ''}</div>
           ${detailEventsHTML}
         </div>
@@ -2742,6 +2754,14 @@ function openDetail(id) {
       };
 
       const onBodyClick = (ev) => {
+        /* 186차 — 관극 카드 제목 옆 별: 즐겨찾기만 토글하고 다른 동작으로 번지지 않게 */
+        const fav = ev.target.closest('[data-fav-show]');
+        if (fav) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          toggleFavoriteShow(fav.dataset.favShow);
+          return;
+        }
         const add = ev.target.closest('[data-photo-add]');
         if (add) pickPhoto(add.dataset.photoAdd);
       };
@@ -9038,6 +9058,28 @@ function favoriteShowIds() {
 }
 const isFavoriteShow = (id) => !!id && favoriteShowIds().includes(id);
 
+/* 186차 — 일정 요약 카드(.rc-fav) · 관극 카드(.df-fav)에서도 같은 별을 쓰는 공용 헬퍼.
+   185차 공연정보 목록(.sl-fav)·상세(.sp-fav)와 같은 데이터(favoriteShowIds)·모양을 쓴다. */
+function favStarButtonHTML(showId, cls = 'rc-fav') {
+  if (!showId) return '';
+  const on = isFavoriteShow(showId);
+  const label = on ? '즐겨찾기 해제' : '즐겨찾기에 추가';
+  return `<button type="button" class="${cls}${on ? ' is-on' : ''}" data-fav-show="${esc(showId)}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${label}" title="${label}"><span class="${cls}-star" aria-hidden="true">${on ? '★' : '☆'}</span></button>`;
+}
+
+function syncFavStarButton(btn) {
+  if (!btn) return;
+  const showId = btn.dataset.favShow || '';
+  const on = !!showId && isFavoriteShow(showId);
+  const label = on ? '즐겨찾기 해제' : '즐겨찾기에 추가';
+  btn.classList.toggle('is-on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  const star = btn.firstElementChild;
+  if (star) star.textContent = on ? '★' : '☆';
+}
+
 function updateShowPageFavButton() {
   const btn = els.btnShowFav;
   if (!btn) return;
@@ -9064,6 +9106,8 @@ function refreshFavoriteUI() {
     }
   }
   if (state.showPage && !els.showPage.hidden) updateShowPageFavButton();
+  /* 186차 — 달력 아래 일정 요약 카드 · 관극 카드의 별도 즉시 맞춘다(양방향 동기화) */
+  document.querySelectorAll('button[data-fav-show]').forEach(syncFavStarButton);
 }
 
 async function toggleFavoriteShow(showId) {
@@ -9134,7 +9178,6 @@ function openShowList() {
         state.showSearch = search.value;
         renderShowListInto(bodyEl);
       };
-      modalCleanup = cancelDebounce;
       search.addEventListener('compositionstart', () => { composing = true; cancelDebounce(); });
       search.addEventListener('compositionend', () => { composing = false; renderNow(); });
       search.addEventListener('input', (ev) => {
@@ -9149,7 +9192,10 @@ function openShowList() {
           renderShowListInto(bodyEl);
         }, 120);
       });
-      bodyEl.addEventListener('click', (ev) => {
+      /* 186차 — 목록 모달을 닫을 때 #modalBody 에 붙인 클릭·키보드 핸들러를 뗀다.
+         (185차에는 이 핸들러들이 쌓여, 목록을 두 번 열면 별 클릭이 두 번 실행되어
+          방금 담은 즐겨찾기가 곧바로 해제되던 버그를 함께 고친다) */
+      const onListClick = (ev) => {
         /* 185차 — 별 버튼은 즐겨찾기만 토글하고 상세 페이지로 넘어가지 않는다 */
         const favBtn = ev.target.closest('.sl-fav');
         if (favBtn) {
@@ -9190,16 +9236,23 @@ function openShowList() {
           closeModal();
           openShowPage(id, {});
         }
-      });
+      };
       /* 185차 — 목록 항목은 role=button div 이므로 키보드 Enter/Space 도 연다 */
-      bodyEl.addEventListener('keydown', (ev) => {
+      const onListKey = (ev) => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         if (ev.target.closest('.sl-fav')) return;
         const row = ev.target.closest('.sl-row');
         if (!row) return;
         ev.preventDefault();
         row.click();
-      });
+      };
+      bodyEl.addEventListener('click', onListClick);
+      bodyEl.addEventListener('keydown', onListKey);
+      modalCleanup = () => {
+        cancelDebounce();
+        bodyEl.removeEventListener('click', onListClick);
+        bodyEl.removeEventListener('keydown', onListKey);
+      };
       const addBtn = footEl.querySelector('[data-act="addshow"]');
       if (addBtn) addBtn.addEventListener('click', () => openShowSheet('', {}));
       const reqRegisterBtn = footEl.querySelector('[data-act="registerreq"]');
@@ -15725,12 +15778,31 @@ function bindEvents() {
   });
 
   const onRecordClick = (ev) => {
+    /* 186차 — 일정 요약 카드의 별 버튼은 즐겨찾기만 토글하고 관극 카드를 열지 않는다 */
+    const fav = ev.target.closest('[data-fav-show]');
+    if (fav) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleFavoriteShow(fav.dataset.favShow);
+      return;
+    }
     const card = ev.target.closest('.record-card[data-id]');
     if (!card) return;
     openDetail(card.dataset.id);
   };
   els.dayList.addEventListener('click', onRecordClick);
   els.transferList.addEventListener('click', onRecordClick);
+  /* 186차 — record-card 가 role=button div 가 됐으니 키보드 Enter/Space 도 연다 */
+  const onRecordKey = (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    if (ev.target.closest('[data-fav-show]')) return;
+    const card = ev.target.closest('.record-card[data-id]');
+    if (!card) return;
+    ev.preventDefault();
+    openDetail(card.dataset.id);
+  };
+  els.dayList.addEventListener('keydown', onRecordKey);
+  els.transferList.addEventListener('keydown', onRecordKey);
   /* 48차 — 지출 정산: 작품별 상세보기 접기/펼치기 + 행 클릭 → 관극 카드 */
   if (els.expenseList) {
     els.expenseList.addEventListener('click', (ev) => {
