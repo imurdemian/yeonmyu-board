@@ -208,6 +208,8 @@ function catalogEvent(e) {
     ...(session === 'matinee' || session === 'evening' ? { session } : {}),
     ...(startTime ? { startTime } : {}),
     ...(endTime ? { endTime } : {}),
+    /* 183차 — 공용 DB 이벤트의 수령형 분류 필드(claimable: true|false)를 그대로 보존한다 */
+    ...(typeof e.claimable === 'boolean' ? { claimable: e.claimable } : {}),
     source: 'catalog',
   };
 }

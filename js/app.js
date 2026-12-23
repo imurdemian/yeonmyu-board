@@ -7907,9 +7907,15 @@ function benefitClaimEventText(ev) {
 }
 
 function isBenefitClaimEvent(ev) {
-  if (!ev || !ev.title) return false;
+  if (!ev) return false;
+  /* 183차 — 공용 DB 이벤트에 명시된 분류 필드(`claimable: true|false`)를 최우선 신뢰.
+     값이 있는 이벤트는 아래 182차 키워드 규칙을 거치지 않는다(없을 때만 폴백). */
+  if (typeof ev.claimable === 'boolean') return ev.claimable;
+  if (!ev.title) return false;
   const text = benefitClaimEventText(ev);
-  if (BENEFIT_CLAIM_ALWAYS_EXCLUDE.some((k) => text.includes(k))) return false;
+  /* 183차 — '프리뷰 이벤트'가 '리뷰 이벤트' 검사에 걸려 쿠폰팩 증정 같은 혜택이 빠지던 문제 수정 */
+  const alwaysText = text.replace(/프리뷰\s*이벤트/g, '');
+  if (BENEFIT_CLAIM_ALWAYS_EXCLUDE.some((k) => alwaysText.includes(k))) return false;
   if (!BENEFIT_CLAIM_INCLUDE.some((k) => text.includes(k))) return false;
   const title = String(ev.title || '');
   if (BENEFIT_CLAIM_TITLE_DISCOUNT.test(title)
