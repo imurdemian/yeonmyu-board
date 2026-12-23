@@ -1848,11 +1848,21 @@ span.rv-star { cursor: default; }
 .stamp-board-part { display: flex; flex-direction: column; gap: 10px; }
 .sb-divider { height: 0; border-top: 1px dashed var(--border-strong); margin: 12px 0; }
 .sb-group-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 6px 8px;
   padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
 }
-.sb-group-name { min-width: 0; font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-group-n { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+.sb-group-name { flex: 0 1 auto; min-width: 0; font-size: 12.5px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.sb-group-n { flex: 0 0 auto; margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+/* 191차 — 작품 헤더 제목 옆 `재관람 혜택` 컴팩트 칩 (도장판 이미지·회차 배정·관극 카드 버튼을 이 칩으로 정리) */
+.sb-revisit-chip {
+  flex: 0 0 auto; appearance: none; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; line-height: 1.4;
+  padding: 3px 9px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 11px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap;
+}
+.sb-revisit-chip:active { transform: scale(0.97); }
 /* 112차 — 도장판 카드의 자동 배수 적립 안내 */
 .sb-auto-note {
   align-self: flex-start; margin-top: -3px; padding: 3px 8px; border-radius: 999px;
@@ -1954,11 +1964,12 @@ span.rv-star { cursor: default; }
 
 /* 75차 — 작품별 도장판 묶음 · `＋ 도장판 추가` · 회차 배정 */
 .stamp-group { display: flex; flex-direction: column; gap: 9px; }
-.sg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 0; }
+.sg-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; padding: 2px 2px 0; }
 .sg-head > div { min-width: 0; }
+.sg-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .sg-name {
-  font-size: 13px; font-weight: 800; letter-spacing: -0.02em;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 0 1 auto; min-width: 0;
+  font-size: 13px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; overflow-wrap: anywhere;
 }
 .sg-count { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--text-sub); }
 .sg-head .btn { flex: 0 0 auto; }
@@ -4416,6 +4427,16 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
   font: inherit; font-size: 11px; font-weight: 700; color: var(--text-sub); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 999px; padding: 3px 9px; cursor: pointer;
 }
+/* 191차 — 작품 헤더 `재관람 혜택` 뷰어(공지 이미지·안내·도장판 이미지) */
+.rvb-wrap { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
+.rvb-list { display: flex; flex-direction: column; gap: 10px; }
+.rvb-card {
+  display: flex; flex-direction: column; gap: 7px; min-width: 0;
+  padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+.rvb-card.on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.rvb-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rvb-sum { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-sub); white-space: pre-line; overflow-wrap: anywhere; }
 .notice-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
 .nl-item {
   display: flex; gap: 9px; align-items: flex-start; padding: 9px; border: 1px solid var(--border);

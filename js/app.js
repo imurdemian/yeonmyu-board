@@ -6500,6 +6500,103 @@ function boardNoticeHTML(board) {
   </div>`;
 }
 
+/* 191차 — 작품 헤더의 `재관람 혜택` 버튼 → 그 작품의 재관람·다관람 공지 이미지/안내 뷰어.
+   도장판마다 흩어져 있던 `🖼️ 도장판 이미지` 버튼을 작품 헤더 한 곳으로 모으고,
+   공지 이미지(크게 보기) · 제목 · 안내 · 원문 링크와 도장판에 직접 올린 이미지·메모를 함께 보여 준다. */
+function openRevisitBenefitSheet(groupKey) {
+  const boards = state.stamps.filter((b) => (boardShowKey(b) || `title:${b.showTitle || ''}`) === groupKey);
+  const first = boards[0] || null;
+  const showTitle = (first && first.showTitle) || '';
+  const showId = (first && first.showId) || '';
+  const rshow = (first && revisitShowOfBoard(first)) || cat.revisitShowFor(state.revisits || [], showId, showTitle);
+  const notices = (rshow && Array.isArray(rshow.notices)) ? rshow.notices.slice() : [];
+  const currentIds = new Set();
+  const customViews = [];
+  for (const b of boards) {
+    const v = boardNoticeView(b);
+    if (v && v.picked && v.picked.id) currentIds.add(v.picked.id);
+    if (v && v.hasCustom) customViews.push({ board: b, view: v });
+  }
+  notices.sort((a, b) => {
+    const ac = currentIds.has(a.id) ? 1 : 0;
+    const bc = currentIds.has(b.id) ? 1 : 0;
+    if (ac !== bc) return bc - ac;
+    return String(b.date || '').localeCompare(String(a.date || '')) || String(a.id).localeCompare(String(b.id));
+  });
+  const labels = boardDisplayLabels(boards);
+  const imageViews = boards.map((b) => ({ board: b, url: boardImageUrl(b) })).filter((x) => x.url);
+
+  const noticeCardHTML = (n) => {
+    const imgs = noticeImageList(n);
+    const firstImg = imgs[0] || '';
+    const extra = imgs.slice(1);
+    const on = currentIds.has(n.id);
+    const meta = [n.date, n.kind].filter(Boolean).join(' · ');
+    return `<div class="rvb-card${on ? ' on' : ''}" data-notice-card="${esc(n.id || '')}">
+      <div class="rvb-card-top">
+        <span class="sb-notice-tag">♻️ ${on ? '도장판 표시 중' : '재관람 혜택 공지'}</span>
+        ${meta ? `<span class="sb-notice-date">${esc(meta)}</span>` : ''}
+      </div>
+      ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="${esc(n.title || '재관람 공지')} 크게 보기"><img src="${esc(firstImg)}" alt="${esc(n.title || '재관람 공지')}" loading="lazy" decoding="async"></button>` : ''}
+      ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+      <div class="sb-notice-body">
+        <div class="sb-notice-title">${esc(n.title || '재관람 공지')}</div>
+        ${n.summary ? `<p class="rvb-sum">${esc(n.summary)}</p>` : ''}
+        ${n.sourceUrl ? `<div class="sb-notice-links"><a class="sb-notice-src" href="${esc(n.sourceUrl)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></div>` : ''}
+      </div>
+    </div>`;
+  };
+
+  const customCardHTML = ({ board, view }) => `<div class="rvb-card">
+    <div class="rvb-card-top">
+      <span class="sb-notice-tag">📝 공지 메모</span>
+      <span class="sb-notice-date">${esc(labels.get(board.id) || board.title || '도장판')}</span>
+    </div>
+    <div class="sb-notice-body">
+      <div class="sb-notice-title">${esc(view.title)}</div>
+      ${view.summary ? `<p class="rvb-sum">${esc(view.summary)}</p>` : ''}
+      ${view.url ? `<div class="sb-notice-links"><a class="sb-notice-src" href="${esc(view.url)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></div>` : ''}
+    </div>
+  </div>`;
+
+  const imageCardHTML = ({ board, url }) => `<div class="rvb-card">
+    <div class="rvb-card-top">
+      <span class="sb-notice-tag">🖼️ 도장판 이미지</span>
+      <span class="sb-notice-date">${esc(labels.get(board.id) || board.title || '도장판')}</span>
+    </div>
+    <button type="button" class="sb-notice-img" data-zoom="${esc(url)}" data-zoom-label="${esc(labels.get(board.id) || board.title || '도장판')} 이미지" aria-label="도장판 이미지 크게 보기"><img src="${esc(url)}" alt="도장판 이미지" loading="lazy" decoding="async"></button>
+  </div>`;
+
+  const cards = [
+    ...notices.map(noticeCardHTML),
+    ...customViews.map(customCardHTML),
+    ...imageViews.map(imageCardHTML),
+  ];
+  const body = `<div class="rvb-wrap">
+    ${showTitle ? `<p class="set-note" style="margin-top:0"><b>${esc(showTitle)}</b>의 재관람·다관람 혜택 공지예요. 이미지를 누르면 크게 볼 수 있어요.</p>` : ''}
+    ${cards.length
+      ? `<div class="rvb-list">${cards.join('')}</div>`
+      : '<p class="field-hint" style="margin:0">이 작품에 보관된 재관람 혜택 공지가 없어요.<br>도장판 <b>수정</b>에서 도장판 이미지나 공지 문구를 직접 넣을 수 있어요.</p>'}
+  </div>`;
+  openModal({
+    title: '♻️ 재관람 혜택',
+    body,
+    foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const onClick = (ev) => {
+        const zoom = ev.target.closest('[data-zoom]');
+        if (!zoom) return;
+        ev.preventDefault();
+        openLightbox(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '재관람 혜택' });
+      };
+      bodyEl.addEventListener('click', onClick);
+      const closeBtn = footEl.querySelector('[data-act="close"]');
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      modalCleanup = () => { bodyEl.removeEventListener('click', onClick); };
+    },
+  });
+}
+
 /* 도장판 카드에서 `공지 N건 모두 보기` — 목록에서 다른 공지를 골라 바꾼다. */
 function openNoticeListSheet(boardId) {
   const board = state.stamps.find((b) => b.id === boardId);
@@ -6683,7 +6780,6 @@ function renderStampsPanel() {
     const inGroup = g.boards;
     const labels = g.labels;
     const multi = inGroup.length >= 2;
-    const groupShowId = g.showId;
     const slots = slotsMap.get(board.id) || [];
     const filled = slots.filter(slotFilled).length;
     const total = slots.length;
@@ -6756,8 +6852,6 @@ function renderStampsPanel() {
         </div>`;
       }).join('');
 
-    const imageUrl = boardImageUrl(board);
-    const latest = slots.slice().reverse().find((s) => s.rec);
     const label = labels.get(board.id) || board.title || '도장판';
 
     return `<div class="stamp-board-part" data-board="${esc(board.id)}">
@@ -6775,10 +6869,7 @@ function renderStampsPanel() {
       ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
       ${boardNoticeHTML(board)}
       <div class="sb-actions">
-        ${imageUrl ? `<button type="button" class="btn ghost sm" data-zoom="${esc(imageUrl)}" data-zoom-label="${esc(label)} 이미지">🖼️ 도장판 이미지</button>` : ''}
-        <button type="button" class="btn ghost sm" data-board-assign="${esc(groupShowId || board.showId)}">🔀 회차 배정</button>
         <button type="button" class="btn soft sm" data-ex-add="${esc(board.id)}">＋ 교환 도장</button>
-        <button type="button" class="btn ghost sm" data-board-card="${latest ? esc(latest.rec.id) : ''}" ${latest ? '' : 'disabled'}>관극 카드</button>
         <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
         <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
         <button type="button" class="btn danger-soft sm" data-board-del="${esc(board.id)}">삭제</button>
@@ -6786,15 +6877,23 @@ function renderStampsPanel() {
     </div>`;
   };
 
+  /* 191차 — 작품 헤더(공연 제목 옆)의 `재관람 혜택` 컴팩트 칩.
+     도장판마다 중복으로 있던 `🖼️ 도장판 이미지` 버튼을 이 한 곳으로 모아,
+     누르면 그 작품의 재관람 공지 이미지/안내 뷰어가 열린다. */
+  const revisitChipHTML = (g) => `<button type="button" class="sb-revisit-chip" data-revisit-key="${esc(g.key)}" aria-label="${esc(g.showTitle || '작품')} 재관람 혜택 보기">재관람 혜택</button>`;
+  const groupHeadHTML = (g) => `<div class="sb-group-head">
+      <span class="sb-group-name">🎭 ${esc(g.showTitle || '작품')}</span>
+      ${revisitChipHTML(g)}
+      <span class="sb-group-n">도장판 ${g.boards.length}장</span>
+    </div>`;
+
   /* 112차 — 같은 공연의 도장판이 여러 장이면 카드 하나 안에 구분선으로 이어 붙인다.
-     도장판마다의 메뉴(회차 배정·복사·수정·삭제 등)와 `data-board` 는 그대로 두어
-     버튼 동작·스크롤·혜택 체크가 한 장씩 있던 때와 같게 동작한다. */
-  const buildShowCard = (g) => {
-    const multi = g.boards.length >= 2;
+     도장판마다의 메뉴(복사·수정·삭제 등)와 `data-board` 는 그대로 두어
+     버튼 동작·스크롤·혜택 체크가 한 장씩 있던 때와 같게 동작한다.
+     191차 — 도장판이 1장인 작품도 작품 헤더(제목 + 재관람 혜택 + 장 수)를 보여 준다. */
+  const buildShowCard = (g, { showHead = true } = {}) => {
     const parts = g.boards.map((b, i) => buildCard(b, g, i)).join('<div class="sb-divider" role="separator" aria-hidden="true"></div>');
-    const head = multi
-      ? `<div class="sb-group-head"><span class="sb-group-name">🎭 ${esc(g.showTitle || '작품')}</span><span class="sb-group-n">도장판 ${g.boards.length}장</span></div>`
-      : '';
+    const head = showHead ? groupHeadHTML(g) : '';
     return `<div class="stamp-board stamp-show-card" data-show-card="${esc(g.key)}">${head}${parts}</div>`;
   };
 
@@ -6803,11 +6902,14 @@ function renderStampsPanel() {
     const g = groups.find((x) => x.key === stampFilterKey);
     els.stampsList.innerHTML = `<div class="stamp-group" data-show-group="${esc(g.showId)}">
       <div class="sg-head">
-        <div class="sg-name">🎭 ${esc(g.showTitle || '작품')}<span class="sg-count">도장판 ${g.boards.length}장</span></div>
+        <div class="sg-title-row">
+          <div class="sg-name">🎭 ${esc(g.showTitle || '작품')}<span class="sg-count">도장판 ${g.boards.length}장</span></div>
+          ${revisitChipHTML(g)}
+        </div>
         ${g.showId ? `<button type="button" class="btn soft sm" data-show-add="${esc(g.showId)}">＋ 도장판 추가</button>` : ''}
       </div>
       ${stampsPendingHTML(g.showId, g.showTitle)}
-      ${buildShowCard(g)}
+      ${buildShowCard(g, { showHead: false })}
     </div>`;
   } else {
     /* 104차 — 전체: 작품 묶음 없이 최근 관람순으로 나열
@@ -6873,7 +6975,9 @@ function detailBoardBoxHTML(rec, showId) {
     else msg = '관람이 끝난 실예매 회차만 도장이 찍혀요.';
     return rows + `<p class="field-hint">${msg}</p>`;
   }
-  return rows + `<div class="sm-box" id="detailStampBox">${stampRecordBlockHTML(rec, { boards, labels, plan })}</div>`;
+  /* 191차 — 관극 카드의 도장판 적립 칸에서는 좌석별 적립 방식(적립/제외 · 적립 수 · 도장판 · 이어 적립)
+     UI를 숨긴다. 진행 막대만 보여 주고, 좌석별 설정 데이터와 도장판 수정 모달의 기능은 그대로 둔다. */
+  return rows;
 }
 
 /* ── 🔀 회차 배정 모달 — 도장판이 1장일 때도 열린다 ─────────────────── */
@@ -8695,9 +8799,8 @@ function benefitRowHTML(it, rec) {
   const linkHTML = it.link
     ? `<a class="bc-link" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" title="공식 공지 원문 열기" aria-label="${esc(it.label)} 공식 공지 원문 열기">↗</a>`
     : '';
-  const totalEdit = it.kind !== 'milestone'
-    ? `<label class="bc-total-wrap"><span class="bc-total-label">이 회차</span><input type="number" class="bc-total-input" data-bc-total="${key}" min="1" max="20" inputmode="numeric" value="${it.total}" aria-label="${esc(it.label)} 이 회차 수량"></label>`
-    : '';
+  /* 191차 — `이 회차 [N]` 수량 박스 제거: ○/✓/⇄ 체크 동그라미 자체가 좌석·지급 개수를 나타낸다.
+     (도장판 누적 연동 항목의 수령 수량 − 1/2 ＋ 는 그대로 둔다) */
   const sideBtn = it.kind === 'event'
     ? `<button type="button" class="bc-mini" data-bc-hide="${key}" title="이 항목 숨기기">숨기기</button>`
     : (it.kind === 'custom'
@@ -8712,7 +8815,6 @@ function benefitRowHTML(it, rec) {
     </div>
     <div class="bc-row-bot">
       ${slotItem ? benefitSlotChecksHTML(it) : benefitItemControlHTML(it)}
-      ${totalEdit}
       <span class="bc-spacer"></span>
       ${sideBtn}
     </div>
@@ -8742,7 +8844,7 @@ function benefitAddFormHTML(rec) {
   if (benefitAddFormOpenKey !== rec.id) return '';
   return `<form class="bc-add-form" id="bcAddForm" novalidate>
     <input type="text" class="bc-add-name" id="bcAddName" maxlength="50" placeholder="수령 항목 이름 (예: 포토카드)" aria-label="수령 항목 이름">
-    <label class="bc-total-wrap"><span class="bc-total-label">이 회차</span><input type="number" class="bc-total-input" id="bcAddTotal" min="1" max="20" inputmode="numeric" value="1" aria-label="이 회차 수령 항목 수량"></label>
+    <label class="bc-total-wrap"><span class="bc-total-label">수량</span><input type="number" class="bc-total-input" id="bcAddTotal" min="1" max="20" inputmode="numeric" value="1" aria-label="수령 항목 수량"></label>
     <button type="submit" class="btn soft sm" data-bc-add-save>추가</button>
     <button type="button" class="btn ghost sm" data-bc-add-cancel>취소</button>
   </form>`;
@@ -8765,7 +8867,7 @@ function benefitSectionHTML(rec) {
     ${addOpen ? benefitAddFormHTML(rec) : ''}
     ${list}
     ${benefitHiddenListHTML(rec)}
-    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. <b>○</b> 체크를 누르면 좌석별로 <b>수령 ✓</b> · <b>교환 ⇄</b>을 표시할 수 있고, 좌석이 여럿이면 좌석을 골라요. <b>도장판 누적 연동</b> 항목은 도장판에 적립된 누적 회차 기준이에요.</p>`;
+    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. <b>○</b>를 누르면 좌석별로 <b>수령 ✓</b> · <b>교환 ⇄</b>을 표시해요(좌석이 여럿이면 좌석을 골라요). <b>도장판 누적 연동</b>은 도장판에 적립된 누적 회차 기준이에요.</p>`;
 }
 
 /* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
@@ -16099,6 +16201,9 @@ function bindPanelActions() {
     els.stampsList.addEventListener('click', async (ev) => {
       const zoom = ev.target.closest('[data-zoom]');
       if (zoom) { openLightbox(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '도장판 이미지' }); return; }
+      /* 191차 — 작품 헤더 `재관람 혜택` → 재관람 공지 이미지/안내 뷰어 */
+      const revisitBtn = ev.target.closest('[data-revisit-key]');
+      if (revisitBtn) { openRevisitBenefitSheet(revisitBtn.dataset.revisitKey); return; }
       const noticeListBtn = ev.target.closest('[data-notice-list]');
       if (noticeListBtn) { openNoticeListSheet(noticeListBtn.dataset.noticeList); return; }
       const addForShow = ev.target.closest('[data-show-add]');
