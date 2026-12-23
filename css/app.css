@@ -2162,9 +2162,11 @@ span.rv-star { cursor: default; }
 /* 도장판 편집: 혜택 구간 행 */
 .ms-edit { display: flex; flex-direction: column; gap: 10px; }
 .ms-edit-row { display: flex; flex-direction: column; gap: 4px; }
-.ms-edit-main { display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px; align-items: center; }
+.ms-edit-main { display: grid; grid-template-columns: 48px minmax(0, 1fr) 54px 30px; gap: 6px; align-items: center; }
 .ms-edit-row input { min-width: 0; }
-.ms-edit-row .icon-btn { width: 28px; height: 30px; font-size: 12px; }
+.ms-edit-main .ms-at-input,
+.ms-edit-main .ms-count-input { padding: 8px 4px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ms-edit-row .icon-btn { width: 30px; height: 32px; font-size: 12px; }
 .ms-count-input { text-align: center; }
 .ms-edit-exp {
   display: flex; align-items: center; gap: 6px; padding-left: 2px;
@@ -2172,7 +2174,7 @@ span.rv-star { cursor: default; }
 }
 .ms-edit-exp input[type="date"] { flex: 0 0 auto; width: auto; min-height: 28px; padding: 3px 6px; font-size: 11px; }
 .ms-edit-head {
-  display: grid; grid-template-columns: 50px minmax(0, 1fr) 44px 28px; gap: 6px;
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 54px 30px; gap: 6px;
   margin: 0 0 4px; padding: 0 2px; font-size: 10px; font-weight: 700; color: var(--text-muted);
 }
 .ms-edit-head span:nth-child(3) { text-align: center; }
