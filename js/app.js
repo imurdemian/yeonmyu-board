@@ -333,12 +333,31 @@ function transferLabel(rec) {
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+/* v3 · 11차 — 관극 카드 후기 6종(시야 3 · 일반 3) + 시야 후기 공유.
+   예전 `review = { acting, sight, sound, memo }` 은 읽을 때 새 칸으로 옮겨 읽고,
+   저장할 때도 예전 이름(acting·sight·sound·memo)을 함께 남겨 100% 호환을 지킨다. */
+const REVIEW_SIGHT_AXES = [
+  { key: 'sight', field: 'starSight', legacy: 'sight', label: '시야' },
+  { key: 'seat', field: 'starSeat', legacy: '', label: '좌석' },
+  { key: 'sound', field: 'starSound', legacy: 'sound', label: '음향' },
+];
+const REVIEW_GENERAL_AXES = [
+  { key: 'actor', field: 'starActor', legacy: '', label: '배우' },
+  { key: 'acting', field: 'starActing', legacy: 'acting', label: '연기' },
+  { key: 'direction', field: 'starDirection', legacy: '', label: '연출' },
+];
+/* 예전 후기 모달 전용(지금은 열지 않지만 남겨 둔 코드와 호환) */
 const REVIEW_AXES = [
   { key: 'acting', label: '연기' },
   { key: 'sight', label: '시야' },
   { key: 'sound', label: '음향' },
 ];
-const REVIEW_MAX = 20000;
+const REVIEW_MAX = 10000;
+/* 시야 후기 공유 게시판(중계 워커 `yeonmyu-notice` · D1 `sight_reviews`) 기본 주소 */
+const SIGHT_DEFAULT_SERVER = 'https://yeonmyu-notice.imurdemian.workers.dev';
+const SIGHT_TIMEOUT = 15000;
+/* 관극 카드에서 펼쳐 둔 후기 패널의 기록 id (기본은 접힘) */
+let detailReviewOpenId = '';
 const DEFAULT_SLOTS = 7;
 
 function todayISO() {
@@ -428,7 +447,7 @@ const state = {
   objectUrls: [],
   photos: { receipt: null, seat: null }, // 폼에서 보여 줄 미리보기 URL
   ocrPending: null,  // 튜토리얼에서 키를 저장하면 바로 읽을 내역서
-  review: { recId: null, mode: 'edit', stars: { acting: 0, sight: 0, sound: 0 } },
+  review: { recId: null, mode: 'edit', share: true, stars: { sight: 0, seat: 0, sound: 0, actor: 0, acting: 0, direction: 0 } },
   boardDraft: null,
   /* 3단계 */
   showPage: null,           // { showId, backTo, month:{y,m}, cast:[], pickDate:'', showPast:false }
@@ -2538,9 +2557,382 @@ function openConvertSheet(rec) {
 }
 
 /* ── 관극 카드 (상세) ─────────────────────────────────────────────── */
+/* v3 · 11차 — 후기 6종(시야·좌석·음향 / 배우·연기·연출) · 2묶음 메모 · 시야 후기 공유 */
+function reviewStarOf(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  const r = Math.round(n);
+  return r >= 1 && r <= 5 ? r : 0;
+}
+
+/* rec 또는 review 객체 하나를 받아 새 필드 모양으로 정리한다.
+   옛 기록은 `sight`→starSight, `sound`→starSound, `acting`→starActing, `memo`→generalMemo 로 매핑. */
+function reviewNormalize(recOrRv) {
+  const rv = (recOrRv && recOrRv.review && typeof recOrRv.review === 'object')
+    ? recOrRv.review
+    : (recOrRv && typeof recOrRv === 'object' ? recOrRv : {});
+  const pick = (a, b) => (a === undefined || a === null ? b : a);
+  const text = (v) => String(v == null ? '' : v).slice(0, REVIEW_MAX);
+  return {
+    starSight: reviewStarOf(pick(rv.starSight, rv.sight)),
+    starSeat: reviewStarOf(rv.starSeat),
+    starSound: reviewStarOf(pick(rv.starSound, rv.sound)),
+    starActor: reviewStarOf(rv.starActor),
+    starActing: reviewStarOf(pick(rv.starActing, rv.acting)),
+    starDirection: reviewStarOf(rv.starDirection),
+    sightMemo: text(rv.sightMemo),
+    generalMemo: text(pick(rv.generalMemo, pick(rv.memo, rv.reviewMemo))),
+  };
+}
+
 function reviewHasContent(rv) {
   if (!rv) return false;
-  return !!(Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim());
+  const n = reviewNormalize(rv);
+  return !!(n.starSight || n.starSeat || n.starSound || n.starActor || n.starActing || n.starDirection
+    || n.sightMemo.trim() || n.generalMemo.trim());
+}
+
+function reviewAvgOf(values) {
+  const list = (Array.isArray(values) ? values : []).map(reviewStarOf).filter((v) => v > 0);
+  if (!list.length) return 0;
+  return Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
+}
+
+/* 접힘 한 줄 요약 — 예: `🔭 시야 ★4.7 · 🎭 일반 ★4.7` */
+function reviewSummaryText(rec) {
+  if (!reviewHasContent(rec && rec.review)) return '후기 미작성';
+  const n = reviewNormalize(rec);
+  const sAvg = reviewAvgOf([n.starSight, n.starSeat, n.starSound]);
+  const gAvg = reviewAvgOf([n.starActor, n.starActing, n.starDirection]);
+  const sTxt = sAvg ? `★${sAvg.toFixed(1)}` : '★—';
+  const gTxt = gAvg ? `★${gAvg.toFixed(1)}` : '★—';
+  return `🔭 시야 ${sTxt} · 🎭 일반 ${gTxt}`;
+}
+
+function reviewDraftFromRec(rec) {
+  const n = reviewNormalize(rec);
+  return {
+    recId: rec && rec.id ? rec.id : null,
+    mode: 'edit',
+    share: !(rec && rec.sightShare === false),
+    stars: {
+      sight: n.starSight, seat: n.starSeat, sound: n.starSound,
+      actor: n.starActor, acting: n.starActing, direction: n.starDirection,
+    },
+  };
+}
+
+function reviewStarRowHTML(ax, val) {
+  const v = reviewStarOf(val);
+  const items = [1, 2, 3, 4, 5].map((n) => `<button type="button" class="rv-star${n <= v ? ' on' : ''}" data-rv-star="${ax.key}:${n}" aria-label="${ax.label} ${n}점" aria-pressed="${n <= v ? 'true' : 'false'}">★</button>`).join('');
+  return `<div class="rv-row" data-rv-row="${ax.key}"><span class="rv-label">${ax.label}</span><span class="rv-stars">${items}</span></div>`;
+}
+
+function detailReviewArrowText(rec, open) {
+  if (open) return '[접기 ▴]';
+  return reviewHasContent(rec && rec.review) ? '[펼쳐 보기 ▾]' : '[작성하기 ▾]';
+}
+
+/* 관극 카드의 후기 섹션 — 기본 접힘 한 줄 요약 + 펼치면 6종 별점·2묶음 메모 */
+function detailReviewSectionHTML(rec) {
+  const n = reviewNormalize(rec);
+  const open = !!(rec && detailReviewOpenId && detailReviewOpenId === rec.id);
+  const share = !(rec && rec.sightShare === false);
+  const shared = !!(rec && rec.sightReviewId);
+  const anon = rec && rec.sightAnonName ? String(rec.sightAnonName) : '';
+  const sharedHTML = shared
+    ? `<span class="rv-share-status" data-rv-shared-name>공유 중${anon ? ` · ${esc(anon)}` : ''}</span>`
+    : '';
+  const sightLen = n.sightMemo.length;
+  const generalLen = n.generalMemo.length;
+  return `<div class="card-sec review-sec" id="detailReviewSec">
+        <div class="card-sec-head">
+          <span class="card-sec-title">📖 후기</span>
+        </div>
+        <button type="button" class="rv-summary${open ? ' open' : ''}" data-rv-toggle aria-expanded="${open ? 'true' : 'false'}">
+          <span class="rv-sum-text">${esc(reviewSummaryText(rec))}</span>
+          <span class="rv-sum-arrow">${esc(detailReviewArrowText(rec, open))}</span>
+        </button>
+        <div class="rv-panel" data-rv-panel ${open ? '' : 'hidden'}>
+          <label class="rv-share-row">
+            <input type="checkbox" data-rv-share ${share ? 'checked' : ''}>
+            <span class="rv-share-text">
+              <span class="rv-share-label">🔭 시야 후기 공유</span>
+              <span class="rv-share-sub">시야·좌석·음향 별점과 시야 메모를 익명 게시판에 올려요</span>
+            </span>
+          </label>
+          <div class="rv-group" data-rv-group="sight">
+            <div class="rv-group-head">
+              <span class="rv-group-title">🔭 시야 후기 세트</span>
+              ${sharedHTML}
+            </div>
+            <div class="rv-rows">${REVIEW_SIGHT_AXES.map((ax) => reviewStarRowHTML(ax, n[ax.field])).join('')}</div>
+            <div class="field rv-memo-field">
+              <label for="rvSightMemo">시야 메모</label>
+              <textarea id="rvSightMemo" data-rv-memo="sightMemo" maxlength="${REVIEW_MAX}" placeholder="무대가 잘 보이는지, 시야 각도, 좌석 편안함…">${esc(n.sightMemo)}</textarea>
+              <div class="rv-count" data-rv-count="sightMemo">${sightLen.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자</div>
+            </div>
+          </div>
+          <div class="rv-group" data-rv-group="general">
+            <div class="rv-group-head">
+              <span class="rv-group-title">🎭 일반 후기 세트</span>
+            </div>
+            <div class="rv-rows">${REVIEW_GENERAL_AXES.map((ax) => reviewStarRowHTML(ax, n[ax.field])).join('')}</div>
+            <div class="field rv-memo-field">
+              <label for="rvGeneralMemo">일반 메모</label>
+              <textarea id="rvGeneralMemo" data-rv-memo="generalMemo" maxlength="${REVIEW_MAX}" placeholder="배우·연기·연출, 인상 깊었던 장면…">${esc(n.generalMemo)}</textarea>
+              <div class="rv-count" data-rv-count="generalMemo">${generalLen.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자</div>
+            </div>
+          </div>
+          <p class="ocr-status err" data-rv-hint hidden></p>
+          <div class="rv-actions">
+            <button type="button" class="btn ghost sm" data-rv-cancel>접기</button>
+            <button type="button" class="btn primary sm" data-rv-save>저장</button>
+          </div>
+        </div>
+      </div>`;
+}
+
+/* ── 시야 후기 공유(중계 워커 `yeonmyu-notice` · /sight/reviews) ──────── */
+function sightServerUrl() {
+  return String((typeof workerUrlNow === 'function' && workerUrlNow()) || SIGHT_DEFAULT_SERVER).replace(/\/+$/, '');
+}
+
+async function sightFetch(path, { method = 'GET', payload = null, editKey = '', timeout = SIGHT_TIMEOUT } = {}) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeout) : null;
+  const headers = {};
+  if (method !== 'GET') headers['content-type'] = 'application/json';
+  if (editKey) headers['X-Edit-Key'] = editKey;
+  try {
+    const res = await fetch(`${sightServerUrl()}${path}`, {
+      method,
+      headers,
+      body: method === 'GET' ? undefined : JSON.stringify(payload || {}),
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok, status: res.status, data: data || {} };
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('시야 후기 서버 응답이 너무 늦어요.');
+    throw new Error('시야 후기 서버에 닿지 못했어요.');
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function sightNewEditKey() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch (_) { /* noop */ }
+  const rand = () => Math.random().toString(36).slice(2);
+  return `ymv3-${Date.now().toString(36)}-${rand()}${rand()}`.slice(0, 64);
+}
+
+/* 좌석 정보(내 좌석 기준 첫 자리) → seatLabel(표시) · seatKey(정규화 키) */
+function sightSeatInfoOf(rec) {
+  if (!rec) return { seatLabel: '', seatKey: '' };
+  let seat = '';
+  let own = [];
+  try { own = ownSeatItemsOf(rec); } catch (_) { own = []; }
+  for (const it of own) {
+    const s = String((it && it.seat) || '').trim();
+    if (s) { seat = s; break; }
+  }
+  if (!seat) {
+    const raw = String(rec.seat || '').trim();
+    if (raw) seat = raw.split(/[·、,]/)[0].trim();
+  }
+  seat = seat.replace(/\s+/g, ' ').trim().slice(0, 120);
+  return { seatLabel: seat, seatKey: db.normSeatKey(seat).slice(0, 160) };
+}
+
+/* 관극 표식 watchedBadge — `YYMMDD` + `D`/`N`/`MD`.
+   같은 날 2회차 이상이면 188차 stampSessionDnLabel 규칙을 그대로 쓰고,
+   하루 1회차면 시각 기준(17시 전 D · 22시 이후 MD · 그 밖 N), 시각을 모르면 null. */
+function sightWatchedBadgeOf(rec) {
+  const d = parseISO(rec && rec.date);
+  if (!d) return null;
+  const yymmdd = `${String(d.getFullYear()).slice(-2)}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+  let slot = '';
+  try { slot = stampSessionDnLabel(rec) || ''; } catch (_) { slot = ''; }
+  if (!slot) {
+    const t = normTime(rec && rec.time);
+    if (!t) return null;
+    if (t >= STAMP_DN_LATE) slot = 'MD';
+    else slot = Number(t.slice(0, 2)) < SESSION_MATINEE_BEFORE_HOUR ? 'D' : 'N';
+  }
+  return `${yymmdd}${slot}`;
+}
+
+function sightReviewPayload(rec, rv, seatInfo) {
+  const show = (typeof showFor === 'function' && showFor(rec)) || {};
+  const showId = String(recordShowId(rec) || rec.showId || '').trim().slice(0, 80);
+  const showTitle = String(rec.showTitle || show.title || '').trim().slice(0, 120);
+  return {
+    showId,
+    showTitle,
+    venueId: String(show.venueId || '').trim().slice(0, 80),
+    seatKey: seatInfo.seatKey,
+    seatLabel: seatInfo.seatLabel,
+    starSight: rv.starSight,
+    starSeat: rv.starSeat,
+    starSound: rv.starSound,
+    memo: String(rv.sightMemo || '').slice(0, REVIEW_MAX),
+    watchedBadge: sightWatchedBadgeOf(rec),
+  };
+}
+
+/* 공유 등록(POST) 또는 수정(PUT). 성공하면 rec 에 저장할 sync 필드를 돌려준다. */
+async function sightShareSave(rec, rv, seatInfo) {
+  const payload = sightReviewPayload(rec, rv, seatInfo);
+  if (!payload.showId || !payload.showTitle) {
+    return { ok: false, reason: 'no-show', error: '공연 정보가 연결된 기록만 시야 후기를 공유할 수 있어요.' };
+  }
+  const now = new Date().toISOString();
+  let editKey = String(rec.sightEditKey || '').trim();
+  if (editKey.length < 8 || editKey.length > 256) editKey = sightNewEditKey();
+  if (rec.sightReviewId) {
+    const res = await sightFetch(`/sight/reviews/${encodeURIComponent(rec.sightReviewId)}`, { method: 'PUT', payload, editKey });
+    if (res.ok && res.data && res.data.ok) {
+      return {
+        ok: true, kind: 'updated',
+        fields: {
+          sightEditKey: editKey,
+          sightAnonName: res.data.anonName || rec.sightAnonName || '',
+          sightSeq: Number(res.data.seq) || rec.sightSeq || 0,
+          sightSyncedAt: now,
+        },
+      };
+    }
+    if (res.status !== 404) {
+      return { ok: false, kind: 'updated', status: res.status, error: (res.data && res.data.error) || `HTTP ${res.status}` };
+    }
+    /* 404 — 서버에서 이미 지워졌다. 새 후기로 다시 등록한다. */
+  }
+  const created = await sightFetch('/sight/reviews', { method: 'POST', payload: { ...payload, editKey }, editKey });
+  if (created.ok && created.data && created.data.ok) {
+    return {
+      ok: true, kind: 'created',
+      fields: {
+        sightReviewId: created.data.id,
+        sightAnonName: created.data.anonName || '',
+        sightSeq: Number(created.data.seq) || 0,
+        sightEditKey: editKey,
+        sightSyncedAt: now,
+      },
+    };
+  }
+  return { ok: false, kind: 'created', status: created.status, error: (created.data && created.data.error) || `HTTP ${created.status}` };
+}
+
+async function sightShareDelete(rec) {
+  const id = String((rec && rec.sightReviewId) || '').trim();
+  if (!id) return { ok: true, kind: 'none' };
+  const editKey = String(rec.sightEditKey || '').trim();
+  if (!editKey) return { ok: false, status: 403, error: '수정 키가 없어요.' };
+  const res = await sightFetch(`/sight/reviews/${encodeURIComponent(id)}`, { method: 'DELETE', editKey, payload: { editKey } });
+  if (res.ok || res.status === 404) return { ok: true };
+  return { ok: false, status: res.status, error: (res.data && res.data.error) || `HTTP ${res.status}` };
+}
+
+function refreshDetailReviewSection(bodyEl, rec, { keepOpen = false } = {}) {
+  const sec = bodyEl && bodyEl.querySelector('#detailReviewSec');
+  if (!sec || !rec) return;
+  if (keepOpen) detailReviewOpenId = rec.id;
+  if (!state.review || state.review.recId !== rec.id) state.review = reviewDraftFromRec(rec);
+  sec.outerHTML = detailReviewSectionHTML(rec);
+}
+
+/* 관극 카드의 후기 저장 — 기기에 먼저 저장하고, 조건이 맞으면 시야 후기를 공유/수정/해제한다. */
+async function saveInlineReview(recId, bodyEl) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return;
+  const draft = (state.review && state.review.recId === recId) ? state.review : reviewDraftFromRec(rec);
+  const stars = draft.stars || {};
+  const memoEl = (k) => (bodyEl ? bodyEl.querySelector(`[data-rv-memo="${k}"]`) : null);
+  const sightMemo = String((memoEl('sightMemo') || {}).value || '').slice(0, REVIEW_MAX);
+  const generalMemo = String((memoEl('generalMemo') || {}).value || '').slice(0, REVIEW_MAX);
+  const share = draft.share !== false;
+  const sSight = reviewStarOf(stars.sight);
+  const sSeat = reviewStarOf(stars.seat);
+  const sSound = reviewStarOf(stars.sound);
+  const sActor = reviewStarOf(stars.actor);
+  const sActing = reviewStarOf(stars.acting);
+  const sDirection = reviewStarOf(stars.direction);
+  const now = new Date().toISOString();
+  const review = {
+    starSight: sSight, starSeat: sSeat, starSound: sSound,
+    starActor: sActor, starActing: sActing, starDirection: sDirection,
+    sightMemo, generalMemo,
+    /* 예전 필드 이름도 함께 저장 — 과거 버전·백업·병합 100% 호환 */
+    acting: sActing, sight: sSight, sound: sSound, memo: generalMemo,
+    updatedAt: now,
+  };
+  let nextRec = { ...rec, review, sightShare: share, updatedAt: now };
+  await db.put('records', nextRec);
+  await loadAll();
+
+  let message = '후기를 저장했어요.';
+  let icon = '📖';
+  try {
+    if (share) {
+      const seatInfo = sightSeatInfoOf(rec);
+      const sightFilled = sSight >= 1 && sSeat >= 1 && sSound >= 1;
+      const hasShow = !!(recordShowId(rec) || rec.showId) && !!String(rec.showTitle || '').trim();
+      const hadId = !!nextRec.sightReviewId;
+      if (!hasShow) {
+        message = '공연 정보가 연결된 기록만 시야 후기를 공유할 수 있어요. 후기는 기기에 저장했어요.';
+        icon = '⚠️';
+      } else if (!seatInfo.seatLabel) {
+        message = '좌석 정보를 입력해야 시야 후기를 공유할 수 있어요. 후기는 기기에 저장했어요.';
+        icon = '💺';
+      } else if (!sightFilled) {
+        message = `${hadId ? '시야 후기 공유를 갱신하려면' : '시야 후기를 공유하려면'} 시야·좌석·음향 별점을 모두 채워 주세요. 후기는 기기에 저장했어요.`;
+        icon = '🔭';
+      } else {
+        /* 수정 키는 네트워크 실패를 겪어도 다시 쓸 수 있게 보내기 전에 기기에 먼저 저장한다 */
+        if (!String(nextRec.sightEditKey || '').trim()) {
+          nextRec.sightEditKey = sightNewEditKey();
+          await db.put('records', nextRec);
+        }
+        const saved = await sightShareSave(nextRec, reviewNormalize(review), seatInfo);
+        if (saved.ok) {
+          nextRec = { ...nextRec, ...saved.fields };
+          await db.put('records', nextRec);
+          await loadAll();
+          const anon = nextRec.sightAnonName ? ` · ${nextRec.sightAnonName}` : '';
+          message = saved.kind === 'created' ? `시야 후기를 공유했어요${anon}` : `시야 후기 공유를 수정했어요${anon}`;
+          icon = '🔭';
+        } else {
+          message = `후기는 기기에 저장했어요. 시야 후기 공유${hadId ? ' 수정' : ''}은 잠시 뒤 다시 시도해 주세요.`;
+          icon = '⚠️';
+        }
+      }
+    } else if (nextRec.sightReviewId) {
+      const del = await sightShareDelete(nextRec);
+      if (del.ok) {
+        nextRec = { ...nextRec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '' };
+        await db.put('records', nextRec);
+        await loadAll();
+        message = '후기를 저장하고 시야 후기 공유를 해제했어요.';
+        icon = '🔓';
+      } else {
+        message = '후기는 기기에 저장했어요. 시야 후기 공유 해제는 잠시 뒤 다시 시도해 주세요.';
+        icon = '⚠️';
+      }
+    }
+  } catch (err) {
+    console.warn('[sight] share sync', err);
+    message = '후기는 기기에 저장했어요. 공유 서버에 닿지 못해 잠시 뒤 다시 시도해 주세요.';
+    icon = '⚠️';
+  }
+  await loadAll();
+  const fresh = state.records.find((r) => r.id === recId) || nextRec;
+  detailReviewOpenId = recId;
+  refreshDetailReviewSection(bodyEl, fresh, { keepOpen: true });
+  toast(message, icon);
 }
 
 /* 관극 카드의 내역서·좌석표는 상단 버튼(`🧾 예매내역서 보기` / `💺 좌석표 보기`) 하나로만
@@ -2561,7 +2953,9 @@ function openDetail(id) {
   benefitAddFormOpenKey = '';
   const st = STATUS[rec.status] || STATUS.planned;
   const show = showFor(rec) || {};
-  const rv = reviewHasContent(rec.review) ? rec.review : null;
+  /* v3 · 11차 — 후기 패널은 카드를 새로 열 때 접힘, 편집 초안은 기록에서 읽는다 */
+  detailReviewOpenId = '';
+  state.review = reviewDraftFromRec(rec);
   const castNames = Array.isArray(show.cast)
     ? show.cast.map((c) => (typeof c === 'string' ? c : c && c.name)).filter(Boolean)
     : [];
@@ -2705,16 +3099,7 @@ function openDetail(id) {
         <input type="file" id="castFile" accept="image/*">
       </div>
 
-      <div class="card-sec">
-        <div class="card-sec-head">
-          <span class="card-sec-title">📖 후기</span>
-          <button type="button" class="btn ghost sm" data-act="review">${rv ? '📝 후기 수정' : '✍️ 후기 작성'}</button>
-        </div>
-        ${rv
-          ? `<div class="rv-rows">${readOnlyStars(rv)}</div>
-             ${String(rv.memo || '').trim() ? `<div class="memo-box">${esc(rv.memo)}</div>` : '<p class="field-hint">메모는 비어 있어요.</p>'}`
-          : '<p class="field-hint">연기·시야·음향 별점과 메모를 20,000자까지 남길 수 있어요.</p>'}
-      </div>
+      ${detailReviewSectionHTML(rec)}
 
       <div class="card-sec">
         <div class="card-sec-head">
@@ -3260,6 +3645,9 @@ function openDetail(id) {
       /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
       modalCleanup = () => {
         bodyEl.removeEventListener('click', onBodyClick);
+        bodyEl.removeEventListener('click', onReviewClick);
+        bodyEl.removeEventListener('input', onReviewInput);
+        bodyEl.removeEventListener('change', onReviewChange);
         bodyEl.removeEventListener('click', onBenefitClick);
         bodyEl.removeEventListener('change', onBenefitChange);
         bodyEl.removeEventListener('input', onBenefitInput);
@@ -3298,11 +3686,20 @@ function openDetail(id) {
           danger: true,
           onConfirm: async () => {
             /* 94차 — 삭제한 일정의 도장판 배정·좌석별 설정을 같은 예매번호의 남은 일정으로 승계한다 */
-            const { successor } = await deleteRecordWithStampSuccession(rec);
+            /* v3 · 11차 — 공유한 시야 후기(sightReviewId)가 있으면 서버에서도 지운다(실패해도 로컬 삭제는 진행)
+               카드 안에서 후기를 저장한 직후에는 rec 캡처가 저장 전일 수 있어 state 의 최신 기록을 쓴다 */
+            const delTarget = state.records.find((r) => r.id === rec.id) || rec;
+            const { successor, sightShareId, sightDeleteOk } = await deleteRecordWithStampSuccession(delTarget);
             await loadAll();
             closeModal();
             renderAll();
-            toast(successor ? '도장판 적립을 같은 예매번호의 남은 일정으로 옮겼어요' : '기록을 지웠어요.', successor ? '🎟️' : '🗑️');
+            if (sightShareId && !sightDeleteOk) {
+              toast('기록은 지웠지만 공유한 시야 후기는 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+            } else if (successor) {
+              toast('도장판 적립을 같은 예매번호의 남은 일정으로 옮겼어요', '🎟️');
+            } else {
+              toast(sightShareId ? '기록과 공유한 시야 후기를 지웠어요.' : '기록을 지웠어요.', '🗑️');
+            }
           },
         });
       });
@@ -3325,8 +3722,95 @@ function openDetail(id) {
         }
       });
 
-      /* 112차 — `후기 보기` 대신 `후기 수정`: 누르면 바로 편집 모달이 열린다 */
-      bodyEl.querySelector('[data-act="review"]').addEventListener('click', () => openReview(rec.id, 'edit'));
+      /* 112차 — `후기 보기` 대신 `후기 수정`: 누르면 바로 편집 모달이 열린다
+         v3 · 11차 — 관극 카드 안 접힘/펼침 후기 패널(6종 별점·2묶음 메모·시야 후기 공유)로 대체 */
+      const freshRec = () => state.records.find((r) => r.id === rec.id) || rec;
+      const closeReviewPanel = (toggle) => {
+        const panel = bodyEl.querySelector('[data-rv-panel]');
+        if (panel) panel.hidden = true;
+        detailReviewOpenId = '';
+        if (toggle) {
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.classList.remove('open');
+          const arrow = toggle.querySelector('.rv-sum-arrow');
+          if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), false);
+        }
+      };
+      const onReviewClick = (ev) => {
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        const toggle = t.closest('[data-rv-toggle]');
+        if (toggle) {
+          ev.preventDefault();
+          const panel = bodyEl.querySelector('[data-rv-panel]');
+          if (!panel) return;
+          const willOpen = panel.hidden;
+          panel.hidden = !willOpen;
+          toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          toggle.classList.toggle('open', willOpen);
+          detailReviewOpenId = willOpen ? rec.id : '';
+          const arrow = toggle.querySelector('.rv-sum-arrow');
+          if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), willOpen);
+          return;
+        }
+        const star = t.closest('[data-rv-star]');
+        if (star) {
+          ev.preventDefault();
+          const [key, nRaw] = String(star.dataset.rvStar || '').split(':');
+          const n = Number(nRaw) || 0;
+          if (!state.review || state.review.recId !== rec.id) state.review = reviewDraftFromRec(freshRec());
+          if (!state.review.stars) state.review.stars = {};
+          state.review.stars[key] = Number(state.review.stars[key]) === n ? 0 : n;
+          const val = Number(state.review.stars[key]) || 0;
+          const row = star.closest('[data-rv-row]') || bodyEl;
+          row.querySelectorAll('[data-rv-star]').forEach((b) => {
+            const bn = Number(String(b.dataset.rvStar || '').split(':')[1]) || 0;
+            b.classList.toggle('on', bn <= val);
+            b.setAttribute('aria-pressed', bn <= val ? 'true' : 'false');
+          });
+          const hint = bodyEl.querySelector('[data-rv-hint]');
+          if (hint) hint.hidden = true;
+          return;
+        }
+        if (t.closest('[data-rv-cancel]')) {
+          ev.preventDefault();
+          closeReviewPanel(bodyEl.querySelector('[data-rv-toggle]'));
+          return;
+        }
+        const saveBtn = t.closest('[data-rv-save]');
+        if (saveBtn) {
+          ev.preventDefault();
+          if (saveBtn.disabled) return;
+          saveBtn.disabled = true;
+          saveInlineReview(rec.id, bodyEl).finally(() => {
+            const b = bodyEl.querySelector('[data-rv-save]');
+            if (b) b.disabled = false;
+          });
+        }
+      };
+      const onReviewInput = (ev) => {
+        const t = ev.target;
+        if (!t || !t.dataset || !t.dataset.rvMemo) return;
+        const key = t.dataset.rvMemo;
+        const count = bodyEl.querySelector(`[data-rv-count="${key}"]`);
+        if (count) {
+          const len = String(t.value || '').length;
+          count.textContent = `${len.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자`;
+        }
+      };
+      const onReviewChange = (ev) => {
+        const t = ev.target;
+        if (!t || !t.dataset || t.dataset.rvShare === undefined) return;
+        if (!state.review || state.review.recId !== rec.id) state.review = reviewDraftFromRec(freshRec());
+        state.review.share = !!t.checked;
+        if (t.checked) {
+          const seatInfo = sightSeatInfoOf(freshRec());
+          if (!seatInfo.seatLabel) toast('좌석 정보를 입력해야 시야 후기를 공유할 수 있어요.', '💺');
+        }
+      };
+      bodyEl.addEventListener('click', onReviewClick);
+      bodyEl.addEventListener('input', onReviewInput);
+      bodyEl.addEventListener('change', onReviewChange);
 
       bodyEl.querySelector('[data-act="board"]').addEventListener('click', () => {
         const nowBoards = stampBoardsForShow(showRefId, rec.showTitle || '');
@@ -3884,11 +4368,11 @@ function openReview(recId, mode) {
     },
   };
   $('#rvTitle').textContent = `${mode === 'view' ? '📖 후기 보기' : (reviewHasContent(saved) ? '📝 후기 수정' : '✍️ 후기 작성')} · ${rec.showTitle || '관극'}`;
-  $('#rvSub').textContent = `${String(rec.date || '').replace(/-/g, '.')} ${rec.time || ''} · 별점은 비워 두어도 저장돼요. 메모는 20,000자까지 쓸 수 있어요.`;
+  $('#rvSub').textContent = `${String(rec.date || '').replace(/-/g, '.')} ${rec.time || ''} · 별점은 비워 두어도 저장돼요. 메모는 10,000자까지 쓸 수 있어요.`;
   const memo = String(saved.memo || '');
   $('#rvMemo').value = memo;
   $('#rvMemoView').textContent = memo.trim() || '메모는 비어 있어요.';
-  $('#rvCount').textContent = `${memo.length.toLocaleString('ko-KR')} / 20,000자`;
+  $('#rvCount').textContent = `${memo.length.toLocaleString('ko-KR')} / 10,000자`;
   $('#rvHint').hidden = true;
   setReviewMode(mode === 'view');
   els.reviewOverlay.hidden = false;
@@ -9062,7 +9546,7 @@ function recordStampWeight(rec, refs) {
   if (refs.placed.has(rec.id)) w += 2;
   if (Array.isArray(rec.stampEntries) && rec.stampEntries.some((e) => e && ((e.mode && e.mode !== 'auto') || e.boardId || (Number(e.count) || 1) > 1 || (Array.isArray(e.carry) && e.carry.length)))) w += 2;
   const rv = rec.review;
-  if (rv && (Number(rv.acting) || Number(rv.sight) || Number(rv.sound) || String(rv.memo || '').trim())) w += 1;
+  if (rv && reviewHasContent(rv)) w += 1;
   if (rec.receiptImage || rec.seatImage || rec.castImage) w += 0.5;
   return w;
 }
@@ -9223,7 +9707,19 @@ async function deleteRecordWithStampSuccession(rec) {
   }
 
   await db.remove('records', rec.id);
-  return { successor, moved: !!successor };
+  /* v3 · 11차 — 공유한 시야 후기가 있으면 서버 행도 지우려 시도한다(실패해도 로컬 삭제는 막지 않는다) */
+  let sightShareId = String(rec.sightReviewId || '').trim();
+  let sightDeleteOk = true;
+  if (sightShareId) {
+    try {
+      const del = await sightShareDelete(rec);
+      sightDeleteOk = !!del.ok;
+    } catch (err) {
+      console.warn('[sight] delete on record remove', err);
+      sightDeleteOk = false;
+    }
+  }
+  return { successor, moved: !!successor, sightShareId, sightDeleteOk };
 }
 
 /* ══ 3단계: 공연정보 페이지 · 공용 카탈로그 ═════════════════════════ */
@@ -18025,7 +18521,7 @@ function bindEvents() {
   $('#rvFootView [data-rv="edit"]').addEventListener('click', () => setReviewMode(false));
   $('#rvMemo').addEventListener('input', (ev) => {
     const len = String(ev.currentTarget.value || '').length;
-    $('#rvCount').textContent = `${len.toLocaleString('ko-KR')} / 20,000자`;
+    $('#rvCount').textContent = `${len.toLocaleString('ko-KR')} / 10,000자`;
   });
 
   els.overlay.addEventListener('click', (ev) => {
@@ -18423,6 +18919,18 @@ window.YMB = {
   openBenefitUseSheet,
   saveBoardBenefitUses,
   saveMilestoneUsed,
+  /* v3 · 11차 — 관극 카드 후기 6종 · 시야 후기 공유 (검증용 손잡이) */
+  reviewNormalize,
+  reviewHasContent,
+  reviewSummaryText,
+  detailReviewSectionHTML,
+  sightSeatInfoOf,
+  sightWatchedBadgeOf,
+  sightServerUrl,
+  sightShareSave,
+  sightShareDelete,
+  saveInlineReview,
+  SIGHT_DEFAULT_SERVER,
 };
 
 init();
