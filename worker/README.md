@@ -46,7 +46,27 @@ npx wrangler@latest deploy
   · `shows.json` 은 워커가 고치지 않습니다 — 저장소 Actions 가 PR 브랜치에서 반영합니다.
   · 오리진 확인 · `kind`(vendor/grade/vendor-grade) · `mimeType`(JPEG/PNG/WebP) · 이미지 2MB(base64)/1.5MB(원본) 상한 · 출처 링크는 http(s)만 · 작품명 필수.
 - `POST /admin/catalog-patch` (68차) — 관리자 모드 편집 내용을 공용 DB 패치 파일로 커밋
-- 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, DELETE, OPTIONS`).
+- 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, PUT, DELETE, OPTIONS`).
+- **시야 후기 공유 게시판 (v3 · 10차 · 2.11.0 · D1 `REQ_DB` 의 `sight_reviews` 표 · `schema-sight.sql`)**
+  - `GET /sight/summary?showId=…` → `{ ok, showId, seats:[{ seatKey, seatLabel, avg, avgSight, avgSeat, avgSound, count }], total, version }`
+    · `avg` = (시야+좌석+음향)/3, 별점 평균은 모두 소수점 1자리
+  - `GET /sight/reviews?showId=…&seatKey=…&page=1&limit=10` → `{ ok, showId, seatKey, items[], total, page, limit, totalPages, version }`
+    · 최근순(`created_at DESC, seq DESC`) 10개/쪽 · `limit` 최대 50 · `seatKey` 를 빼면 작품 전체 · **`edit_key_hash` 는 어떤 응답에도 넣지 않는다**
+  - `POST /sight/reviews` — `{ showId, showTitle, venueId?, seatKey, seatLabel, starSight, starSeat, starSound, memo?, watchedBadge?, editKey }`
+    → `{ ok, id, seq, anonName, createdAt, version }` · 공연별 `seq = MAX(seq)+1` 을 INSERT 한 문장에서 원자 발급(동시 겹침은 `UNIQUE(show_id, seq)` 로 거절된 쪽이 재시도, 최대 8회) · `anonName` = `${showTitle}${seq}`
+  - `PUT /sight/reviews/:id` — `X-Edit-Key` 헤더 또는 JSON `editKey` 검증(`SHA-256 === edit_key_hash`, 다르면 403). 바꿀 수 있는 칸: `starSight`·`starSeat`·`starSound`·`memo`·`seatKey`·`seatLabel`·`watchedBadge`
+    → `{ ok, id, seq, anonName, updatedAt, item, version }`
+  - `DELETE /sight/reviews/:id` — `X-Edit-Key` 헤더 또는 JSON `editKey` 검증 후 삭제 → `{ ok, deleted:true, id, seq, version }`
+  - 검증: 별점 정수 1~5 · `memo` 최대 10,000자(기본 '') · `watchedBadge` 는 `YYMMDD`+`D`/`N`/`MD`(단독 등록은 `null`) · `editKey` 8~256자 · 요청 본문 128KB
+  - 표는 `yeonmyu-notice` 가 이미 쓰는 D1 `yeonmyu-requests`(`REQ_DB`)에 함께 둔다. `GET /health` 에 `hasSightDb` 추가. 표가 없으면 첫 시야 요청 때 워커가 스스로 만든다(`sightDbEnsure`, `update_requests` 와 같은 방식).
+  - CORS 허용 헤더에 `x-edit-key`, 메서드에 `PUT` 추가.
+
+## 2.11.0 (v3 · 10차) — 시야 후기 공유 게시판
+
+- 표 `sight_reviews`(`worker/schema-sight.sql`) — `show_id`·`seat_key`·`seq`(공연별 익명 번호, `UNIQUE(show_id, seq)`)·`anon_name`(`${show_title}${seq}`)·별점 3종(1~5)·`memo`(10,000자)·`watched_badge`(`YYMMDD`+`D`/`N`/`MD` 또는 NULL)·`edit_key_hash`·`created_at`·`updated_at`.
+  인덱스 `idx_sight_show_seat(show_id, seat_key, created_at DESC)` · `idx_sight_show(show_id)`.
+- 경로 5개: `GET /sight/summary` · `GET /sight/reviews` · `POST /sight/reviews` · `PUT /sight/reviews/:id` · `DELETE /sight/reviews/:id`.
+- `GET /health` 에 `hasSightDb` 추가. 프런트엔드 UI(`시야` 탭·관극 카드 별점 개편)는 2·3단계에서 따로 올린다.
 
 ## 2.9.0 (68차) — 관리자 모드 편집 → 공용 DB 자동 반영
 

@@ -13,7 +13,13 @@
         DELETE /friends/share      — 공유 끄기(행 즉시 삭제)
         POST   /friends/rotate     — 공유 코드 재발급
      4) POST   /contribute-seatmap — 앱에서 올린 좌석배치도를 저장소 PR 로 올린다(57차)
-     4) 그 밖의 경로는 404.
+     5) 시야 후기 공유 게시판 (v3 · 10차 · D1 `sight_reviews`)
+        GET    /sight/summary?showId=…          — 좌석별 평균 별점·개수
+        GET    /sight/reviews?showId=…&seatKey=…&page=1&limit=10 — 최근순 10개/쪽
+        POST   /sight/reviews                   — 후기 등록(공연별 익명 번호 원자 발급)
+        PUT    /sight/reviews/:id               — 후기 수정(editKey 해시 검증)
+        DELETE /sight/reviews/:id               — 후기 삭제(editKey 해시 검증)
+     6) 그 밖의 경로는 404.
 
    브라우저에서 직접 못 읽는 이유(2026-12-14 실측)
      · X·공홈 페이지는 CORS 를 열어 두지 않아 `fetch` 가 막힌다.
@@ -26,7 +32,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.10.0';
+const VERSION = '2.11.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -70,8 +76,8 @@ function corsHeaders(origin, env) {
   const list = allowedOrigins(env);
   const ok = !!origin && (list.includes(origin) || LOCAL_ORIGIN.test(origin));
   const h = {
-    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'content-type, x-admin-key, x-collector-key',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'content-type, x-admin-key, x-collector-key, x-edit-key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -2028,6 +2034,473 @@ async function handleFriendShareGet(request, env, origin, rawCode) {
   return json(friendShareView(row), 200, origin, env);
 }
 
+/* ══ v3 · 10차 — 시야 후기 공유 게시판 (D1 `sight_reviews`) ════════════════
+   표는 `worker/schema-sight.sql`. `yeonmyu-notice` 가 이미 쓰는 D1 바인딩
+   `REQ_DB`(yeonmyu-requests)에 함께 둔다(새 D1·추가 요금 없음).
+     · 익명 번호 `seq` 는 공연별 1, 2, 3… — INSERT 한 문장 안에서 `MAX(seq)+1` 을
+       뽑아 원자적으로 발급하고, 동시에 겹치면 UNIQUE(show_id, seq) 로 거절된 쪽이
+       다시 시도한다. `anon_name` = `${show_title}${seq}`.
+     · 수정·삭제 권한은 작성 기기가 만든 랜덤 `editKey` — 서버는 SHA-256 해시만 저장하고
+       어떤 응답에도 넣지 않는다.
+     · `watched_badge` 는 관극 카드에서 공유한 후기면 `YYMMDD`+`D`/`N`/`MD`, 단독 등록은 NULL. */
+
+const SIGHT_MAX_BODY = 128 * 1024;      // 요청 본문 상한(메모 10,000자 포함)
+const SIGHT_MEMO_MAX = 10000;          // 시야 메모 최대 글자 수
+const SIGHT_SHOW_ID_MAX = 80;
+const SIGHT_SHOW_TITLE_MAX = 120;
+const SIGHT_VENUE_ID_MAX = 80;
+const SIGHT_SEAT_KEY_MAX = 160;
+const SIGHT_SEAT_LABEL_MAX = 120;
+const SIGHT_EDIT_KEY_MIN = 8;
+const SIGHT_EDIT_KEY_MAX = 256;
+const SIGHT_LIMIT_DEFAULT = 10;
+const SIGHT_LIMIT_MAX = 50;
+const SIGHT_BADGE_RE = /^\d{6}(MD|D|N)$/;
+const SIGHT_SEQ_RETRIES = 8;
+const SIGHT_COLS = 'id, show_id, show_title, venue_id, seat_key, seat_label, seq, anon_name, star_sight, star_seat, star_sound, memo, watched_badge, created_at, updated_at';
+const SIGHT_SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS sight_reviews (
+    id TEXT PRIMARY KEY,
+    show_id TEXT NOT NULL,
+    show_title TEXT NOT NULL,
+    venue_id TEXT,
+    seat_key TEXT NOT NULL,
+    seat_label TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    anon_name TEXT NOT NULL,
+    star_sight INTEGER NOT NULL,
+    star_seat INTEGER NOT NULL,
+    star_sound INTEGER NOT NULL,
+    memo TEXT NOT NULL DEFAULT '',
+    watched_badge TEXT,
+    edit_key_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (show_id, seq)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_sight_show_seat ON sight_reviews (show_id, seat_key, created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_sight_show ON sight_reviews (show_id)',
+];
+
+let sightReadyAt = 0;
+
+function sightDb(env) { return (env && env.REQ_DB) || null; }
+
+function sightDbMissing(origin, env) {
+  return json({
+    ok: false,
+    error: '시야 후기 저장소(D1)가 아직 연결되지 않았어요.',
+    reason: 'no-db',
+    hasSightDb: false,
+    version: VERSION,
+  }, 503, origin, env);
+}
+
+/* 표가 없으면 한 번 만든다(기존 `update_requests` 와 같은 방식).
+   한 번 확인되면 이 인스턴스에서는 다시 확인하지 않는다. */
+async function sightDbEnsure(env) {
+  const db = sightDb(env);
+  if (!db) throw new Error('no-db');
+  for (const sql of SIGHT_SCHEMA_SQL) {
+    try {
+      await db.prepare(sql).run();
+    } catch (err) {
+      if (!/already exists|duplicate column/i.test(str(err && err.message))) throw err;
+    }
+  }
+}
+
+async function sightDbReady(env) {
+  const db = sightDb(env);
+  if (!db) return false;
+  if (sightReadyAt) return true;
+  try {
+    const row = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sight_reviews'").first();
+    if (!row) await sightDbEnsure(env);
+    sightReadyAt = Date.now();
+    return true;
+  } catch (err) {
+    console.error('[sight/db]', str(err && err.message));
+    return false;
+  }
+}
+
+function sightBadRequest(origin, env, error, field) {
+  return json({ ok: false, error, reason: 'bad-request', ...(field ? { field } : {}) }, 400, origin, env);
+}
+
+function sightNotFound(origin, env) {
+  return json({
+    ok: false,
+    error: '후기를 찾지 못했어요. 이미 삭제되었을 수 있어요.',
+    reason: 'not-found',
+  }, 404, origin, env);
+}
+
+function sightForbidden(origin, env, error) {
+  return json({ ok: false, error, reason: 'bad-key' }, 403, origin, env);
+}
+
+function sightStarValue(value) {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
+}
+
+function sightMemoValue(value) {
+  if (value === null || value === undefined) return { ok: true, value: '' };
+  if (typeof value !== 'string') return { ok: false };
+  if ([...value].length > SIGHT_MEMO_MAX) return { ok: false, tooLong: true };
+  return { ok: true, value };
+}
+
+function sightBadgeValue(value) {
+  const s = str(value).toUpperCase();
+  if (!s) return { ok: true, value: null };
+  if (!SIGHT_BADGE_RE.test(s)) return { ok: false };
+  const mm = Number(s.slice(2, 4));
+  const dd = Number(s.slice(4, 6));
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return { ok: false };
+  return { ok: true, value: s };
+}
+
+function sightEditKeyOf(request, body) {
+  const fromHeader = str(request.headers.get('X-Edit-Key'));
+  if (fromHeader) return fromHeader;
+  return typeof (body && body.editKey) === 'string' ? body.editKey : '';
+}
+
+function sightRound1(value) { return Math.round(value * 10) / 10; }
+
+/* 공개용 후기 한 건 — edit_key_hash 는 절대 넣지 않는다 */
+function sightReviewView(row) {
+  const starSight = Number(row.star_sight) || 0;
+  const starSeat = Number(row.star_seat) || 0;
+  const starSound = Number(row.star_sound) || 0;
+  return {
+    id: str(row.id),
+    showId: str(row.show_id),
+    showTitle: str(row.show_title),
+    venueId: row.venue_id == null || row.venue_id === '' ? null : str(row.venue_id),
+    seatKey: str(row.seat_key),
+    seatLabel: str(row.seat_label),
+    seq: Number(row.seq) || 0,
+    anonName: str(row.anon_name),
+    starSight,
+    starSeat,
+    starSound,
+    avg: sightRound1((starSight + starSeat + starSound) / 3),
+    memo: row.memo == null ? '' : String(row.memo),
+    watchedBadge: row.watched_badge ? str(row.watched_badge) : null,
+    createdAt: str(row.created_at),
+    updatedAt: str(row.updated_at),
+  };
+}
+
+async function sightRowGet(env, id) {
+  return sightDb(env).prepare(`SELECT ${SIGHT_COLS} FROM sight_reviews WHERE id = ?1`).bind(id).first();
+}
+
+async function sightAuthRow(env, id) {
+  return sightDb(env).prepare(`SELECT ${SIGHT_COLS}, edit_key_hash FROM sight_reviews WHERE id = ?1`).bind(id).first();
+}
+
+/* GET /sight/summary?showId=… — 좌석별 평균 별점·개수 */
+async function handleSightSummary(request, env, origin, url) {
+  if (!(await sightDbReady(env))) return sightDbMissing(origin, env);
+  const showId = str(url.searchParams.get('showId'));
+  if (!showId) return sightBadRequest(origin, env, 'showId 가 없어요.', 'showId');
+  if (showId.length > SIGHT_SHOW_ID_MAX) return sightBadRequest(origin, env, 'showId 가 너무 길어요.', 'showId');
+  const res = await sightDb(env).prepare(
+    `SELECT s.seat_key AS seat_key,
+            (SELECT s2.seat_label FROM sight_reviews s2
+              WHERE s2.show_id = s.show_id AND s2.seat_key = s.seat_key
+              ORDER BY s2.created_at DESC, s2.seq DESC LIMIT 1) AS seat_label,
+            SUM(s.star_sight) AS sum_sight,
+            SUM(s.star_seat) AS sum_seat,
+            SUM(s.star_sound) AS sum_sound,
+            COUNT(*) AS cnt
+       FROM sight_reviews s
+      WHERE s.show_id = ?1
+      GROUP BY s.seat_key
+      ORDER BY s.seat_key`,
+  ).bind(showId).all();
+  const seats = ((res && res.results) || []).map((r) => {
+    const count = Number(r.cnt) || 0;
+    const sumSight = Number(r.sum_sight) || 0;
+    const sumSeat = Number(r.sum_seat) || 0;
+    const sumSound = Number(r.sum_sound) || 0;
+    return {
+      seatKey: str(r.seat_key),
+      seatLabel: str(r.seat_label),
+      avg: count ? sightRound1((sumSight + sumSeat + sumSound) / (3 * count)) : 0,
+      avgSight: count ? sightRound1(sumSight / count) : 0,
+      avgSeat: count ? sightRound1(sumSeat / count) : 0,
+      avgSound: count ? sightRound1(sumSound / count) : 0,
+      count,
+    };
+  });
+  return json({
+    ok: true,
+    showId,
+    seats,
+    total: seats.reduce((sum, s) => sum + s.count, 0),
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+/* GET /sight/reviews?showId=…&seatKey=…&page=1&limit=10 — 최근순 목록 */
+async function handleSightReviewsList(request, env, origin, url) {
+  if (!(await sightDbReady(env))) return sightDbMissing(origin, env);
+  const showId = str(url.searchParams.get('showId'));
+  if (!showId) return sightBadRequest(origin, env, 'showId 가 없어요.', 'showId');
+  if (showId.length > SIGHT_SHOW_ID_MAX) return sightBadRequest(origin, env, 'showId 가 너무 길어요.', 'showId');
+  const seatKey = str(url.searchParams.get('seatKey'));
+  if (seatKey.length > SIGHT_SEAT_KEY_MAX) return sightBadRequest(origin, env, 'seatKey 가 너무 길어요.', 'seatKey');
+  let page = Number.parseInt(url.searchParams.get('page'), 10);
+  if (!Number.isFinite(page) || page < 1) page = 1;
+  let limit = Number.parseInt(url.searchParams.get('limit'), 10);
+  if (!Number.isFinite(limit) || limit < 1) limit = SIGHT_LIMIT_DEFAULT;
+  if (limit > SIGHT_LIMIT_MAX) limit = SIGHT_LIMIT_MAX;
+
+  const where = seatKey ? 'show_id = ?1 AND seat_key = ?2' : 'show_id = ?1';
+  const params = seatKey ? [showId, seatKey] : [showId];
+  const db = sightDb(env);
+  const countRow = await db.prepare(`SELECT COUNT(*) AS n FROM sight_reviews WHERE ${where}`).bind(...params).first();
+  const total = Number(countRow && countRow.n) || 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const offset = (page - 1) * limit;
+  const res = await db.prepare(
+    `SELECT ${SIGHT_COLS} FROM sight_reviews WHERE ${where}
+      ORDER BY created_at DESC, seq DESC LIMIT ?${params.length + 1} OFFSET ?${params.length + 2}`,
+  ).bind(...params, limit, offset).all();
+  const items = ((res && res.results) || []).map(sightReviewView);
+  return json({
+    ok: true,
+    showId,
+    seatKey: seatKey || null,
+    items,
+    total,
+    page,
+    limit,
+    totalPages,
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+/* POST /sight/reviews — 등록. 공연별 seq = MAX(seq)+1 원자 발급(충돌 시 재시도) */
+async function handleSightReviewCreate(request, env, origin) {
+  if (!(await sightDbReady(env))) return sightDbMissing(origin, env);
+  let body;
+  try { body = await readJsonBody(request, SIGHT_MAX_BODY); }
+  catch (err) { return json({ ok: false, error: str(err.message), reason: 'bad-request' }, err.status || 400, origin, env); }
+
+  const showId = str(body.showId);
+  if (!showId) return sightBadRequest(origin, env, '작품 id(showId)가 없어요.', 'showId');
+  if (showId.length > SIGHT_SHOW_ID_MAX) return sightBadRequest(origin, env, 'showId 가 너무 길어요.', 'showId');
+  const showTitle = str(body.showTitle);
+  if (!showTitle) return sightBadRequest(origin, env, '작품명(showTitle)이 없어요.', 'showTitle');
+  if (showTitle.length > SIGHT_SHOW_TITLE_MAX) return sightBadRequest(origin, env, 'showTitle 이 너무 길어요.', 'showTitle');
+  const venueId = str(body.venueId);
+  if (venueId.length > SIGHT_VENUE_ID_MAX) return sightBadRequest(origin, env, 'venueId 가 너무 길어요.', 'venueId');
+  const seatKey = str(body.seatKey);
+  if (!seatKey) return sightBadRequest(origin, env, '좌석 키(seatKey)가 없어요.', 'seatKey');
+  if (seatKey.length > SIGHT_SEAT_KEY_MAX) return sightBadRequest(origin, env, 'seatKey 가 너무 길어요.', 'seatKey');
+  const seatLabel = str(body.seatLabel);
+  if (!seatLabel) return sightBadRequest(origin, env, '좌석 이름(seatLabel)이 없어요.', 'seatLabel');
+  if (seatLabel.length > SIGHT_SEAT_LABEL_MAX) return sightBadRequest(origin, env, 'seatLabel 이 너무 길어요.', 'seatLabel');
+
+  const starSight = sightStarValue(body.starSight);
+  if (starSight == null) return sightBadRequest(origin, env, '시야 별점(starSight)은 1~5 정수여야 해요.', 'starSight');
+  const starSeat = sightStarValue(body.starSeat);
+  if (starSeat == null) return sightBadRequest(origin, env, '좌석 별점(starSeat)은 1~5 정수여야 해요.', 'starSeat');
+  const starSound = sightStarValue(body.starSound);
+  if (starSound == null) return sightBadRequest(origin, env, '음향 별점(starSound)은 1~5 정수여야 해요.', 'starSound');
+
+  const memoVal = sightMemoValue(body.memo);
+  if (!memoVal.ok) {
+    return sightBadRequest(origin, env, memoVal.tooLong ? `메모는 ${SIGHT_MEMO_MAX.toLocaleString('ko-KR')}자까지 쓸 수 있어요.` : '메모(memo)는 글자여야 해요.', 'memo');
+  }
+  const badgeVal = sightBadgeValue(body.watchedBadge);
+  if (!badgeVal.ok) return sightBadRequest(origin, env, '관극 표식(watchedBadge)은 YYMMDD+D/N/MD 모양이어야 해요.', 'watchedBadge');
+
+  const editKey = sightEditKeyOf(request, body);
+  if (!editKey || editKey.length < SIGHT_EDIT_KEY_MIN || editKey.length > SIGHT_EDIT_KEY_MAX) {
+    return sightBadRequest(origin, env, `수정 키(editKey)는 ${SIGHT_EDIT_KEY_MIN}~${SIGHT_EDIT_KEY_MAX}자여야 해요.`, 'editKey');
+  }
+  const editKeyHash = await sha256Hex(editKey);
+  const now = new Date().toISOString();
+  const db = sightDb(env);
+
+  /* seq = MAX(seq)+1 을 INSERT 한 문장에서 뽑는다 — 동시에 들어오면 UNIQUE(show_id, seq) 로
+     한쪽이 거절되고, 그쪽이 다시 계산해 등록한다. */
+  let savedId = '';
+  let savedSeq = 0;
+  let lastErr = null;
+  for (let attempt = 0; attempt < SIGHT_SEQ_RETRIES; attempt += 1) {
+    const id = `sr_${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    try {
+      await db.prepare(
+        `INSERT INTO sight_reviews
+          (id, show_id, show_title, venue_id, seat_key, seat_label, seq, anon_name, star_sight, star_seat, star_sound, memo, watched_badge, edit_key_hash, created_at, updated_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6,
+                COALESCE(MAX(seq), 0) + 1,
+                ?3 || CAST(COALESCE(MAX(seq), 0) + 1 AS TEXT),
+                ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14
+           FROM sight_reviews WHERE show_id = ?2`,
+      ).bind(
+        id, showId, showTitle, venueId || null, seatKey, seatLabel,
+        starSight, starSeat, starSound, memoVal.value, badgeVal.value, editKeyHash, now, now,
+      ).run();
+      const row = await db.prepare('SELECT seq, anon_name, created_at FROM sight_reviews WHERE id = ?1').bind(id).first();
+      if (!row) throw new Error('insert-not-found');
+      savedId = id;
+      savedSeq = Number(row.seq) || 0;
+      lastErr = null;
+      break;
+    } catch (err) {
+      lastErr = err;
+      const msg = str(err && err.message);
+      if (/UNIQUE constraint|SQLITE_CONSTRAINT/i.test(msg)) continue;  // 같은 순번이 겹쳤다 — 다시
+      throw err;
+    }
+  }
+  if (!savedId) {
+    console.error('[sight/create]', str(lastErr && lastErr.message));
+    return json({
+      ok: false,
+      error: '같은 순번이 겹쳐 등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+      reason: 'seq-conflict',
+    }, 409, origin, env);
+  }
+  const saved = await sightRowGet(env, savedId);
+  return json({
+    ok: true,
+    id: savedId,
+    seq: savedSeq,
+    anonName: str(saved && saved.anon_name),
+    createdAt: str((saved && saved.created_at) || now),
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+/* PUT /sight/reviews/:id — editKey 해시가 맞을 때만 수정 */
+async function handleSightReviewUpdate(request, env, origin, rawId) {
+  if (!(await sightDbReady(env))) return sightDbMissing(origin, env);
+  const id = str(rawId);
+  if (!id) return sightNotFound(origin, env);
+  let body;
+  try { body = await readJsonBody(request, SIGHT_MAX_BODY); }
+  catch (err) { return json({ ok: false, error: str(err.message), reason: 'bad-request' }, err.status || 400, origin, env); }
+  const row = await sightAuthRow(env, id);
+  if (!row) return sightNotFound(origin, env);
+  const editKey = sightEditKeyOf(request, body);
+  if (!editKey) return sightForbidden(origin, env, '수정 키(editKey)가 없어요.');
+  if (await sha256Hex(editKey) !== str(row.edit_key_hash)) {
+    return sightForbidden(origin, env, '수정 키가 맞지 않아요.');
+  }
+
+  const has = (k) => Object.prototype.hasOwnProperty.call(body, k) && body[k] !== undefined;
+  const next = {
+    star_sight: Number(row.star_sight),
+    star_seat: Number(row.star_seat),
+    star_sound: Number(row.star_sound),
+    memo: row.memo == null ? '' : String(row.memo),
+    seat_key: str(row.seat_key),
+    seat_label: str(row.seat_label),
+    watched_badge: row.watched_badge ? str(row.watched_badge) : null,
+  };
+  let touched = false;
+  for (const [key, col, label] of [
+    ['starSight', 'star_sight', '시야 별점'],
+    ['starSeat', 'star_seat', '좌석 별점'],
+    ['starSound', 'star_sound', '음향 별점'],
+  ]) {
+    if (!has(key)) continue;
+    const v = sightStarValue(body[key]);
+    if (v == null) return sightBadRequest(origin, env, `${label}(${key})은 1~5 정수여야 해요.`, key);
+    next[col] = v;
+    touched = true;
+  }
+  if (has('memo')) {
+    const memoVal = sightMemoValue(body.memo);
+    if (!memoVal.ok) {
+      return sightBadRequest(origin, env, memoVal.tooLong ? `메모는 ${SIGHT_MEMO_MAX.toLocaleString('ko-KR')}자까지 쓸 수 있어요.` : '메모(memo)는 글자여야 해요.', 'memo');
+    }
+    next.memo = memoVal.value;
+    touched = true;
+  }
+  if (has('watchedBadge')) {
+    const badgeVal = sightBadgeValue(body.watchedBadge);
+    if (!badgeVal.ok) return sightBadRequest(origin, env, '관극 표식(watchedBadge)은 YYMMDD+D/N/MD 모양이어야 해요.', 'watchedBadge');
+    next.watched_badge = badgeVal.value;
+    touched = true;
+  }
+  if (has('seatKey') || has('seatLabel')) {
+    const sk = has('seatKey') ? str(body.seatKey) : next.seat_key;
+    const sl = has('seatLabel') ? str(body.seatLabel) : next.seat_label;
+    if (!sk) return sightBadRequest(origin, env, '좌석 키(seatKey)가 없어요.', 'seatKey');
+    if (sk.length > SIGHT_SEAT_KEY_MAX) return sightBadRequest(origin, env, 'seatKey 가 너무 길어요.', 'seatKey');
+    if (!sl) return sightBadRequest(origin, env, '좌석 이름(seatLabel)이 없어요.', 'seatLabel');
+    if (sl.length > SIGHT_SEAT_LABEL_MAX) return sightBadRequest(origin, env, 'seatLabel 이 너무 길어요.', 'seatLabel');
+    next.seat_key = sk;
+    next.seat_label = sl;
+    touched = true;
+  }
+  if (!touched) return sightBadRequest(origin, env, '수정할 내용이 없어요.');
+
+  const now = new Date().toISOString();
+  await sightDb(env).prepare(
+    `UPDATE sight_reviews
+        SET star_sight = ?1, star_seat = ?2, star_sound = ?3, memo = ?4,
+            seat_key = ?5, seat_label = ?6, watched_badge = ?7, updated_at = ?8
+      WHERE id = ?9`,
+  ).bind(
+    next.star_sight, next.star_seat, next.star_sound, next.memo,
+    next.seat_key, next.seat_label, next.watched_badge, now, id,
+  ).run();
+  const after = await sightRowGet(env, id);
+  if (!after) return sightNotFound(origin, env);
+  return json({
+    ok: true,
+    id,
+    seq: Number(after.seq) || 0,
+    anonName: str(after.anon_name),
+    updatedAt: now,
+    item: sightReviewView(after),
+    version: VERSION,
+  }, 200, origin, env);
+}
+
+/* DELETE /sight/reviews/:id — editKey(X-Edit-Key 헤더 또는 본문) 해시가 맞을 때만 삭제 */
+async function handleSightReviewDelete(request, env, origin, rawId) {
+  if (!(await sightDbReady(env))) return sightDbMissing(origin, env);
+  const id = str(rawId);
+  if (!id) return sightNotFound(origin, env);
+  const headerKey = str(request.headers.get('X-Edit-Key'));
+  let body = {};
+  try { body = await readJsonBody(request, 4096); }
+  catch (err) {
+    if (!headerKey) return json({ ok: false, error: str(err.message), reason: 'bad-request' }, err.status || 400, origin, env);
+    body = {};
+  }
+  const row = await sightAuthRow(env, id);
+  if (!row) return sightNotFound(origin, env);
+  const editKey = sightEditKeyOf(request, body);
+  if (!editKey) return sightForbidden(origin, env, '수정 키(editKey)가 없어요.');
+  if (await sha256Hex(editKey) !== str(row.edit_key_hash)) {
+    return sightForbidden(origin, env, '수정 키가 맞지 않아요.');
+  }
+  await sightDb(env).prepare('DELETE FROM sight_reviews WHERE id = ?1').bind(id).run();
+  return json({
+    ok: true,
+    deleted: true,
+    id,
+    seq: Number(row.seq) || 0,
+    version: VERSION,
+  }, 200, origin, env);
+}
+
 /* ── 요청 처리 ─────────────────────────────────────────────────────── */
 async function handleHealth(request, env) {
   const origin = request.headers.get('Origin') || '';
@@ -2040,6 +2513,8 @@ async function handleHealth(request, env) {
     hasFriendsDb: !!(env && env.DB),
     /* 65차 — 업데이트 요청(D1 `REQ_DB` · yeonmyu-requests)이 연결됐는지 */
     hasRequestsDb: !!(env && env.REQ_DB),
+    /* v3 · 10차 — 시야 후기 게시판(D1 `REQ_DB` · `sight_reviews`)이 준비됐는지 */
+    hasSightDb: await sightDbReady(env),
     version: VERSION,
   }, 200, origin, env);
 }
@@ -3735,10 +4210,16 @@ export default {
           'POST /requests/candidate': '자동 수집 후보 등록 (수집기·관리자)',
           'GET /requests/list': '요청함 (관리자)',
           'POST /requests/decide': '요청 승인·반려 (관리자)',
+          'GET /sight/summary': '시야 후기 좌석별 평균 별점',
+          'GET /sight/reviews': '시야 후기 목록 (최근순 10개/쪽)',
+          'POST /sight/reviews': '시야 후기 등록',
+          'PUT /sight/reviews/:id': '시야 후기 수정 (editKey)',
+          'DELETE /sight/reviews/:id': '시야 후기 삭제 (editKey)',
         },
         hasVision: !!str(env && env.GEMINI_API_KEY),
         hasFriendsDb: !!(env && env.DB),
         hasRequestsDb: !!(env && env.REQ_DB),
+        hasSightDb: await sightDbReady(env),
         hasGithub: !!str(env && env.GITHUB_TOKEN),
       }, 200, origin, env);
     }
@@ -3766,6 +4247,24 @@ export default {
         if (request.method === 'GET' && hit) return await handleFriendShareGet(request, env, origin, decodeURIComponent(hit[1]));
         return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
       } catch (err) {
+        return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
+      }
+    }
+    /* v3 · 10차 — 시야 후기 공유 게시판 (D1 `REQ_DB` · `sight_reviews`). CORS 허용 주소만 받는다. */
+    if (path === '/sight' || path.startsWith('/sight/')) {
+      if (!originAllowed(origin, env)) {
+        return json({ ok: false, error: '허용되지 않은 주소에서 온 요청이에요.' }, 403, origin, env);
+      }
+      try {
+        if (request.method === 'GET' && path === '/sight/summary') return await handleSightSummary(request, env, origin, url);
+        if (request.method === 'GET' && path === '/sight/reviews') return await handleSightReviewsList(request, env, origin, url);
+        if (request.method === 'POST' && path === '/sight/reviews') return await handleSightReviewCreate(request, env, origin);
+        const hit = /^\/sight\/reviews\/([^/]+)$/.exec(path);
+        if (hit && request.method === 'PUT') return await handleSightReviewUpdate(request, env, origin, decodeURIComponent(hit[1]));
+        if (hit && request.method === 'DELETE') return await handleSightReviewDelete(request, env, origin, decodeURIComponent(hit[1]));
+        return json({ ok: false, error: '없는 주소예요.' }, 404, origin, env);
+      } catch (err) {
+        console.error('[sight]', str(err && err.message));
         return json({ ok: false, error: str(err && err.message) || '서버에서 처리하지 못했어요.' }, 500, origin, env);
       }
     }
