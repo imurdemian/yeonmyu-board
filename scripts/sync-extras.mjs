@@ -427,18 +427,36 @@ async function collectMusicalMoa(show, url) {
   const castLine = labelValue(lines, ['출연진']);
   const actorNames = castLine.split(/[,、]/).map((s) => s.replace(/등$/, '').trim()).filter((s) => /^[가-힣]{2,5}$/.test(s));
 
-  const start = lines.findIndex((l, i) => l === '일시' && /^[가-힣]{2,6}$/.test(lines[i + 1] || ''));
+  /* 200차 — 캐스팅 스케줄 표(`<table class="casttable">`) 안에서만 회차를 읽는다.
+     예전에는 페이지 글에서 `일시`부터 400줄을 잘라 써서, 표 뒤의 `티켓 오픈`
+     (예: 12/23 14:00 티켓 오픈 시각) · `캐스팅 공지`(변경 안내의 날짜·시각)까지
+     회차로 읽혀 있지도 않은 빈 회차(나골 12/23 14:00)가 매일 다시 생겼다.
+     표를 못 찾으면 첫 섹션 제목(`티켓 오픈`·`캐스팅 공지`) 앞에서 자른다. */
+  const tableHtml = (page.html.match(/<table[^>]*\bcasttable\b[^>]*>[\s\S]*?<\/table>/i) || [])[0];
+  let schedLines;
+  if (tableHtml) {
+    schedLines = htmlToText(tableHtml).split('\n');
+  } else {
+    const startAt = lines.findIndex((l, i) => l === '일시' && /^[가-힣]{2,6}$/.test(lines[i + 1] || ''));
+    if (startAt < 0) return { reason: 'no-table' };
+    let endAt = lines.length;
+    for (let i = startAt + 1; i < lines.length; i += 1) {
+      if (/^(?:티켓\s*오픈|캐스팅\s*공지)$/.test(lines[i])) { endAt = i; break; }
+    }
+    schedLines = lines.slice(startAt, endAt);
+  }
+  const start = schedLines.findIndex((l, i) => l === '일시' && /^[가-힣]{2,6}$/.test(schedLines[i + 1] || ''));
   if (start < 0) return { reason: 'no-table' };
   const roles = [];
-  for (let i = start + 1; i < Math.min(lines.length, start + 30); i += 1) {
-    if (/^\d{1,2}[.\-/]\d{1,2}/.test(lines[i])) break;
-    const cell = lines[i].replace(/\s+/g, ' ').trim();
+  for (let i = start + 1; i < Math.min(schedLines.length, start + 30); i += 1) {
+    if (/^\d{1,2}[.\-/]\d{1,2}/.test(schedLines[i])) break;
+    const cell = schedLines[i].replace(/\s+/g, ' ').trim();
     if (!cell) continue;
     if (/^(일시|날짜|시간|배역|배우)$/.test(cell)) continue;
     if (!/^[가-힣A-Za-z][가-힣A-Za-z0-9\s()·.'\-]{0,20}$/.test(cell)) break;
     if (!roles.includes(cell)) roles.push(cell);
   }
-  const parsed = parseCastSchedule(lines.slice(start, Math.min(lines.length, start + 400)).join('\n'), {
+  const parsed = parseCastSchedule(schedLines.slice(start, Math.min(schedLines.length, start + 400)).join('\n'), {
     castNames: actorNames.length ? actorNames : (show.cast || []).map((v) => (typeof v === 'string' ? v : v && v.name)).filter(Boolean),
     periodStart: period ? period.start : show.periodStart,
     periodEnd: period ? period.end : show.periodEnd,
@@ -917,14 +935,23 @@ function fill(show, key, value, changed) {
   return false;
 }
 
+/* 200차 — 삭제·제외 확정된 회차(`show.excludedPerformances`)는 자동 수집이
+   다시 만나도 넣지 않는다. 예: 나골 2026-12-23 14:00(티켓 오픈 시각을 회차로 오인). */
+function excludedPerfSet(show) {
+  return new Set((Array.isArray(show && show.excludedPerformances) ? show.excludedPerformances : [])
+    .map((v) => String(v || '').trim()).filter(Boolean));
+}
+
 function addPerformances(show, rows, changed) {
   if (!Array.isArray(rows) || !rows.length) return 0;
   const map = new Map((show.performances || []).map((p) => [`${p.date} ${p.time}`, p]));
+  const excluded = excludedPerfSet(show);
   let added = 0;
   for (const row of rows) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !/^\d{2}:\d{2}$/.test(row.time)) continue;
     if (!withinPeriod(show, row.date)) continue;   /* 29차 — 작품 기간 밖 회차는 넣지 않는다 */
     const key = `${row.date} ${row.time}`;
+    if (excluded.has(key)) continue;
     if (map.has(key)) continue;
     map.set(key, { date: row.date, time: row.time, cast: Array.isArray(row.cast) ? row.cast.slice() : [] });
     added += 1;
@@ -1096,11 +1123,14 @@ async function enrichCastFromMusicalMoa(shows) {
     const changed = [];
     setCastRoles(show, roles, rows, changed);
     addCast(show, names, changed);
-    /* 회차 — 이미 있는 회차에는 비어 있는 출연진만 채운다 */
+    /* 회차 — 이미 있는 회차에는 비어 있는 출연진만 채운다.
+       200차 — 삭제·제외 확정된 회차(`excludedPerformances`)는 다시 넣지 않는다. */
     const map = new Map((show.performances || []).map((p) => [`${p.date} ${p.time}`, p]));
+    const excluded = excludedPerfSet(show);
     let updated = 0;
     for (const r of rows) {
       const key = `${r.date} ${r.time}`;
+      if (excluded.has(key)) continue;
       const old = map.get(key);
       if (old) {
         if (!Array.isArray(old.cast) || !old.cast.length) { old.cast = r.cast.slice(); updated += 1; }

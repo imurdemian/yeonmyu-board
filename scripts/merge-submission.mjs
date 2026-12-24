@@ -182,12 +182,14 @@ function mergeInto(show, payload, parsed, changes, drops) {
     }
   }
 
-  /* 회차 — 없는 (날짜,시간)만 더한다 */
+  /* 회차 — 없는 (날짜,시간)만 더한다. 200차 — 삭제·제외 확정된 회차는 다시 넣지 않는다. */
   const perfMap = new Map(asArray(show.performances).map((p) => [`${p.date} ${p.time}`, p]));
+  const excludedPerf = new Set(asArray(show.excludedPerformances).map((v) => String(v || '').trim()).filter(Boolean));
   let addedPerf = 0;
   for (const p of asArray(s.performances)) {
     if (!isDate(p.date) || !isTime(p.time)) { drops.push(`회차 날짜·시간 형식 오류 (${p.date} ${p.time})`); continue; }
     const key = `${p.date} ${p.time}`;
+    if (excludedPerf.has(key)) continue;
     if (perfMap.has(key)) continue;
     /* 회차 note(전관·첫공/막공 등 태그)는 정규화에서 빠뜨리지 않는다. */
     const note = typeof p.note === 'string' ? p.note.trim() : '';

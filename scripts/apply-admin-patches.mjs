@@ -313,6 +313,8 @@ function opUpsertPerfs(show, payload) {
     if (prev && JSON.stringify(prev) === JSON.stringify(perf)) continue;
     map.set(key, perf);
     touched += 1;
+    /* 200차 — 관리자가 직접 회차를 다시 넣으면 제외 목록에서 뺀다(사람의 결정이 우선). */
+    removeExcludedPerf(show, [key]);
   }
   if (touched) {
     show.performances = Array.from(map.values()).sort(cmpPerf);
@@ -327,7 +329,25 @@ function opDeletePerf(show, payload) {
   if (!keys.size) return 0;
   const before = asArray(show.performances).length;
   show.performances = asArray(show.performances).filter((p) => !keys.has(`${p.date} ${p.time}`));
+  /* 200차 — 지운 회차를 `excludedPerformances`에 남겨 아침 자동 수집이 같은 회차를
+     다시 넣지 않게 한다(나골 12/23 14:00 빈 회차 재발 방지). */
+  addExcludedPerfs(show, Array.from(keys));
   return before - show.performances.length;
+}
+
+/* 200차 — 삭제·제외 확정 회차 목록 유지 도우미 */
+function addExcludedPerfs(show, keys) {
+  const set = new Set(asArray(show.excludedPerformances).map((v) => String(v || '').trim()).filter(Boolean));
+  for (const k of keys) if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(k))) set.add(k);
+  if (set.size) show.excludedPerformances = Array.from(set).sort();
+}
+
+function removeExcludedPerf(show, keys) {
+  if (!asArray(show.excludedPerformances).length) return;
+  const drop = new Set(keys.map(String));
+  const left = asArray(show.excludedPerformances).map((v) => String(v || '').trim()).filter((k) => k && !drop.has(k));
+  if (left.length) show.excludedPerformances = Array.from(new Set(left)).sort();
+  else delete show.excludedPerformances;
 }
 
 /* 요청함 승인 — 승인한 공지 주소를 그 작품의 `notices` 에 남긴다.

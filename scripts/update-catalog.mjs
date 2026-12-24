@@ -139,6 +139,13 @@ function validate(data) {
         }
       }
     }
+    /* 200차 — 삭제·제외 확정된 회차 목록("YYYY-MM-DD HH:MM" 배열) */
+    if (s.excludedPerformances != null) {
+      if (!Array.isArray(s.excludedPerformances)) fail(`${tag}: excludedPerformances 는 배열이어야 합니다.`);
+      else for (const k of s.excludedPerformances) {
+        if (!isDate(String(k).split(' ')[0]) || !isTime(String(k).split(' ')[1])) warn(`${tag}: excludedPerformances 형식 오류 (${k}) — 정리합니다`);
+      }
+    }
   }
 }
 
@@ -148,10 +155,17 @@ const cmpPerf = (a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.tim
 export function normalize(data) {
   const out = { ...data, schemaVersion: SCHEMA, app: data.app || 'yeonmyu-board-v2', kind: 'show-catalog' };
   out.shows = asArray(data.shows).map((s) => {
+    /* 200차 — 삭제·제외 확정된 회차(`excludedPerformances`)는 자동 수집이 다시 넣어도
+       정규화에서 지운다. 나골 2026-12-23 14:00(티켓 오픈 시각을 회차로 오인)처럼
+       원본에 계속 남아 있는 유령 회차가 매일 되살아나는 것을 마지막으로 막는 자리다. */
+    const excluded = new Set(asArray(s.excludedPerformances)
+      .map((v) => String(v || '').trim())
+      .filter((k) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(k)));
     const perfMap = new Map();
     for (const p of asArray(s.performances)) {
       if (!isDate(p.date) || !isTime(p.time)) continue;
       const key = `${p.date} ${p.time}`;
+      if (excluded.has(key)) continue;
       if (perfMap.has(key)) continue;
       /* 고정 화이트리스트로 재조립하면 새로 붙는 필드(customPerf 등)가 지워진다.
          기존 필드는 전부 보존하되, 아래 표준 필드만 정리한다. */
@@ -193,13 +207,17 @@ export function normalize(data) {
 
     const cast = [];
     for (const p of perfMap.values()) for (const n of p.cast) if (!cast.includes(n)) cast.push(n);
-    return {
+    const nextShow = {
       ...s,
       aliases: Array.isArray(s.aliases) ? Array.from(new Set(s.aliases.filter(Boolean))) : [],
       cast: Array.from(new Set([...asArray(s.cast), ...cast])),
       performances: Array.from(perfMap.values()).sort(cmpPerf),
       events,
     };
+    const excludedList = Array.from(excluded).sort();
+    if (excludedList.length) nextShow.excludedPerformances = excludedList;
+    else delete nextShow.excludedPerformances;
+    return nextShow;
   });
   return out;
 }
