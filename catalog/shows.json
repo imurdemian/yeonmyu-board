@@ -26063,7 +26063,7 @@
       "kopisId": "PF251017",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-19T15:18:52+09:00",
-      "updatedAt": "2026-12-19T07:05:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "castRoles": {
         "ORIGINAL": [
           "강청광",
@@ -26096,7 +26096,22 @@
           "note": "TOUCH FIVE 전용관. 1층은 무대 앞 중앙 블록과 좌·우 블록(각 블록 A~D열·1~6번대)으로 구성되고, 2층은 로비 쪽 SPECIAL ROOM과 BALCONY(STANDING)입니다. SPECIAL ROOM(주황)·VVIP EVENT(분홍)·VIP(청록)·R(보라)·BALCONY STANDING(노랑) 색 구분. 스탠딩존은 좌석번호와 관계없이 현장 선착순 입장이며, SPECIAL ROOM은 1매로 4명까지 입장합니다(공식 예매 안내)."
         }
       ],
-      "venueId": "touchfive"
+      "venueId": "touchfive",
+      "actorPhotos": {
+        "강청광": "./assets/actors/show-pf251017-01.webp",
+        "김사홍": "./assets/actors/show-pf251017-02.webp",
+        "정윤호": "./assets/actors/show-pf251017-03.webp",
+        "김성길": "./assets/actors/show-pf251017-04.webp",
+        "김준석": "./assets/actors/show-pf251017-05.webp",
+        "미라클": "./assets/actors/show-pf251017-06.webp",
+        "ZIO": "./assets/actors/show-pf251017-07.webp",
+        "TENI": "./assets/actors/show-pf251017-08.webp",
+        "ARCHIE": "./assets/actors/show-pf251017-09.webp",
+        "KYU": "./assets/actors/show-pf251017-10.webp",
+        "ZOO": "./assets/actors/show-pf251017-11.webp",
+        "DINO": "./assets/actors/show-pf251017-12.webp",
+        "ADAM": "./assets/actors/show-pf251017-13.webp"
+      }
     },
     {
       "id": "show_cat_k-pf252877",
@@ -53281,7 +53296,7 @@
       "kopisId": "PF301565",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-09-22T15:00:00+09:00",
-      "updatedAt": "2026-12-24T04:20:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "venueId": "linkdream2",
       "actorBirthYear": {},
       "castGenders": {},
@@ -53316,7 +53331,18 @@
           "sourceLabel": "뮤지컬 페이티드 공식 X · 1차 티켓 오픈 안내 (2026-09-16)",
           "note": "링크아트센터드림 드림2관. A~L열 좌·우 2블록(A~D열 1~10번/11~20번, E~K열 1~9번/10~19번, L열 1~7번 단일 블록). 전석 R석 66,000원, 밝은 색은 미판매석입니다."
         }
-      ]
+      ],
+      "actorPhotos": {
+        "박규원": "./assets/actors/show-pf301565-01.webp",
+        "신주협": "./assets/actors/show-pf301565-02.webp",
+        "박준형": "./assets/actors/show-pf301565-03.webp",
+        "반정모": "./assets/actors/show-pf301565-04.webp",
+        "조은성": "./assets/actors/show-pf301565-05.webp",
+        "김재한": "./assets/actors/show-pf301565-06.webp",
+        "이동수": "./assets/actors/show-pf301565-07.webp",
+        "조민호": "./assets/actors/show-pf301565-08.webp",
+        "신수빈": "./assets/actors/show-pf301565-09.webp"
+      }
     },
     {
       "id": "show_cat_k-pf303036",
@@ -58784,7 +58810,7 @@
       "kopisId": "PF304882",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-07T12:09:02+09:00",
-      "updatedAt": "2026-12-24T04:20:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "castRoles": {
         "한유현": [
           "서윤지",
@@ -58827,7 +58853,26 @@
           "note": "큐씨어터. 1층 A~K열(예매처별 R석·S석 배정 — 왼쪽 티켓링크 R석·S석, 오른쪽 YES24 R석·S석, 무대 오른쪽 사이드 블록 포함)과 2층 A열(1~10번)·B열(1~20번)·C열(1~19번). 2층은 티켓링크·YES24 시야방해석과 관찰일지석으로 나뉘며, 일부 판매보류석(회색)이 있습니다."
         }
       ],
-      "venueId": "q_theater"
+      "venueId": "q_theater",
+      "actorPhotos": {
+        "서윤지": "./assets/actors/show-pf304882-01.webp",
+        "김준우": "./assets/actors/show-pf304882-02.webp",
+        "차유진": "./assets/actors/show-pf304882-03.webp",
+        "곽민주": "./assets/actors/show-pf304882-04.webp",
+        "주이진": "./assets/actors/show-pf304882-05.webp",
+        "강유희": "./assets/actors/show-pf304882-06.webp",
+        "신수진": "./assets/actors/show-pf304882-07.webp",
+        "권혁": "./assets/actors/show-pf304882-08.webp",
+        "임지수": "./assets/actors/show-pf304882-09.webp",
+        "박예은": "./assets/actors/show-pf304882-10.webp",
+        "우지한": "./assets/actors/show-pf304882-11.webp",
+        "유희재": "./assets/actors/show-pf304882-12.webp",
+        "이주원": "./assets/actors/show-pf304882-13.webp",
+        "서지우": "./assets/actors/show-pf304882-14.webp",
+        "서원": "./assets/actors/show-pf304882-15.webp",
+        "조우겸": "./assets/actors/show-pf304882-16.webp",
+        "장윤석": "./assets/actors/show-pf304882-17.webp"
+      }
     },
     {
       "id": "show_cat_k-pf305142",
@@ -77758,7 +77803,7 @@
       "kopisId": "PF308052",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-02T18:00:03+09:00",
-      "updatedAt": "2026-12-18T23:50:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "castRoles": {
         "키스 리버 하트": [
           "김준식",
@@ -77772,6 +77817,14 @@
           "이정수",
           "김승용"
         ]
+      },
+      "actorPhotos": {
+        "김준식": "./assets/actors/show-pf308052-01.webp",
+        "신은호": "./assets/actors/show-pf308052-02.webp",
+        "홍준기": "./assets/actors/show-pf308052-03.webp",
+        "최정우": "./assets/actors/show-pf308052-04.webp",
+        "이정수": "./assets/actors/show-pf308052-05.webp",
+        "김승용": "./assets/actors/show-pf308052-06.webp"
       }
     },
     {
@@ -78381,7 +78434,7 @@
       "kopisId": "PF305968",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-10T10:15:29+09:00",
-      "updatedAt": "2026-12-23T04:30:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "castRoles": {
         "딩딩": [
           "임하룡",
@@ -78417,7 +78470,21 @@
           "note": "링크아트센터 벅스홀. A~O열 3블록(A~M열 좌·중·우 3블록, N·O열 2블록). 티켓링크 VIP석(주황)·R석(연주황)·S석(노랑), 예스24티켓 VIP석(짙은 청록)·R석(초록)·S석(연두). VIP석 77,000원 · R석 66,000원 · S석 55,000원. B열 우측에 휠체어석 표시가 있습니다."
         }
       ],
-      "venueId": "link_bugs"
+      "venueId": "link_bugs",
+      "actorPhotos": {
+        "임하룡": "./assets/actors/show-pf305968-01.webp",
+        "박지일": "./assets/actors/show-pf305968-02.webp",
+        "김승욱": "./assets/actors/show-pf305968-03.webp",
+        "송종호": "./assets/actors/show-pf305968-04.webp",
+        "김도현": "./assets/actors/show-pf305968-05.webp",
+        "최재웅": "./assets/actors/show-pf305968-06.webp",
+        "오용": "./assets/actors/show-pf305968-07.webp",
+        "박정복": "./assets/actors/show-pf305968-08.webp",
+        "이율": "./assets/actors/show-pf305968-09.webp",
+        "김신비": "./assets/actors/show-pf305968-10.webp",
+        "남민우": "./assets/actors/show-pf305968-11.webp",
+        "최정우": "./assets/actors/show-pf305968-12.webp"
+      }
     },
     {
       "id": "show_cat_k-pf304551",
@@ -85142,7 +85209,7 @@
       "kopisId": "PF304574",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-10-27T15:00:00+09:00",
-      "updatedAt": "2026-12-23T13:10:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "seatMapImages": [
         {
           "id": "human-vendor-grade",
@@ -85173,7 +85240,18 @@
           "반정모"
         ]
       },
-      "venueId": "yes24_3"
+      "venueId": "yes24_3",
+      "actorPhotos": {
+        "안재영": "./assets/actors/show-pf304574-01.webp",
+        "박정원": "./assets/actors/show-pf304574-02.webp",
+        "정재환": "./assets/actors/show-pf304574-03.webp",
+        "김주연": "./assets/actors/show-pf304574-04.webp",
+        "한수야": "./assets/actors/show-pf304574-05.webp",
+        "박새힘": "./assets/actors/show-pf304574-06.webp",
+        "강정우": "./assets/actors/show-pf304574-07.webp",
+        "손유동": "./assets/actors/show-pf304574-08.webp",
+        "반정모": "./assets/actors/show-pf304574-09.webp"
+      }
     },
     {
       "id": "show_cat_k-pf306732",
@@ -86017,7 +86095,7 @@
       "kopisId": "PF306732",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-18T16:06:40+09:00",
-      "updatedAt": "2026-12-23T04:30:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "seatMapImages": [
         {
           "id": "wbb-seatmap",
@@ -86063,6 +86141,26 @@
           "도예준",
           "정단비"
         ]
+      },
+      "actorPhotos": {
+        "이석준": "./assets/actors/show-pf306732-01.webp",
+        "장태민": "./assets/actors/show-pf306732-02.webp",
+        "이형훈": "./assets/actors/show-pf306732-03.webp",
+        "강찬": "./assets/actors/show-pf306732-04.webp",
+        "김바다": "./assets/actors/show-pf306732-05.webp",
+        "유희제": "./assets/actors/show-pf306732-06.webp",
+        "김보정": "./assets/actors/show-pf306732-07.webp",
+        "전혜주": "./assets/actors/show-pf306732-08.webp",
+        "김서연": "./assets/actors/show-pf306732-09.webp",
+        "강하나": "./assets/actors/show-pf306732-10.webp",
+        "허순미": "./assets/actors/show-pf306732-11.webp",
+        "이예지": "./assets/actors/show-pf306732-12.webp",
+        "심우성": "./assets/actors/show-pf306732-13.webp",
+        "이정수": "./assets/actors/show-pf306732-14.webp",
+        "정명군": "./assets/actors/show-pf306732-15.webp",
+        "문성일": "./assets/actors/show-pf306732-16.webp",
+        "도예준": "./assets/actors/show-pf306732-17.webp",
+        "정단비": "./assets/actors/show-pf306732-18.webp"
       }
     },
     {
@@ -100616,7 +100714,7 @@
       "kopisId": "PF306492",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-01T10:13:02+09:00",
-      "updatedAt": "2026-12-24T04:20:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "castRoles": {
         "서동윤": [
           "임강성",
@@ -100650,7 +100748,21 @@
           "note": "세우아트센터 1관. A~L열(VIP석) 좌·우 2블록(1~17번대), 출입통로 아래 M~P열(R석, 1~15번대). 티켓링크 VIP석(하늘색)·R석(보라), NOL티켓 VIP석(초록)·R석(주황). 1차 오픈(2026-11-12)에는 티켓링크 좌석만 있었고 2차부터 NOL티켓 좌석이 추가됐습니다."
         }
       ],
-      "venueId": "sewoo_1"
+      "venueId": "sewoo_1",
+      "actorPhotos": {
+        "임강성": "./assets/actors/show-pf306492-01.webp",
+        "이창용": "./assets/actors/show-pf306492-02.webp",
+        "이형훈": "./assets/actors/show-pf306492-03.webp",
+        "백인태": "./assets/actors/show-pf306492-04.webp",
+        "이휘종": "./assets/actors/show-pf306492-05.webp",
+        "최민우": "./assets/actors/show-pf306492-06.webp",
+        "니엘": "./assets/actors/show-pf306492-07.webp",
+        "신수빈": "./assets/actors/show-pf306492-08.webp",
+        "이바다": "./assets/actors/show-pf306492-09.webp",
+        "이다정": "./assets/actors/show-pf306492-10.webp",
+        "이민정": "./assets/actors/show-pf306492-11.webp",
+        "오희선": "./assets/actors/show-pf306492-12.webp"
+      }
     },
     {
       "id": "show_cat_k-pf308575",
@@ -109039,7 +109151,7 @@
       "kopisId": "PF305999",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-10T18:00:03+09:00",
-      "updatedAt": "2026-12-24T04:20:00.000Z",
+      "updatedAt": "2026-12-24T05:49:29.000Z",
       "castRoles": {
         "아나토제 바옐": [
           "김종구",
@@ -109081,7 +109193,23 @@
           "note": "동덕여자대학교 공연예술센터 코튼홀. 좌·중·우 3개 블록(좌 1~107번·중 1~187번·우 1~107번). 티켓링크 R석(분홍)·S석(보라), 예스24티켓 R석(파랑)·S석(민트). R석 77,000원 · S석 55,000원."
         }
       ],
-      "venueId": "dongduk_cotton"
+      "venueId": "dongduk_cotton",
+      "actorPhotos": {
+        "김종구": "./assets/actors/show-pf305999-01.webp",
+        "기세중": "./assets/actors/show-pf305999-02.webp",
+        "홍승안": "./assets/actors/show-pf305999-03.webp",
+        "정민": "./assets/actors/show-pf305999-04.webp",
+        "박선영": "./assets/actors/show-pf305999-05.webp",
+        "박정혁": "./assets/actors/show-pf305999-06.webp",
+        "노희찬": "./assets/actors/show-pf305999-07.webp",
+        "장유정": "./assets/actors/show-pf305999-08.webp",
+        "장준환": "./assets/actors/show-pf305999-09.webp",
+        "이홍섭": "./assets/actors/show-pf305999-10.webp",
+        "이현": "./assets/actors/show-pf305999-11.webp",
+        "제진빈": "./assets/actors/show-pf305999-12.webp",
+        "장준우": "./assets/actors/show-pf305999-13.webp",
+        "김지호": "./assets/actors/show-pf305999-14.webp"
+      }
     },
     {
       "id": "show_cat_k-pf307863",
