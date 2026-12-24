@@ -742,10 +742,21 @@ async function loadAll() {
   scheduleFriendsUpload();
 }
 
+/* v3 · 13차 — 일정 달력(월간 그리드 · 날짜 카운트 · 하단 일정 요약 카드)에 보여 줄 기록인가.
+   · 관람 예정·실예매(내 자리/양수 좌석이 하나라도 있으면) → 표시
+   · 양수(transferKind 'in', '양수 · 나눔' 포함) · 나눔(받음, 'share') → 표시
+   · 양도(transferKind 'out', '양도 · 나눔' 포함)와 실예매 좌석을 전부 양도로 보낸 기록 → 제외
+   이벤트 달력·공연정보가 쓰는 ‘내 관극 기록’ 기준(isMyRecord)과 같다.
+   데이터(state.records)와 양도·양수 탭·지출 등 다른 계산은 건드리지 않는다. */
+function isCalendarVisibleRecord(rec) {
+  return isMyRecord(rec);
+}
+
 function recordsByDate() {
   const map = new Map();
   for (const rec of state.records) {
     if (!rec.date) continue;
+    if (!isCalendarVisibleRecord(rec)) continue;
     if (!map.has(rec.date)) map.set(rec.date, []);
     map.get(rec.date).push(rec);
   }
@@ -821,9 +832,11 @@ function cellTimesHTML(recs) {
     /* 103차 — 실예매라도 모든 좌석을 양도·나눔 보냈으면 달력에 양도·나눔 표시로 남긴다 */
     const allGiven = bookedAllGivenOf(rec);
     /* 예정 회차는 시간 대신 '예정' 배지로 — 흑백·점선과 함께 한눈에 구분되게 */
+    /* v3 · 13차 — 일정 달력에는 양수·나눔 기록만 남으므로, 시간이 없는 양도·양수 기록의 칸 라벨은
+       실제 구분(양수 / 나눔 / 양수 · 나눔)을 보여 준다 */
     const label = planned ? '예정'
       : allGiven ? (allGiven === 'share' ? '나눔' : '양도')
-        : (rec.time || (rec.status === 'transfer' ? '양도' : '관람'));
+        : (rec.time || (rec.status === 'transfer' ? transferLabel(rec) : '관람'));
     const cls = planned ? 'planned' : (rec.status === 'transfer' || allGiven) ? 'transfer' : '';
     return `<span class="tchip ${cls}">${esc(label)}</span>`;
   }).join('');
@@ -1010,23 +1023,26 @@ function monthRecords() {
 }
 
 function renderMonthStrip() {
-  const recs = monthRecords();
-  if (!recs.length) {
-    els.monthStrip.innerHTML = '<span class="stat-pill">이번 달 일정 <b>0</b>건</span>';
-    return;
-  }
+  const all = monthRecords();
+  /* v3 · 13차 — 달력 화면의 월 요약 건수도 달력에 보이는 기록(양수·나눔 · 일반 관극) 기준으로 센다(양도 제외).
+     ‘이번 달 결제’는 지출 규칙(expenseInfoOf)대로 이번 달 전체 기록에서 계산한다. */
+  const recs = all.filter(isCalendarVisibleRecord);
   const counts = { planned: 0, booked: 0, transfer: 0 };
   let total = 0;
-  for (const r of recs) {
-    if (counts[r.status] != null) counts[r.status] += 1;
+  for (const r of all) {
     /* 103차 — 달력 상단 지출 합계도 지출 정산과 같은 함수(expenseInfoOf) 한 곳으로 계산 */
     const info = expenseInfoOf(r);
     if (info.included) total += info.amount;
   }
+  for (const r of recs) if (counts[r.status] != null) counts[r.status] += 1;
+  if (!recs.length && total <= 0) {
+    els.monthStrip.innerHTML = '<span class="stat-pill">이번 달 일정 <b>0</b>건</span>';
+    return;
+  }
   const pills = [
     `<span class="stat-pill"><i class="dot booked"></i>실예매 <b>${counts.booked}</b>건</span>`,
     `<span class="stat-pill"><i class="dot planned"></i>관람 예정 <b>${counts.planned}</b>건</span>`,
-    `<span class="stat-pill"><i class="dot transfer"></i>양도·양수 <b>${counts.transfer}</b>건</span>`,
+    `<span class="stat-pill"><i class="dot transfer"></i>양수·나눔 <b>${counts.transfer}</b>건</span>`,
   ];
   if (total > 0) pills.push(`<span class="stat-pill">이번 달 결제 <b>${total.toLocaleString('ko-KR')}원</b></span>`);
   els.monthStrip.innerHTML = pills.join('');
@@ -19423,8 +19439,8 @@ function bindEvents() {
     if (d && d.getMonth() !== state.view.m) state.view = { y: d.getFullYear(), m: d.getMonth() };
     state.selectedDate = iso;
     renderCalendar();
-    /* 일정이 등록된 날만 그날 일정 카드로 이동 — 빈 날은 화면을 움직이지 않는다 */
-    if (state.records.some((r) => r.date === iso)) requestAnimationFrame(revealDayPanel);
+    /* 일정이 등록된 날만 그날 일정 카드로 이동 — 빈 날(달력에서 제외한 양도 건만 있는 날 포함)은 화면을 움직이지 않는다 */
+    if (state.records.some((r) => r.date === iso && isCalendarVisibleRecord(r))) requestAnimationFrame(revealDayPanel);
   });
 
   const onRecordClick = (ev) => {
@@ -19722,6 +19738,8 @@ window.YMB = {
   perfBoundaryKeys,
   castRowsFor,
   castLineIsTight,
+  /* v3 · 13차 — 일정 달력 양도 건 제외 기준 (검증용 손잡이) */
+  isCalendarVisibleRecord,
   /* 103차 — 좌석별 양도·나눔·지출 계산 (검증용 손잡이) */
   expenseInfoOf,
   seatItemsOf,
