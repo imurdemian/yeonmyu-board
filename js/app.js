@@ -7531,15 +7531,18 @@ function openBoardAssignSheet(showId) {
    예) "재관람 카드(도장판) 총 3칸 · 3회 적립 시 40% 할인권 2매"
        → { slots: 3, milestones: [{ at: 3, label: '40% 할인권 2매', count: 2 }], bonusNote: '' }
        "3회 포토카드 9종 / 7회 지정 폴라로이드 사진 1장 + 실황 OST"
-       → { slots: 7, milestones: [3회…, 7회…], bonusNote: '' } */
+       → { slots: 7, milestones: [3회…, 7회…], bonusNote: '' }
+   199차 — 실물 혜택에 흔한 '키트·포스터'를 혜택 단어에 추가(하트셉수트 8회 모래알 멤버십 키트,
+   헝키쇼 6회 사인 포스터 누락 수정). 날짜(12/11 회차)의 일부 숫자와 "1회 관람 가능" 같은
+   이용 안내 문구는 회차 구간으로 잡지 않는다(헝키쇼 11칸·1회 오탐 수정). */
 function stampReadingFromNoticeText(raw) {
   const src = String(raw || '').replace(/\r/g, ' ').replace(/\u00a0/g, ' ')
     .replace(/([가-힣A-Za-z)\]%])\.(?=\s|$)/g, '$1\n')
     .replace(/,\s*(?=(?:[1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지)))/g, '\n');
   const empty = { slots: 0, milestones: [], bonusNote: '' };
   if (!src.trim()) return empty;
-  const BENEFIT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|책|%|원)/i;
-  const STRONG = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%)/i;
+  const BENEFIT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|책|%|원)/i;
+  const STRONG = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%)/i;
   const segments = src.split(/\n|[·•|]|\s\/\s|—|–/)
     .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const pieces = [];
@@ -7549,6 +7552,8 @@ function stampReadingFromNoticeText(raw) {
     if (!ms.length) continue;
     ms.forEach((m, i) => {
       const digitAt = m.index + m[0].search(/\d/);
+      /* 199차 — "12/11 회차" 같은 날짜의 일부 숫자는 회차 수가 아니다 */
+      if (digitAt > 0 && /[\/\-~:.]/.test(seg[digitAt - 1])) return;
       const next = ms[i + 1];
       const end = next ? next.index + next[0].search(/\d/) : seg.length;
       pieces.push(seg.slice(digitAt, end).trim());
@@ -7556,6 +7561,8 @@ function stampReadingFromNoticeText(raw) {
   }
   const found = [];
   for (const piece of pieces) {
+    /* 199차 — "1회 관람 가능" 같은 이용 안내 문구는 혜택 구간이 아니다 */
+    if (/^[1-9][0-9]?\s*(?:회차|회|번째)\s*(?:관람|사용|이용|수령|교환)\s*가능/.test(piece)) continue;
     const m = piece.match(/^([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)\s*(?:(?:유료\s*)?관람|적립|도장|달성|완료)?\s*(?:시|하면|후|에|마다|완료\s*시)?\s*[:：\-–,]?\s*(.+)$/);
     if (!m) continue;
     const at = Number(m[1]);

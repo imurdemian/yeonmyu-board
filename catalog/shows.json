@@ -18983,11 +18983,6 @@
       "posterUrl": "./catalog/posters/k-pf233263.jpg",
       "officialLinks": [
         {
-          "label": "NHN티켓링크 예매",
-          "kind": "ticket",
-          "url": "http://www.ticketlink.co.kr/product/48985"
-        },
-        {
           "label": "나눔티켓 예매",
           "kind": "ticket",
           "url": "https://www.nanumticket.or.kr/pe/detail.html?p_marking=&p_new=&start2=0&page_no2=1&p_idx=12818"
@@ -19003,19 +18998,14 @@
           "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=23018498"
         },
         {
-          "label": "대학로티켓닷컴 예매",
-          "kind": "ticket",
-          "url": "http://www.maketicket.co.kr/ticket/GD27169"
-        },
-        {
           "label": "IG @insideme_musical",
           "kind": "sns",
           "url": "https://www.instagram.com/insideme_musical"
         },
         {
-          "label": "X @insidemusical",
+          "label": "X @insidememusical",
           "kind": "sns",
-          "url": "https://x.com/insidemusical"
+          "url": "https://x.com/insidememusical"
         }
       ],
       "roles": [
@@ -19046,7 +19036,7 @@
       ],
       "schedule": {
         "published": "2026.12.16 ~ 2026.12.31",
-        "note": "NOL 23018498 공식 캐스팅 캘린더(casting-schedule API, 12/3~1/31 44회차 중 카탈로그 14회차) → 14회차 전 회차 반영 · 배역 [IS인별, 최진혁, 멀티] 3역 19인(IS인별 홍유림·조예진·강수지·정연우·임시안·이진성 / 최진혁 박지훈·김승후·김민규·이성준·이승준·서태웅 / 멀티 남호윤·김라원·최솔·배서희·박은주·우상민·장하다 — NOL castCredits와 일치) · 110분 · 8세 이상(미취학 아동 관람 불가) · JTN 아트홀 2관(종로구 이화장길 26) · 주최 (주)디케이알엔터테인먼트 · 주관 (주)디케이알엔터테인먼트·(주)JTN미디어 · 문의 02-766-0218(평일 13~18시) · 예매 NOL 23018498·티켓링크 48985·네이버 예약 1090865·나눔티켓 12818·대학로티켓닷컴 GD27169 · 공연시간 수·목·금 19:00 / 토 14:00·17:00 / 일 14:00(월·화 공연 없음, 12/18 공연 없음, 12/25 14:00·17:00) · 상시 할인: SNS 팔로우 20%·가족 30/40%·실버청춘 50%·학생 50%·직장인 50%·장애인/국가유공자 50%·JTN 회원 50%·문화누리카드 50%·재관람 56%·문화가 있는 날 62%·TOPING 10% · 12월 Special Event(유료 티켓 2매 아이오마 피부관리권 / 3매 44만원 상당·4매 66만원 상당 메디컬오 피부시술권, ~12/31) 이벤트 등록 · 공식 IG @insideme_musical·X @insidemusical · 지연 입장 불가 · 주차 불가 · 캐스팅은 배우·제작사 사정에 따라 변경될 수 있음",
+        "note": "NOL 23018498 공식 캐스팅 캘린더(casting-schedule API, 12/3~1/31 44회차 중 카탈로그 14회차) → 14회차 전 회차 반영 · 배역 [IS인별, 최진혁, 멀티] 3역 19인(IS인별 홍유림·조예진·강수지·정연우·임시안·이진성 / 최진혁 박지훈·김승후·김민규·이성준·이승준·서태웅 / 멀티 남호윤·김라원·최솔·배서희·박은주·우상민·장하다 — NOL castCredits와 일치) · 110분 · 8세 이상(미취학 아동 관람 불가) · JTN 아트홀 2관(종로구 이화장길 26) · 주최 (주)디케이알엔터테인먼트 · 주관 (주)디케이알엔터테인먼트·(주)JTN미디어 · 문의 02-766-0218(평일 13~18시) · 예매 NOL 23018498·네이버 예약 1090865·나눔티켓 12818 · 공연시간 수·목·금 19:00 / 토 14:00·17:00 / 일 14:00(월·화 공연 없음, 12/18 공연 없음, 12/25 14:00·17:00) · 상시 할인: SNS 팔로우 20%·가족 30/40%·실버청춘 50%·학생 50%·직장인 50%·장애인/국가유공자 50%·JTN 회원 50%·문화누리카드 50%·재관람 56%·문화가 있는 날 62%·TOPING 10% · 12월 Special Event(유료 티켓 2매 아이오마 피부관리권 / 3매 44만원 상당·4매 66만원 상당 메디컬오 피부시술권, ~12/31) 이벤트 등록 · 공식 IG @insideme_musical·X @insidememusical · 지연 입장 불가 · 주차 불가 · 캐스팅은 배우·제작사 사정에 따라 변경될 수 있음",
         "sourceLabel": "NOL 23018498 공식 캐스팅 캘린더(casting-schedule API)",
         "sourceUrl": "https://nol.yanolja.com/ticket/products/23018498"
       },
