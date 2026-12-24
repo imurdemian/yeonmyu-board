@@ -1938,7 +1938,7 @@ span.rv-star { cursor: default; }
   color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .ms-row input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
-.ms-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ms-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
 .ms-chip {
   appearance: none; font-family: inherit; cursor: pointer;
   display: inline-flex; align-items: center; gap: 4px;
@@ -1951,7 +1951,7 @@ span.rv-star { cursor: default; }
 .ms-chip-ico { font-size: 9px; line-height: 1; }
 .ms-chip-n {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 14px; height: 14px; border-radius: 999px; font-size: 9px; font-weight: 800;
+  min-width: 14px; height: 14px; padding: 0 3px; border-radius: 999px; font-size: 9px; font-weight: 800;
   background: color-mix(in srgb, var(--text) 9%, transparent);
 }
 .ms-chip.pending {
@@ -1974,6 +1974,11 @@ span.rv-star { cursor: default; }
   background: color-mix(in srgb, #2e9e5b 12%, var(--surface));
   color: color-mix(in srgb, #2e9e5b 72%, var(--text));
 }
+.ms-chip.traded {
+  border: 1.5px solid color-mix(in srgb, var(--gold) 65%, transparent);
+  background: var(--gold-soft); color: var(--gold); font-weight: 900;
+}
+.ms-chip .ms-chip-exp { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
 .ms-chip-note { font-size: 9.5px; line-height: 1; }
 /* 55차 보완 — 관극 카드 `도장판 누적 연동` 수령 수량(＋/−) */
 .ms-toggle {
@@ -2194,6 +2199,13 @@ span.rv-star { cursor: default; }
   margin-left: 3px; padding: 1px 6px; border-radius: 999px;
   background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums;
 }
+.bwc-done { display: inline-flex; align-items: center; gap: 4px; margin-left: 3px; }
+.bwc-stat {
+  padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
+  font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--border);
+}
+.bwc-stat.used { color: color-mix(in srgb, #2e9e5b 72%, var(--text)); border-color: color-mix(in srgb, #2e9e5b 40%, transparent); }
+.bwc-stat.traded { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, transparent); }
 
 /* 194차 — 보유 할인권 모아보기 · 사용 기록 미니 팝업 */
 .bu-sheet { display: flex; flex-direction: column; gap: 10px; }
@@ -2237,6 +2249,11 @@ span.rv-star { cursor: default; }
   background: var(--accent-soft); color: var(--accent-ink);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
 }
+.bu-badge.traded {
+  background: var(--gold-soft); color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+}
+.bu-row.traded { border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
 .bu-row-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; font-size: 12.5px; font-weight: 800; }
 .bu-at {
   flex: 0 0 auto; padding: 1px 6px; border-radius: 999px;
@@ -4457,7 +4474,9 @@ html[data-theme="dark"] .cell-friends b { color: #f2f0e8; }
 }
 .bc-src.milestone { color: var(--gold); background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 28%, transparent); }
 .bc-src.custom { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 20%, transparent); }
-.bc-row-bot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* v3 · 2차 — 혜택 슬롯 칩은 한가운데 정렬(1~2개일 때 왼쪽으로 치우치지 않게).
+   숨기기·✕·＋ 슬롯 보조 버튼은 제목줄(.bc-row-top)로 옮겼다. */
+.bc-row-bot { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
 .bc-spacer { flex: 1 1 auto; }
 .bc-toggle { min-width: 58px; }
 .bc-total-wrap {
@@ -4685,7 +4704,7 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
 .ex-form { margin-top: 10px; }
 
 /* 좌석별 혜택 수령 체크 ○ / ✓ / ⇄ */
-.bc-checks { display: flex; flex-wrap: wrap; gap: 5px; }
+.bc-checks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
 .bc-chk {
   appearance: none; min-width: 46px; padding: 4px 8px 3px; border-radius: 10px;
   border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text-muted);
@@ -4698,6 +4717,29 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
 .bc-chk.got.auto { background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
 .bc-chk.traded { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: var(--gold-soft); color: var(--gold); }
 .bc-chk.pending { color: var(--text-muted); }
+/* v3 · 2차 — 도장판 혜택 1매 슬롯: ● 보유(주황) · ✓ 사용(초록) · ⇄ 교환(금색) */
+.bc-chk.held { border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: var(--gold-soft); color: var(--gold); }
+.bc-chk.used {
+  border-color: color-mix(in srgb, #2e9e5b 55%, transparent);
+  background: color-mix(in srgb, #2e9e5b 14%, var(--surface));
+  color: color-mix(in srgb, #2e9e5b 74%, var(--text));
+}
+.bc-ms-checks .bc-chk { min-width: 58px; padding: 6px 10px 5px; }
+.bc-ms-checks .bc-chk .bc-chk-seat { font-size: 10px; }
+.bc-ms-checks .bc-chk.pending { border-style: dashed; }
+.bc-ms-total {
+  flex: 0 0 auto; padding: 1px 6px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 800; color: var(--text-sub);
+  background: var(--surface); border: 1px solid var(--border); white-space: nowrap;
+}
+.bc-ms-notes { display: flex; flex-direction: column; gap: 4px; }
+.bc-ms-note {
+  display: block; padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 700; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.bc-ms-note b { font-weight: 900; }
+.bc-ms-note.traded { color: var(--gold); background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent); }
+.bc-ms-note.used { color: color-mix(in srgb, #2e9e5b 70%, var(--text)); background: color-mix(in srgb, #2e9e5b 10%, var(--surface)); border: 1px solid color-mix(in srgb, #2e9e5b 26%, transparent); }
 .bc-trade-notes { display: flex; flex-wrap: wrap; gap: 4px; }
 .bc-trade-note {
   display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px; border-radius: 999px;
@@ -4731,7 +4773,44 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
 .bc-pick-chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .bc-pick-chip.pending.is-on { background: var(--text-sub); border-color: var(--text-sub); color: var(--surface); }
 .bc-pick-chip.seat.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+/* v3 · 2차 — 4상태 칩 색: 보유(주황) · 사용(초록) · 교환(금색) */
+.bc-pick-chip.held.is-on, .bc-pick-chip.got.is-on { background: var(--gold); border-color: var(--gold); color: #fff; }
+.bc-pick-chip.used.is-on {
+  background: color-mix(in srgb, #2e9e5b 82%, #000);
+  border-color: color-mix(in srgb, #2e9e5b 82%, #000); color: #fff;
+}
 .bc-pick-chip.traded.is-on { background: var(--gold); border-color: var(--gold); color: #fff; }
+/* 사용한 예매 선택 · 날짜 · 메모 입력 */
+.bc-pick-book-wrap { display: flex; flex-direction: column; gap: 5px; }
+.bc-book-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.bc-pick-lab.bc-book-lab { width: auto; padding-top: 0; }
+.bc-book-toggle {
+  appearance: none; font-family: inherit; cursor: pointer;
+  padding: 4px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+  border: 1px dashed var(--border-strong); background: var(--surface-2); color: var(--text-sub);
+}
+.bc-book-toggle.is-on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.bc-book-list { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow-y: auto; padding: 1px; }
+.bc-book {
+  appearance: none; font-family: inherit; cursor: pointer; text-align: left; width: 100%;
+  display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 9px;
+  border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text);
+}
+.bc-book-main { font-size: 12px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.bc-book-sub { font-size: 10px; font-weight: 700; color: var(--text-muted); overflow-wrap: anywhere; }
+.bc-book.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.bc-book.is-on .bc-book-sub { color: var(--accent-ink); }
+.bc-book-direct { border-style: dashed; }
+.bc-book-empty { margin: 0; padding: 6px 8px; font-size: 11px; line-height: 1.5; color: var(--text-muted); background: var(--surface-2); border-radius: 9px; }
+.bc-pick-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.bc-pick-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bc-pick-field > span { font-size: 10px; font-weight: 800; color: var(--text-muted); }
+.bc-pick-field input[type="date"] {
+  width: 100%; min-width: 0; height: 36px; padding: 0 7px;
+  border-radius: 9px; font-size: 12px; font-weight: 700; background: var(--surface-2);
+}
+.bc-pick-field input[type="date"]:disabled { opacity: .5; }
+.bc-pick-hint { margin: 0; font-size: 10px; line-height: 1.4; color: var(--text-muted); }
 .bc-del-slot { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
 .bc-pick-chip:disabled { opacity: .42; cursor: default; }
 input.bc-pick-input[type="text"] {
