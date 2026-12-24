@@ -269,7 +269,7 @@ code {
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   padding: 6px;
   border: 1px solid var(--border);
@@ -294,6 +294,7 @@ code {
   color: var(--text-sub);
   transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
   min-width: 0;
+  white-space: nowrap;
 }
 .tab-ico { font-size: 17px; line-height: 1; filter: saturate(0.85); }
 .tab-label {
@@ -4901,3 +4902,137 @@ input.bc-pick-input[type="text"] {
 input.bc-pick-input[type="text"]:focus { border-color: var(--accent); }
 .bc-pick-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bc-pick-actions .btn { padding: 7px 11px; font-size: 11.5px; }
+
+/* =========================================================================
+   v3 · 12차 — 시야 탭 (5색 히트맵 · 좌석별 후기 게시판 · 단독 등록)
+   ========================================================================= */
+:root {
+  --sight-h5: #16a34a;   /* 5점대 (≥4.5) 초록 */
+  --sight-h4: #84cc16;   /* 4점대 (≥3.5) 연두 */
+  --sight-h3: #facc15;   /* 3점대 (≥2.5) 노랑 */
+  --sight-h2: #f97316;   /* 2점대 (≥1.5) 주황 */
+  --sight-h1: #ef4444;   /* 1점대 (<1.5) 빨강 */
+  --sight-none: #e2e4e8; /* 후기 없음 연회색 */
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"], html:not([data-theme]) {
+    --sight-none: #35332d;
+  }
+}
+html[data-theme="dark"] { --sight-none: #35332d; }
+
+.sight-picker-card, .sight-map-card, .sight-seats-card, .sight-board-card {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-sm);
+  padding: 11px 11px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+.sight-picker-label { font-size: 11.5px; font-weight: 800; color: var(--text-sub); }
+.sight-picker-row { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.sight-picker-row .sight-show-input { flex: 1 1 auto; min-width: 0; font-size: 13.5px; padding: 9px 10px; }
+.sight-picker-row .btn { flex: 0 0 auto; white-space: nowrap; }
+.sight-show-options {
+  display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+  padding: 6px;
+}
+.sight-opt-head { margin: 2px 4px 3px; font-size: 10.5px; font-weight: 800; color: var(--text-muted); }
+.sight-opt-empty { margin: 6px 4px; font-size: 11.5px; color: var(--text-sub); line-height: 1.5; }
+.sight-show-opt {
+  appearance: none; cursor: pointer; text-align: left; width: 100%;
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 8px 9px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text);
+  font-family: inherit;
+}
+.sight-show-opt:hover { background: var(--surface-2); }
+.sight-show-opt.is-on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.sso-title { font-size: 12.5px; font-weight: 800; overflow-wrap: anywhere; }
+.sso-sub { font-size: 10px; color: var(--text-sub); display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.sso-tag { font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); white-space: nowrap; }
+.sight-show-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; padding: 8px 10px; border-radius: 11px; background: var(--surface-2); font-size: 12px; min-width: 0; }
+.sight-show-now:empty { display: none; }
+.ssn-tag { font-size: 9.5px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.ssn-title { font-size: 13.5px; font-weight: 850; overflow-wrap: anywhere; }
+.ssn-venue { font-size: 10.5px; color: var(--text-sub); font-weight: 600; }
+.ssn-empty { color: var(--text-sub); font-size: 11.5px; }
+.sight-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 0 2px; }
+.sight-lg { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+.sight-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: 0 0 auto; background: var(--sight-none); }
+.sight-dot.h5 { background: var(--sight-h5); }
+.sight-dot.h4 { background: var(--sight-h4); }
+.sight-dot.h3 { background: var(--sight-h3); }
+.sight-dot.h2 { background: var(--sight-h2); }
+.sight-dot.h1 { background: var(--sight-h1); }
+.sight-dot.none { background: var(--sight-none); border: 1px solid var(--border-strong); }
+.sight-map-head, .sight-seats-head, .sight-board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sight-board-title-wrap { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; min-width: 0; }
+.sight-map-title, .sight-board-title { font-size: 12.5px; font-weight: 800; overflow-wrap: anywhere; }
+.sight-map-meta, .sight-board-count { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+.sight-map { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sight-hint { margin: 0; font-size: 11px; line-height: 1.55; color: var(--text-sub); }
+.sight-seat-filter { font-size: 12px; padding: 7px 9px; max-width: 170px; }
+.sight-seat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sight-seat-chip {
+  appearance: none; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 9px; border-radius: 999px;
+  border: 1.5px solid var(--border); background: var(--surface);
+  color: var(--text); font-size: 11px; font-weight: 800; line-height: 1.25;
+  max-width: 100%; text-align: left;
+}
+.sight-seat-chip.h5 { border-color: var(--sight-h5); }
+.sight-seat-chip.h4 { border-color: var(--sight-h4); }
+.sight-seat-chip.h3 { border-color: var(--sight-h3); }
+.sight-seat-chip.h2 { border-color: var(--sight-h2); }
+.sight-seat-chip.h1 { border-color: var(--sight-h1); }
+.sight-seat-chip.is-selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); }
+.sight-reviews { display: flex; flex-direction: column; gap: 8px; }
+.sight-review-card {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
+  padding: 10px 11px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
+}
+.sight-review-card.is-mine { border-color: color-mix(in srgb, var(--accent) 32%, var(--border)); }
+.src-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; font-size: 11px; }
+.src-anon { font-weight: 850; font-size: 12px; }
+.src-badge { font-size: 10px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+.src-time { font-size: 10px; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+.src-mine { font-size: 9px; font-weight: 800; color: var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+.src-seat { font-size: 10.5px; font-weight: 700; color: var(--text-sub); overflow-wrap: anywhere; }
+.src-stars { font-size: 11.5px; font-weight: 700; color: var(--text-sub); }
+.src-stars b { color: #c98a10; font-weight: 850; }
+.src-memo-wrap { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; width: 100%; }
+.src-memo { font-size: 12.5px; line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; width: 100%; }
+.src-memo.is-clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.src-more { appearance: none; border: 0; background: none; padding: 2px 0; font-family: inherit; font-size: 11px; font-weight: 800; color: var(--accent-ink); cursor: pointer; }
+.src-actions { display: flex; gap: 6px; justify-content: flex-end; padding-top: 2px; }
+.src-actions .btn { flex: 0 0 auto; }
+.sight-pager { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 2px; }
+.sight-pager:empty { display: none; }
+.sight-page-info { font-size: 11.5px; font-weight: 800; color: var(--text-sub); min-width: 54px; text-align: center; }
+.sight-pager .btn[disabled] { opacity: 0.4; pointer-events: none; }
+
+/* 히트맵 좌석 — 기존 좌석표 좌표(.seat-box·.seat-arc) 위에 5색 칠하기 */
+.seat-box.heat, .seat-arc.heat { font-weight: 800; }
+.seat-box.heat.h5, .seat-arc.heat.h5 { background: var(--sight-h5); border-color: var(--sight-h5); color: #fff; }
+.seat-box.heat.h4, .seat-arc.heat.h4 { background: var(--sight-h4); border-color: var(--sight-h4); color: #2f3a05; }
+.seat-box.heat.h3, .seat-arc.heat.h3 { background: var(--sight-h3); border-color: var(--sight-h3); color: #453a00; }
+.seat-box.heat.h2, .seat-arc.heat.h2 { background: var(--sight-h2); border-color: var(--sight-h2); color: #fff; }
+.seat-box.heat.h1, .seat-arc.heat.h1 { background: var(--sight-h1); border-color: var(--sight-h1); color: #fff; }
+.seat-box.heat.none, .seat-arc.heat.none { background: var(--sight-none); border-color: transparent; color: var(--text-muted); }
+button.seat-arc.heat { position: absolute; z-index: 3; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+button.seat-arc.heat::after { content: ''; position: absolute; inset: -4px; border-radius: 6px; }
+.seat-arc.heat.is-selected, .seat-box.heat.is-selected { outline: 2px solid var(--text); outline-offset: 1px; }
+
+/* 단독 등록·수정 모달 폼 */
+.sight-form { display: flex; flex-direction: column; gap: 12px; }
+.sf-show { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; padding: 8px 10px; border-radius: 11px; background: var(--surface-2); font-size: 12px; }
+.sf-show-label { font-size: 9.5px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.sf-show b { font-size: 13px; font-weight: 850; overflow-wrap: anywhere; }
+.sf-show small { font-size: 10.5px; color: var(--text-sub); }
+.sf-stars { display: flex; flex-direction: column; gap: 7px; }
+
+/* 좁은 화면(360px 이하) 5탭 한 줄 유지 */
+@media (max-width: 359px) {
+  .tab { padding-left: 0; padding-right: 0; }
+  .tab-label { font-size: 9px; letter-spacing: -0.04em; }
+  .sight-seat-filter { max-width: 130px; }
+}

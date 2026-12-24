@@ -63,6 +63,9 @@
     <button type="button" class="tab" role="tab" id="tab-seats" aria-selected="false" aria-controls="panel-seats" data-tab="seats">
       <span class="tab-ico" aria-hidden="true">💺</span><span class="tab-label">좌석표·지출</span>
     </button>
+    <button type="button" class="tab" role="tab" id="tab-sight" aria-selected="false" aria-controls="panel-sight" data-tab="sight">
+      <span class="tab-ico" aria-hidden="true">🔭</span><span class="tab-label">시야</span>
+    </button>
     <button type="button" class="tab" role="tab" id="tab-transfer" aria-selected="false" aria-controls="panel-transfer" data-tab="transfer">
       <span class="tab-ico" aria-hidden="true">🔄</span><span class="tab-label">양도·양수</span>
     </button>
@@ -212,6 +215,61 @@
       </div>
     </section>
 
+    <!-- ── 시야 (v3 · 12차: 5색 히트맵 · 좌석별 후기 게시판 · 단독 등록) ── -->
+    <section class="panel" id="panel-sight" role="tabpanel" aria-labelledby="tab-sight" hidden>
+      <div class="section-head">
+        <h2>🔭 시야 후기</h2>
+        <button type="button" class="btn primary sm" id="btnSightAdd">＋ 후기 등록</button>
+      </div>
+
+      <div class="sight-picker-card">
+        <label class="sight-picker-label" for="sightShowInput">작품 선택</label>
+        <div class="sight-picker-row">
+          <input type="search" id="sightShowInput" class="sight-show-input" placeholder="작품명·공연장 검색 (즐겨찾기·최근 관극 우선)" autocomplete="off" spellcheck="false" aria-controls="sightShowOptions" aria-expanded="false">
+          <button type="button" class="btn soft sm" id="btnSightShowList" aria-label="추천 작품 보기">추천 ▾</button>
+        </div>
+        <div class="sight-show-options" id="sightShowOptions" role="listbox" aria-label="작품 선택 목록" hidden></div>
+        <div class="sight-show-now" id="sightShowNow"></div>
+      </div>
+
+      <div class="sight-legend" id="sightLegend" aria-label="평균 별점 색 범례">
+        <span class="sight-lg"><i class="sight-dot h5" aria-hidden="true"></i>5점대 (≥4.5)</span>
+        <span class="sight-lg"><i class="sight-dot h4" aria-hidden="true"></i>4점대 (≥3.5)</span>
+        <span class="sight-lg"><i class="sight-dot h3" aria-hidden="true"></i>3점대 (≥2.5)</span>
+        <span class="sight-lg"><i class="sight-dot h2" aria-hidden="true"></i>2점대 (≥1.5)</span>
+        <span class="sight-lg"><i class="sight-dot h1" aria-hidden="true"></i>1점대 (&lt;1.5)</span>
+        <span class="sight-lg"><i class="sight-dot none" aria-hidden="true"></i>후기 없음</span>
+      </div>
+
+      <div class="sight-map-card">
+        <div class="sight-map-head">
+          <strong class="sight-map-title" id="sightMapTitle">💺 좌석배치도 히트맵</strong>
+          <span class="sight-map-meta" id="sightMapMeta"></span>
+        </div>
+        <div class="sight-map" id="sightMap"></div>
+      </div>
+
+      <div class="sight-seats-card">
+        <div class="sight-seats-head">
+          <strong class="sight-board-title">💺 후기 있는 좌석</strong>
+          <input type="search" id="sightSeatFilter" class="sight-seat-filter" placeholder="좌석 검색 (예: A열 1번)" autocomplete="off" spellcheck="false" aria-label="좌석 검색">
+        </div>
+        <div class="sight-seat-chips" id="sightSeatChips"></div>
+      </div>
+
+      <div class="sight-board-card">
+        <div class="sight-board-head">
+          <div class="sight-board-title-wrap">
+            <strong class="sight-board-title" id="sightBoardTitle">전체 후기</strong>
+            <span class="sight-board-count" id="sightBoardCount"></span>
+          </div>
+          <button type="button" class="btn ghost sm" id="btnSightAll" hidden>전체 보기</button>
+        </div>
+        <div class="sight-reviews" id="sightReviews"></div>
+        <div class="sight-pager" id="sightPager"></div>
+      </div>
+    </section>
+
     <!-- ── 양도·양수 ────────────────────────────────────────────── -->
     <section class="panel" id="panel-transfer" role="tabpanel" aria-labelledby="tab-transfer" hidden>
       <div class="section-head">
@@ -235,7 +293,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 11차 수정</span>
+    <span>연뮤 정산판 v3 · 12차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
