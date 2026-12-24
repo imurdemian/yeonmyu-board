@@ -2730,7 +2730,7 @@ function detailReviewSectionHTML(rec) {
           </label>
           <div class="rv-group" data-rv-group="sight">
             <div class="rv-group-head">
-              <span class="rv-group-title">🔭 시야 후기 세트</span>
+              <span class="rv-group-title">🔭 시야 후기</span>
               ${sharedHTML}
             </div>
             <div class="rv-rows">${REVIEW_SIGHT_AXES.map((ax) => reviewStarRowHTML(ax, n[ax.field])).join('')}</div>
@@ -2742,7 +2742,7 @@ function detailReviewSectionHTML(rec) {
           </div>
           <div class="rv-group" data-rv-group="general">
             <div class="rv-group-head">
-              <span class="rv-group-title">🎭 일반 후기 세트</span>
+              <span class="rv-group-title">🎭 일반 후기</span>
             </div>
             <div class="rv-rows">${REVIEW_GENERAL_AXES.map((ax) => reviewStarRowHTML(ax, n[ax.field])).join('')}</div>
             <div class="field rv-memo-field">
@@ -2863,6 +2863,7 @@ async function sightShareSave(rec, rv, seatInfo) {
   if (rec.sightReviewId) {
     const res = await sightFetch(`/sight/reviews/${encodeURIComponent(rec.sightReviewId)}`, { method: 'PUT', payload, editKey });
     if (res.ok && res.data && res.data.ok) {
+      sightCacheInvalidate(payload.showId);
       return {
         ok: true, kind: 'updated',
         fields: {
@@ -2880,6 +2881,7 @@ async function sightShareSave(rec, rv, seatInfo) {
   }
   const created = await sightFetch('/sight/reviews', { method: 'POST', payload: { ...payload, editKey }, editKey });
   if (created.ok && created.data && created.data.ok) {
+    sightCacheInvalidate(payload.showId);
     return {
       ok: true, kind: 'created',
       fields: {
@@ -2900,7 +2902,10 @@ async function sightShareDelete(rec) {
   const editKey = String(rec.sightEditKey || '').trim();
   if (!editKey) return { ok: false, status: 403, error: '수정 키가 없어요.' };
   const res = await sightFetch(`/sight/reviews/${encodeURIComponent(id)}`, { method: 'DELETE', editKey, payload: { editKey } });
-  if (res.ok || res.status === 404) return { ok: true };
+  if (res.ok || res.status === 404) {
+    sightCacheInvalidate(recordShowId(rec) || rec.showId);
+    return { ok: true };
+  }
   return { ok: false, status: res.status, error: (res.data && res.data.error) || `HTTP ${res.status}` };
 }
 
@@ -18466,6 +18471,56 @@ function applySettleView() {
 const SIGHT_PAGE_LIMIT = 10;
 const SIGHT_STANDALONE_KEY = 'sightStandaloneReviews';
 
+/* v3 · 15차 — 시야 탭 인메모리 캐시(60초 TTL + 쓰기 성공 시 즉시 무효화).
+   같은 작품/좌석/페이지로 60초 안에 돌아오면 네트워크 대기 없이 즉시 캐시로 그린다. */
+const SIGHT_CACHE_TTL = 60000;
+const sightCache = {
+  summary: new Map(),   /* showId → { ts, data: { seats, total } } */
+  reviews: new Map(),   /* `${showId}|${seatKey}|${page}` → { ts, data: { items, total, totalPages, page } } */
+};
+
+function sightCacheFresh(entry) {
+  return !!entry && (Date.now() - Number(entry.ts || 0)) < SIGHT_CACHE_TTL;
+}
+
+function sightReviewsCacheKey(showId, seatKey, page) {
+  return `${showId}|${seatKey || ''}|${page}`;
+}
+
+function sightCacheGetSummary(showId) {
+  const hit = sightCache.summary.get(showId);
+  if (!hit) return null;
+  if (!sightCacheFresh(hit)) { sightCache.summary.delete(showId); return null; }
+  return hit.data;
+}
+
+function sightCacheSetSummary(showId, data) {
+  sightCache.summary.set(showId, { ts: Date.now(), data });
+}
+
+function sightCacheGetReviews(showId, seatKey, page) {
+  const key = sightReviewsCacheKey(showId, seatKey, page);
+  const hit = sightCache.reviews.get(key);
+  if (!hit) return null;
+  if (!sightCacheFresh(hit)) { sightCache.reviews.delete(key); return null; }
+  return hit.data;
+}
+
+function sightCacheSetReviews(showId, seatKey, page, data) {
+  sightCache.reviews.set(sightReviewsCacheKey(showId, seatKey, page), { ts: Date.now(), data });
+}
+
+/* 쓰기(POST·PUT·DELETE) 성공 시 해당 작품의 summary·reviews 캐시를 즉시 비운다 */
+function sightCacheInvalidate(showId) {
+  const id = String(showId || '').trim();
+  if (!id) return;
+  sightCache.summary.delete(id);
+  const prefix = `${id}|`;
+  for (const key of Array.from(sightCache.reviews.keys())) {
+    if (key.startsWith(prefix)) sightCache.reviews.delete(key);
+  }
+}
+
 function sightHeatClass(avg) {
   const v = Number(avg);
   if (!Number.isFinite(v) || v <= 0) return 'none';
@@ -18641,6 +18696,8 @@ function renderSightMap() {
     mapEl.className = 'seatmap-body sight-map-body';
     mapEl.innerHTML = stage + seatMapHTML(layout, marks, { heat: true }) + hint;
     centerSeatScrollViews(mapEl);
+    /* v3 · 15차 — 숨은 패널에서 그렸으면(다른 탭에서 renderAll) 가로 스크롤 중앙 정렬은 보일 때 다시 맞춘다 */
+    sightMapRenderedVisible = !!(mapEl.offsetParent !== null);
     return;
   }
   /* 좌표 없는 공연장 — 공식 좌석배치도 이미지(확대 가능) */
@@ -18809,37 +18866,110 @@ function renderSightPanel() {
   renderSightMap();
   renderSightChips();
   renderSightBoard();
+  sightRenderedSig = sightPanelSignature();
+}
+
+/* v3 · 15차 — 지금 시야 패널이 어떤 데이터로 그려져 있는지 서명.
+   60초 캐시 적중으로 같은 작품·좌석·페이지에 돌아왔을 때 "이미 같은 데이터로 그려 둔 패널"이면
+   무거운 히트맵 DOM을 다시 만들지 않고 그대로 보여 준다(0ms). 데이터가 조금이라도 달라졌으면 다시 그린다. */
+let sightRenderedSig = '';
+let sightMapRenderedVisible = true;
+function sightPanelSignature() {
+  const st = state.sight;
+  let standaloneKeys = '';
+  try { standaloneKeys = Object.keys(sightStandaloneMap()).sort().join(','); } catch (_) { standaloneKeys = ''; }
+  return JSON.stringify([
+    st.showId, !!st.summaryLoaded, !!st.loading, st.error || '',
+    st.summary ? [st.summary.total, st.summary.seats] : null,
+    st.selectedSeatKey || '', st.selectedSeatLabel || '', st.page,
+    !!st.reviewsLoaded, !!st.reviewsLoading, st.reviewsError || '', st.reviewTotal, st.totalPages, st.reviews,
+    st.seatFilter || '', !!st.optionsOpen, st.searchQuery || '', st.imageMapId || '',
+    state.records.length, standaloneKeys,
+  ]);
 }
 
 /* ── 데이터 불러오기 ────────────────────────────────────────────────── */
 let sightSummarySeq = 0;
 let sightReviewsSeq = 0;
 
-async function sightLoadReviews({ keepPage = false } = {}) {
+function sightApplySummary(st, data) {
+  st.summary = { seats: Array.isArray(data && data.seats) ? data.seats : [], total: Number(data && data.total) || 0 };
+  st.summaryLoaded = true;
+  st.error = '';
+}
+
+function sightApplyReviews(st, data) {
+  st.reviews = Array.isArray(data && data.items) ? data.items : [];
+  st.reviewTotal = Number(data && data.total) || 0;
+  st.totalPages = Math.max(1, Number(data && data.totalPages) || 1);
+  st.page = Math.max(1, Number(data && data.page) || 1);
+  st.reviewsLoaded = true;
+  st.reviewsError = '';
+}
+
+/* summary·reviews 요청 한 건 — 캐시 적중이면 네트워크 없이 즉시 반환하고, 받은 값은 캐시에 적립한다 */
+async function sightRequestSummary(showId, force = false) {
+  if (!force) {
+    const cached = sightCacheGetSummary(showId);
+    if (cached) return { ok: true, cached: true, data: cached };
+  }
+  const res = await sightFetch(`/sight/summary?showId=${encodeURIComponent(showId)}`);
+  if (!res.ok || !res.data || !res.data.ok) throw new Error((res.data && res.data.error) || `HTTP ${res.status}`);
+  const seats = Array.isArray(res.data.seats) ? res.data.seats : [];
+  const data = { seats, total: Number(res.data.total) || 0 };
+  sightCacheSetSummary(showId, data);
+  return { ok: true, cached: false, data };
+}
+
+async function sightRequestReviews(showId, seatKey, page, force = false) {
+  if (!force) {
+    const cached = sightCacheGetReviews(showId, seatKey, page);
+    if (cached) return { ok: true, cached: true, data: cached };
+  }
+  const params = new URLSearchParams();
+  params.set('showId', showId);
+  if (seatKey) params.set('seatKey', seatKey);
+  params.set('page', String(page));
+  params.set('limit', String(SIGHT_PAGE_LIMIT));
+  const res = await sightFetch(`/sight/reviews?${params.toString()}`);
+  if (!res.ok || !res.data || !res.data.ok) throw new Error((res.data && res.data.error) || `HTTP ${res.status}`);
+  const data = {
+    items: Array.isArray(res.data.items) ? res.data.items : [],
+    total: Number(res.data.total) || 0,
+    totalPages: Math.max(1, Number(res.data.totalPages) || 1),
+    page: Math.max(1, Number(res.data.page) || 1),
+  };
+  sightCacheSetReviews(showId, seatKey, page, data);
+  return { ok: true, cached: false, data };
+}
+
+async function sightLoadReviews({ keepPage = false, force = false } = {}) {
   const show = sightSelectedShow();
   const st = state.sight;
   if (!show) { renderSightBoard(); return; }
   const showId = show.id;
   const token = ++sightReviewsSeq;
+  if (!keepPage) st.page = 1;
+  const seatKey = st.selectedSeatKey || '';
+  const page = Math.max(1, Number(st.page) || 1);
+  /* 60초 캐시 적중 — 네트워크 없이 즉시 게시판 렌더 */
+  if (!force) {
+    const cached = sightCacheGetReviews(showId, seatKey, page);
+    if (cached) {
+      sightApplyReviews(st, cached);
+      st.reviewsLoading = false;
+      renderSightBoard();
+      sightRenderedSig = sightPanelSignature();
+      return;
+    }
+  }
   st.reviewsLoading = true;
   st.reviewsError = '';
-  if (!keepPage) st.page = 1;
   renderSightBoard();
   try {
-    const params = new URLSearchParams();
-    params.set('showId', showId);
-    if (st.selectedSeatKey) params.set('seatKey', st.selectedSeatKey);
-    params.set('page', String(st.page));
-    params.set('limit', String(SIGHT_PAGE_LIMIT));
-    const res = await sightFetch(`/sight/reviews?${params.toString()}`);
+    const out = await sightRequestReviews(showId, seatKey, page, force);
     if (token !== sightReviewsSeq || st.showId !== showId) return;
-    if (!res.ok || !res.data || !res.data.ok) throw new Error((res.data && res.data.error) || `HTTP ${res.status}`);
-    st.reviews = Array.isArray(res.data.items) ? res.data.items : [];
-    st.reviewTotal = Number(res.data.total) || 0;
-    st.totalPages = Math.max(1, Number(res.data.totalPages) || 1);
-    st.page = Math.max(1, Number(res.data.page) || 1);
-    st.reviewsLoaded = true;
-    st.reviewsError = '';
+    sightApplyReviews(st, out.data);
   } catch (err) {
     if (token !== sightReviewsSeq || st.showId !== showId) return;
     st.reviewsError = (err && err.message) || '후기를 불러오지 못했어요.';
@@ -18848,51 +18978,113 @@ async function sightLoadReviews({ keepPage = false } = {}) {
     if (token === sightReviewsSeq && st.showId === showId) {
       st.reviewsLoading = false;
       renderSightBoard();
+      sightRenderedSig = sightPanelSignature();
     }
   }
 }
 
-async function sightLoadShow({ selectSeatKey = '', selectSeatLabel = '', keepPage = false } = {}) {
+async function sightLoadShow({ selectSeatKey = '', selectSeatLabel = '', keepPage = false, force = false } = {}) {
   const show = sightSelectedShow();
   const st = state.sight;
   if (!show) { renderSightPanel(); return; }
   const showId = show.id;
-  const token = ++sightSummarySeq;
-  st.loading = true;
-  st.error = '';
-  renderSightPanel();
-  let seats = [];
-  let ok = false;
-  try {
-    const res = await sightFetch(`/sight/summary?showId=${encodeURIComponent(showId)}`);
-    if (token !== sightSummarySeq || st.showId !== showId) return;
-    if (!res.ok || !res.data || !res.data.ok) throw new Error((res.data && res.data.error) || `HTTP ${res.status}`);
-    seats = Array.isArray(res.data.seats) ? res.data.seats : [];
-    st.summary = { seats, total: Number(res.data.total) || 0 };
-    st.summaryLoaded = true;
-    ok = true;
-  } catch (err) {
-    if (token !== sightSummarySeq || st.showId !== showId) return;
-    st.error = (err && err.message) || '시야 후기 서버에 닿지 못했어요.';
-    if (!st.summaryLoaded) st.summary = { seats: [], total: 0 };
-  } finally {
-    if (token === sightSummarySeq && st.showId === showId) {
+  if (!keepPage) st.page = 1;
+  const startSeatKey = st.selectedSeatKey || '';
+  const wantSeatKey = selectSeatKey || startSeatKey;
+  const startPage = Math.max(1, Number(st.page) || 1);
+
+  /* 60초 캐시 적중 — summary·reviews가 모두 있으면 네트워크 없이 즉시 렌더(0ms) */
+  if (!force) {
+    const cachedSummary = sightCacheGetSummary(showId);
+    const cachedReviews = sightCacheGetReviews(showId, wantSeatKey, startPage);
+    if (cachedSummary && cachedReviews) {
+      sightSummarySeq += 1;
+      sightReviewsSeq += 1;
       st.loading = false;
-      if (ok) {
-        const hit = selectSeatKey ? seats.find((s) => s.seatKey === selectSeatKey) : null;
-        if (selectSeatKey && hit) {
+      sightApplySummary(st, cachedSummary);
+      if (selectSeatKey) {
+        const hit = st.summary.seats.find((s) => s.seatKey === selectSeatKey);
+        if (hit) {
           st.selectedSeatKey = hit.seatKey;
           st.selectedSeatLabel = selectSeatLabel || hit.seatLabel || hit.seatKey;
-        } else if (st.selectedSeatKey && !seats.some((s) => s.seatKey === st.selectedSeatKey)) {
-          st.selectedSeatKey = '';
-          st.selectedSeatLabel = '';
         }
       }
-      renderSightMap();
-      renderSightChips();
-      await sightLoadReviews({ keepPage });
+      st.reviewsLoading = false;
+      sightApplyReviews(st, cachedReviews);
+      /* 이미 같은 데이터로 그려 둔 패널이면 DOM을 그대로 보여 준다(0ms) — 달라졌으면 다시 그린다 */
+      if (sightPanelSignature() !== sightRenderedSig) {
+        renderSightPanel();
+      } else if (!sightMapRenderedVisible) {
+        /* 숨은 채로 그려 둔 패널이었다: 내용은 최신이므로 보이는 지금 스크롤 중앙만 다시 맞춘다 */
+        centerSeatScrollViews($('#sightMap'));
+        sightMapRenderedVisible = true;
+      }
+      return;
     }
   }
+
+  const token = ++sightSummarySeq;
+  const reviewToken = ++sightReviewsSeq;
+  st.loading = true;
+  st.error = '';
+  st.reviewsLoading = true;
+  st.reviewsError = '';
+  renderSightPanel();
+
+  /* v3 · 15차 — summary와 reviews를 선택된 showId가 정해진 즉시 동시에 출발(병렬).
+     정상 케이스에선 두 요청이 함께 끝나 왕복 1번으로 끝난다. */
+  const [summarySettled, reviewsSettled] = await Promise.allSettled([
+    sightRequestSummary(showId, force),
+    sightRequestReviews(showId, wantSeatKey, startPage, force),
+  ]);
+  if (token !== sightSummarySeq || st.showId !== showId) return;
+
+  let summaryOk = false;
+  if (summarySettled.status === 'fulfilled' && summarySettled.value && summarySettled.value.ok) {
+    sightApplySummary(st, summarySettled.value.data);
+    summaryOk = true;
+  } else {
+    const err = summarySettled.status === 'rejected' ? summarySettled.reason : null;
+    st.error = (err && err.message) || '시야 후기 서버에 닿지 못했어요.';
+    if (!st.summaryLoaded) st.summary = { seats: [], total: 0 };
+  }
+  st.loading = false;
+
+  /* summary 응답으로 좌석 선택을 검증 — 선택이 목록에서 사라졌을 때만 해제하고 후기를 한 번 재조회 */
+  const seats = st.summary.seats;
+  let seatChanged = false;
+  if (summaryOk) {
+    const hit = selectSeatKey ? seats.find((s) => s.seatKey === selectSeatKey) : null;
+    if (selectSeatKey && hit) {
+      const nextLabel = selectSeatLabel || hit.seatLabel || hit.seatKey;
+      seatChanged = st.selectedSeatKey !== hit.seatKey || st.selectedSeatLabel !== nextLabel;
+      st.selectedSeatKey = hit.seatKey;
+      st.selectedSeatLabel = nextLabel;
+    } else if (st.selectedSeatKey && !seats.some((s) => s.seatKey === st.selectedSeatKey)) {
+      st.selectedSeatKey = '';
+      st.selectedSeatLabel = '';
+      seatChanged = true;
+    }
+  }
+  renderSightMap();
+  renderSightChips();
+
+  if (seatChanged) {
+    await sightLoadReviews({ keepPage });
+    return;
+  }
+  if (reviewToken !== sightReviewsSeq) return;
+
+  if (reviewsSettled.status === 'fulfilled' && reviewsSettled.value && reviewsSettled.value.ok) {
+    sightApplyReviews(st, reviewsSettled.value.data);
+  } else {
+    const err = reviewsSettled.status === 'rejected' ? reviewsSettled.reason : null;
+    st.reviewsError = (err && err.message) || '후기를 불러오지 못했어요.';
+    if (!st.reviewsLoaded) { st.reviews = []; st.reviewTotal = 0; st.totalPages = 1; }
+  }
+  st.reviewsLoading = false;
+  renderSightBoard();
+  sightRenderedSig = sightPanelSignature();
 }
 
 function sightSelectShow(showId) {
@@ -18943,15 +19135,16 @@ async function sightGoPage(dir) {
   if (titleEl) { try { titleEl.scrollIntoView({ block: 'start' }); } catch (_) { /* noop */ } }
 }
 
-function sightEnterTab() {
+function sightEnterTab({ force = false } = {}) {
   const st = state.sight;
   if (!st.showId) {
     const recs = sightRecommendedShows();
     if (recs.length) st.showId = recs[0].show.id;
   }
   if (!st.showId) { renderSightPanel(); return; }
-  renderSightPanel();
-  sightLoadShow({ keepPage: true });
+  /* v3 · 15차 — sightLoadShow가 패널 렌더까지 한 번에 맡는다(캐시 적중이면 즉시 1회, 아니면 로딩 표시 1회).
+     이전처럼 renderSightPanel() 뒤에 sightLoadShow()가 또 그리는 중복 렌더를 없앴다. */
+  return sightLoadShow({ keepPage: true, force });
 }
 
 /* ── ＋ 후기 등록 / 내 후기 수정·삭제 (단독 등록) ────────────────────── */
@@ -19086,6 +19279,7 @@ async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seat
   const map = sightStandaloneMap();
   map[id] = entry;
   await sightStandaloneSet(map);
+  sightCacheInvalidate(showId);
   toast(`시야 후기를 등록했어요${entry.anonName ? ` · ${entry.anonName}` : ''}`, '🔭');
   if (state.sight.showId !== showId) {
     state.sight.showId = showId;
@@ -19110,6 +19304,7 @@ async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, st
     if (res.status === 404) throw new Error('이미 지워진 후기예요.');
     throw new Error((res.data && res.data.error) || `수정하지 못했어요 (HTTP ${res.status})`);
   }
+  sightCacheInvalidate(review.showId || state.sight.showId);
   if (mine.kind === 'standalone') {
     const map = sightStandaloneMap();
     if (map[id]) {
@@ -19148,6 +19343,7 @@ async function sightStandaloneDelete(review, mineArg = null) {
   if (!res.ok && res.status !== 404) {
     throw new Error((res.data && res.data.error) || `삭제하지 못했어요 (HTTP ${res.status})`);
   }
+  sightCacheInvalidate(review.showId || state.sight.showId);
   if (mine.kind === 'standalone') {
     const map = sightStandaloneMap();
     if (map[id]) { delete map[id]; await sightStandaloneSet(map); }
@@ -19234,8 +19430,9 @@ function bindSightEvents() {
     if (imgTab) { state.sight.imageMapId = imgTab.dataset.sightImgTab; renderSightMap(); return; }
     const mapOpen = ev.target.closest('[data-sight-map-open]');
     if (mapOpen) { openLightbox(mapOpen.dataset.sightMapOpen, { label: mapOpen.dataset.sightMapLabel || '좌석배치도' }); return; }
-    if (ev.target.closest('[data-sight-retry]')) { sightLoadShow({}); return; }
-    if (ev.target.closest('[data-sight-retry-reviews]')) { sightLoadReviews({ keepPage: true }); return; }
+    if (ev.target.closest('[data-sight-retry]')) { sightLoadShow({ force: true }); return; }
+    if (ev.target.closest('[data-sight-retry-reviews]')) { sightLoadReviews({ keepPage: true, force: true }); return; }
+    if (ev.target.closest('#btnSightRefresh')) { sightEnterTab({ force: true }); return; }
     const seat = ev.target.closest('[data-sight-seat-key]');
     if (seat) { sightSelectSeat(seat.dataset.sightSeatKey, seat.dataset.sightSeatLabel || ''); return; }
     if (ev.target.closest('#btnSightAll')) {
@@ -19286,8 +19483,18 @@ function switchTab(tab) {
     const panel = $(sel);
     if (panel) panel.hidden = key !== tab;
   });
-  renderAll();
-  if (tab === 'sight') sightEnterTab();
+  /* v3 · 15차 — 탭 전환 때 5개 탭을 전부 다시 그리지 않고 활성 탭 하나만 그린다.
+     (데이터 변경 뒤의 전체 갱신은 기존대로 renderAll()이 맡는다) */
+  if (tab === 'calendar') renderCalendar();
+  else if (tab === 'stamps') renderStampsPanel();
+  else if (tab === 'seats') renderSeatPanel();
+  else if (tab === 'sight') sightEnterTab();
+  else if (tab === 'transfer') renderTransferPanel();
+  /* 탭 전환에 꼭 필요한 경량 갱신은 그대로 유지한다 */
+  updateBrandSub();
+  applySettleView();
+  bindPanelActions();
+  if (els.showPage && !els.showPage.hidden) renderShowPage({ keepScroll: true });
 }
 
 function renderAll() {
@@ -19897,6 +20104,13 @@ window.YMB = {
   renderSightPanel,
   SIGHT_STANDALONE_KEY,
   SIGHT_PAGE_LIMIT,
+  /* v3 · 15차 — 탭 단일 렌더 · 시야 캐시 (검증용 손잡이) */
+  switchTab,
+  SIGHT_CACHE_TTL,
+  sightCache,
+  sightCacheInvalidate,
+  sightCacheGetSummary,
+  sightCacheGetReviews,
 };
 
 init();
