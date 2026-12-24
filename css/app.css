@@ -1766,6 +1766,36 @@ html[data-theme="auto"] .art.planned::after { border-color: rgba(56, 60, 68, 0.6
 .cast-empty:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
 .cast-empty .ce-ico { font-size: 20px; }
 .cast-empty .ce-sub { font-size: 10.5px; }
+/* v3 · 14차 — 캐보 여러 장(최대 5장): 3열 썸네일 그리드 + 개별 × 삭제 */
+.cast-count {
+  display: inline-flex; align-items: center;
+  font-size: 10.5px; font-weight: 800; color: var(--accent-ink);
+  background: var(--accent-soft); border-radius: 999px; padding: 1px 7px;
+}
+.cast-full-note { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+.cast-add-btn { font-size: 12px; }
+.cast-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cast-thumb {
+  position: relative; display: block;
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  background: var(--surface-2);
+}
+.cast-thumb-btn {
+  display: block; width: 100%; aspect-ratio: 1 / 1;
+  padding: 0; border: 0; background: none; cursor: zoom-in;
+}
+.cast-thumb-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cast-del {
+  position: absolute; top: 4px; right: 4px;
+  width: 22px; height: 22px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px;
+  background: rgba(15, 15, 12, 0.72); color: #fff;
+  font-size: 13px; line-height: 1; cursor: pointer;
+}
+.cast-del:hover { background: var(--danger); }
+.cast-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cast-hint { font-size: 10.5px; color: var(--text-muted); }
 .cast-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .cast-chip {
   font-size: 11px; padding: 3px 8px; border-radius: 999px;

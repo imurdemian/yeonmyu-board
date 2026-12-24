@@ -1112,6 +1112,36 @@ async function readFileAsBlob(input, opts) {
   }
 }
 
+/* v3 · 14차 — 캐보(캐스팅 보드) 사진 여러 장(최대 5장).
+   파일 한 번에 여러 장을 고를 수 있고(여러 장 선택), 고른 순서대로 압축해 돌려준다.
+   maxCount 를 넘는 파일은 버리고 `skipped` 로 알려 준다. */
+const CAST_IMAGE_MAX = 5;
+const CAST_IMAGE_OPTS = { maxW: 1280, quality: 0.84, maxBytes: 1100000 };
+async function readFilesAsBlobs(input, opts, maxCount = CAST_IMAGE_MAX) {
+  const files = Array.from(input.files || []);
+  try { input.value = ''; } catch (_) { /* noop */ }
+  if (!files.length) return { blobs: [], skipped: 0 };
+  const images = files.filter((f) => f && f.type && f.type.startsWith('image/'));
+  if (!images.length) {
+    toast('이미지 파일만 붙일 수 있어요.', '⚠️');
+    return { blobs: [], skipped: files.length };
+  }
+  const take = images.slice(0, Math.max(0, maxCount));
+  const blobs = [];
+  for (const file of take) {
+    try { blobs.push(await compressImageFile(file, opts)); }
+    catch (err) { console.error(err); toast('사진을 읽지 못했어요. 다른 사진으로 해보세요.', '⚠️'); }
+  }
+  return { blobs, skipped: files.length - take.length };
+}
+
+/* v3 · 14차 — 기록의 캐보 사진 목록. 새 `castImages` 배열이 있으면 그것을, 없으면(예전 1장) `castImage` 하나를 읽는다. */
+function castImagesOf(rec) {
+  if (!rec) return [];
+  if (Array.isArray(rec.castImages) && rec.castImages.length) return rec.castImages.filter(Boolean);
+  return rec.castImage ? [rec.castImage] : [];
+}
+
 /* 내역서·좌석표처럼 글자를 읽어야 하는 사진은 **가로 폭**이 중요하다.
    세로로 긴 모바일 캡처(예: 1080×4200)를 `max(width, height)`나 용량만 보고 줄이면
    가로가 300~400px까지 쪼그라들어 한글 OCR이 뭉개진다.
@@ -3048,7 +3078,11 @@ function openDetail(id) {
   const posterUrl = posterUrlFor(show);
   const receiptUrl = rec.receiptImage ? trackUrl(URL.createObjectURL(rec.receiptImage)) : '';
   const seatUrl = rec.seatImage ? trackUrl(URL.createObjectURL(rec.seatImage)) : '';
-  const castUrl = rec.castImage ? trackUrl(URL.createObjectURL(rec.castImage)) : '';
+  /* v3 · 14차 — 캐보는 여러 장(최대 5장). 예전 1장(castImage)은 castImagesOf 가 하나짜리 목록으로 읽는다 */
+  const castBlobs = castImagesOf(rec);
+  const castUrls = castBlobs.map((blob) => trackUrl(URL.createObjectURL(blob)));
+  const castCount = castUrls.length;
+  const castAtMax = castCount >= CAST_IMAGE_MAX;
 
   const showRefId = show.id || rec.showId || '';
   const boardList = stampBoardsForShow(showRefId, rec.showTitle || '');
@@ -3072,14 +3106,18 @@ function openDetail(id) {
       }).join('')}</div>`
     : '';
 
-  const castBlock = castUrl
-    ? `<button type="button" class="cast-box" data-zoom="${castUrl}" aria-label="캐스팅 보드 크게 보기">
-         <img src="${castUrl}" alt="${esc(rec.showTitle)} 캐스팅 보드">
-       </button>`
+  const castBlock = castCount
+    ? `<div class="cast-grid" id="castGrid">${castUrls.map((url, i) => `
+         <span class="cast-thumb">
+           <button type="button" class="cast-thumb-btn" data-zoom="${url}" data-zoom-label="${esc(rec.showTitle)} 캐스팅 보드 ${i + 1}/${castCount}" aria-label="캐스팅 보드 ${i + 1}번째 사진 크게 보기">
+             <img src="${url}" alt="${esc(rec.showTitle)} 캐스팅 보드 ${i + 1}">
+           </button>
+           <button type="button" class="cast-del" data-cast-del="${i}" aria-label="캐스팅 보드 ${i + 1}번째 사진 삭제" title="이 사진 삭제">×</button>
+         </span>`).join('')}</div>`
     : `<label class="cast-empty" for="castFile">
          <span class="ce-ico" aria-hidden="true">🖼️</span>
          <span>캐보(캐스팅 보드) 등록</span>
-         <span class="ce-sub">공연장 캐스팅 보드 사진을 올려 두면 여기에 보여요</span>
+         <span class="ce-sub">공연장 캐스팅 보드 사진을 올려 두면 여기에 보여요 · 최대 ${CAST_IMAGE_MAX}장</span>
        </label>`;
 
   openModal({
@@ -3127,13 +3165,17 @@ function openDetail(id) {
 
       <div class="card-sec">
         <div class="card-sec-head">
-          <span class="card-sec-title">🎬 캐스팅 보드</span>
-          ${castUrl ? '<label class="btn sm" for="castFile" style="font-size:12px">📷 캐보 수정</label>' : ''}
+          <span class="card-sec-title">🎬 캐스팅 보드${castCount ? ` <span class="cast-count" id="castCount">${castCount}/${CAST_IMAGE_MAX}</span>` : ''}</span>
+          ${castCount
+            ? (castAtMax
+              ? `<span class="cast-full-note">최대 ${CAST_IMAGE_MAX}장</span>`
+              : `<label class="btn sm cast-add-btn" for="castFile" id="castAddBtn">＋ 사진 추가</label>`)
+            : ''}
         </div>
         ${castBlock}
-        ${!castNames.length && !castUrl && show.id ? '<p class="field-hint">출연진은 공연정보에서 쉼표로 나열해 넣을 수 있어요.</p>' : ''}
-        ${castUrl ? '<button type="button" class="btn ghost sm" data-act="castdel">캐보 지우기</button>' : ''}
-        <input type="file" id="castFile" accept="image/*">
+        ${!castNames.length && !castCount && show.id ? '<p class="field-hint">출연진은 공연정보에서 쉼표로 나열해 넣을 수 있어요.</p>' : ''}
+        ${castCount ? `<div class="cast-actions"><span class="cast-hint">사진을 누르면 크게 보기 · × 로 한 장씩 삭제</span><button type="button" class="btn ghost sm" data-act="castdel">캐보 전체 지우기</button></div>` : ''}
+        <input type="file" id="castFile" accept="image/*" multiple>
       </div>
 
       ${detailReviewSectionHTML(rec)}
@@ -3707,7 +3749,7 @@ function openDetail(id) {
         btn.addEventListener('click', () => {
           const key = btn.dataset.zoom;
           if (key === 'receipt' || key === 'seat') openPhoto(key);
-          else openLightbox(key);
+          else openLightbox(key, btn.dataset.zoomLabel ? { label: btn.dataset.zoomLabel } : {});
         });
       });
       footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
@@ -3861,23 +3903,50 @@ function openDetail(id) {
       });
 
       const castInput = $('#castFile', bodyEl);
-      castInput.addEventListener('change', async () => {
-        const blob = await readFileAsBlob(castInput, { maxW: 1280, quality: 0.84, maxBytes: 1100000 });
-        if (!blob) return;
-        await db.put('records', { ...rec, castImage: blob, updatedAt: new Date().toISOString() });
+      const saveCastImages = async (next, message) => {
+        const now = new Date().toISOString();
+        const fresh = state.records.find((r) => r.id === rec.id) || rec;
+        const clean = next.slice(0, CAST_IMAGE_MAX);
+        /* 기존 1장 필드(castImage)는 첫 사진을 그대로 미러해 옛 코드·백업 100% 호환 */
+        await db.put('records', { ...fresh, castImages: clean, castImage: clean[0] || null, updatedAt: now });
         await loadAll();
         closeModal();
         openDetail(rec.id);
-        toast('캐보를 저장했어요.', '🖼️');
+        toast(message, '🖼️');
+      };
+      castInput.addEventListener('change', async () => {
+        const fresh = state.records.find((r) => r.id === rec.id) || rec;
+        const cur = castImagesOf(fresh);
+        const room = Math.max(0, CAST_IMAGE_MAX - cur.length);
+        if (!room) {
+          try { castInput.value = ''; } catch (_) { /* noop */ }
+          toast('캐보는 최대 5장까지 등록할 수 있어요.', '🖼️');
+          return;
+        }
+        const { blobs, skipped } = await readFilesAsBlobs(castInput, CAST_IMAGE_OPTS, room);
+        if (skipped > 0) toast('캐보는 최대 5장까지 등록할 수 있어요.', '🖼️');
+        if (!blobs.length) return;
+        const next = cur.concat(blobs).slice(0, CAST_IMAGE_MAX);
+        await saveCastImages(next, blobs.length > 1
+          ? `캐보 사진 ${blobs.length}장을 추가했어요. (${next.length}/${CAST_IMAGE_MAX})`
+          : `캐보를 저장했어요. (${next.length}/${CAST_IMAGE_MAX})`);
+      });
+      bodyEl.querySelectorAll('[data-cast-del]').forEach((btn) => {
+        btn.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const idx = Number(btn.dataset.castDel);
+          const fresh = state.records.find((r) => r.id === rec.id) || rec;
+          const cur = castImagesOf(fresh);
+          if (!(idx >= 0 && idx < cur.length)) return;
+          const next = cur.filter((_, i) => i !== idx);
+          await saveCastImages(next, next.length ? `캐보 사진을 지웠어요. (${next.length}/${CAST_IMAGE_MAX})` : '캐보를 지웠어요.');
+        });
       });
       const castDel = bodyEl.querySelector('[data-act="castdel"]');
       if (castDel) {
         castDel.addEventListener('click', async () => {
-          await db.put('records', { ...rec, castImage: null, updatedAt: new Date().toISOString() });
-          await loadAll();
-          closeModal();
-          openDetail(rec.id);
-          toast('캐보를 지웠어요.', '🗑️');
+          await saveCastImages([], '캐보를 지웠어요.');
         });
       }
     },
@@ -9584,7 +9653,7 @@ function recordStampWeight(rec, refs) {
   if (Array.isArray(rec.stampEntries) && rec.stampEntries.some((e) => e && ((e.mode && e.mode !== 'auto') || e.boardId || (Number(e.count) || 1) > 1 || (Array.isArray(e.carry) && e.carry.length)))) w += 2;
   const rv = rec.review;
   if (rv && reviewHasContent(rv)) w += 1;
-  if (rec.receiptImage || rec.seatImage || rec.castImage) w += 0.5;
+  if (rec.receiptImage || rec.seatImage || castImagesOf(rec).length) w += 0.5;
   return w;
 }
 
@@ -16448,7 +16517,7 @@ async function openSettings(focusSection = null) {
     console.error(err);
     summary = { counts: { shows: 0, records: 0, stamps: 0, settings: 0 }, bytes: 0, quota: null, usage: null };
   }
-  const imageCount = state.records.reduce((n, r) => n + (r.receiptImage ? 1 : 0) + (r.seatImage ? 1 : 0) + (r.castImage ? 1 : 0), 0)
+  const imageCount = state.records.reduce((n, r) => n + (r.receiptImage ? 1 : 0) + (r.seatImage ? 1 : 0) + castImagesOf(r).length, 0)
     + state.shows.reduce((n, s) => n + (s.poster ? 1 : 0), 0)
     + state.stamps.reduce((n, b) => n + (b.image ? 1 : 0), 0);
   const lastBackup = state.settings['backup.lastAt'] ? fmtStamp(state.settings['backup.lastAt']) : '아직 없음';
@@ -19740,6 +19809,9 @@ window.YMB = {
   castLineIsTight,
   /* v3 · 13차 — 일정 달력 양도 건 제외 기준 (검증용 손잡이) */
   isCalendarVisibleRecord,
+  /* v3 · 14차 — 캐보 여러 장(최대 5장) (검증용 손잡이) */
+  castImagesOf,
+  CAST_IMAGE_MAX,
   /* 103차 — 좌석별 양도·나눔·지출 계산 (검증용 손잡이) */
   expenseInfoOf,
   seatItemsOf,
