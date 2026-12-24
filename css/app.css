@@ -2182,7 +2182,20 @@ span.rv-star { cursor: default; }
   display: grid; grid-template-columns: 48px minmax(0, 1fr) 54px 30px; gap: 6px;
   margin: 0 0 4px; padding: 0 2px; font-size: 10px; font-weight: 700; color: var(--text-muted);
 }
-.ms-edit-head span:nth-child(3) { text-align: center; }
+.ms-edit-head span:nth-child(3) { text-align: center; white-space: nowrap; }
+
+/* v3 · 5차 — 도장 칸 수를 줄여 제외한 혜택 구간 안내 + 되돌리기 */
+.ms-trim-note {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 2px 0 8px; padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 9px;
+  background: var(--gold-soft);
+  color: var(--text-sub);
+  font-size: 11.5px; font-weight: 700; line-height: 1.35;
+}
+.ms-trim-note[hidden] { display: none; }
+.ms-trim-note .btn { margin-left: auto; flex: 0 0 auto; }
 
 /* 194차 — 도장판 탭 상단 `🎟️ 보유 할인권 N매` 요약 칩 + 임박 배지 */
 .benefit-wallet-chip {

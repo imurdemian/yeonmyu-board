@@ -6270,6 +6270,47 @@ function benefitMsCountOf(ms) {
   return inferred > 1 ? inferred : raw;
 }
 
+/* v3 · 5차 — 혜택 이름 끝의 ‘2매·1장·2개·1권’ 꼬리표 분리.
+   ‘3회’·‘40%’·‘2인’·‘1차’처럼 단위가 다른 표기는 건드리지 않는다. */
+function stripBenefitCountSuffix(label) {
+  return String(label || '')
+    .replace(/\s*\d{1,2}\s*(?:매|장|개|권)(\s*\([^()]*\))\s*$/, '$1')
+    .replace(/\s*\d{1,2}\s*(?:매|장|개|권)\s*$/, '')
+    .trim();
+}
+
+function benefitCountSuffixOf(label) {
+  const m = String(label || '').match(/(?:^|[^\d])(\d{1,2})\s*(?:매|장|개|권)(?:\s*\([^()]*\))?\s*$/);
+  if (!m) return 0;
+  return Math.max(1, Math.min(20, Number(m[1]) || 0));
+}
+
+/* 이름 끝 수량 꼬리표가 실제 총 수량과 같을 때만 떼어 낸다(표시·수정 폼 공용).
+   ‘40% 할인권 2매’ + 총 수량 2 → ‘40% 할인권’ + 2 (2매가 다시 2배로 보이지 않게) */
+function cleanBenefitMsLabelForCount(label, count) {
+  const raw = String(label || '').trim();
+  const suffixN = benefitCountSuffixOf(raw);
+  if (suffixN > 0 && suffixN === Math.max(1, Math.round(Number(count) || 1))) {
+    return stripBenefitCountSuffix(raw);
+  }
+  return raw;
+}
+
+/* OCR·공지 판독 결과 한 줄을 폼 저장 형태로 맞춘다 — 수량 꼬리표를 먼저 읽고 이름을 정리 */
+function normalizeScannedMilestone(m, { maxAt = 30 } = {}) {
+  const at = clamp(Number(m && m.at) || 0, 1, maxAt);
+  const rawLabel = String((m && m.label) || '').trim();
+  const suffixN = benefitCountSuffixOf(rawLabel);
+  const rawCount = clamp(Number(m && m.count) || 1, 1, 20);
+  const count = suffixN > 0 ? Math.max(rawCount, suffixN) : rawCount;
+  return {
+    at,
+    label: stripBenefitCountSuffix(rawLabel).slice(0, 40).trim(),
+    count: clamp(count, 1, 20),
+    expiresAt: normalIsoDate(m && m.expiresAt),
+  };
+}
+
 function benefitLabelHasCount(label, n) {
   const num = Math.max(1, Math.round(Number(n) || 1));
   return new RegExp(`(?:^|[^\\d])${num}\\s*(?:매|장|개|권)`).test(String(label || ''));
@@ -6405,13 +6446,16 @@ function benefitMsViews(board) {
         usedRecordSummary: usedRecord ? benefitRecordBookingSummary(usedRecord, board) : '',
       };
     });
+    const rawLabel = String(ms.label || '').trim() || '혜택';
+    const total = arr.length;
     return {
       ms,
       msIndex: i,
       key: keys[i],
       at: Math.round(Number(ms.at) || 0),
-      label: String(ms.label || '').trim() || '혜택',
-      total: arr.length,
+      /* v3 · 5차 — ‘40% 할인권 2매’ + 2매 슬롯 → 이름은 ‘40% 할인권’, 총 수량 칩이 2매를 표시 */
+      label: cleanBenefitMsLabelForCount(rawLabel, total) || '혜택',
+      total,
       items,
       used: items.filter((x) => x.item.status === 'used').length,
       traded: items.filter((x) => x.item.status === 'traded').length,
@@ -7867,21 +7911,108 @@ function openBoardAssignSheet(showId) {
   });
 }
 
+/* v3 · 5차 — 재관람 공지 글에서 사용기간·유효기간의 끝 날짜를 읽는다.
+   예) `사용기간 : 2026년 12월 11일(금) ~ 2027년 2월 21일(일)` → '2027-02-21'
+       `유효기간: 2027.02.21` · `2027년 2월 21일(일)까지` · `사용기간 ~ 2/21`(연도 추정) */
+function isoFromYmd(y, m, d) {
+  const yy = Number(y); const mm = Number(m); const dd = Number(d);
+  if (!(yy >= 2000 && yy <= 2100 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31)) return '';
+  const dt = new Date(Date.UTC(yy, mm - 1, dd));
+  if (dt.getUTCFullYear() !== yy || dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd) return '';
+  return `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+}
+
+function inferNoticeYear(month, baseIso, startIso) {
+  const start = normalIsoDate(startIso);
+  if (start) {
+    const sy = Number(start.slice(0, 4));
+    const sm = Number(start.slice(5, 7));
+    return month < sm ? sy + 1 : sy;
+  }
+  const base = normalIsoDate(baseIso);
+  if (base) {
+    const by = Number(base.slice(0, 4));
+    const bm = Number(base.slice(5, 7));
+    return month < bm ? by + 1 : by;
+  }
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  const ty = now.getUTCFullYear();
+  const tm = now.getUTCMonth() + 1;
+  return month < tm ? ty + 1 : ty;
+}
+
+function parseNoticeExpiresAt(raw, opts = {}) {
+  const text = String(raw || '').replace(/\r/g, ' ').replace(/\u00a0/g, ' ')
+    .replace(/[～–—]/g, '~');
+  if (!text.trim()) return '';
+  const FULL = '(\\d{4})\\s*[.\\-/년]\\s*(\\d{1,2})\\s*[.\\-/월]\\s*(\\d{1,2})';
+  const MD = '(\\d{1,2})\\s*[.\\-/월]\\s*(\\d{1,2})';
+  const SEP = '(?:[\\s\\S]{0,80}?(?:~|부터|\\s-\\s))';
+  const tryFull = (re) => {
+    const m = text.match(re);
+    if (!m) return '';
+    return isoFromYmd(m[1], m[2], m[3]);
+  };
+  /* ① 사용기간 / 유효기간 뒤의 기간 끝 날짜 (연도 포함) */
+  for (const re of [
+    new RegExp(`사용\\s*기간\\s*[:：]?\\s*${SEP}\\s*${FULL}`),
+    new RegExp(`유효\\s*기간\\s*[:：]?\\s*(?:${SEP}\\s*)?${FULL}`),
+  ]) {
+    const iso = tryFull(re);
+    if (iso) return iso;
+  }
+  /* ② `…까지` 로 끝나는 마감일 (연도 포함) */
+  const untilIso = tryFull(new RegExp(`${FULL}\\s*(?:일)?\\s*(?:\\([월화수목금토일]\\))?\\s*까지`));
+  if (untilIso) return untilIso;
+
+  /* ③ 연도가 빠진 끝 날짜 — 같은 기간 줄의 시작 날짜 → opts.periodEnd → 오늘(KST) 기준으로 연도 추정 */
+  const lineMatch = text.match(new RegExp(`(?:사용|유효)\\s*기간\\s*[:：]?[^\\n]*?(?:~|부터)\\s*${MD}`));
+  if (lineMatch) {
+    const mm = Number(lineMatch[1]);
+    const dd = Number(lineMatch[2]);
+    const before = lineMatch[0].split(/(?:~|부터)/)[0];
+    let startIso = '';
+    const fm = before.match(new RegExp(FULL));
+    if (fm) startIso = isoFromYmd(fm[1], fm[2], fm[3]);
+    if (!startIso) {
+      const sm = before.match(new RegExp(MD));
+      if (sm) startIso = isoFromYmd(inferNoticeYear(Number(sm[1]), opts.periodEnd, ''), sm[1], sm[2]);
+    }
+    const iso = isoFromYmd(inferNoticeYear(mm, opts.periodEnd, startIso), mm, dd);
+    if (iso) return iso;
+  }
+  const untilMd = text.match(new RegExp(`${MD}\\s*(?:일)?\\s*(?:\\([월화수목금토일]\\))?\\s*까지`));
+  if (untilMd) {
+    const iso = isoFromYmd(inferNoticeYear(Number(untilMd[1]), opts.periodEnd, ''), untilMd[1], untilMd[2]);
+    if (iso) return iso;
+  }
+  return '';
+}
+
+/* 사용기간을 다루는 할인·쿠폰 계열 혜택에만 만료일을 붙인다(실물 굿즈·OST 등에는 붙이지 않음) */
+function isDiscountBenefitLabel(label) {
+  const s = String(label || '');
+  if (/(OST|폴라로이드|포토\s*카드|포토카드|포스터|키트|엽서|다이어리|프로그램북|굿즈|배지|스티커|키링|사인)/i.test(s)) return false;
+  return /(할인|쿠폰|티켓|예매|관람권)/.test(s);
+}
+
 /* ── 193차 — 재관람 공지 글에서 도장판 칸 수·혜택 구간 추출 ────────────
    새 도장판에서 작품을 고르면 대표 재관람 공지의 글(제목·요약)에서 바로 혜택을
    채우는 1차 파서이자, OCR 서버·키가 없거나 이미지 판독이 실패했을 때의 폴백.
    예) "재관람 카드(도장판) 총 3칸 · 3회 적립 시 40% 할인권 2매"
-       → { slots: 3, milestones: [{ at: 3, label: '40% 할인권 2매', count: 2 }], bonusNote: '' }
+       → { slots: 3, milestones: [{ at: 3, label: '40% 할인권', count: 2 }], bonusNote: '' }
        "3회 포토카드 9종 / 7회 지정 폴라로이드 사진 1장 + 실황 OST"
        → { slots: 7, milestones: [3회…, 7회…], bonusNote: '' }
    199차 — 실물 혜택에 흔한 '키트·포스터'를 혜택 단어에 추가(하트셉수트 8회 모래알 멤버십 키트,
    헝키쇼 6회 사인 포스터 누락 수정). 날짜(12/11 회차)의 일부 숫자와 "1회 관람 가능" 같은
-   이용 안내 문구는 회차 구간으로 잡지 않는다(헝키쇼 11칸·1회 오탐 수정). */
-function stampReadingFromNoticeText(raw) {
+   이용 안내 문구는 회차 구간으로 잡지 않는다(헝키쇼 11칸·1회 오탐 수정).
+   v3 · 5차 — 사용기간·유효기간 끝 날짜를 할인·쿠폰 계열 혜택 expiresAt 에 채우고,
+   이름 끝 ‘2매·1장·2개·1권’ 꼬리표는 총 수량으로 옮긴다. */
+function stampReadingFromNoticeText(raw, opts = {}) {
   const src = String(raw || '').replace(/\r/g, ' ').replace(/\u00a0/g, ' ')
     .replace(/([가-힣A-Za-z)\]%])\.(?=\s|$)/g, '$1\n')
     .replace(/,\s*(?=(?:[1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지)))/g, '\n');
-  const empty = { slots: 0, milestones: [], bonusNote: '' };
+  const empty = { slots: 0, milestones: [], bonusNote: '', expiresAt: '' };
   if (!src.trim()) return empty;
   const BENEFIT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|책|%|원)/i;
   const STRONG = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%)/i;
@@ -7916,19 +8047,25 @@ function stampReadingFromNoticeText(raw) {
     const open = label.lastIndexOf('(');
     if (open > 6 && !label.includes(')', open)) label = label.slice(0, open).trim();
     label = label.slice(0, 40).trim();
+    /* v3 · 5차 — ‘40% 할인권 2매’ → 총 수량 2를 먼저 읽고 이름 끝의 ‘2매’ 꼬리표는 뗀다 */
+    const suffixN = benefitCountSuffixOf(label);
+    const cm = label.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
+    const count = Math.min(20, Math.max(1, suffixN || (cm ? Number(cm[1]) : 1)));
+    label = stripBenefitCountSuffix(label);
     if (label.length < 2 || !BENEFIT.test(label)) continue;
     if (/(공연일|운영시간|지참|불가|중복\s*적립|제외|유의사항)/.test(label) && !STRONG.test(label)) continue;
-    const cm = label.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
-    const count = Math.min(20, Math.max(1, cm ? Number(cm[1]) : 1));
     const prev = found.find((x) => x.at === at);
     if (prev) { if (label.length > prev.label.length) { prev.label = label; prev.count = count; } continue; }
-    found.push({ at, label, count });
+    found.push({ at, label, count, expiresAt: '' });
   }
   found.sort((a, b) => a.at - b.at);
+  /* v3 · 5차 — 사용기간·유효기간 끝 날짜를 할인·쿠폰 계열 혜택에만 채운다 */
+  const expiresAt = parseNoticeExpiresAt(src, opts);
+  if (expiresAt) found.forEach((m) => { if (isDiscountBenefitLabel(m.label)) m.expiresAt = expiresAt; });
   const slotMatch = src.match(/(?:총|전체|합계)?\s*(\d{1,2})\s*(?:칸|스탬프)/) || src.match(/(?:총|전체)\s*(\d{1,2})\s*(?:개|장)/);
   const lastAt = found.length ? found[found.length - 1].at : 0;
   const slots = Math.min(30, Math.max(slotMatch ? Number(slotMatch[1]) : 0, lastAt));
-  return { slots, milestones: found, bonusNote: '' };
+  return { slots, milestones: found, bonusNote: '', expiresAt };
 }
 
 /* 75차 — 도장판 만들기/수정 모달. 상단의 `✨ 재관람 공지 이미지로 자동 채우기`,
@@ -7945,8 +8082,20 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
   }
   const presetShow = !board && presetShowId ? showById(presetShowId) : null;
   let pickedShowId = presetShow ? presetShow.id : '';
+  /* v3 · 5차 — 저장된 ‘40% 할인권 2매’ + 총 수량 2 는 이름을 ‘40% 할인권’으로 정리해
+     수량 칸(2)과 겹쳐 ‘2매 × 2 = 4매’처럼 보이지 않게 한다(옛 count 1 + 이름 2매도 2로 인식). */
   const milestones = Array.isArray(board && board.milestones) && board.milestones.length
-    ? board.milestones.map((m) => ({ at: Number(m.at) || 1, label: String(m.label || ''), count: benefitMsCountOf(m), ...(m.countExplicit ? { countExplicit: true } : {}), expiresAt: normalIsoDate(m.expiresAt) }))
+    ? board.milestones.map((m) => {
+        const count = benefitMsCountOf(m);
+        const rawLabel = String(m.label || '');
+        return {
+          at: Number(m.at) || 1,
+          label: cleanBenefitMsLabelForCount(rawLabel, count) || rawLabel,
+          count,
+          ...(m.countExplicit ? { countExplicit: true } : {}),
+          expiresAt: normalIsoDate(m.expiresAt),
+        };
+      })
     : [{ at: 3, label: '', count: 1, expiresAt: '' }];
   const imageUrl = board && board.image ? trackUrl(URL.createObjectURL(board.image)) : '';
   const rule = stampRuleOf(board);
@@ -7978,7 +8127,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       <div class="ms-edit-main">
         <input type="number" class="ms-at-input" min="1" max="99" inputmode="numeric" value="${Number(m.at) || ''}" aria-label="혜택 회차">
         <input type="text" class="ms-label-input" maxlength="40" placeholder="혜택 이름 (예: 40% 할인권)" value="${esc(m.label)}">
-        <input type="number" class="ms-count-input" min="1" max="20" inputmode="numeric" value="${benefitMsCountOf(m)}" aria-label="혜택 수량">
+        <input type="number" class="ms-count-input" min="1" max="20" inputmode="numeric" value="${benefitMsCountOf(m)}" aria-label="혜택 총 수량">
         <button type="button" class="icon-btn sm" data-ms-del="${i}" aria-label="이 혜택 구간 지우기">✕</button>
       </div>
       <label class="ms-edit-exp"><span>유효기간</span><input type="date" class="ms-exp-input" value="${esc(normalIsoDate(m.expiresAt))}" aria-label="혜택 구간 기본 유효기간 (선택)"></label>
@@ -8036,10 +8185,11 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         </div>
         <div class="field">
           <label>혜택 구간</label>
-          <div class="ms-edit-head" aria-hidden="true"><span>회차</span><span>혜택</span><span>수량</span><span></span></div>
+          <div class="ms-edit-head" aria-hidden="true"><span>회차</span><span>혜택</span><span>총 수량</span><span></span></div>
           <div class="ms-edit" id="msList">${msRowsHTML(milestones)}</div>
+          <div class="ms-trim-note" id="msTrimNote" role="status" hidden></div>
           <button type="button" class="btn ghost sm" data-act="msadd">＋ 혜택 구간 추가</button>
-          <p class="field-hint">예: 3회 → 40% 할인권 · 수량 2. 회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 → 사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요. 유효기간을 비워 두면 매수마다 따로 넣을 수 있어요.</p>
+          <p class="field-hint">예: 3회 · 40% 할인권 · 총 수량 2 → 슬롯 2개. 회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 → 사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요. 유효기간을 비워 두면 매수마다 따로 넣을 수 있어요.</p>
         </div>
         ${isEdit ? `
           <div class="field">
@@ -8100,6 +8250,91 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         redrawMs();
       });
 
+      /* v3 · 5차 — 도장 칸 수를 줄이면 새 칸 수보다 큰 혜택 구간(at > slots)을 잠시 빼 두고
+         `되돌리기`로 복원할 수 있게 한다. input 이 아니라 change/blur 에서만 실행해
+         칸 수를 1 → 10 으로 칠 때 중간값(1)에 구간이 잘리지 않게 한다. */
+      const trimNoteEl = $('#msTrimNote', bodyEl);
+      const slotsInput = $('#bSlots', bodyEl);
+      const touched = { slots: false, ms: false };
+      let trimmedBySlots = [];
+      let slotsPlaceholder = false;
+      let lastSlotsValue = slotsInput ? String(slotsInput.value) : '';
+      const paintSlotsTrimNote = () => {
+        if (!trimNoteEl) return;
+        if (!trimmedBySlots.length) {
+          trimNoteEl.hidden = true;
+          trimNoteEl.innerHTML = '';
+          return;
+        }
+        const cur = clamp(slotsInput ? slotsInput.value : DEFAULT_SLOTS, 1, 30);
+        const ats = trimmedBySlots.map((m) => Math.round(Number(m.at) || 0)).filter((n) => n >= 1).sort((a, b) => a - b);
+        const atTxt = ats.map((a) => `${a}회`).join(', ');
+        trimNoteEl.hidden = false;
+        trimNoteEl.innerHTML = `<span>칸 수(${cur})보다 큰 ${trimmedBySlots.length}개 구간${atTxt ? `(${atTxt})` : ''}을 제외했어요.</span>`
+          + '<button type="button" class="btn ghost sm" data-slots-undo>되돌리기</button>';
+      };
+      const applySlotsTrim = () => {
+        if (!slotsInput) return;
+        const rawSlots = Number(slotsInput.value);
+        if (!Number.isFinite(rawSlots) || rawSlots < 1) { slotsInput.value = lastSlotsValue; return; }
+        const newSlots = clamp(rawSlots, 1, 30);
+        slotsInput.value = String(newSlots);
+        lastSlotsValue = String(newSlots);
+        readMs();
+        let current = draft.milestones.slice();
+        if (slotsPlaceholder && current.length === 1 && !current[0].label) current = [];
+        slotsPlaceholder = false;
+        const pool = [...current, ...trimmedBySlots];
+        const keep = [];
+        const cut = [];
+        for (const m of pool) {
+          const at = Math.round(Number(m.at) || 0);
+          if (at > newSlots) cut.push(m); else keep.push(m);
+        }
+        keep.sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+        if (!keep.length) {
+          keep.push({ at: newSlots, label: '', count: 1, expiresAt: '' });
+          slotsPlaceholder = true;
+        }
+        draft.milestones = keep;
+        trimmedBySlots = cut;
+        redrawMs();
+        paintSlotsTrimNote();
+      };
+      const undoSlotsTrim = () => {
+        if (!trimmedBySlots.length) return;
+        readMs();
+        let current = draft.milestones.slice();
+        if (slotsPlaceholder && current.length === 1 && !current[0].label) current = [];
+        slotsPlaceholder = false;
+        const restored = [...current, ...trimmedBySlots]
+          .filter((m) => Math.round(Number(m.at) || 0) >= 1)
+          .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+        trimmedBySlots = [];
+        draft.milestones = restored.length ? restored : [{ at: 3, label: '', count: 1, expiresAt: '' }];
+        const maxAt = restored.reduce((mx, m) => Math.max(mx, Math.round(Number(m.at) || 0)), 0);
+        if (slotsInput && maxAt >= 1) {
+          const next = clamp(Math.max(maxAt, Number(slotsInput.value) || 0), 1, 30);
+          slotsInput.value = String(next);
+          lastSlotsValue = String(next);
+          touched.slots = true;
+        }
+        redrawMs();
+        paintSlotsTrimNote();
+      };
+      if (trimNoteEl) {
+        trimNoteEl.addEventListener('click', (ev) => {
+          if (ev.target.closest('[data-slots-undo]')) { touched.slots = true; undoSlotsTrim(); }
+        });
+      }
+      if (slotsInput) {
+        slotsInput.addEventListener('input', () => { touched.slots = true; });
+        slotsInput.addEventListener('change', () => { applySlotsTrim(); });
+        slotsInput.addEventListener('blur', () => {
+          if (String(slotsInput.value) !== lastSlotsValue) applySlotsTrim();
+        });
+      }
+
       /* 94차 — 회차·좌석별 적립 관리(수정 모달) */
       const manageEl = $('#boardManage', bodyEl);
       if (manageEl) {
@@ -8156,9 +8391,6 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       const sbStatus = $('[data-sb="status"]', bodyEl);
       const sbBtn = $('[data-sb="image"]', bodyEl);
       let sbBusy = false;
-      const touched = { slots: false, ms: false };
-      const slotsInput = $('#bSlots', bodyEl);
-      if (slotsInput) slotsInput.addEventListener('input', () => { touched.slots = true; });
       msList.addEventListener('input', (ev) => {
         touched.ms = true;
         const t = ev.target;
@@ -8365,23 +8597,25 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         if (slotsEl && readSlots >= 1) {
           if (force || !touched.slots) {
             slotsEl.value = clamp(readSlots, 1, 30);
+            lastSlotsValue = String(slotsEl.value);
             filled.push(`도장 칸 ${clamp(readSlots, 1, 30)}칸`);
           } else kept.push('도장 칸 수');
         }
-        /* 혜택 구간 */
+        /* 혜택 구간 — v3 · 5차: 수량 꼬리표 분리 + 공지에서 읽은 유효기간 반영 */
         if (Array.isArray(data && data.milestones) && data.milestones.length) {
           const rows = data.milestones
-            .map((m) => ({
-              at: clamp(Number(m && m.at) || 0, 1, 30),
-              label: String((m && m.label) || '').trim().slice(0, 40),
-              count: clamp(Number(m && m.count) || 1, 1, 20),
-            }))
+            .map((m) => normalizeScannedMilestone(m))
             .filter((m) => m.at >= 1 && m.label)
             .sort((a, b) => a.at - b.at);
+          const readingExpiry = normalIsoDate(data && data.expiresAt);
+          if (readingExpiry) rows.forEach((r) => { if (!r.expiresAt && isDiscountBenefitLabel(r.label)) r.expiresAt = readingExpiry; });
           if (rows.length) {
             if (force || !touched.ms) {
               draft.milestones = rows;
+              trimmedBySlots = [];
+              slotsPlaceholder = false;
               redrawMs();
+              paintSlotsTrimNote();
               filled.push(`혜택 ${rows.length}구간`);
             } else kept.push('혜택 구간');
           }
@@ -8390,7 +8624,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       };
 
       /* 중계 서버 없이 기기에 무료 OCR 키만 있을 때 — 글자에서 칸 수·혜택을 간단히 추린다 */
-      const stampFromText = (raw) => {
+      const stampFromText = (raw, opts = {}) => {
         const lines = String(raw || '').split(/\r?\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
         const milestones = [];
         for (const line of lines) {
@@ -8398,19 +8632,26 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           if (!m) continue;
           const at = Number(m[1]);
           if (!(at >= 1 && at <= 30)) continue;
-          const label = m[2].replace(/^[\s:·.\-]+/, '').replace(/\|+$/g, '').trim().slice(0, 40);
-          if (label.length < 2 || !/[가-힣a-zA-Z%]/.test(label)) continue;
+          const rawLabel = m[2].replace(/^[\s:·.\-]+/, '').replace(/\|+$/g, '').trim().slice(0, 40);
+          if (rawLabel.length < 2 || !/[가-힣a-zA-Z%]/.test(rawLabel)) continue;
           /* ‘1회 관람 후 스탬프 1개’ 같은 적립 안내 문장은 혜택이 아니다 */
-          if (/^(관람|적립|스탬프|도장)/.test(label) && !/(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토)/.test(label)) continue;
-          const cm = label.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
-          const count = clamp(cm ? Number(cm[1]) : 1, 1, 20);
-          if (!milestones.some((x) => x.at === at)) milestones.push({ at, label, count });
+          if (/^(관람|적립|스탬프|도장)/.test(rawLabel) && !/(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토)/.test(rawLabel)) continue;
+          if (/^[1-9][0-9]?\s*(?:회차|회|번째)\s*(?:관람|사용|이용|수령|교환)\s*가능/.test(line.trim())) continue;
+          const suffixN = benefitCountSuffixOf(rawLabel);
+          const cm = rawLabel.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
+          const count = clamp(suffixN || (cm ? Number(cm[1]) : 1), 1, 20);
+          const label = stripBenefitCountSuffix(rawLabel);
+          if (label.length < 2) continue;
+          if (!milestones.some((x) => x.at === at)) milestones.push({ at, label, count, expiresAt: '' });
         }
         milestones.sort((a, b) => a.at - b.at);
+        /* v3 · 5차 — OCR 글에서도 사용기간·유효기간 끝 날짜를 할인·쿠폰 계열에만 채운다 */
+        const expiresAt = parseNoticeExpiresAt(raw, opts);
+        if (expiresAt) milestones.forEach((x) => { if (isDiscountBenefitLabel(x.label)) x.expiresAt = expiresAt; });
         const cm2 = String(raw || '').match(/(?:총|전체)?\s*(\d{1,2})\s*(?:칸|스탬프|도장)/);
         const lastAt = milestones.length ? milestones[milestones.length - 1].at : 0;
         const slots = Math.min(30, Math.max(cm2 ? Number(cm2[1]) : 0, lastAt));
-        return { showTitle: '', boardTitle: '', slots, milestones, bonusNote: '' };
+        return { showTitle: '', boardTitle: '', slots, milestones, bonusNote: '', expiresAt };
       };
 
       const runStampOcr = async ({ force = false } = {}) => {
@@ -8474,7 +8715,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           setAiStatus(sbStatus, 'loading', '⏳ OCR로 도장판 이미지의 글자를 읽는 중…');
           try {
             const raw = await ocrSpaceParse(blob, key);
-            const reading = stampFromText(raw);
+            /* v3 · 5차 — 공지문 파서가 더 많은 혜택·유효기간을 읽으면 그것을 쓰고, 아니면 간단 파서로 */
+            const noticeReading = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(board && board.createdAt) });
+            const reading = (noticeReading.slots || noticeReading.milestones.length) ? noticeReading : stampFromText(raw);
             if (!reading.slots && !reading.milestones.length) {
               failFriendly('이미지에서 도장 칸·혜택을 찾지 못했어요. 직접 입력해 주세요.');
               return;
@@ -8520,28 +8763,30 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         if (!touched.slots && autoFilled.slots) {
           const el = $('#bSlots', bodyEl);
           if (el) el.value = String(DEFAULT_SLOTS);
+          lastSlotsValue = String(DEFAULT_SLOTS);
           autoFilled.slots = false;
         }
         if (!touched.ms && autoFilled.ms) {
-          draft.milestones = [{ at: 3, label: '', count: 1 }];
+          draft.milestones = [{ at: 3, label: '', count: 1, expiresAt: '' }];
+          trimmedBySlots = [];
+          slotsPlaceholder = false;
           redrawMs();
+          paintSlotsTrimNote();
           autoFilled.ms = false;
         }
       };
       const applyAutoNoticeReading = (reading) => {
         const slots = clamp(Number(reading && reading.slots) || 0, 0, 30);
         const milestones = (Array.isArray(reading && reading.milestones) ? reading.milestones : [])
-          .map((m) => ({
-            at: clamp(Number(m && m.at) || 0, 1, 30),
-            label: String((m && m.label) || '').trim().slice(0, 40),
-            count: clamp(Number(m && m.count) || 1, 1, 20),
-          }))
+          .map((m) => normalizeScannedMilestone(m))
           .filter((m) => m.at >= 1 && m.label)
           .sort((a, b) => a.at - b.at);
         if (!slots && !milestones.length) return;
         /* 칸 수·혜택만 반영한다(작품·도장판 이름은 건드리지 않음). force=false — 사용자가 만진 칸은 유지 */
         const { filled, kept } = applyStampReading({
-          showTitle: '', boardTitle: '', slots, milestones, bonusNote: (reading && reading.bonusNote) || '',
+          showTitle: '', boardTitle: '', slots, milestones,
+          bonusNote: (reading && reading.bonusNote) || '',
+          expiresAt: normalIsoDate(reading && reading.expiresAt),
         }, { force: false });
         const filledMs = filled.some((x) => /^혜택/.test(x));
         const filledSlots = filled.some((x) => /^도장 칸/.test(x));
@@ -8591,7 +8836,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         if (autoNoticeInflight.has(key)) return;
 
         const noticeText = autoNoticeTextOf(picked);
-        const textReading = stampReadingFromNoticeText(noticeText);
+        const textReading = stampReadingFromNoticeText(noticeText, { periodEnd: normalIsoDate(picked && picked.date) });
         const hasText = !!(textReading.slots || textReading.milestones.length);
         if (hasText) { autoNoticeAppliedKey = key; applyAutoNoticeReading(textReading); }
 
@@ -8623,7 +8868,12 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                   payload: { mode: 'stamp-board', showTitle: (show && show.title) || '', noticeUrl: '', noticeText: noticeText.slice(0, 2000), imageBase64 },
                 });
                 if (data && data.ok) {
-                  reading = { slots: Number(data.slots) || 0, milestones: Array.isArray(data.milestones) ? data.milestones : [], bonusNote: data.bonusNote || '' };
+                  reading = {
+                    slots: Number(data.slots) || 0,
+                    milestones: Array.isArray(data.milestones) ? data.milestones : [],
+                    bonusNote: data.bonusNote || '',
+                    expiresAt: normalIsoDate(data.expiresAt) || normalIsoDate(textReading.expiresAt),
+                  };
                 } else if (data && data.reason === 'no-vision') {
                   useWorker = false;   /* 판독 키 없는 서버 → 아래 OCR.space 로 한 번 더 */
                 } else {
@@ -8636,7 +8886,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
               if (keyNow) {
                 try {
                   const raw = await ocrSpaceParse(blob, keyNow);
-                  const parsed = stampReadingFromNoticeText(raw);
+                  const parsed = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) });
                   if (parsed.slots || parsed.milestones.length) reading = parsed;
                 } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
               }
@@ -8716,8 +8966,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           const slots = clamp($('#bSlots', bodyEl).value, 1, 30);
           const ruleEl = $('#bSlotRule', bodyEl);
           const slotRule = ruleEl && ruleEl.value === 'none' ? 'none' : 'show';
+          /* v3 · 5차 — 칸 수를 늘렸다 줄인 뒤 저장해도 새 칸 수보다 큰 혜택 구간은 남기지 않는다 */
           const milestones = state.boardDraft.milestones
-            .filter((m) => m.at >= 1 && m.label)
+            .filter((m) => m.at >= 1 && m.label && Math.round(Number(m.at) || 0) <= slots)
             .map((m) => ({
               at: clamp(m.at, 1, 99),
               label: m.label,
