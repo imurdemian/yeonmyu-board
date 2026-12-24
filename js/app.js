@@ -561,6 +561,10 @@ function toast(message, icon = '') {
 
 let lastFocused = null;
 let modalCleanup = null;
+/* v3 · 17차 — 관극 카드처럼 닫기 전에 확인이 필요한 모달의 가로채기 훅. (intent) => true 면 닫지 않는다 */
+let modalGuard = null;
+/* v3 · 17차 — 후기 미저장 이탈 확인 팝업(모달 위에 겹쳐 뜨는 오버레이) */
+let rvExitGuard = null;
 
 function lockScroll() {
   const anyOpen = !els.overlay.hidden || !els.ocrOverlay.hidden
@@ -636,6 +640,8 @@ function openModal({ title, body, foot = '', onMount = null, wide = false, autoF
 }
 
 function closeModal() {
+  if (rvExitGuard) rvExitGuard.dismiss();
+  modalGuard = null;
   els.overlay.hidden = true;
   els.modalBody.innerHTML = '';
   els.modalFoot.innerHTML = '';
@@ -2752,7 +2758,8 @@ function detailReviewSectionHTML(rec) {
             </div>
           </div>
           <p class="ocr-status err" data-rv-hint hidden></p>
-          <div class="rv-actions">
+          <!-- v3 · 17차 — 접기·저장은 모달 하단 고정 바가 대신한다. data-rv-save 로직은 그대로 둔다 -->
+          <div class="rv-actions" hidden>
             <button type="button" class="btn ghost sm" data-rv-cancel>접기</button>
             <button type="button" class="btn primary sm" data-rv-save>저장</button>
           </div>
@@ -3204,7 +3211,9 @@ function openDetail(id) {
     foot: `
       <button type="button" class="btn ghost" data-act="close">닫기</button>
       <button type="button" class="btn danger-soft" data-act="del">삭제</button>
-      <button type="button" class="btn primary" data-act="edit">수정</button>`,
+      <button type="button" class="btn primary" data-act="edit">수정</button>
+      <button type="button" class="btn ghost" data-foot-review="collapse" hidden>접기</button>
+      <button type="button" class="btn primary" data-foot-review="save" hidden>후기 저장</button>`,
     onMount: ({ bodyEl, footEl }) => {
       /* ── 내역서·좌석표 사후 등록 (카드에서는 등록과 크게 보기만) ──────── */
       const labelOf = (key) => (key === 'receipt' ? '내역서' : '좌석표');
@@ -3728,6 +3737,8 @@ function openDetail(id) {
       bodyEl.addEventListener('submit', onBenefitSubmit);
       /* 1단계 — 관극 카드를 다시 열 때마다 이 리스너가 쌓이지 않게 모달을 닫을 때 뗀다 */
       modalCleanup = () => {
+        if (rvExitGuard) rvExitGuard.dismiss();
+        modalGuard = null;
         bodyEl.removeEventListener('click', onBodyClick);
         bodyEl.removeEventListener('click', onReviewClick);
         bodyEl.removeEventListener('input', onReviewInput);
@@ -3757,12 +3768,213 @@ function openDetail(id) {
           else openLightbox(key, btn.dataset.zoomLabel ? { label: btn.dataset.zoomLabel } : {});
         });
       });
-      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
-      footEl.querySelector('[data-act="edit"]').addEventListener('click', () => {
-        closeModal();
-        openRecordForm({ status: rec.status, record: rec });
+      /* v3 · 17차 — 하단 고정 바: 기본(닫기·삭제·수정) ↔ 후기 편집 중(접기·후기 저장).
+         저장하지 않은 후기가 있으면 닫기·수정·삭제로 나가기 전에 확인 팝업을 띄운다 */
+      footEl.querySelector('[data-act="close"]').addEventListener('click', () => requestDetailClose());
+      footEl.querySelector('[data-act="edit"]').addEventListener('click', () => requestDetailEdit());
+      footEl.querySelector('[data-act="del"]').addEventListener('click', () => requestDetailDel());
+      footEl.querySelector('[data-foot-review="collapse"]').addEventListener('click', () => requestReviewCollapse());
+      footEl.querySelector('[data-foot-review="save"]').addEventListener('click', () => { doReviewSave(); });
+
+      const receiptBtn = bodyEl.querySelector('[data-act="receipt"]');
+      if (receiptBtn && receiptUrl) receiptBtn.addEventListener('click', () => openPhoto('receipt'));
+      const seatBtn = bodyEl.querySelector('[data-act="seatimg"]');
+      if (seatBtn && seatUrl) seatBtn.addEventListener('click', () => openPhoto('seat'));
+
+      const convertBtn = bodyEl.querySelector('[data-act="convert"]');
+      if (convertBtn) convertBtn.addEventListener('click', () => openConvertSheet(rec));
+
+      bodyEl.querySelector('[data-act="showinfo"]').addEventListener('click', () => {
+        /* 3단계: 작품 페이지(이벤트 달력·회차·출연진 필터)로 바로 이어진다 */
+        if (show.id) {
+          closeModal();
+          openShowPage(show.id, { backTo: null, fromRecord: rec.id });
+        } else {
+          openShowSheet('', { backTo: rec.id });
+        }
       });
-      footEl.querySelector('[data-act="del"]').addEventListener('click', () => {
+
+      /* 112차 — `후기 보기` 대신 `후기 수정`: 누르면 바로 편집 모달이 열린다
+         v3 · 11차 — 관극 카드 안 접힘/펼침 후기 패널(6종 별점·2묶음 메모·시야 후기 공유)로 대체 */
+      const freshRec = () => state.records.find((r) => r.id === rec.id) || rec;
+      /* ── v3 · 17차 — 후기 편집 중 하단 고정 바(접기·후기 저장) + 미저장 이탈 방지 ── */
+      const reviewPanelEl = () => bodyEl.querySelector('#detailReviewSec [data-rv-panel]');
+      const isReviewOpen = () => detailReviewOpenId === rec.id && !!reviewPanelEl() && !reviewPanelEl().hidden;
+
+      /* 하단 고정 바 전환 — 기본(닫기·삭제·수정) ↔ 후기 편집(접기·후기 저장) */
+      const setFootMode = (reviewMode) => {
+        if (!footEl) return;
+        footEl.classList.toggle('rv-foot-mode', !!reviewMode);
+        footEl.querySelectorAll('[data-act]').forEach((b) => { b.hidden = !!reviewMode; });
+        footEl.querySelectorAll('[data-foot-review]').forEach((b) => { b.hidden = !reviewMode; });
+      };
+
+      /* 현재 입력값(별점 6종 + 시야·일반 메모 + 공유 체크) — dirty 판정·스냅샷 기준 */
+      const readReviewDraft = () => {
+        const d = (state.review && state.review.recId === rec.id) ? state.review : reviewDraftFromRec(freshRec());
+        const st = d.stars || {};
+        const memoVal = (k) => {
+          const el = bodyEl.querySelector(`[data-rv-memo="${k}"]`);
+          return el ? String(el.value || '').slice(0, REVIEW_MAX) : '';
+        };
+        const shareEl = bodyEl.querySelector('[data-rv-share]');
+        return {
+          stars: {
+            sight: reviewStarOf(st.sight), seat: reviewStarOf(st.seat), sound: reviewStarOf(st.sound),
+            actor: reviewStarOf(st.actor), acting: reviewStarOf(st.acting), direction: reviewStarOf(st.direction),
+          },
+          sightMemo: memoVal('sightMemo'),
+          generalMemo: memoVal('generalMemo'),
+          share: shareEl ? !!shareEl.checked : d.share !== false,
+        };
+      };
+      const sameReviewDraft = (a, b) => {
+        if (!a || !b) return false;
+        for (const k of ['sight', 'seat', 'sound', 'actor', 'acting', 'direction']) {
+          const av = Number(a.stars && a.stars[k]) || 0;
+          const bv = Number(b.stars && b.stars[k]) || 0;
+          if (av !== bv) return false;
+        }
+        return a.sightMemo === b.sightMemo && a.generalMemo === b.generalMemo && !!a.share === !!b.share;
+      };
+      let rvSnapshot = null;      /* 후기 칸을 펼친 시점(또는 마지막 저장·폐기 직후)의 값 */
+      const captureReviewSnapshot = () => { rvSnapshot = readReviewDraft(); };
+      const isReviewDirty = () => isReviewOpen() && !!rvSnapshot && !sameReviewDraft(readReviewDraft(), rvSnapshot);
+
+      const collapseReviewPanel = () => {
+        if (rvExitGuard) rvExitGuard.dismiss();
+        const panel = reviewPanelEl();
+        if (panel) panel.hidden = true;
+        detailReviewOpenId = '';
+        const toggle = bodyEl.querySelector('[data-rv-toggle]');
+        if (toggle) {
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.classList.remove('open');
+          const arrow = toggle.querySelector('.rv-sum-arrow');
+          if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), false);
+        }
+        setFootMode(false);
+      };
+      const openReviewPanel = (toggle, panel) => {
+        panel.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.classList.add('open');
+        detailReviewOpenId = rec.id;
+        const arrow = toggle.querySelector('.rv-sum-arrow');
+        if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), true);
+        captureReviewSnapshot();
+        setFootMode(true);
+      };
+
+      /* 버리기 — 저장된 값으로 후기 패널을 되돌린다 */
+      const restoreReviewFromRecord = () => {
+        const fresh = freshRec();
+        state.review = reviewDraftFromRec(fresh);
+        const sec = bodyEl.querySelector('#detailReviewSec');
+        if (sec) {
+          detailReviewOpenId = rec.id;   /* 패널을 연 상태로 다시 그린 뒤 collapseReviewPanel 이 접는다 */
+          sec.outerHTML = detailReviewSectionHTML(fresh);
+        }
+        captureReviewSnapshot();
+      };
+
+      /* 후기 저장 — 기존 saveInlineReview 흐름 그대로 + 성공하면 패널을 접고 하단 바를 되돌린다 */
+      let rvSaving = false;
+      const doReviewSave = async () => {
+        if (rvSaving) return false;
+        rvSaving = true;
+        const footSave = footEl ? footEl.querySelector('[data-foot-review="save"]') : null;
+        if (footSave) footSave.disabled = true;
+        const inlineSave = bodyEl.querySelector('[data-rv-save]');
+        if (inlineSave) inlineSave.disabled = true;
+        let ok = false;
+        try {
+          await saveInlineReview(rec.id, bodyEl);
+          ok = true;
+        } catch (err) {
+          console.error(err);
+          toast('후기를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+        } finally {
+          rvSaving = false;
+          if (footSave) footSave.disabled = false;
+          const b = bodyEl.querySelector('[data-rv-save]');
+          if (b) b.disabled = false;
+        }
+        if (ok) {
+          captureReviewSnapshot();
+          collapseReviewPanel();
+        }
+        return ok;
+      };
+
+      /* 이탈 방지 확인 팝업 — 저장 / 버리기 / 계속 쓰기 (모달을 덮지 않는 별도 오버레이) */
+      const openReviewExitGuard = (action) => {
+        if (rvExitGuard) return;
+        const prevFocus = document.activeElement;
+        const el = document.createElement('div');
+        el.className = 'rv-guard-overlay';
+        el.innerHTML = `
+          <div class="rv-guard" role="alertdialog" aria-modal="true" aria-labelledby="rvGuardTitle" aria-describedby="rvGuardMsg" tabindex="-1">
+            <div class="rv-guard-ico" aria-hidden="true">✍️</div>
+            <p class="rv-guard-title" id="rvGuardTitle">저장하지 않은 후기가 있어요</p>
+            <p class="rv-guard-msg" id="rvGuardMsg">지금 나가면 작성 중인 후기가 사라져요.<br>저장하고 나갈까요?</p>
+            <div class="rv-guard-actions">
+              <button type="button" class="btn primary" data-rv-guard="save">저장</button>
+              <button type="button" class="btn danger-soft" data-rv-guard="discard">버리기</button>
+              <button type="button" class="btn ghost" data-rv-guard="stay">계속 쓰기</button>
+            </div>
+          </div>`;
+        const dismiss = () => {
+          if (!el.isConnected) return;
+          el.remove();
+          if (rvExitGuard && rvExitGuard.el === el) rvExitGuard = null;
+          try {
+            if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+              prevFocus.focus({ preventScroll: true });
+            }
+          } catch (_) { /* noop */ }
+        };
+        rvExitGuard = { el, dismiss };
+        el.addEventListener('click', async (ev) => {
+          if (ev.target === el) { dismiss(); return; }
+          const b = ev.target.closest('[data-rv-guard]');
+          if (!b || b.disabled) return;
+          ev.preventDefault();
+          const kind = b.dataset.rvGuard;
+          if (kind === 'stay') { dismiss(); return; }
+          if (kind === 'discard') {
+            restoreReviewFromRecord();
+            dismiss();
+            if (typeof action === 'function') action();
+            return;
+          }
+          if (kind === 'save') {
+            el.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+            dismiss();
+            const ok = await doReviewSave();
+            if (ok && typeof action === 'function') action();
+          }
+        });
+        document.body.appendChild(el);
+        requestAnimationFrame(() => {
+          const target = el.querySelector('.rv-guard');
+          if (target && target.focus) target.focus({ preventScroll: true });
+        });
+      };
+
+      /* dirty 일 때만 확인 팝업으로 막고, 아니면 바로 실행 */
+      const guardReviewExit = (action) => {
+        if (isReviewDirty()) { openReviewExitGuard(action); return; }
+        action();
+      };
+      const requestReviewCollapse = () => guardReviewExit(() => collapseReviewPanel());
+      const requestDetailClose = () => guardReviewExit(() => closeModal());
+      const requestDetailEdit = () => guardReviewExit(() => {
+        const latest = freshRec();   /* 후기를 방금 저장했을 수 있어 최신 기록으로 연다 */
+        closeModal();
+        openRecordForm({ status: latest.status, record: latest });
+      });
+      const requestDetailDel = () => guardReviewExit(() => {
         confirmDialog({
           title: '이 기록을 지울까요?',
           message: `<b>${esc(rec.showTitle)}</b> · ${esc(fmtDateLong(rec.date))}<br>내역서·좌석표·캐보·후기도 함께 지워져요. 되돌릴 수 없어요.`,
@@ -3788,53 +4000,25 @@ function openDetail(id) {
         });
       });
 
-      const receiptBtn = bodyEl.querySelector('[data-act="receipt"]');
-      if (receiptBtn && receiptUrl) receiptBtn.addEventListener('click', () => openPhoto('receipt'));
-      const seatBtn = bodyEl.querySelector('[data-act="seatimg"]');
-      if (seatBtn && seatUrl) seatBtn.addEventListener('click', () => openPhoto('seat'));
-
-      const convertBtn = bodyEl.querySelector('[data-act="convert"]');
-      if (convertBtn) convertBtn.addEventListener('click', () => openConvertSheet(rec));
-
-      bodyEl.querySelector('[data-act="showinfo"]').addEventListener('click', () => {
-        /* 3단계: 작품 페이지(이벤트 달력·회차·출연진 필터)로 바로 이어진다 */
-        if (show.id) {
-          closeModal();
-          openShowPage(show.id, { backTo: null, fromRecord: rec.id });
-        } else {
-          openShowSheet('', { backTo: rec.id });
+      /* × 버튼·배경 탭·ESC 닫기도 같은 확인을 거친다 */
+      modalGuard = (intent) => {
+        if (intent === 'close' && isReviewOpen() && isReviewDirty()) {
+          openReviewExitGuard(() => closeModal());
+          return true;
         }
-      });
-
-      /* 112차 — `후기 보기` 대신 `후기 수정`: 누르면 바로 편집 모달이 열린다
-         v3 · 11차 — 관극 카드 안 접힘/펼침 후기 패널(6종 별점·2묶음 메모·시야 후기 공유)로 대체 */
-      const freshRec = () => state.records.find((r) => r.id === rec.id) || rec;
-      const closeReviewPanel = (toggle) => {
-        const panel = bodyEl.querySelector('[data-rv-panel]');
-        if (panel) panel.hidden = true;
-        detailReviewOpenId = '';
-        if (toggle) {
-          toggle.setAttribute('aria-expanded', 'false');
-          toggle.classList.remove('open');
-          const arrow = toggle.querySelector('.rv-sum-arrow');
-          if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), false);
-        }
+        return false;
       };
+
       const onReviewClick = (ev) => {
         const t = ev.target;
         if (!t || !t.closest) return;
         const toggle = t.closest('[data-rv-toggle]');
         if (toggle) {
           ev.preventDefault();
-          const panel = bodyEl.querySelector('[data-rv-panel]');
+          const panel = reviewPanelEl();
           if (!panel) return;
-          const willOpen = panel.hidden;
-          panel.hidden = !willOpen;
-          toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-          toggle.classList.toggle('open', willOpen);
-          detailReviewOpenId = willOpen ? rec.id : '';
-          const arrow = toggle.querySelector('.rv-sum-arrow');
-          if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), willOpen);
+          if (panel.hidden) openReviewPanel(toggle, panel);
+          else requestReviewCollapse();
           return;
         }
         const star = t.closest('[data-rv-star]');
@@ -3858,18 +4042,14 @@ function openDetail(id) {
         }
         if (t.closest('[data-rv-cancel]')) {
           ev.preventDefault();
-          closeReviewPanel(bodyEl.querySelector('[data-rv-toggle]'));
+          requestReviewCollapse();
           return;
         }
         const saveBtn = t.closest('[data-rv-save]');
         if (saveBtn) {
           ev.preventDefault();
           if (saveBtn.disabled) return;
-          saveBtn.disabled = true;
-          saveInlineReview(rec.id, bodyEl).finally(() => {
-            const b = bodyEl.querySelector('[data-rv-save]');
-            if (b) b.disabled = false;
-          });
+          doReviewSave();
         }
       };
       const onReviewInput = (ev) => {
@@ -19642,7 +19822,11 @@ function bindEvents() {
   /* 56차 — 친구 일정 모달의 버튼·색 선택은 `els.modalBody` 에 한 번만 붙인다.
      (모달을 열 때마다 붙이면 같은 클릭이 두 번 처리된다) */
   els.modalBody.addEventListener('click', onFriendsSheetClick);
-  $('#btnModalClose').addEventListener('click', closeModal);
+  $('#btnModalClose').addEventListener('click', () => {
+    /* v3 · 17차 — 모달이 닫기를 가로채면(후기 미저장 확인 등) 닫지 않는다 */
+    if (typeof modalGuard === 'function' && modalGuard('close')) return;
+    closeModal();
+  });
   $('#btnOcrClose').addEventListener('click', closeOcrTutorial);
   $('#btnOcrSkip').addEventListener('click', skipOcrTutorial);
   $('#btnOcrSave').addEventListener('click', saveOcrKeyFromTutorial);
@@ -19672,7 +19856,9 @@ function bindEvents() {
   });
 
   els.overlay.addEventListener('click', (ev) => {
-    if (ev.target === els.overlay) closeModal();
+    if (ev.target !== els.overlay) return;
+    if (typeof modalGuard === 'function' && modalGuard('close')) return;
+    closeModal();
   });
 
   const newBoard = () => openBoardSheet({});
@@ -19833,6 +20019,21 @@ function bindEvents() {
   if (pngShare) pngShare.addEventListener('click', sharePng);
 
   document.addEventListener('keydown', (ev) => {
+    /* v3 · 17차 — 후기 미저장 이탈 확인 팝업이 떠 있는 동안에는 그 팝업 안에서만 움직인다 */
+    if (rvExitGuard && rvExitGuard.el && document.contains(rvExitGuard.el)) {
+      if (ev.key === 'Escape') { ev.preventDefault(); rvExitGuard.dismiss(); return; }
+      if (ev.key === 'Tab') {
+        const btns = $$('button:not([disabled])', rvExitGuard.el).filter((el) => el.offsetParent !== null);
+        if (btns.length) {
+          const first = btns[0];
+          const last = btns[btns.length - 1];
+          const cur = document.activeElement;
+          if (ev.shiftKey && (cur === first || !rvExitGuard.el.contains(cur))) { ev.preventDefault(); last.focus(); }
+          else if (!ev.shiftKey && cur === last) { ev.preventDefault(); first.focus(); }
+        }
+      }
+      return;
+    }
     if (ev.key === 'Tab') {
       const overlay = !els.lightbox.hidden ? els.lightbox
         : !els.reviewOverlay.hidden ? els.reviewOverlay
@@ -19857,7 +20058,10 @@ function bindEvents() {
     if (!els.lightbox.hidden) { closeLightbox(); return; }
     if (!els.reviewOverlay.hidden) { closeReview(); return; }
     if (!els.ocrOverlay.hidden) { closeOcrTutorial(); return; }
-    if (!els.overlay.hidden) { closeModal(); }
+    if (!els.overlay.hidden) {
+      if (typeof modalGuard === 'function' && modalGuard('close')) return;
+      closeModal();
+    }
   });
 }
 
