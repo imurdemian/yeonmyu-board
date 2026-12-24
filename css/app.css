@@ -2947,10 +2947,11 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
   .sp-cast-line.cols-3 .sp-cast.has-face { padding: 2px 4px 2px 2px; gap: 4px; }
   .sp-cast-line.cols-3 .sp-cast .sp-cast-name { font-size: 11.5px; }
   .sp-cast-line.cols-3 .sp-cast b { font-size: 9px; margin-left: 0; }
-  /* 105차 — 긴 이름(4글자 이상)이 섞여 3인 줄이 넘칠 것 같으면 그 줄만 살짝 더 조인다(얼굴 32px 유지) */
+  /* 105차 — 긴 이름(4글자 이상)이 섞여 3인 줄이 넘칠 것 같으면 그 줄만 살짝 더 조인다
+     v3 · 9차 — 얼굴 사진(.sp-face)은 32px 로 줄이지 않는다. 한 작품 안에서 줄마다
+     얼굴 크기가 32·34px 로 섞여 보이던 것을 전부 34px 로 통일(글자만 더 조인다). */
   .sp-cast-line.is-tight { gap: 4px 2px; }
   .sp-cast-line.is-tight .sp-cast.has-face { padding: 2px 3px 2px 2px; gap: 2px; }
-  .sp-cast-line.is-tight .sp-cast .sp-face { width: 32px; height: 32px; }
   .sp-cast-line.is-tight .sp-cast .sp-cast-name { font-size: 10.5px; }
   .sp-cast-line.is-tight .sp-cast b { font-size: 8.5px; margin-left: 0; }
 }
@@ -3656,6 +3657,27 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .sm-cap b { color: var(--text-sub); font-weight: 800; }
 .sm-cap a { color: var(--accent-ink); font-weight: 700; text-decoration: none; }
 .sm-cap a:hover { text-decoration: underline; }
+
+/* ══ v3 · 9차 — 🎼 프로그램 목차 이미지 (카탈로그 programImages) ═════════
+   공식 X·공지에 올라온 프로그램 목차(1부·2부 등) 이미지를 2열로 나란히 보여 주고,
+   누르면 크게 보기(lightbox)로 열린다. 없는 작품은 섹션을 그리지 않는다. */
+.sp-program-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.sp-program-grid.is-single { grid-template-columns: minmax(0, 260px); justify-content: center; }
+.sp-program-card {
+  appearance: none; cursor: zoom-in; display: block; position: relative;
+  padding: 0; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); overflow: hidden; line-height: 0; min-width: 0;
+}
+.sp-program-label {
+  display: block; padding: 7px 8px; line-height: 1.2;
+  font-size: 11px; font-weight: 800; letter-spacing: -0.01em; text-align: center;
+  color: var(--text-sub); background: var(--surface); border-bottom: 1px solid var(--border);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sp-program-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.sp-program-card .sm-zoom { right: 7px; bottom: 7px; }
 
 /* ── 42차 — 좌석표·지출 2차 탭 (좌석표 정산 · 지출 정산) ─────────────── */
 .settle-sub-tabs {

@@ -9499,7 +9499,7 @@ function renderShowPage({ keepScroll = true } = {}) {
      페이지 가운데 큰 `🪑 공식 좌석배치도` 카드는 뺐고(#spSeatMaps → 팝업),
      좌석배치도는 위 요약 줄의 `💺 … 좌석배치도` 칩을 눌러 팝업으로 연다.
      spSeatMapHTML() 은 되돌릴 수 있게 함수만 남겨 둔다. */
-  els.showPageBody.innerHTML = spHeroHTML(show) + spCastHTML(show) + spEventsHTML(show) + spFootHTML(show);
+  els.showPageBody.innerHTML = spHeroHTML(show) + spCastHTML(show) + spProgramsHTML(show) + spEventsHTML(show) + spFootHTML(show);
   if (keepScroll) els.showPage.scrollTop = scrollTop;
   else els.showPage.scrollTop = 0;
 }
@@ -10870,6 +10870,31 @@ function spCastHTML(show) {
   </section>`;
 }
 
+/* v3 · 9차 — 프로그램 목차 이미지(카탈로그 `programImages`).
+   공식 X·공지에 올라온 프로그램 목차(1부·2부 등) 이미지를 2열로 나란히 보여 주고,
+   누르면 크게 보기(lightbox)로 열린다. 없는 작품은 섹션을 그리지 않는다. */
+function spProgramsHTML(show) {
+  const list = Array.isArray(show && show.programImages)
+    ? show.programImages.filter((m) => m && m.src) : [];
+  if (!list.length) return '';
+  const first = list[0];
+  const caption = [first.sourceLabel ? esc(first.sourceLabel) : '', first.note ? esc(first.note) : '']
+    .filter(Boolean).join(' · ');
+  const labelOf = (m) => String((m && m.label) || '프로그램 목차').trim();
+  return `
+  <section class="sp-sec" id="spPrograms" aria-label="프로그램 목차">
+    <div class="sp-sec-head"><h4>🎼 프로그램 목차</h4><span class="sp-count">${list.length}장</span></div>
+    <div class="sp-program-grid${list.length === 1 ? ' is-single' : ''}">
+      ${list.map((m) => `<button type="button" class="sp-program-card" data-seatmap-open="${esc(m.src)}" data-seatmap-label="${esc(`${show.title} ${labelOf(m)}`)}" title="크게 보기">
+        <span class="sp-program-label">${esc(labelOf(m))}</span>
+        <img src="${esc(m.src)}" alt="${esc(`${show.title} ${labelOf(m)}`)}" loading="lazy" decoding="async">
+        <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
+      </button>`).join('')}
+    </div>
+    ${caption ? `<p class="sm-cap">${caption}${first.sourceUrl ? ` · <a href="${esc(first.sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : ''}</p>` : ''}
+  </section>`;
+}
+
 /* 165차 — 회차 배지 자동 표시 (데이터 수정 없이 코드만으로).
    · 첫공·막공: 해당 작품 performances 의 가장 빠른/늦은 (date, time) 이고 그 날짜가
      periodStart/periodEnd 와 **정확히** 같을 때만 붙인다. 앞뒤가 비는 작품(오픈런·부분
@@ -11878,15 +11903,21 @@ async function loadRevisits({ bust = false, quiet = true } = {}) {
 
 /* `🔄 최신 정보 동기화` — 서비스워커·HTTP 캐시를 건너뛰고 공용 DB(작품 정보·
    극장 좌석배치도)를 새로 받아 화면(달력·회차·이벤트·좌석배치도)을 바로 갱신한다.
-   **내 관극 기록·좌석·금액은 건드리지 않는다** — 공용 정보만 새로 받는다. */
+   **내 관극 기록·좌석·금액은 건드리지 않는다** — 공용 정보만 새로 받는다.
+   v3 · 9차 — 메인 화면(달력)의 `#btnSyncMain` 과 작품 상세의 `[data-act="refresh"]`
+   두 버튼이 같은 핸들러·진행 상태·토스트를 함께 쓴다. */
+function refreshButtons() {
+  return [$('#btnSyncMain'), els.showPageBody ? $('[data-act="refresh"]', els.showPageBody) : null]
+    .filter(Boolean);
+}
 async function refreshLatest() {
-  const btn = els.showPageBody ? $('[data-act="refresh"]', els.showPageBody) : null;
-  if (btn && btn.disabled) return null;
-  if (btn) {
-    btn.disabled = true;
-    btn.classList.add('is-busy');
-    btn.setAttribute('aria-busy', 'true');
-  }
+  const btns = refreshButtons();
+  if (btns.some((b) => b.disabled)) return null;
+  btns.forEach((b) => {
+    b.disabled = true;
+    b.classList.add('is-busy');
+    b.setAttribute('aria-busy', 'true');
+  });
   try {
     const venues = await loadVenues({ bust: true, quiet: false });
     await loadRevisits({ bust: true, quiet: false });
@@ -11908,12 +11939,12 @@ async function refreshLatest() {
     }
     return result;
   } finally {
-    const again = els.showPageBody ? $('[data-act="refresh"]', els.showPageBody) : null;
-    if (again) {
-      again.disabled = false;
-      again.classList.remove('is-busy');
-      again.removeAttribute('aria-busy');
-    }
+    /* 9차 — 화면을 다시 그리면 작품 상세 버튼은 새 노드가 되므로 그때마다 다시 찾는다 */
+    refreshButtons().forEach((b) => {
+      b.disabled = false;
+      b.classList.remove('is-busy');
+      b.removeAttribute('aria-busy');
+    });
   }
 }
 
@@ -17940,6 +17971,10 @@ function bindEvents() {
   }
   $('#btnShows').addEventListener('click', openShowList);
   $('#btnShowsCal').addEventListener('click', openShowList);
+  /* v3 · 9차 — 메인 화면(달력)의 `🔄 최신 정보 동기화` 버튼. 작품 상세의 같은 버튼과
+     같은 핸들러(refreshLatest)를 쓴다 — 진행 상태·토스트도 함께 움직인다. */
+  const syncMainBtn = $('#btnSyncMain');
+  if (syncMainBtn) syncMainBtn.addEventListener('click', () => refreshLatest());
   $('#btnShowBack').addEventListener('click', closeShowPage);
   $('#btnShowEdit').addEventListener('click', () => {
     if (state.showPage) openShowSheet(state.showPage.showId, {});

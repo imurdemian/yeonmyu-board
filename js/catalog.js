@@ -140,6 +140,13 @@ export function validateCatalog(data) {
     for (const m of asArray(s.seatMapImages)) {
       if (!m || !m.src) bad(`${s.slug}: 좌석배치도 이미지 주소가 없습니다.`);
     }
+    /* v3 · 9차 — 프로그램 목차 이미지(programImages) */
+    if (s.programImages != null && !Array.isArray(s.programImages)) {
+      bad(`${s.slug}: programImages 형식이 올바르지 않습니다.`);
+    }
+    for (const m of asArray(s.programImages)) {
+      if (!m || !m.src) bad(`${s.slug}: 프로그램 목차 이미지 주소가 없습니다.`);
+    }
   });
   return true;
 }
@@ -181,6 +188,7 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     performances,
     events,
     seatMapImages: seatMapImagesOf(entry),
+    programImages: programImagesOf(entry),
     createdAt: now,
     updatedAt: now,
   };
@@ -226,6 +234,22 @@ function seatMapImagesOf(entry) {
       kind: String(m.kind || 'grade'),
       vendor: String(m.vendor || ''),
       grades: String(m.grades || ''),
+      src: String(m.src),
+      sourceUrl: String(m.sourceUrl || ''),
+      sourceLabel: String(m.sourceLabel || ''),
+      note: String(m.note || ''),
+    }));
+}
+
+/* v3 · 9차 — 프로그램 목차 이미지 — 공식 X·공지에 올라온 1부·2부 목차 이미지를 담는다.
+   `src` 는 저장소 안 경로(./catalog/programs/…)이고 `sourceUrl` 은 그 이미지를 올린
+   공식 게시물 주소다. 없는 작품은 빈 배열. */
+function programImagesOf(entry) {
+  return asArray(entry && entry.programImages)
+    .filter((m) => m && m.src)
+    .map((m, i) => ({
+      id: String(m.id || `program-${i + 1}`),
+      label: String(m.label || '프로그램 목차'),
       src: String(m.src),
       sourceUrl: String(m.sourceUrl || ''),
       sourceLabel: String(m.sourceLabel || ''),
@@ -463,6 +487,13 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
   const nextMaps = keptUserMaps.length ? incomingMaps.concat(keptUserMaps) : incomingMaps;
   if (JSON.stringify(asArray(show.seatMapImages)) !== JSON.stringify(nextMaps)) {
     show.seatMapImages = nextMaps;
+    changed = true;
+  }
+  /* v3 · 9차 — 프로그램 목차 이미지도 공용 DB 값을 따른다(사실 정보). 없던 작품·
+     기기에 옛 목록이 남은 경우 모두 최신 카탈로그로 맞춘다. */
+  const incomingPrograms = programImagesOf(entry);
+  if (JSON.stringify(asArray(show.programImages)) !== JSON.stringify(incomingPrograms)) {
+    show.programImages = incomingPrograms;
     changed = true;
   }
   if (asArray(existing.userSeatMaps).length) {

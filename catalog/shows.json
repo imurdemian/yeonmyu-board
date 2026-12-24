@@ -474664,7 +474664,7 @@
       "kopisId": "PF305666",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-09T13:07:10+09:00",
-      "updatedAt": "2026-12-24T06:07:13.000Z",
+      "updatedAt": "2026-12-24T06:55:50.000Z",
       "actorPhotos": {
         "고훈정": "./assets/actors/show-pf305666-01.webp",
         "미라클라스": "./assets/actors/show-pf305666-02.webp",
@@ -474673,7 +474673,38 @@
         "박상혁": "./assets/actors/show-pf305666-05.webp",
         "강병훈": "./assets/actors/show-pf305666-06.webp",
         "설가은": "./assets/actors/show-pf305666-07.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "lalala-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "NOL 티켓",
+          "grades": "R석 · S석 · A석 · B석 · 추후 오픈석",
+          "src": "./catalog/seatmaps/lalala-grade.webp",
+          "sourceUrl": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26015877",
+          "sourceLabel": "NOL 티켓 26015877 상품 상세 좌석배치도 (2026-12-14)",
+          "note": "롯데콘서트홀 빈야드 1·2층 배치와 등급 색 구분(R석·S석·A석·B석·추후 오픈석)"
+        }
+      ],
+      "programImages": [
+        {
+          "id": "lalala-program-1",
+          "label": "PROGRAM 1부",
+          "src": "./catalog/programs/lalala-program-1.webp",
+          "sourceUrl": "https://x.com/Library_artists/status/2132672681044775315",
+          "sourceLabel": "라이브러리 아티스트 공식 X (@Library_artists) PROGRAM OPEN (2026-12-15)",
+          "note": "1부·2부 세트리스트 — 렌트 Seasons Of Love ~ I'll See You Again"
+        },
+        {
+          "id": "lalala-program-2",
+          "label": "PROGRAM 2부",
+          "src": "./catalog/programs/lalala-program-2.webp",
+          "sourceUrl": "https://x.com/Library_artists/status/2132672681044775315",
+          "sourceLabel": "라이브러리 아티스트 공식 X (@Library_artists) PROGRAM OPEN (2026-12-15)",
+          "note": "1부·2부 세트리스트 — 렌트 Seasons Of Love ~ I'll See You Again"
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf309292",
