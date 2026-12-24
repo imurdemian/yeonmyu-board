@@ -2356,6 +2356,9 @@ async function saveRecord(formEl) {
   /* 94차 — 좌석이 바뀌어도 기존 좌석별 적립 설정(적립 수·제외·도장판)을 잃지 않게 맞춰 둔다 */
   const remappedEntries = remapStampEntriesForSeats(existing, seatItems);
   if (remappedEntries !== undefined) record.stampEntries = remappedEntries;
+  /* v3 · 1차 — 좌석이 바뀌어도 혜택 수령 슬롯을 새 좌석 수·좌석명에 맞춘다 */
+  const remappedBenefits = remapBenefitClaimsForSeats(existing, record);
+  if (remappedBenefits !== undefined) record.benefitClaims = remappedBenefits;
 
   try {
     const show = await ensureShowForTitle(title, { venue: record.venue });
@@ -2791,82 +2794,84 @@ function openDetail(id) {
         const freshRec = state.records.find((r) => r.id === rec.id) || rec;
         sec.innerHTML = benefitSectionHTML(freshRec);
       };
-      /* 188차 — 좌석별 체크(슬롯) 하나를 바꿔 저장한다 */
+      /* v3 · 1차 — 좌석 1자리 = 슬롯 1개: 상태·좌석·메모를 바꿔 저장한다 */
       const patchBenefitSlot = async (it, slotIdx, patch) => {
         await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
-          if (it.kind === 'event') {
-            if (!claims.events[it.key]) {
-              claims.events[it.key] = { got: 0, total: it.total, updatedAt: now, slots: normalizeBenefitSlots(null, it.total, 0) };
+          const slots = (Array.isArray(it.slots) ? it.slots : []).map((s) => benefitStoredSlot(s));
+          if (!slots[slotIdx]) slots[slotIdx] = normalizeBenefitSlot({});
+          if (patch && Object.prototype.hasOwnProperty.call(patch, 'seat')) {
+            const want = String(patch.seat || '').trim();
+            const prev = String(slots[slotIdx].seat || '').trim();
+            if (want !== prev && want) {
+              const clash = slots.findIndex((s, k) => k !== slotIdx && s.seat && db.normSeatKey(s.seat) === db.normSeatKey(want));
+              if (clash >= 0) {
+                slots[clash] = normalizeBenefitSlot({ ...slots[clash], seat: prev, extra: !prev, label: prev ? '' : (slots[clash].label || '여분') });
+              }
             }
-            const e = claims.events[it.key];
-            e.updatedAt = now;
-            if (!Array.isArray(e.slots) || e.slots.length < it.total) e.slots = normalizeBenefitSlots(e.slots, it.total, e.got);
-            e.slots[slotIdx] = { ...(e.slots[slotIdx] || {}), ...patch, updatedAt: now };
+          }
+          slots[slotIdx] = normalizeBenefitSlot({ ...slots[slotIdx], ...patch, updatedAt: now });
+          const stored = slots.map((s) => normalizeBenefitSlot(s));
+          if (it.kind === 'event') {
+            claims.events[it.key] = { slots: stored, updatedAt: now };
           } else {
             const c = claims.custom.find((x) => x.id === it.key);
             if (!c) return;
+            c.slots = stored;
             c.updatedAt = now;
-            if (!Array.isArray(c.slots) || c.slots.length < it.total) c.slots = normalizeBenefitSlots(c.slots, it.total, c.got);
-            c.slots[slotIdx] = { ...(c.slots[slotIdx] || {}), ...patch, updatedAt: now };
           }
         });
       };
       const onBenefitClick = async (ev) => {
         const el = ev.target && ev.target.closest
-          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del],[data-bc-slot],[data-bcp-seat],[data-bcp-status],[data-bcp-cancel],[data-bcp-save],[data-bcp-reset]')
+          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del],[data-bc-slot-add],[data-bc-slot],[data-bcp-seat],[data-bcp-status],[data-bcp-cancel],[data-bcp-save],[data-bcp-del]')
           : null;
         if (!el) return;
         ev.preventDefault();
-        /* 188차 — 좌석별 체크 ○/✓/⇄ 탭 */
+        /* 좌석 1자리 = 슬롯 1개 — 누르면 좌석·상태 선택 미니 시트를 연다 */
         if (el.dataset.bcSlot !== undefined) {
           const fresh = state.records.find((r) => r.id === rec.id) || rec;
           const slotKey = el.dataset.bcKey || '';
           const slotIdx = Number(el.dataset.bcSlot) || 0;
           const item = benefitClaimItemsFor(fresh).find((x) => x.key === slotKey);
           if (!item) return;
-          const slotList = Array.isArray(item.slots) ? item.slots : [];
-          const curSlot = slotList[slotIdx] || { seat: '', status: 'pending', note: '' };
-          const seats = benefitSeatListOf(fresh);
-          if (seats.length <= 1 && curSlot.status === 'pending') {
-            /* 좌석이 1석뿐이면 선택 팝업 없이 바로 수령(✓) — 가볍게 1탭 */
-            el.disabled = true;
-            try {
-              await patchBenefitSlot(item, slotIdx, { seat: seats[0] || curSlot.seat || '', status: 'got', note: '' });
-              benefitPickState = null;
-              refreshBenefitSec();
-              toast(`수령 완료 — ${item.label}`, '🎁');
-            } catch (err) {
-              console.error(err);
-              toast('수령 표시를 저장하지 못했어요.', '⚠️');
-              refreshBenefitSec();
-            }
+          if (benefitPickState && benefitPickState.recId === rec.id && benefitPickState.key === item.key && benefitPickState.slotIdx === slotIdx) {
+            benefitPickState = null;
+            refreshBenefitSec();
             return;
           }
-          /* 좌석이 여럿이거나 이미 찍힌 칸 → 좌석·상태 선택 미니 시트 */
-          const usedSeats = new Set(slotList.filter((s, i) => i !== slotIdx && s.status !== 'pending' && s.seat).map((s) => s.seat));
+          const slotList = Array.isArray(item.slots) ? item.slots : [];
+          const curSlot = slotList[slotIdx] || { seat: '', status: '', note: '', manual: false };
+          const seats = benefitSeatSlotsOf(fresh);
+          const curStatus = curSlot.resolved || benefitSlotResolvedStatus(curSlot, benefitShowTimeReached(fresh));
           let seat = curSlot.seat || '';
-          if (!seat) seat = seats.find((s) => !usedSeats.has(s)) || seats[0] || '';
+          if (!seat && !curSlot.extra) {
+            const usedSeats = new Set(slotList.filter((s, i) => i !== slotIdx && s.seat).map((s) => db.normSeatKey(s.seat)));
+            seat = seats.find((s) => s && !usedSeats.has(db.normSeatKey(s))) || '';
+          }
           benefitPickState = {
             recId: rec.id,
             key: item.key,
             slotIdx,
             seat,
-            status: curSlot.status === 'pending' ? 'got' : curSlot.status,
+            status: curStatus === 'traded' ? 'traded' : (curStatus === 'got' ? 'got' : 'pending'),
             note: curSlot.note || '',
-            active: curSlot.status !== 'pending',
+            active: !!curSlot.manual,
           };
           refreshBenefitSec();
+          const pick = bodyEl.querySelector('#detailBenefitSec [data-bcp]');
+          if (pick && pick.scrollIntoView) pick.scrollIntoView({ block: 'nearest' });
           return;
         }
         if (el.dataset.bcpSeat !== undefined) {
           const p = benefitPickState;
           if (!p) return;
           const fresh = state.records.find((r) => r.id === rec.id) || rec;
-          const seats = benefitSeatListOf(fresh);
+          const seats = benefitSeatSlotsOf(fresh);
           const i = Number(el.dataset.bcpSeat) || 0;
           if (!seats[i]) return;
           p.seat = seats[i];
-          el.parentElement.querySelectorAll('[data-bcp-seat]').forEach((b) => {
+          const wrap = el.closest('[data-bcp]');
+          if (wrap) wrap.querySelectorAll('[data-bcp-seat]').forEach((b) => {
             const on = b === el;
             b.classList.toggle('is-on', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -2876,7 +2881,8 @@ function openDetail(id) {
         if (el.dataset.bcpStatus !== undefined) {
           const p = benefitPickState;
           if (!p) return;
-          p.status = el.dataset.bcpStatus === 'traded' ? 'traded' : 'got';
+          const nextStatus = el.dataset.bcpStatus;
+          p.status = nextStatus === 'traded' ? 'traded' : (nextStatus === 'pending' ? 'pending' : 'got');
           const wrap = el.closest('[data-bcp]');
           if (wrap) {
             wrap.querySelectorAll('[data-bcp-status]').forEach((b) => {
@@ -2909,10 +2915,11 @@ function openDetail(id) {
           const note = p.status === 'traded' ? String((noteInput && noteInput.value) || '').trim().slice(0, 80) : '';
           el.disabled = true;
           try {
-            await patchBenefitSlot(item, p.slotIdx, { seat: p.seat || '', status: p.status, note });
+            await patchBenefitSlot(item, p.slotIdx, { seat: p.seat || '', status: p.status, note, manual: true });
             benefitPickState = null;
             refreshBenefitSec();
             if (p.status === 'traded') toast(`교환으로 표시했어요${note ? ` — ${note}` : ''}`, '⇄');
+            else if (p.status === 'pending') toast(`미수령으로 표시했어요 — ${item.label}`, '○');
             else toast(`수령 완료 — ${item.label}`, '🎁');
           } catch (err) {
             console.error(err);
@@ -2921,21 +2928,52 @@ function openDetail(id) {
           }
           return;
         }
-        if (el.dataset.bcpReset !== undefined) {
+        if (el.dataset.bcpDel !== undefined) {
           const p = benefitPickState;
           if (!p) return;
           const fresh = state.records.find((r) => r.id === rec.id) || rec;
           const item = benefitClaimItemsFor(fresh).find((x) => x.key === p.key);
-          if (!item) { benefitPickState = null; refreshBenefitSec(); return; }
+          if (!item || item.kind !== 'custom' || !item.slots || item.slots.length <= 1) return;
           el.disabled = true;
           try {
-            await patchBenefitSlot(item, p.slotIdx, { seat: '', status: 'pending', note: '' });
+            await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
+              const c = claims.custom.find((x) => x.id === p.key);
+              if (!c) return;
+              c.slots = item.slots.map((s) => benefitStoredSlot(s)).filter((_s, i) => i !== p.slotIdx);
+              c.layoutEdited = true;
+              c.updatedAt = now;
+            });
             benefitPickState = null;
             refreshBenefitSec();
-            toast('미수령으로 되돌렸어요.', '↩️');
+            toast('슬롯을 삭제했어요.', '🗑️');
           } catch (err) {
             console.error(err);
-            toast('수령 표시를 저장하지 못했어요.', '⚠️');
+            toast('슬롯을 삭제하지 못했어요.', '⚠️');
+            refreshBenefitSec();
+          }
+          return;
+        }
+        if (el.dataset.bcSlotAdd !== undefined) {
+          const fresh = state.records.find((r) => r.id === rec.id) || rec;
+          const addKey = el.dataset.bcSlotAdd || '';
+          const addItem = benefitClaimItemsFor(fresh).find((x) => x.key === addKey);
+          if (!addItem || addItem.kind !== 'custom') return;
+          el.disabled = true;
+          try {
+            await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
+              const c = claims.custom.find((x) => x.id === addKey);
+              if (!c) return;
+              const slots = (Array.isArray(addItem.slots) ? addItem.slots : []).map((s) => benefitStoredSlot(s));
+              slots.push(normalizeBenefitSlot({ extra: true, label: `추가 ${slots.length + 1}`, manual: false }));
+              c.slots = slots;
+              c.layoutEdited = true;
+              c.updatedAt = now;
+            });
+            refreshBenefitSec();
+            toast(`슬롯을 하나 더 추가했어요 — ${addItem.label}`, '➕');
+          } catch (err) {
+            console.error(err);
+            toast('슬롯을 추가하지 못했어요.', '⚠️');
             refreshBenefitSec();
           }
           return;
@@ -3062,23 +3100,22 @@ function openDetail(id) {
         if (!form) return;
         ev.preventDefault();
         const nameInput = $('#bcAddName', form);
-        const totalInput = $('#bcAddTotal', form);
         const label = String((nameInput && nameInput.value) || '').trim();
         if (!label) {
           toast('수령 항목 이름을 적어 주세요.', '✏️');
           if (nameInput) nameInput.focus();
           return;
         }
-        const total = Math.max(1, Math.min(20, Math.round(Number(totalInput && totalInput.value) || 1)));
         const fresh = state.records.find((r) => r.id === rec.id) || rec;
-        const dup = benefitClaimsOf(fresh).custom.some((c) => c.label === label && c.total === total);
+        const dup = benefitClaimsOf(fresh).custom.some((c) => c.label === label);
         if (dup) {
-          toast('같은 이름·수량의 항목이 이미 있어요.', 'ℹ️');
+          toast('같은 이름의 항목이 이미 있어요.', 'ℹ️');
           return;
         }
         try {
           await saveBenefitClaimsChange(rec.id, (claims, _rec, now) => {
-            claims.custom.push({ id: newId('bc'), label: label.slice(0, 50), got: 0, total, updatedAt: now });
+            /* 슬롯은 비워 두고 저장 → 화면에서 지금 예매 좌석 수만큼 자동으로 맞춰진다 */
+            claims.custom.push({ id: newId('bc'), label: label.slice(0, 50), slots: [], layoutEdited: false, updatedAt: now });
           });
           benefitAddFormOpenKey = '';
           refreshBenefitSec();
@@ -9293,36 +9330,111 @@ function benefitAutoTotalFor(ev, rec) {
   return Math.max(1, Math.min(20, base * (mult || 1)));
 }
 
-/* 188차 — 혜택 수령을 좌석별 개별 체크로 확장.
-   한 항목의 체크칸(slots)은 항목 수량(total)만큼 만들고, 각 칸은
-     { seat: '예매 좌석 표기', status: 'pending' | 'got' | 'traded', note: '교환 메모', updatedAt }
-   로 저장한다. 예전 `{ got, total }` 값만 있는 자료는 앞의 got 개를 'got' 칸으로
-   바꿔 그대로 유지하므로(100% 하위 호환) 절대 사라지지 않는다. got 은 늘 slots 에서 다시 센다. */
-function normalizeBenefitSlots(rawSlots, total, legacyGot) {
-  const T = Math.max(1, Math.min(20, Math.round(Number(total) || 1)));
+/* v3 · 1차 — 혜택 수령을 도장판처럼 ‘예매 좌석 1자리 = 슬롯 1개’ 모델로 바꿨다.
+   슬롯 하나는
+     { seat: '예매 좌석 표기', status: '' | 'pending' | 'got' | 'traded', note: '교환 메모',
+       manual: true|false, extra?: true, label?: '추가 1', updatedAt }
+   로 저장한다. manual=false 는 ‘기본값’ 슬롯이라 화면에서 관극 일시가 지났으면 자동으로 수령 ✓,
+   아직이면 미수령 ○ 로 보여 준다. 사용자가 수령/미수령/교환을 고르면 manual=true 로 저장되어
+   자동 규칙이 다시 덮어쓰지 않는다.
+   슬롯 수는 저장된 total 이 아니라 지금 예매한 내 좌석 수에 맞춘다(좌석 추가·삭제·변경은 좌석
+   이름으로 추적해 체크·교환·미수령을 최대한 보존). 예전 저장값
+     · 157차 `{ got, total }` → 앞의 got 석을 ‘수령(수동)’으로 옮긴다
+     · 188차 `slots: [{ seat, status, note, updatedAt }]` → updatedAt 이 있거나 수령·교환인 칸을 ‘수동’으로 읽는다
+   둘 다 에러 없이 읽고, total 이 좌석 수와 어긋나게 저장돼 있던 자료(예: total 1, 실제 2자리)도
+   현재 좌석 수만큼 슬롯을 다시 만든다. */
+function normalizeBenefitSlot(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const rawStatus = s.status === 'got' || s.status === 'traded' || s.status === 'pending' ? s.status : '';
+  const hasManual = typeof s.manual === 'boolean';
+  const manual = hasManual
+    ? s.manual
+    : (rawStatus === 'got' || rawStatus === 'traded' || (rawStatus === 'pending' && !!String(s.updatedAt || '')));
+  const status = manual ? (rawStatus || 'pending') : '';
+  return {
+    seat: String(s.seat || '').trim().slice(0, 80),
+    extra: !!s.extra,
+    label: String(s.label || '').trim().slice(0, 20),
+    status,
+    manual,
+    note: status === 'traded' ? String(s.note || '').trim().slice(0, 80) : '',
+    updatedAt: String(s.updatedAt || ''),
+  };
+}
+
+/* 저장용 슬롯 — 화면 전용 필드(resolved 등)를 떼고 정규화만 한다 */
+function benefitStoredSlot(s) {
+  return normalizeBenefitSlot(s);
+}
+
+/* 이 기록에서 내가 앉는 좌석을 한 자리씩 — 슬롯 1개가 좌석 1자리에 1:1로 붙는다.
+   좌석 표기가 없으면 자리 수만큼 빈 라벨 슬롯을 만든다(최소 1개). */
+function benefitSeatSlotsOf(rec) {
   const out = [];
-  if (Array.isArray(rawSlots)) {
-    for (const s of rawSlots) {
-      if (out.length >= T) break;
-      const st = s && typeof s === 'object' ? s : {};
-      const status = st.status === 'got' || st.status === 'traded' ? st.status : 'pending';
-      out.push({
-        seat: String(st.seat || '').trim().slice(0, 60),
-        status,
-        note: status === 'traded' ? String(st.note || '').trim().slice(0, 80) : '',
-        updatedAt: String(st.updatedAt || ''),
-      });
-    }
-    while (out.length < T) out.push({ seat: '', status: 'pending', note: '', updatedAt: '' });
-  } else {
-    const g = Math.max(0, Math.min(T, Math.round(Number(legacyGot) || 0)));
-    for (let i = 0; i < T; i += 1) out.push({ seat: '', status: i < g ? 'got' : 'pending', note: '', updatedAt: '' });
+  for (const it of ownSeatItemsOf(rec)) {
+    const raw = String((it && it.seat) || '').trim();
+    if (!raw) { if (it) out.push(''); continue; }
+    const parsed = parseSeatText(raw);
+    if (parsed.length) for (const p of parsed) out.push(String(p.raw || raw).trim());
+    else for (const chunk of raw.split(/[·,、/]/).map((s) => s.trim()).filter(Boolean)) out.push(chunk);
   }
+  const n = Math.max(1, benefitSeatCountOf(rec));
+  if (!out.length) return Array.from({ length: n }, () => '');
+  while (out.length < n) out.push('');
   return out;
 }
 
-function benefitSlotsDoneCount(slots) {
-  return (Array.isArray(slots) ? slots : []).filter((s) => s && s.status && s.status !== 'pending').length;
+/* 관극 일시가 지났는가 — 날짜+시작 시간 기준. 시간이 없으면 그날이 끝난 뒤(23:59:59)에 지난 것으로 본다 */
+function benefitShowTimeReached(rec) {
+  if (!rec || !rec.date) return false;
+  const m = String(rec.time || '').trim().match(/^(\d{1,2}):(\d{2})/);
+  const stamp = m ? `${rec.date}T${pad2(Number(m[1]))}:${m[2]}:00` : `${rec.date}T23:59:59`;
+  const dt = new Date(stamp);
+  if (Number.isNaN(dt.getTime())) return false;
+  return Date.now() >= dt.getTime();
+}
+
+function benefitSlotResolvedStatus(slot, past) {
+  if (slot && slot.manual) return slot.status || 'pending';
+  return past ? 'got' : 'pending';
+}
+
+/* 저장된 슬롯을 지금 예매 좌석에 맞춘다.
+   ① 좌석 이름이 같은 저장 슬롯 → 그 자리
+   ② 같은 순번이면서 이름이 비었거나 바뀐 슬롯 → 그 자리
+   ③ 못 붙인 수동 기록(좌석이 사라진 경우 등) → 뒤에 남겨 보존
+   ④ 나머지 자리 → 기본(자동) 슬롯 */
+function benefitSyncSlots(rawSlots, seats, opts = {}) {
+  const list = (Array.isArray(rawSlots) ? rawSlots : []).map((s) => normalizeBenefitSlot(s));
+  const out = seats.map(() => null);
+  const used = new Set();
+  const keys = seats.map((s) => db.normSeatKey(s));
+  list.forEach((s, i) => {
+    const k = db.normSeatKey(s.seat);
+    if (!k) return;
+    const at = keys.findIndex((sk, j) => sk === k && out[j] === null);
+    if (at >= 0) { used.add(i); out[at] = { ...s, seat: seats[at] }; }
+  });
+  seats.forEach((seat, j) => {
+    if (out[j] !== null) return;
+    const s = list[j];
+    if (!s || used.has(j)) return;
+    const k = db.normSeatKey(s.seat);
+    if (!k || !keys.includes(k)) { used.add(j); out[j] = { ...s, seat }; }
+  });
+  const legacyGot = Math.max(0, Math.round(Number(opts.legacyGot) || 0));
+  if (!list.length && legacyGot > 0) {
+    for (let j = 0; j < Math.min(legacyGot, out.length); j += 1) {
+      if (out[j] === null) out[j] = normalizeBenefitSlot({ seat: seats[j], status: 'got', manual: true });
+    }
+  }
+  seats.forEach((seat, j) => {
+    if (out[j] === null) out[j] = normalizeBenefitSlot({ seat });
+  });
+  if (opts.allowExtra !== false) {
+    list.forEach((s, i) => { if (!used.has(i) && (s.manual || s.extra)) out.push(s); });
+  }
+  return out.map((s) => normalizeBenefitSlot(s));
 }
 
 function normalizeBenefitClaims(raw) {
@@ -9332,10 +9444,12 @@ function normalizeBenefitClaims(raw) {
     for (const [k, v] of Object.entries(src.events)) {
       const key = String(k || '').trim();
       if (!key || !v || typeof v !== 'object') continue;
-      const total = Math.max(1, Math.min(20, Math.round(Number(v.total) || 1)));
-      const slots = normalizeBenefitSlots(v.slots, total, v.got);
-      const got = benefitSlotsDoneCount(slots);
-      events[key] = { got, total, updatedAt: String(v.updatedAt || ''), slots };
+      const slots = Array.isArray(v.slots) ? v.slots.map((s) => normalizeBenefitSlot(s)) : [];
+      events[key] = {
+        slots,
+        legacyGot: slots.length ? 0 : Math.max(0, Math.round(Number(v.got) || 0)),
+        updatedAt: String(v.updatedAt || ''),
+      };
     }
   }
   const hidden = [];
@@ -9348,16 +9462,14 @@ function normalizeBenefitClaims(raw) {
     if (!it || typeof it !== 'object') continue;
     const label = String(it.label || '').trim();
     if (!label) continue;
-    const total = Math.max(1, Math.min(20, Math.round(Number(it.total) || 1)));
-    const slots = normalizeBenefitSlots(it.slots, total, it.got);
-    const got = benefitSlotsDoneCount(slots);
+    const slots = Array.isArray(it.slots) ? it.slots.map((s) => normalizeBenefitSlot(s)) : [];
     custom.push({
       id: String(it.id || '').trim() || `bc-${custom.length + 1}`,
       label: label.slice(0, 60),
-      got,
-      total,
-      updatedAt: String(it.updatedAt || ''),
       slots,
+      legacyGot: slots.length ? 0 : Math.max(0, Math.round(Number(it.got) || 0)),
+      layoutEdited: !!it.layoutEdited,
+      updatedAt: String(it.updatedAt || ''),
     });
   }
   return { events, hidden, custom };
@@ -9365,6 +9477,24 @@ function normalizeBenefitClaims(raw) {
 
 function benefitClaimsOf(rec) {
   return normalizeBenefitClaims(rec && rec.benefitClaims);
+}
+
+/* 일정 수정으로 좌석이 바뀐 기록을 저장할 때 혜택 슬롯도 새 좌석에 맞춰 둔다 */
+function remapBenefitClaimsForSeats(existing, nextRec) {
+  if (!existing || !existing.benefitClaims || !nextRec) return undefined;
+  const claims = normalizeBenefitClaims(existing.benefitClaims);
+  const seats = benefitSeatSlotsOf(nextRec);
+  const out = { events: {}, hidden: claims.hidden.slice(), custom: [] };
+  for (const [k, e] of Object.entries(claims.events)) {
+    out.events[k] = { slots: benefitSyncSlots(e.slots, seats, { legacyGot: e.legacyGot }), updatedAt: e.updatedAt };
+  }
+  for (const c of claims.custom) {
+    out.custom.push({
+      ...c,
+      slots: c.layoutEdited ? c.slots : benefitSyncSlots(c.slots, seats, { legacyGot: c.legacyGot }),
+    });
+  }
+  return out;
 }
 
 /* 이 관극 기록(rec)에 닿은 도장판 혜택 구간 — 그 기록이 채운 도장 칸 번호 안에
@@ -9403,25 +9533,35 @@ function benefitMilestoneItemsFor(rec) {
   return out;
 }
 
-/* 이 카드에 보이는 수령 항목(자동 이벤트 + 도장판 + 직접 추가, 숨김 제외) */
+/* 이 카드에 보이는 수령 항목(자동 이벤트 + 도장판 + 직접 추가, 숨김 제외).
+   이벤트·직접 추가 항목은 지금 예매 좌석 수만큼 슬롯을 맞추고, 슬롯마다 화면용
+   `resolved`(관극 일시 경과 시 자동 수령 ✓)를 계산해 둔다. */
 function benefitClaimItemsFor(rec) {
   const claims = benefitClaimsOf(rec);
   const hiddenSet = new Set(claims.hidden);
+  const seats = benefitSeatSlotsOf(rec);
+  const past = benefitShowTimeReached(rec);
+  const finishSlots = (synced) => {
+    const slots = synced.map((s) => ({ ...normalizeBenefitSlot(s), resolved: benefitSlotResolvedStatus(s, past) }));
+    const got = slots.filter((s) => s.resolved !== 'pending').length;
+    return { slots, got, total: slots.length };
+  };
   const items = [];
   const events = eventsForRecordOnDate(rec, showFor(rec)).filter(isBenefitClaimEvent);
   for (const ev of events) {
     const key = benefitEventKey(ev);
     if (hiddenSet.has(key)) continue;
     const saved = claims.events[key];
-    const total = saved ? saved.total : benefitAutoTotalFor(ev, rec);
+    const fin = finishSlots(benefitSyncSlots(saved ? saved.slots : [], seats, { legacyGot: saved ? saved.legacyGot : 0 }));
     items.push({
       kind: 'event',
       key,
       label: String(ev.title || '').trim(),
       link: eventLinkOf(ev),
-      got: saved ? saved.got : 0,
-      total,
-      slots: saved ? saved.slots : normalizeBenefitSlots(null, total, 0),
+      got: fin.got,
+      total: fin.total,
+      slots: fin.slots,
+      past,
       updatedAt: saved ? saved.updatedAt : '',
       hidden: false,
       ev,
@@ -9429,7 +9569,15 @@ function benefitClaimItemsFor(rec) {
   }
   for (const m of benefitMilestoneItemsFor(rec)) items.push(m);
   for (const c of claims.custom) {
-    items.push({ kind: 'custom', key: c.id, id: c.id, label: c.label, link: '', got: c.got, total: c.total, slots: c.slots, updatedAt: c.updatedAt, hidden: false });
+    const synced = c.layoutEdited
+      ? c.slots.map((s) => normalizeBenefitSlot(s))
+      : benefitSyncSlots(c.slots, seats, { legacyGot: c.legacyGot });
+    const fin = finishSlots(synced);
+    items.push({
+      kind: 'custom', key: c.id, id: c.id, label: c.label, link: '',
+      got: fin.got, total: fin.total, slots: fin.slots, past,
+      layoutEdited: c.layoutEdited, updatedAt: c.updatedAt, hidden: false,
+    });
   }
   return items;
 }
@@ -9449,15 +9597,21 @@ function benefitHiddenEventsFor(rec) {
   return out;
 }
 
+/* 완료 배지용 — 슬롯 단위 집계(2자리 × 2항목이면 4칸). 도장판 누적 연동 항목은 수령 수량 단위 */
 function benefitSummaryFor(rec) {
   const items = benefitClaimItemsFor(rec);
+  let total = 0;
   let done = 0;
-  let pending = 0;
   for (const it of items) {
-    if (it.got >= it.total) done += 1;
-    else pending += 1;
+    if (it.kind === 'milestone') {
+      total += Math.max(0, Number(it.total) || 0);
+      done += Math.max(0, Math.min(Number(it.got) || 0, Number(it.total) || 0));
+    } else {
+      total += it.slots ? it.slots.length : 0;
+      done += Math.max(0, Number(it.got) || 0);
+    }
   }
-  return { total: items.length, done, pending };
+  return { total, done, pending: Math.max(0, total - done) };
 }
 
 /* 관람 완료로 보는 기록 — 달력의 ‘관람 완료’와 같은 기준(실예매/받은 티켓 + 공연 시각 지남) */
@@ -9536,16 +9690,24 @@ function seatShortLabel(text) {
   return raw.length > 12 ? `${raw.slice(0, 11)}…` : raw;
 }
 
-/* 좌석별 개별 체크 — 빈 칸 ○ · 수령 ✓ · 교환 ⇄ (활성 체크 아래에는 짧은 좌석번호) */
+/* 슬롯 아래에 보일 짧은 좌석 라벨 — 좌석 표기가 없으면 ‘추가 1’ 또는 번호 */
+function benefitSlotLabel(slot, idx, total) {
+  if (!slot) return '';
+  if (slot.seat) return seatShortLabel(slot.seat);
+  if (slot.extra) return slot.label || '여분';
+  return total > 1 ? `${idx + 1}` : '';
+}
+
+/* 좌석 1자리 = 체크칸 1개 — 기본 ○ · 수령 ✓ · 교환 ⇄, 칸 아래에는 늘 짧은 좌석 라벨 */
 function benefitSlotChecksHTML(it) {
   const slots = Array.isArray(it.slots) ? it.slots : [];
   const key = esc(it.key);
   const checks = slots.map((s, i) => {
-    const st = s.status || 'pending';
+    const st = s.resolved || benefitSlotResolvedStatus(s, !!it.past);
     const sym = st === 'got' ? '✓' : (st === 'traded' ? '⇄' : '○');
-    const short = st === 'pending' ? '' : (s.seat ? seatShortLabel(s.seat) : '');
+    const lab = benefitSlotLabel(s, i, slots.length);
     const stateText = st === 'got' ? '수령 완료' : (st === 'traded' ? `교환${s.note ? ` — ${s.note}` : ''}` : '미수령');
-    return `<button type="button" class="bc-chk ${st}" data-bc-slot="${i}" data-bc-key="${key}" aria-label="${esc(it.label)} ${i + 1}번 체크 · ${esc(stateText)}${short ? ` · ${esc(short)}` : ''}" aria-pressed="${st !== 'pending' ? 'true' : 'false'}" title="${esc(stateText)}"><span class="bc-chk-sym" aria-hidden="true">${sym}</span>${short ? `<span class="bc-chk-seat">${esc(short)}</span>` : ''}</button>`;
+    return `<button type="button" class="bc-chk ${st}${s.manual ? ' manual' : ' auto'}" data-bc-slot="${i}" data-bc-key="${key}" aria-label="${esc(it.label)} ${esc(lab || `${i + 1}번`)} 슬롯 · ${esc(stateText)}" aria-pressed="${st !== 'pending' ? 'true' : 'false'}" title="${esc(stateText)}"><span class="bc-chk-sym" aria-hidden="true">${sym}</span>${lab ? `<span class="bc-chk-seat">${esc(lab)}</span>` : ''}</button>`;
   }).join('');
   return `<div class="bc-checks" role="group" aria-label="${esc(it.label)} 좌석별 수령 체크">${checks}</div>`;
 }
@@ -9553,45 +9715,49 @@ function benefitSlotChecksHTML(it) {
 /* ⇄ 교환 항목의 메모/배지 — 무엇과 교환했는지 한눈에 */
 function benefitTradeNotesHTML(it) {
   const slots = Array.isArray(it.slots) ? it.slots : [];
-  const notes = slots.map((s) => {
-    if (!s || s.status !== 'traded') return '';
-    const short = s.seat ? seatShortLabel(s.seat) : '';
+  const notes = slots.map((s, i) => {
+    if (!s || (s.resolved || benefitSlotResolvedStatus(s, !!it.past)) !== 'traded') return '';
+    const short = benefitSlotLabel(s, i, slots.length);
     return `<span class="bc-trade-note">⇄ ${esc(s.note || '교환')}${short ? ` <em>· ${esc(short)}</em>` : ''}</span>`;
   }).filter(Boolean);
   return notes.length ? `<div class="bc-trade-notes">${notes.join('')}</div>` : '';
 }
 
-/* 188차 — 좌석·상태 선택 미니 시트(관극 카드 안 인라인). benefitPickState 로 어느 칸인지 기억 */
+/* 좌석·상태 선택 미니 시트(관극 카드 안 인라인) — 수령 ✓ · 미수령 ○ · 교환 ⇄ */
 function benefitPickHTML(it, rec) {
   const p = benefitPickState;
   if (!p || p.recId !== rec.id || p.key !== it.key) return '';
   const slots = Array.isArray(it.slots) ? it.slots : [];
-  const seats = benefitSeatListOf(rec);
-  const used = new Set(slots.filter((s, i) => i !== p.slotIdx && s.status !== 'pending' && s.seat).map((s) => s.seat));
+  const seats = benefitSeatSlotsOf(rec);
+  const cur = slots[p.slotIdx] || {};
+  const lab = benefitSlotLabel(cur, p.slotIdx, slots.length);
   const seatRow = seats.length > 1
     ? `<div class="bc-pick-row"><span class="bc-pick-lab">좌석</span><div class="bc-pick-chips" role="group" aria-label="좌석 선택">
         ${seats.map((full, i) => {
-          const on = p.seat === full;
-          const busy = used.has(full) && !on;
-          return `<button type="button" class="bc-pick-chip${on ? ' is-on' : ''}" data-bcp-seat="${i}" aria-pressed="${on ? 'true' : 'false'}"${busy ? ' disabled' : ''}>${esc(seatShortLabel(full))}${busy ? '<small>사용됨</small>' : ''}</button>`;
+          const on = !!full && db.normSeatKey(p.seat) === db.normSeatKey(full);
+          return `<button type="button" class="bc-pick-chip seat${on ? ' is-on' : ''}" data-bcp-seat="${i}" aria-pressed="${on ? 'true' : 'false'}"${full ? '' : ' disabled'}>${esc(full ? seatShortLabel(full) : `${i + 1}번`)}</button>`;
         }).join('')}
       </div></div>`
     : '';
+  const delBtn = it.kind === 'custom' && slots.length > 1
+    ? '<button type="button" class="btn ghost sm bc-del-slot" data-bcp-del>이 슬롯 삭제</button>'
+    : '';
   return `<div class="bc-pick" data-bcp>
     <div class="bc-pick-head">
-      <span class="bc-pick-title">${p.slotIdx + 1}번 체크 · 좌석·상태 선택</span>
+      <span class="bc-pick-title">${esc(lab || `${p.slotIdx + 1}번`)} 슬롯 · 상태 선택</span>
       <button type="button" class="bc-pick-x" data-bcp-cancel aria-label="닫기">✕</button>
     </div>
     ${seatRow}
     <div class="bc-pick-row"><span class="bc-pick-lab">상태</span><div class="bc-pick-chips" role="group" aria-label="수령 상태">
       <button type="button" class="bc-pick-chip got${p.status === 'got' ? ' is-on' : ''}" data-bcp-status="got" aria-pressed="${p.status === 'got' ? 'true' : 'false'}">수령 ✓</button>
+      <button type="button" class="bc-pick-chip pending${p.status === 'pending' ? ' is-on' : ''}" data-bcp-status="pending" aria-pressed="${p.status === 'pending' ? 'true' : 'false'}">미수령 ○</button>
       <button type="button" class="bc-pick-chip traded${p.status === 'traded' ? ' is-on' : ''}" data-bcp-status="traded" aria-pressed="${p.status === 'traded' ? 'true' : 'false'}">교환 ⇄</button>
     </div></div>
     <div class="bc-pick-note" data-bcp-note-wrap${p.status === 'traded' ? '' : ' hidden'}>
-      <input type="text" class="bc-pick-input" data-bcp-note maxlength="80" value="${esc(p.note || '')}" placeholder="무엇과 교환했나요? (예: 12/27 N 도장과 교환)" aria-label="교환 메모">
+      <input type="text" class="bc-pick-input" data-bcp-note maxlength="80" value="${esc(p.note || '')}" placeholder="무엇과 교환했나요? (예: 12/27 D 도장과 교환)" aria-label="교환 메모">
     </div>
     <div class="bc-pick-actions">
-      ${p.active ? '<button type="button" class="btn ghost sm" data-bcp-reset>미수령으로 되돌리기</button>' : ''}
+      ${delBtn}
       <span class="bc-spacer"></span>
       <button type="button" class="btn ghost sm" data-bcp-cancel>취소</button>
       <button type="button" class="btn primary sm" data-bcp-save>저장</button>
@@ -9618,6 +9784,9 @@ function benefitRowHTML(it, rec) {
       ? `<button type="button" class="bc-mini bc-del" data-bc-del="${key}" title="이 항목 삭제" aria-label="${esc(it.label)} 삭제">✕</button>`
       : '');
   const slotItem = it.kind === 'event' || it.kind === 'custom';
+  const addSlotBtn = it.kind === 'custom'
+    ? `<button type="button" class="bc-mini" data-bc-slot-add="${key}" title="이 항목에 슬롯 하나 더 추가">＋ 슬롯</button>`
+    : '';
   return `<div class="bc-row${done ? ' got' : ''}${it.kind === 'milestone' ? ' is-ms' : ''}" data-bc-row="${key}">
     <div class="bc-row-top">
       <span class="bc-label"><span class="bc-ico" aria-hidden="true">${icon}</span>${atTag}<span class="bc-name">${esc(it.label)}</span></span>
@@ -9627,6 +9796,7 @@ function benefitRowHTML(it, rec) {
     <div class="bc-row-bot">
       ${slotItem ? benefitSlotChecksHTML(it) : benefitItemControlHTML(it)}
       <span class="bc-spacer"></span>
+      ${addSlotBtn}
       ${sideBtn}
     </div>
     ${slotItem ? benefitTradeNotesHTML(it) : ''}
@@ -9655,7 +9825,6 @@ function benefitAddFormHTML(rec) {
   if (benefitAddFormOpenKey !== rec.id) return '';
   return `<form class="bc-add-form" id="bcAddForm" novalidate>
     <input type="text" class="bc-add-name" id="bcAddName" maxlength="50" placeholder="수령 항목 이름 (예: 포토카드)" aria-label="수령 항목 이름">
-    <label class="bc-total-wrap"><span class="bc-total-label">수량</span><input type="number" class="bc-total-input" id="bcAddTotal" min="1" max="20" inputmode="numeric" value="1" aria-label="수령 항목 수량"></label>
     <button type="submit" class="btn soft sm" data-bc-add-save>추가</button>
     <button type="button" class="btn ghost sm" data-bc-add-cancel>취소</button>
   </form>`;
@@ -9678,7 +9847,7 @@ function benefitSectionHTML(rec) {
     ${addOpen ? benefitAddFormHTML(rec) : ''}
     ${list}
     ${benefitHiddenListHTML(rec)}
-    <p class="field-hint bc-note">공식 공지에서 그날 받을 수 있는 혜택을 자동으로 골랐어요. <b>○</b>를 누르면 좌석별로 <b>수령 ✓</b> · <b>교환 ⇄</b>을 표시해요(좌석이 여럿이면 좌석을 골라요). <b>도장판 누적 연동</b>은 도장판에 적립된 누적 회차 기준이에요.</p>`;
+    <p class="field-hint bc-note">관극 일시가 지나면 좌석마다 자동으로 수령 <b>✓</b>로 바뀌어요. 슬롯을 눌러 <b>수령 ✓</b> · <b>미수령 ○</b> · <b>교환 ⇄</b>로 바꿀 수 있고, 직접 고른 표시는 자동으로 덮어쓰지 않아요.</p>`;
 }
 
 /* ── 공식 좌석배치도 (예매처·등급별 이미지) ────────────────────────
@@ -17541,6 +17710,9 @@ window.YMB = {
   benefitClaimItemsFor,
   benefitClaimsOf,
   benefitSeatListOf,
+  benefitSeatSlotsOf,
+  benefitShowTimeReached,
+  benefitSummaryFor,
   seatShortLabel,
   exchangeStampsOf,
   saveExchangeStamps,
