@@ -52775,7 +52775,7 @@
       "kopisId": "PF302924",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-26T16:18:47+09:00",
-      "updatedAt": "2026-12-21T04:30:00.000Z",
+      "updatedAt": "2026-12-24T06:07:13.000Z",
       "castRoles": {
         "크리스/케이트": [
           "김평조",
@@ -52866,7 +52866,44 @@
           "note": "예매처별 배정 좌석. YES24(금색)·티켓링크(초록). A구역(좌)·B구역(하단 중앙)·C구역(우) 3구역, 번호 1~145번."
         }
       ],
-      "venueId": "good_theater"
+      "venueId": "good_theater",
+      "actorPhotos": {
+        "김평조": "./assets/actors/show-pf302924-01.webp",
+        "송희정": "./assets/actors/show-pf302924-02.webp",
+        "차현성": "./assets/actors/show-pf302924-03.webp",
+        "박서후": "./assets/actors/show-pf302924-04.webp",
+        "이소영": "./assets/actors/show-pf302924-05.webp",
+        "박좌헌": "./assets/actors/show-pf302924-06.webp",
+        "김아론": "./assets/actors/show-pf302924-07.webp",
+        "이정민": "./assets/actors/show-pf302924-08.webp",
+        "김리현": "./assets/actors/show-pf302924-09.webp",
+        "김경록": "./assets/actors/show-pf302924-10.webp",
+        "이상경": "./assets/actors/show-pf302924-11.webp",
+        "김준식": "./assets/actors/show-pf302924-12.webp",
+        "강은빈": "./assets/actors/show-pf302924-13.webp",
+        "이재은": "./assets/actors/show-pf302924-14.webp",
+        "장원혁": "./assets/actors/show-pf302924-15.webp",
+        "지병현": "./assets/actors/show-pf302924-16.webp",
+        "조영화": "./assets/actors/show-pf302924-17.webp",
+        "문수빈": "./assets/actors/show-pf302924-18.webp",
+        "조성필": "./assets/actors/show-pf302924-19.webp",
+        "정지우": "./assets/actors/show-pf302924-20.webp",
+        "이사계": "./assets/actors/show-pf302924-21.webp",
+        "민호준": "./assets/actors/show-pf302924-22.webp",
+        "이채원": "./assets/actors/show-pf302924-23.webp",
+        "루카스": "./assets/actors/show-pf302924-24.webp",
+        "김우진": "./assets/actors/show-pf302924-25.webp",
+        "이튼": "./assets/actors/show-pf302924-26.webp",
+        "박지예": "./assets/actors/show-pf302924-27.webp",
+        "김이준": "./assets/actors/show-pf302924-28.webp",
+        "윤여백": "./assets/actors/show-pf302924-29.webp",
+        "류한나": "./assets/actors/show-pf302924-30.webp",
+        "김한빈": "./assets/actors/show-pf302924-31.webp",
+        "홍순기": "./assets/actors/show-pf302924-32.webp",
+        "표바하": "./assets/actors/show-pf302924-33.webp",
+        "권승아": "./assets/actors/show-pf302924-34.webp",
+        "공성민": "./assets/actors/show-pf302924-35.webp"
+      }
     },
     {
       "id": "show_cat_k-pf301565",
@@ -80286,7 +80323,7 @@
       "kopisId": "PF305019",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-10T09:56:09+09:00",
-      "updatedAt": "2026-12-24T04:20:00.000Z",
+      "updatedAt": "2026-12-24T06:07:13.000Z",
       "seatMapImages": [
         {
           "id": "pijang-vendor",
@@ -80322,7 +80359,21 @@
           "백찬혁"
         ]
       },
-      "venueId": "bricks_theater"
+      "venueId": "bricks_theater",
+      "actorPhotos": {
+        "김대현": "./assets/actors/show-pf305019-01.webp",
+        "김기택": "./assets/actors/show-pf305019-02.webp",
+        "박준형": "./assets/actors/show-pf305019-03.webp",
+        "신은호": "./assets/actors/show-pf305019-04.webp",
+        "류동휘": "./assets/actors/show-pf305019-05.webp",
+        "송정훈": "./assets/actors/show-pf305019-06.webp",
+        "김동준": "./assets/actors/show-pf305019-07.webp",
+        "정태영": "./assets/actors/show-pf305019-08.webp",
+        "장준영": "./assets/actors/show-pf305019-09.webp",
+        "도정연": "./assets/actors/show-pf305019-10.webp",
+        "남도윤": "./assets/actors/show-pf305019-11.webp",
+        "백찬혁": "./assets/actors/show-pf305019-12.webp"
+      }
     },
     {
       "id": "show_cat_k-pf304403",
@@ -474072,7 +474123,7 @@
         "https://x.com/mbz_company/status/2130814754122072357",
         "https://www.ticketlink.co.kr/help/notice/66804"
       ],
-      "updatedAt": "2026-12-23T13:10:00.000Z",
+      "updatedAt": "2026-12-24T06:07:13.000Z",
       "seatMapImages": [
         {
           "id": "bsagam-seatmap",
@@ -474088,7 +474139,16 @@
       ],
       "venueId": "linkdream3",
       "kopisId": "PF309358",
-      "kopisState": "공연예정"
+      "kopisState": "공연예정",
+      "actorPhotos": {
+        "임찬민": "./assets/actors/show-pfbsagam-01.webp",
+        "정우연": "./assets/actors/show-pfbsagam-02.webp",
+        "박새힘": "./assets/actors/show-pfbsagam-03.webp",
+        "김경민": "./assets/actors/show-pfbsagam-04.webp",
+        "임예진": "./assets/actors/show-pfbsagam-05.webp",
+        "이지연": "./assets/actors/show-pfbsagam-06.webp",
+        "김서연": "./assets/actors/show-pfbsagam-07.webp"
+      }
     },
     {
       "id": "show_cat_k-pf309130",
@@ -474604,7 +474664,16 @@
       "kopisId": "PF305666",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-09T13:07:10+09:00",
-      "updatedAt": "2026-12-23T04:30:00.000Z"
+      "updatedAt": "2026-12-24T06:07:13.000Z",
+      "actorPhotos": {
+        "고훈정": "./assets/actors/show-pf305666-01.webp",
+        "미라클라스": "./assets/actors/show-pf305666-02.webp",
+        "최수현": "./assets/actors/show-pf305666-03.webp",
+        "황건우": "./assets/actors/show-pf305666-04.webp",
+        "박상혁": "./assets/actors/show-pf305666-05.webp",
+        "강병훈": "./assets/actors/show-pf305666-06.webp",
+        "설가은": "./assets/actors/show-pf305666-07.webp"
+      }
     },
     {
       "id": "show_cat_k-pf309292",
