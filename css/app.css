@@ -2926,6 +2926,15 @@ html[data-theme="auto"] html .ebar { color: color-mix(in srgb, var(--bar-c, var(
 .ds-ev-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ds-ev-top b { font-size: 12.5px; font-weight: 850; word-break: keep-all; }
 .ds-when { font-size: 10px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
+/* v3 · 29차 — 날짜 상세 이벤트 카드의 회차 배지(☀️낮 · 🌙밤 · 14시) */
+.ds-ev-s {
+  flex: none; align-self: center; padding: 1px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--bar-c, var(--accent)) 24%, transparent);
+  color: color-mix(in srgb, var(--bar-c, var(--accent)) 82%, #12110e);
+  font-size: 10px; font-weight: 850; line-height: 15px; white-space: nowrap;
+}
+html[data-theme="dark"] .ds-ev-s,
+html[data-theme="auto"] html .ds-ev-s { color: color-mix(in srgb, var(--bar-c, var(--accent)) 62%, #ffffff); }
 .ds-meta { font-size: 10.5px; color: var(--text-sub); }
 .ds-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; word-break: keep-all; }
 .ds-perf { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; }

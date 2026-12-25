@@ -947,7 +947,11 @@
           ],
           "dateStart": "2026-12-20",
           "dateEnd": "2026-12-21",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-ws-neprise-1221",
@@ -4204,7 +4208,11 @@
           ],
           "dateStart": "2026-12-16",
           "dateEnd": "2026-12-16",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-intra-todaysale-1217",
@@ -4248,7 +4256,12 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2026-12-20",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "15:00",
+            "19:00"
+          ]
         },
         {
           "id": "ev-intra-neprise-1221",
@@ -6838,7 +6851,11 @@
           ],
           "dateStart": "2026-12-25",
           "dateEnd": "2026-12-25",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-swl-triple-matinee",
@@ -6852,7 +6869,11 @@
           ],
           "dateStart": "2026-12-25",
           "dateEnd": "2026-12-25",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-swl-curtainday",
@@ -7639,7 +7660,11 @@
           ],
           "dateStart": "2027-01-20",
           "dateEnd": "2027-01-23",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "15:00",
+            "20:00"
+          ]
         },
         {
           "id": "ev-nar-greeting",
@@ -7658,7 +7683,12 @@
           ],
           "dateStart": "2027-01-21",
           "dateEnd": "2027-01-31",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00",
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-nar-coupon-week",
@@ -8817,7 +8847,9 @@
           ],
           "dateStart": "2026-12-25",
           "dateEnd": "2026-12-27",
-          "claimable": false
+          "claimable": false,
+          "startTime": "18:30",
+          "endTime": "14:00"
         },
         {
           "id": "ev-aga-polaroid",
@@ -15819,7 +15851,12 @@
           ],
           "dateStart": "2026-12-24",
           "dateEnd": "2026-12-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "12:00",
+            "18:00",
+            "20:00"
+          ]
         },
         {
           "id": "ev-neuk-xmas-early",
@@ -21422,7 +21459,12 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2026-12-27",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00",
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-sanae-xmas-ticket",
@@ -21455,7 +21497,11 @@
           ],
           "dateStart": "2026-12-25",
           "dateEnd": "2026-12-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "11:20"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF235885",
@@ -22328,7 +22374,11 @@
           ],
           "dateStart": "2027-01-18",
           "dateEnd": "2027-01-24",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:20",
+            "19:30"
+          ]
         }
       ],
       "kopisId": "PF236674",
@@ -27048,7 +27098,11 @@
           ],
           "dateStart": "2026-12-16",
           "dateEnd": "2026-12-23",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:30"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-liar-cultureday",
@@ -45761,7 +45815,11 @@
           ],
           "dateStart": "2027-01-01",
           "dateEnd": "2027-01-03",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF296104",
@@ -47946,7 +48004,12 @@
           ],
           "dateStart": "2026-12-24",
           "dateEnd": "2026-12-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "16:30"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-mang-cultureday",
@@ -49938,7 +50001,12 @@
           ],
           "dateStart": "2027-01-02",
           "dateEnd": "2027-01-03",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF301308",
@@ -52781,7 +52849,11 @@
           ],
           "dateStart": "2026-12-20",
           "dateEnd": "2026-12-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-pos-neprise",
@@ -63738,7 +63810,11 @@
           ],
           "dateStart": "2026-12-20",
           "dateEnd": "2026-12-20",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-gd-cast1220",
@@ -65237,7 +65313,11 @@
           ],
           "dateStart": "2026-12-23",
           "dateEnd": "2027-01-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF304086",
@@ -68976,7 +69056,8 @@
           ],
           "dateStart": "2026-12-22",
           "dateEnd": "2026-12-26",
-          "claimable": true
+          "claimable": true,
+          "endTime": "14:00"
         },
         {
           "id": "ev-rnj-cast1223",
@@ -74553,7 +74634,11 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2026-12-19",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "17:30"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF305676",
@@ -76571,7 +76656,11 @@
           ],
           "dateStart": "2026-12-20",
           "dateEnd": "2026-12-20",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-odt-timesale",
@@ -76942,7 +77031,11 @@
           ],
           "dateStart": "2026-12-13",
           "dateEnd": "2026-12-13",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF305855",
@@ -83047,7 +83140,13 @@
           ],
           "dateStart": "2027-01-10",
           "dateEnd": "2027-01-16",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00",
+            "19:00",
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-pw-cast1223",
@@ -83327,7 +83426,12 @@
           ],
           "dateStart": "2026-12-18",
           "dateEnd": "2026-12-19",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00",
+            "19:30"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF307918",
@@ -84778,7 +84882,12 @@
           ],
           "dateStart": "2026-12-23",
           "dateEnd": "2027-01-07",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "18:00",
+            "19:30"
+          ]
         },
         {
           "id": "ev-fl-ny-housewarming",
@@ -86628,7 +86737,11 @@
           ],
           "dateStart": "2027-01-16",
           "dateEnd": "2027-01-17",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "18:00"
+          ]
         },
         {
           "id": "ev-wbb-talk",
@@ -86642,7 +86755,11 @@
           ],
           "dateStart": "2027-01-17",
           "dateEnd": "2027-01-17",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF306732",
@@ -92340,7 +92457,11 @@
           ],
           "dateStart": "2026-12-16",
           "dateEnd": "2026-12-19",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "20:00"
+          ]
         },
         {
           "id": "ev-al-preview",
@@ -97280,7 +97401,11 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2027-01-02",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF306608",
@@ -101184,7 +101309,12 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2026-12-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:30"
+          ]
         },
         {
           "id": "ev-book-open2",
@@ -101298,7 +101428,11 @@
           ],
           "dateStart": "2026-12-26",
           "dateEnd": "2026-12-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-book-special-curtain",
@@ -102083,7 +102217,13 @@
           ],
           "dateStart": "2026-12-19",
           "dateEnd": "2026-12-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "15:00",
+            "19:00",
+            "20:00"
+          ]
         }
       ],
       "kopisId": "PF307109",
@@ -105548,7 +105688,11 @@
           ],
           "dateStart": "2026-12-23",
           "dateEnd": "2027-01-13",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "17:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-306341-welcome",
@@ -113919,7 +114063,11 @@
           ],
           "dateStart": "2026-12-30",
           "dateEnd": "2026-12-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF308710",
@@ -131074,7 +131222,11 @@
           ],
           "dateStart": "2026-10-05",
           "dateEnd": "2026-10-10",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-pf294163-lastcall",
@@ -131090,7 +131242,8 @@
           ],
           "dateStart": "2026-10-10",
           "dateEnd": "2026-10-11",
-          "claimable": false
+          "claimable": false,
+          "startTime": "18:30"
         }
       ],
       "kopisId": "PF294163",
@@ -132352,7 +132505,11 @@
           ],
           "dateStart": "2026-10-07",
           "dateEnd": "2026-11-04",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:30"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-291886-revisit",
@@ -137487,7 +137644,12 @@
           ],
           "dateStart": "2026-10-09",
           "dateEnd": "2026-10-11",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-296139-linkweek-bc-oct",
@@ -145604,7 +145766,8 @@
           ],
           "dateStart": "2026-11-27",
           "dateEnd": "2026-11-29",
-          "claimable": false
+          "claimable": false,
+          "startTime": "20:00"
         }
       ],
       "kopisId": "PF296148",
@@ -151281,7 +151444,11 @@
           ],
           "dateStart": "2026-10-20",
           "dateEnd": "2026-10-23",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-298745-nepp2",
@@ -151389,7 +151556,11 @@
           ],
           "dateStart": "2026-11-17",
           "dateEnd": "2026-11-20",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-298745-goodbye",
@@ -151464,7 +151635,12 @@
           ],
           "dateStart": "2026-12-05",
           "dateEnd": "2026-12-06",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF298745",
@@ -153052,7 +153228,12 @@
           ],
           "dateStart": "2026-11-28",
           "dateEnd": "2026-11-29",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF298163",
@@ -154521,7 +154702,11 @@
           ],
           "dateStart": "2026-09-30",
           "dateEnd": "2026-09-30",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "16:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-296942-23",
@@ -158907,7 +159092,11 @@
           ],
           "dateStart": "2026-10-24",
           "dateEnd": "2026-10-25",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "19:00"
+          ]
         },
         {
           "id": "ev-star-postcard-1103",
@@ -159100,7 +159289,11 @@
           ],
           "dateStart": "2026-12-11",
           "dateEnd": "2026-12-13",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00"
+          ]
         },
         {
           "id": "ev-sc-scriptbook",
@@ -161065,7 +161258,11 @@
           ],
           "dateStart": "2026-12-12",
           "dateEnd": "2026-12-13",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00"
+          ]
         }
       ],
       "kopisId": "PF297794",
@@ -163925,7 +164122,8 @@
           ],
           "dateStart": "2026-12-12",
           "dateEnd": "2026-12-13",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:00"
         }
       ],
       "kopisId": "PF299855",
@@ -164809,7 +165007,11 @@
           ],
           "dateStart": "2026-10-31",
           "dateEnd": "2026-11-01",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF300992",
@@ -166748,7 +166950,11 @@
           ],
           "dateStart": "2026-11-07",
           "dateEnd": "2026-11-08",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "19:00"
+          ]
         },
         {
           "id": "ev-299169-lottery",
@@ -168258,7 +168464,8 @@
           ],
           "dateStart": "2026-10-26",
           "dateEnd": "2026-11-05",
-          "claimable": false
+          "claimable": false,
+          "session": "evening"
         }
       ],
       "kopisId": "PF300890",
@@ -169406,7 +169613,13 @@
           ],
           "dateStart": "2026-11-20",
           "dateEnd": "2026-11-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "15:00",
+            "19:00",
+            "19:30"
+          ]
         }
       ],
       "kopisId": "PF298502",
@@ -193364,7 +193577,11 @@
           ],
           "dateStart": "2026-12-09",
           "dateEnd": "2026-12-09",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF305450",
@@ -194902,7 +195119,11 @@
           ],
           "dateStart": "2026-12-05",
           "dateEnd": "2026-12-12",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF306547",
@@ -204160,7 +204381,12 @@
           ],
           "dateStart": "2026-08-08",
           "dateEnd": "2026-08-09",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF287675",
@@ -206640,7 +206866,13 @@
           ],
           "dateStart": "2026-06-23",
           "dateEnd": "2026-07-03",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "16:00",
+            "19:00",
+            "20:00"
+          ]
         },
         {
           "id": "ev-kar-curtain-upload",
@@ -206738,7 +206970,11 @@
           ],
           "dateStart": "2026-08-25",
           "dateEnd": "2026-08-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-kar-farewell",
@@ -208274,7 +208510,11 @@
           ],
           "dateStart": "2026-07-04",
           "dateEnd": "2026-07-11",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-sid-special-stage",
@@ -208308,7 +208548,12 @@
           ],
           "dateStart": "2026-07-09",
           "dateEnd": "2026-07-18",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:30",
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-sid-polaroid-0711",
@@ -208437,7 +208682,11 @@
           ],
           "dateStart": "2026-07-26",
           "dateEnd": "2026-07-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-sid-talk-0728",
@@ -208641,7 +208890,11 @@
           ],
           "dateStart": "2026-08-27",
           "dateEnd": "2026-08-29",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "15:00",
+            "20:00"
+          ]
         },
         {
           "id": "ev-sid-finalstage-0829",
@@ -211075,7 +211328,12 @@
           ],
           "dateStart": "2026-08-21",
           "dateEnd": "2026-08-23",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "19:00",
+            "19:30"
+          ]
         },
         {
           "id": "ev-days-special-greet",
@@ -211090,7 +211348,11 @@
           ],
           "dateStart": "2026-08-21",
           "dateEnd": "2026-08-21",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:30"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF288803",
@@ -214001,7 +214263,12 @@
           ],
           "dateStart": "2026-08-29",
           "dateEnd": "2026-08-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF290322",
@@ -215493,7 +215760,11 @@
           ],
           "dateStart": "2026-09-01",
           "dateEnd": "2026-09-05",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-bak-farewell",
@@ -215509,7 +215780,8 @@
           ],
           "dateStart": "2026-09-05",
           "dateEnd": "2026-09-06",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:00"
         }
       ],
       "kopisId": "PF291152",
@@ -216727,7 +216999,9 @@
           ],
           "dateStart": "2026-07-07",
           "dateEnd": "2026-07-12",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:30",
+          "endTime": "14:00"
         },
         {
           "id": "ev-290329-curtain2",
@@ -220485,7 +220759,11 @@
           ],
           "dateStart": "2026-09-01",
           "dateEnd": "2026-09-05",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-bmp-voice-anna",
@@ -221584,7 +221862,12 @@
           ],
           "dateStart": "2026-08-07",
           "dateEnd": "2026-08-09",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00",
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-flea-double2",
@@ -222980,7 +223263,11 @@
           ],
           "dateStart": "2026-06-20",
           "dateEnd": "2026-06-20",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:30"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-290498-sale-seok1",
@@ -222998,7 +223285,11 @@
           ],
           "dateStart": "2026-06-21",
           "dateEnd": "2026-07-14",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "19:30"
+          ]
         },
         {
           "id": "ev-290498-sale-open",
@@ -225572,7 +225863,12 @@
           ],
           "dateStart": "2026-07-22",
           "dateEnd": "2026-08-02",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "14:00",
+            "16:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-bb-ts-nepp2",
@@ -238225,7 +238521,11 @@
           ],
           "dateStart": "2026-09-02",
           "dateEnd": "2026-09-09",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:30"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF290257",
@@ -239274,7 +239574,11 @@
           ],
           "dateStart": "2026-08-25",
           "dateEnd": "2026-08-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-chung-nekki",
@@ -239344,7 +239648,11 @@
           ],
           "dateStart": "2026-08-30",
           "dateEnd": "2026-08-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-chung-special2",
@@ -241419,7 +241727,11 @@
           ],
           "dateStart": "2026-08-16",
           "dateEnd": "2026-08-17",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-tunnel-guerrilla",
@@ -241474,7 +241786,11 @@
           ],
           "dateStart": "2026-08-25",
           "dateEnd": "2026-08-28",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF295086",
@@ -243939,7 +244255,11 @@
           ],
           "dateStart": "2026-09-05",
           "dateEnd": "2026-09-05",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-swe-pola-0909",
@@ -247829,7 +248149,11 @@
           ],
           "dateStart": "2026-08-08",
           "dateEnd": "2026-08-08",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF295922",
@@ -259502,7 +259826,11 @@
           ],
           "dateStart": "2026-08-29",
           "dateEnd": "2026-08-29",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF296288",
@@ -263753,7 +264081,11 @@
           ],
           "dateStart": "2026-09-13",
           "dateEnd": "2026-09-13",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF298328",
@@ -265949,7 +266281,11 @@
           ],
           "dateStart": "2026-09-12",
           "dateEnd": "2026-09-12",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF296287",
@@ -268576,7 +268912,11 @@
           ],
           "dateStart": "2026-09-19",
           "dateEnd": "2026-09-19",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF296281",
@@ -288158,7 +288498,11 @@
           ],
           "dateStart": "2026-03-17",
           "dateEnd": "2026-03-22",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-281820-25",
@@ -288207,7 +288551,11 @@
           ],
           "dateStart": "2026-03-18",
           "dateEnd": "2026-03-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-281820-28",
@@ -288447,7 +288795,8 @@
           ],
           "dateStart": "2026-04-25",
           "dateEnd": "2026-04-26",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:00"
         }
       ],
       "kopisId": "PF281820",
@@ -296023,7 +296372,11 @@
           ],
           "dateStart": "2026-04-28",
           "dateEnd": "2026-05-02",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-284771-06",
@@ -296053,7 +296406,8 @@
           ],
           "dateStart": "2026-05-02",
           "dateEnd": "2026-05-03",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:00"
         },
         {
           "id": "ev-284771-07",
@@ -297873,7 +298227,11 @@
           ],
           "dateStart": "2026-03-20",
           "dateEnd": "2026-03-20",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-283451-01",
@@ -301494,7 +301852,11 @@
           ],
           "dateStart": "2026-05-24",
           "dateEnd": "2026-05-24",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-285278-16",
@@ -301529,7 +301891,12 @@
           ],
           "dateStart": "2026-05-30",
           "dateEnd": "2026-05-31",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF285278",
@@ -303104,7 +303471,9 @@
           ],
           "dateStart": "2026-03-31",
           "dateEnd": "2026-04-12",
-          "claimable": false
+          "claimable": false,
+          "startTime": "20:00",
+          "endTime": "18:00"
         },
         {
           "id": "ev-284888-script",
@@ -304815,7 +305184,11 @@
           ],
           "dateStart": "2026-05-28",
           "dateEnd": "2026-05-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "19:00"
+          ]
         },
         {
           "id": "ev-284784-27",
@@ -310441,7 +310814,11 @@
           ],
           "dateStart": "2026-05-19",
           "dateEnd": "2026-05-25",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-285502-may-ts",
@@ -313150,7 +313527,8 @@
           ],
           "dateStart": "2026-04-29",
           "dateEnd": "2026-05-02",
-          "claimable": false
+          "claimable": false,
+          "endTime": "15:00"
         },
         {
           "id": "ev-285802-01",
@@ -313166,7 +313544,8 @@
           ],
           "dateStart": "2026-05-02",
           "dateEnd": "2026-05-03",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:00"
         }
       ],
       "kopisId": "PF285802",
@@ -317408,7 +317787,11 @@
           ],
           "dateStart": "2026-04-30",
           "dateEnd": "2026-05-30",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "19:00"
+          ]
         },
         {
           "id": "ev-284306-open4",
@@ -319341,7 +319724,13 @@
           ],
           "dateStart": "2026-06-11",
           "dateEnd": "2026-06-14",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "15:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF286500",
@@ -321484,7 +321873,11 @@
           ],
           "dateStart": "2026-06-16",
           "dateEnd": "2026-06-20",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF285419",
@@ -328490,7 +328883,8 @@
           ],
           "dateStart": "2026-05-09",
           "dateEnd": "2026-05-10",
-          "claimable": false
+          "claimable": false,
+          "startTime": "19:00"
         }
       ],
       "kopisId": "PF285149",
@@ -343266,7 +343660,11 @@
           ],
           "dateStart": "2026-05-06",
           "dateEnd": "2026-05-27",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-289092-talk",
@@ -344865,7 +345263,11 @@
           ],
           "dateStart": "2026-05-18",
           "dateEnd": "2026-05-23",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-star-double-0519",
@@ -345145,7 +345547,12 @@
           ],
           "dateStart": "2026-07-04",
           "dateEnd": "2026-07-05",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00",
+            "19:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF289266",
@@ -349086,7 +349493,11 @@
           ],
           "dateStart": "2026-07-25",
           "dateEnd": "2026-07-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00"
+          ]
         }
       ],
       "kopisId": "PF289630",
@@ -361806,7 +362217,11 @@
           ],
           "dateStart": "2026-06-10",
           "dateEnd": "2026-07-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "17:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-290106-culture",
@@ -370691,7 +371106,11 @@
           ],
           "dateStart": "2026-06-28",
           "dateEnd": "2026-07-04",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00",
+            "18:00"
+          ]
         },
         {
           "id": "ev-wife-book",
@@ -377157,7 +377576,11 @@
           ],
           "dateStart": "2026-07-12",
           "dateEnd": "2026-07-12",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-oed-07",
@@ -380380,7 +380803,11 @@
           ],
           "dateStart": "2026-07-11",
           "dateEnd": "2026-07-11",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF293437",
@@ -383767,7 +384194,11 @@
           ],
           "dateStart": "2026-07-26",
           "dateEnd": "2026-07-26",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF294158",
@@ -390888,7 +391319,11 @@
           ],
           "dateStart": "2026-01-13",
           "dateEnd": "2026-01-17",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-274339-09",
@@ -393527,7 +393962,11 @@
           ],
           "dateStart": "2026-01-13",
           "dateEnd": "2026-01-15",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-dw-boyeo",
@@ -393597,7 +394036,12 @@
           ],
           "dateStart": "2026-02-28",
           "dateEnd": "2026-03-01",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         }
       ],
       "kopisId": "PF275203",
@@ -398615,7 +399059,11 @@
           ],
           "dateStart": "2026-02-08",
           "dateEnd": "2026-02-08",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF276589",
@@ -403221,7 +403669,11 @@
           ],
           "dateStart": "2026-03-04",
           "dateEnd": "2026-03-05",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-278344-07",
@@ -405372,7 +405824,11 @@
           ],
           "dateStart": "2026-02-24",
           "dateEnd": "2026-02-28",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-276992-01",
@@ -410991,7 +411447,11 @@
           ],
           "dateStart": "2026-02-15",
           "dateEnd": "2026-02-15",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-277588-lucky",
@@ -414264,7 +414724,11 @@
           ],
           "dateStart": "2026-02-14",
           "dateEnd": "2026-02-16",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-277013-46",
@@ -419935,7 +420399,11 @@
           ],
           "dateStart": "2026-01-31",
           "dateEnd": "2026-01-31",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-bj-xpass",
@@ -419950,7 +420418,11 @@
           ],
           "dateStart": "2026-01-31",
           "dateEnd": "2026-01-31",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-bj-ts-ipchun",
@@ -422144,7 +422616,9 @@
           ],
           "dateStart": "2026-03-06",
           "dateEnd": "2026-03-08",
-          "claimable": false
+          "claimable": false,
+          "startTime": "20:00",
+          "endTime": "14:00"
         }
       ],
       "kopisId": "PF278912",
@@ -425662,7 +426136,11 @@
           ],
           "dateStart": "2026-01-11",
           "dateEnd": "2026-01-11",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-279460-ts-cg",
@@ -425698,7 +426176,12 @@
           ],
           "dateStart": "2026-01-17",
           "dateEnd": "2026-01-18",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "14:00",
+            "18:00",
+            "19:00"
+          ]
         },
         {
           "id": "ev-279460-ts-link72",
@@ -425772,7 +426255,12 @@
           ],
           "dateStart": "2026-02-01",
           "dateEnd": "2026-02-03",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00",
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-279460-02",
@@ -428098,7 +428586,11 @@
           ],
           "dateStart": "2026-02-10",
           "dateEnd": "2026-02-14",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-279784-31",
@@ -429773,7 +430265,11 @@
           ],
           "dateStart": "2025-12-23",
           "dateEnd": "2025-12-25",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         },
         {
           "id": "ev-278333-welcome",
@@ -440888,7 +441384,11 @@
           ],
           "dateStart": "2026-02-14",
           "dateEnd": "2026-02-14",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-280129-18",
@@ -440922,7 +441422,11 @@
           ],
           "dateStart": "2026-02-21",
           "dateEnd": "2026-02-21",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "19:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-280129-01",
@@ -441587,7 +442091,11 @@
           ],
           "dateStart": "2026-01-11",
           "dateEnd": "2026-01-15",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:30"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF281723",
@@ -443200,7 +443708,11 @@
           ],
           "dateStart": "2026-01-16",
           "dateEnd": "2026-01-16",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "10:30"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF282202",
@@ -445273,7 +445785,11 @@
           ],
           "dateStart": "2026-02-08",
           "dateEnd": "2026-02-08",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "14:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF281678",
@@ -447175,7 +447691,11 @@
           ],
           "dateStart": "2026-03-04",
           "dateEnd": "2026-03-05",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-282307-05",
@@ -447261,7 +447781,11 @@
           ],
           "dateStart": "2026-03-13",
           "dateEnd": "2026-03-13",
-          "claimable": true
+          "claimable": true,
+          "times": [
+            "20:00"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-282307-10",
@@ -447318,7 +447842,9 @@
           ],
           "dateStart": "2026-03-27",
           "dateEnd": "2026-03-29",
-          "claimable": false
+          "claimable": false,
+          "startTime": "20:00",
+          "endTime": "18:00"
         }
       ],
       "kopisId": "PF282307",
@@ -448972,7 +449498,12 @@
           ],
           "dateStart": "2026-02-08",
           "dateEnd": "2026-02-11",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "18:00",
+            "19:30"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-bang-curtain",
@@ -449007,7 +449538,11 @@
           ],
           "dateStart": "2026-02-11",
           "dateEnd": "2026-02-13",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "15:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF283079",
@@ -450150,7 +450685,11 @@
           ],
           "dateStart": "2026-02-11",
           "dateEnd": "2026-04-22",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "16:00"
+          ],
+          "session": "matinee"
         }
       ],
       "kopisId": "PF282969",
@@ -452835,7 +453374,11 @@
           ],
           "dateStart": "2026-02-14",
           "dateEnd": "2026-02-14",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:00"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF284101",
@@ -460314,7 +460857,11 @@
           ],
           "dateStart": "2026-04-08",
           "dateEnd": "2026-04-10",
-          "claimable": false
+          "claimable": false,
+          "times": [
+            "19:30"
+          ],
+          "session": "evening"
         },
         {
           "id": "ev-284007-03",

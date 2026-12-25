@@ -11774,6 +11774,8 @@ function openShowDateSheet(show, iso) {
     const to = ev.dateEnd || (ev.dates || []).slice(-1)[0] || from;
     const span = from && to && from !== to ? `${fmtDateDot(from)} ~ ${fmtDateDot(to)}` : fmtDateDot(from);
     const meta = [ev.place, ev.timeText].filter(Boolean).join(' · ');
+    /* v3 · 29차 — 회차(낮공·밤공·특정 시각) 한정 이벤트는 날짜 상세 카드 제목 옆에도 배지를 단다 */
+    const evBadge = eventSessionBadge(ev);
     /* 61차 — 수정 버튼은 관리자 모드에서만, 62차 — 삭제 버튼도 관리자 모드에서만 그린다
        (사용자 모드 DOM 에는 ✏️ 수정·🗑️ 삭제 둘 다 없다). 둘 다 없어 빈 `.ds-ops` 만 남으면
        flex gap 만큼 아래가 벌어지므로, 내용이 있을 때만 감싼다. */
@@ -11784,7 +11786,7 @@ function openShowDateSheet(show, iso) {
       adminMode ? `<button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>` : '',
     ].filter(Boolean).join('');
     return `<div class="ds-ev" style="--bar-c:${colorOf(ev.id)}">
-        <div class="ds-ev-top"><b>${esc(ev.title)}</b><span class="ds-when">${esc(span)}</span></div>
+        <div class="ds-ev-top"><b>${esc(ev.title)}</b>${evBadge ? `<span class="ds-ev-s">${esc(evBadge)}</span>` : ''}<span class="ds-when">${esc(span)}</span></div>
         ${meta ? `<p class="ds-meta">${esc(meta)}</p>` : ''}
         ${ev.desc ? `<p class="ds-desc">${esc(ev.desc)}</p>` : ''}
         ${ops ? `<div class="ds-ops">${ops}</div>` : ''}

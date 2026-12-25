@@ -114,6 +114,27 @@ function validate(data) {
       if (!e.url) warn(`${eTag}: 원문 링크가 없습니다 — 앱에서 '원문 링크 없음'으로 표시됩니다.`);
       const checkSourceUrl = typeof e.sourceUrl === 'string' ? e.sourceUrl.trim() : (e.sourceUrl == null ? '' : String(e.sourceUrl));
       if (checkSourceUrl && !isHttp(checkSourceUrl)) warn(`${eTag}: sourceUrl 주소 오류 (${checkSourceUrl}) — 정규화 때 정리합니다`);
+      /* v3 · 29차 — 회차 한정(session·times·startTime·endTime) 필드 형식 검사 */
+      if (e.session != null && !['matinee', 'evening'].includes(String(e.session))) fail(`${eTag}: session 은 matinee 또는 evening 이어야 합니다 (${e.session})`);
+      if (e.times != null) {
+        if (!Array.isArray(e.times)) fail(`${eTag}: times 는 배열이어야 합니다`);
+        else for (const t of e.times) if (!isTime(t)) fail(`${eTag}: times 값은 HH:MM 이어야 합니다 (${t})`);
+      }
+      for (const k of ['startTime', 'endTime']) {
+        if (e[k] != null && !isTime(e[k])) fail(`${eTag}: ${k} 은 HH:MM 이어야 합니다 (${e[k]})`);
+      }
+      /* v3 · 29차 — 재발 방지 가드: '낮공·밤공' 회차 한정 텍스트가 있는데 회차 지정 필드가 모두 비어 있으면 경고.
+         '전 회차' 적용 이벤트는 회차 한정이 아니므로 제외한다.
+         (2026-12-25 〈수레바퀴 아래서〉 12/25 낮공/밤공 이벤트가 session·times 없이 들어와
+          낮공 관극 카드에 밤공 이벤트가 함께 뜨던 문제의 재발을 막는다.) */
+      const evText = `${e.title || ''} ${e.timeText || ''} ${e.desc || ''}`;
+      const hasSessionField = (Array.isArray(e.times) && e.times.length > 0)
+        || (typeof e.session === 'string' && e.session.trim() !== '')
+        || (typeof e.startTime === 'string' && e.startTime.trim() !== '')
+        || (typeof e.endTime === 'string' && e.endTime.trim() !== '');
+      if (/낮\s?공|밤\s?공/.test(evText) && !/전\s?회차/.test(evText) && !hasSessionField) {
+        warn(`${eTag}: '낮공·밤공' 회차 한정 텍스트가 있는데 session·times·startTime·endTime 이 비어 있습니다`);
+      }
     }
     if (s.schedule && s.schedule.sourceUrl && !isHttp(s.schedule.sourceUrl)) fail(`${tag}: schedule.sourceUrl 오류`);
 
