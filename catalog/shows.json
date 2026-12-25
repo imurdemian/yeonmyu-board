@@ -11678,7 +11678,7 @@
       "kopisId": "PF185428",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-14T15:35:45+09:00",
-      "updatedAt": "2026-12-19T07:25:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "장태민": [
           "이승복",
@@ -11713,26 +11713,27 @@
         ]
       },
       "actorPhotos": {
-        "이승복": "./assets/actors/actor-43512.webp",
-        "김준효": "./assets/actors/actor-53734.webp",
-        "이세준": "./assets/actors/actor-57513.webp",
-        "권재훈": "./assets/actors/actor-48599.webp",
-        "손준표": "./assets/actors/actor-49483.webp",
-        "류승혁": "./assets/actors/actor-57511.webp",
-        "추세민": "./assets/actors/actor-53461.webp",
-        "김래현": "./assets/actors/actor-56728.webp",
-        "박서연": "./assets/actors/actor-47836.webp",
-        "홍경원": "./assets/actors/actor-53015.webp",
-        "조하늘": "./assets/actors/actor-57512.webp",
-        "김현서": "./assets/actors/actor-54792.webp",
-        "이나빈": "./assets/actors/actor-56731.webp",
-        "김예지": "./assets/actors/actor-55991.webp",
-        "이수빈": "./assets/actors/actor-54209.webp",
-        "이나현": "./assets/actors/actor-53867.webp",
-        "김정원": "./assets/actors/actor-35820.webp",
-        "홍대교": "./assets/actors/actor-50905.webp",
-        "김도현": "./assets/actors/actor-56001.webp",
-        "우주": "./assets/actors/actor-56733.webp"
+        "이승복": "./assets/actors/show-pf185428-01.webp",
+        "김준효": "./assets/actors/show-pf185428-02.webp",
+        "이세준": "./assets/actors/show-pf185428-03.webp",
+        "권재훈": "./assets/actors/show-pf185428-04.webp",
+        "손준표": "./assets/actors/show-pf185428-05.webp",
+        "류승혁": "./assets/actors/show-pf185428-06.webp",
+        "추세민": "./assets/actors/show-pf185428-07.webp",
+        "김래현": "./assets/actors/show-pf185428-08.webp",
+        "박서연": "./assets/actors/show-pf185428-09.webp",
+        "홍경원": "./assets/actors/show-pf185428-10.webp",
+        "조하늘": "./assets/actors/show-pf185428-11.webp",
+        "김현서": "./assets/actors/show-pf185428-12.webp",
+        "이나빈": "./assets/actors/show-pf185428-13.webp",
+        "김예지": "./assets/actors/show-pf185428-14.webp",
+        "이수빈": "./assets/actors/show-pf185428-15.webp",
+        "이나현": "./assets/actors/show-pf185428-16.webp",
+        "김정원": "./assets/actors/show-pf185428-17.webp",
+        "홍대교": "./assets/actors/show-pf185428-18.webp",
+        "김도현": "./assets/actors/show-pf185428-19.webp",
+        "우주": "./assets/actors/show-pf185428-20.webp",
+        "김민석": "./assets/actors/show-pf185428-21.webp"
       }
     },
     {
@@ -16450,7 +16451,7 @@
       "kopisId": "PF215020",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-24T11:47:49+09:00",
-      "updatedAt": "2026-12-19T07:25:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "준수": [
           "고이현",
@@ -16481,27 +16482,27 @@
         ]
       },
       "actorPhotos": {
-        "고이현": "./assets/actors/actor-55054.webp",
+        "고이현": "./assets/actors/show-pf215020-01.webp",
+        "김종휘": "./assets/actors/show-pf215020-05.webp",
+        "최가람": "./assets/actors/show-pf215020-06.webp",
+        "황교진": "./assets/actors/show-pf215020-07.webp",
+        "한서아": "./assets/actors/show-pf215020-08.webp",
+        "채다솜": "./assets/actors/show-pf215020-09.webp",
+        "강하랑": "./assets/actors/show-pf215020-12.webp",
+        "남예린": "./assets/actors/show-pf215020-13.webp",
+        "홍다솜": "./assets/actors/show-pf215020-14.webp",
+        "장준희": "./assets/actors/show-pf215020-15.webp",
+        "손규진": "./assets/actors/show-pf215020-16.webp",
+        "정병배": "./assets/actors/show-pf215020-17.webp",
+        "김은규": "./assets/actors/show-pf215020-19.webp",
+        "조현익": "./assets/actors/show-pf215020-20.webp",
+        "유병현": "./assets/actors/show-pf215020-21.webp",
         "조성혁": "./assets/actors/actor-55431.webp",
         "윤규현": "./assets/actors/actor-57298.webp",
         "이기선": "./assets/actors/actor-50272.webp",
-        "김종휘": "./assets/actors/actor-55113.webp",
-        "최가람": "./assets/actors/actor-55395.webp",
-        "황교진": "./assets/actors/actor-57961.webp",
-        "한서아": "./assets/actors/actor-47048.webp",
-        "채다솜": "./assets/actors/actor-48463.webp",
         "백미르": "./assets/actors/actor-57299.webp",
         "차지연": "./assets/actors/actor-57300.webp",
-        "강하랑": "./assets/actors/actor-55110.webp",
-        "남예린": "./assets/actors/actor-56591.webp",
-        "홍다솜": "./assets/actors/actor-57962.webp",
-        "장준희": "./assets/actors/actor-54795.webp",
-        "손규진": "./assets/actors/actor-54685.webp",
-        "정병배": "./assets/actors/actor-53858.webp",
-        "최치헌": "./assets/actors/actor-55685.webp",
-        "김은규": "./assets/actors/actor-57301.webp",
-        "조현익": "./assets/actors/actor-57302.webp",
-        "유병현": "./assets/actors/actor-57960.webp"
+        "최치헌": "./assets/actors/actor-55685.webp"
       }
     },
     {
@@ -18958,7 +18959,7 @@
       "kopisId": "PF220426",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-13T16:19:04+09:00",
-      "updatedAt": "2026-12-19T21:56:14.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "안락사": [
           "노진욱",
@@ -18998,34 +18999,35 @@
         ]
       },
       "actorPhotos": {
-        "노진욱": "./assets/actors/actor-37301.webp",
-        "이주영": "./assets/actors/actor-33474.webp",
-        "정홍재": "./assets/actors/actor-53178.webp",
+        "이주영": "./assets/actors/show-pf220426-01.webp",
+        "정홍재": "./assets/actors/show-pf220426-02.webp",
+        "류종현": "./assets/actors/show-pf220426-04.webp",
+        "박준용": "./assets/actors/show-pf220426-05.webp",
+        "김낙원": "./assets/actors/show-pf220426-06.webp",
+        "노진욱": "./assets/actors/show-pf220426-08.webp",
+        "유동원": "./assets/actors/show-pf220426-09.webp",
+        "김찬형": "./assets/actors/show-pf220426-10.webp",
+        "남경화": "./assets/actors/show-pf220426-11.webp",
+        "이연승": "./assets/actors/show-pf220426-12.webp",
+        "신시온": "./assets/actors/show-pf220426-13.webp",
+        "김민희": "./assets/actors/show-pf220426-15.webp",
+        "홍소기": "./assets/actors/show-pf220426-16.webp",
+        "구한별": "./assets/actors/show-pf220426-17.webp",
+        "강다영": "./assets/actors/show-pf220426-18.webp",
+        "백수현": "./assets/actors/show-pf220426-19.webp",
+        "이지수": "./assets/actors/show-pf220426-20.webp",
+        "김례욱": "./assets/actors/show-pf220426-21.webp",
+        "백미르": "./assets/actors/show-pf220426-22.webp",
+        "이훈진": "./assets/actors/show-pf220426-23.webp",
+        "도영운": "./assets/actors/show-pf220426-24.webp",
+        "조웅희": "./assets/actors/show-pf220426-25.webp",
+        "안승찬": "./assets/actors/show-pf220426-26.webp",
+        "이정혁": "./assets/actors/show-pf220426-27.webp",
+        "임연택": "./assets/actors/show-pf220426-28.webp",
+        "박명종": "./assets/actors/show-pf220426-29.webp",
+        "하수영": "./assets/actors/show-pf220426-31.webp",
         "이치우": "./assets/actors/actor-27380.webp",
-        "류종현": "./assets/actors/actor-51442.webp",
-        "유동원": "./assets/actors/actor-42946.webp",
-        "박준용": "./assets/actors/actor-51644.webp",
-        "김낙원": "./assets/actors/actor-57026.webp",
-        "김찬형": "./assets/actors/actor-55844.webp",
-        "남경화": "./assets/actors/actor-27383.webp",
-        "이연승": "./assets/actors/actor-37802.webp",
-        "신시온": "./assets/actors/actor-38064.webp",
-        "한아름": "./assets/actors/actor-47978.webp",
-        "김민희": "./assets/actors/actor-57008.webp",
-        "홍소기": "./assets/actors/actor-41977.webp",
-        "구한별": "./assets/actors/actor-57022.webp",
-        "강다영": "./assets/actors/actor-51167.webp",
-        "백수현": "./assets/actors/actor-50406.webp",
-        "이지수": "./assets/actors/actor-57972.webp",
-        "김례욱": "./assets/actors/actor-47107.webp",
-        "백미르": "./assets/actors/actor-57299.webp",
-        "이훈진": "./assets/actors/actor-3722.webp",
-        "도영운": "./assets/actors/actor-57024.webp",
-        "조웅희": "./assets/actors/actor-41468.webp",
-        "안승찬": "./assets/actors/actor-34486.webp",
-        "이정혁": "./assets/actors/actor-45432.webp",
-        "임연택": "./assets/actors/actor-56284.webp",
-        "박명종": "./assets/actors/actor-52618.webp"
+        "한아름": "./assets/actors/actor-47978.webp"
       }
     },
     {
@@ -20735,27 +20737,27 @@
       "kopisId": "PF235344",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-19T13:50:30+09:00",
-      "updatedAt": "2026-12-19T21:19:30.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "actorPhotos": {
-        "박순찬": "./assets/actors/actor-40455.webp",
-        "우두연": "./assets/actors/actor-43483.webp",
-        "정호윤": "./assets/actors/actor-53016.webp",
-        "이신향": "./assets/actors/actor-53658.webp",
-        "최수정": "./assets/actors/actor-44069.webp",
-        "문예지": "./assets/actors/actor-57506.webp",
-        "이주영": "./assets/actors/actor-33474.webp",
-        "이시준": "./assets/actors/actor-54728.webp",
-        "조민호": "./assets/actors/actor-50185.webp",
-        "차샤나": "./assets/actors/actor-51301.webp",
-        "강사라": "./assets/actors/actor-53910.webp",
-        "최지수": "./assets/actors/actor-40275.webp",
-        "김윤수": "./assets/actors/actor-45098.webp",
-        "한대한": "./assets/actors/actor-56311.webp",
-        "박경원": "./assets/actors/actor-50237.webp",
-        "권현진": "./assets/actors/actor-36610.webp",
-        "김우진": "./assets/actors/actor-54768.webp",
-        "구한별": "./assets/actors/actor-57022.webp",
-        "원예린": "./assets/actors/actor-57507.webp"
+        "박순찬": "./assets/actors/show-pf235344-01.webp",
+        "우두연": "./assets/actors/show-pf235344-02.webp",
+        "정호윤": "./assets/actors/show-pf235344-03.webp",
+        "이신향": "./assets/actors/show-pf235344-04.webp",
+        "최수정": "./assets/actors/show-pf235344-05.webp",
+        "문예지": "./assets/actors/show-pf235344-06.webp",
+        "이주영": "./assets/actors/show-pf235344-07.webp",
+        "이시준": "./assets/actors/show-pf235344-08.webp",
+        "조민호": "./assets/actors/show-pf235344-09.webp",
+        "차샤나": "./assets/actors/show-pf235344-10.webp",
+        "강사라": "./assets/actors/show-pf235344-11.webp",
+        "최지수": "./assets/actors/show-pf235344-12.webp",
+        "김윤수": "./assets/actors/show-pf235344-13.webp",
+        "한대한": "./assets/actors/show-pf235344-14.webp",
+        "박경원": "./assets/actors/show-pf235344-15.webp",
+        "권현진": "./assets/actors/show-pf235344-16.webp",
+        "김우진": "./assets/actors/show-pf235344-17.webp",
+        "구한별": "./assets/actors/show-pf235344-18.webp",
+        "원예린": "./assets/actors/show-pf235344-19.webp"
       },
       "castRoles": {
         "허덕": [
@@ -23736,7 +23738,7 @@
       "kopisId": "PF239850",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-17T13:30:49+09:00",
-      "updatedAt": "2026-12-19T06:30:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "강철기": [
           "분지환",
@@ -23758,10 +23760,10 @@
         ]
       },
       "actorPhotos": {
-        "김현진": "./assets/actors/actor-11200.webp",
+        "김현진": "./assets/actors/show-pf239850-02.webp",
+        "허유나": "./assets/actors/show-pf239850-05.webp",
         "강진성": "./assets/actors/actor-53814.webp",
         "남성일": "./assets/actors/actor-56054.webp",
-        "허유나": "./assets/actors/actor-32459.webp",
         "손영은": "./assets/actors/actor-53811.webp",
         "박나연": "./assets/actors/actor-53798.webp",
         "김세빈": "./assets/actors/actor-54212.webp",
@@ -27616,15 +27618,22 @@
       "kopisId": "PF265271",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-27T15:41:34+09:00",
-      "updatedAt": "2026-12-19T07:25:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "actorPhotos": {
-        "윤준석": "./assets/actors/actor-57838.webp",
-        "안현진": "./assets/actors/actor-45750.webp",
-        "손재이": "./assets/actors/actor-57554.webp",
-        "백채유": "./assets/actors/actor-55984.webp",
-        "최재원": "./assets/actors/actor-55396.webp",
-        "하범수": "./assets/actors/actor-46913.webp",
-        "도이한": "./assets/actors/actor-57640.webp"
+        "윤준석": "./assets/actors/show-pf265271-01.webp",
+        "안현진": "./assets/actors/show-pf265271-02.webp",
+        "이준녕": "./assets/actors/show-pf265271-03.webp",
+        "백승렬": "./assets/actors/show-pf265271-04.webp",
+        "손재이": "./assets/actors/show-pf265271-05.webp",
+        "백채유": "./assets/actors/show-pf265271-06.webp",
+        "송은지": "./assets/actors/show-pf265271-07.webp",
+        "장잉아": "./assets/actors/show-pf265271-08.webp",
+        "배유진": "./assets/actors/show-pf265271-09.webp",
+        "최재원": "./assets/actors/show-pf265271-10.webp",
+        "하범수": "./assets/actors/show-pf265271-11.webp",
+        "도이한": "./assets/actors/show-pf265271-12.webp",
+        "신혜민": "./assets/actors/show-pf265271-13.webp",
+        "양영문": "./assets/actors/show-pf265271-14.webp"
       },
       "castRoles": {
         "동훈": [
@@ -37014,7 +37023,7 @@
       "kopisId": "PF291833",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-14T15:39:07+09:00",
-      "updatedAt": "2026-12-19T07:05:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "이지민": [
           "차수영",
@@ -37045,25 +37054,25 @@
         ]
       },
       "actorPhotos": {
-        "차수영": "./assets/actors/actor-41427.webp",
-        "양시아": "./assets/actors/actor-50175.webp",
-        "유예리": "./assets/actors/actor-54859.webp",
-        "박혜선": "./assets/actors/actor-38841.webp",
-        "김현서": "./assets/actors/actor-54792.webp",
-        "서호영": "./assets/actors/actor-36898.webp",
-        "김단우": "./assets/actors/actor-50434.webp",
-        "김보근": "./assets/actors/actor-49228.webp",
-        "김세울": "./assets/actors/actor-51963.webp",
-        "배혜수": "./assets/actors/actor-42686.webp",
-        "황예린": "./assets/actors/actor-55712.webp",
-        "윤하진": "./assets/actors/actor-39247.webp",
-        "이윤경": "./assets/actors/actor-38673.webp",
-        "김단하": "./assets/actors/actor-51656.webp",
-        "온정": "./assets/actors/actor-41013.webp",
-        "김범준": "./assets/actors/actor-51507.webp",
-        "김성현": "./assets/actors/actor-55711.webp",
-        "강홍종": "./assets/actors/actor-51431.webp",
-        "김동진": "./assets/actors/actor-48222.webp"
+        "차수영": "./assets/actors/show-pf291833-01.webp",
+        "양시아": "./assets/actors/show-pf291833-02.webp",
+        "유예리": "./assets/actors/show-pf291833-03.webp",
+        "박혜선": "./assets/actors/show-pf291833-04.webp",
+        "김현서": "./assets/actors/show-pf291833-05.webp",
+        "서호영": "./assets/actors/show-pf291833-06.webp",
+        "김단우": "./assets/actors/show-pf291833-07.webp",
+        "김보근": "./assets/actors/show-pf291833-08.webp",
+        "김세울": "./assets/actors/show-pf291833-09.webp",
+        "배혜수": "./assets/actors/show-pf291833-10.webp",
+        "황예린": "./assets/actors/show-pf291833-11.webp",
+        "윤하진": "./assets/actors/show-pf291833-12.webp",
+        "이윤경": "./assets/actors/show-pf291833-13.webp",
+        "김단하": "./assets/actors/show-pf291833-14.webp",
+        "온정": "./assets/actors/show-pf291833-15.webp",
+        "김범준": "./assets/actors/show-pf291833-16.webp",
+        "김성현": "./assets/actors/show-pf291833-17.webp",
+        "강홍종": "./assets/actors/show-pf291833-18.webp",
+        "김동진": "./assets/actors/show-pf291833-19.webp"
       }
     },
     {
@@ -38733,7 +38742,7 @@
       "kopisId": "PF293074",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-14T15:30:29+09:00",
-      "updatedAt": "2026-12-19T21:56:14.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "경찰": [
           "원종하",
@@ -38770,29 +38779,29 @@
         ]
       },
       "actorPhotos": {
-        "원종하": "./assets/actors/actor-31980.webp",
-        "유혜성": "./assets/actors/actor-53356.webp",
-        "이열": "./assets/actors/actor-52845.webp",
-        "정승진": "./assets/actors/actor-47491.webp",
-        "남은지": "./assets/actors/actor-50643.webp",
-        "박정윤": "./assets/actors/actor-27298.webp",
-        "이수린": "./assets/actors/actor-53226.webp",
-        "최혜린": "./assets/actors/actor-45533.webp",
-        "한수빈": "./assets/actors/actor-47805.webp",
-        "김태선": "./assets/actors/actor-56085.webp",
-        "박준용": "./assets/actors/actor-51644.webp",
-        "서예덕": "./assets/actors/actor-42042.webp",
-        "장건": "./assets/actors/actor-43674.webp",
-        "한선우": "./assets/actors/actor-51964.webp",
-        "고명진": "./assets/actors/actor-46960.webp",
-        "김혜라": "./assets/actors/actor-53161.webp",
-        "석민주": "./assets/actors/actor-44344.webp",
-        "송현진": "./assets/actors/actor-56063.webp",
-        "이율린": "./assets/actors/actor-51828.webp",
-        "김영훈": "./assets/actors/actor-41658.webp",
-        "김지석": "./assets/actors/actor-43888.webp",
-        "윤동진": "./assets/actors/actor-54810.webp",
-        "윤석준": "./assets/actors/actor-52984.webp"
+        "원종하": "./assets/actors/show-pf293074-01.webp",
+        "유혜성": "./assets/actors/show-pf293074-02.webp",
+        "이열": "./assets/actors/show-pf293074-03.webp",
+        "정승진": "./assets/actors/show-pf293074-04.webp",
+        "남은지": "./assets/actors/show-pf293074-05.webp",
+        "박정윤": "./assets/actors/show-pf293074-06.webp",
+        "이수린": "./assets/actors/show-pf293074-07.webp",
+        "최혜린": "./assets/actors/show-pf293074-08.webp",
+        "한수빈": "./assets/actors/show-pf293074-09.webp",
+        "김태선": "./assets/actors/show-pf293074-10.webp",
+        "박준용": "./assets/actors/show-pf293074-11.webp",
+        "서예덕": "./assets/actors/show-pf293074-12.webp",
+        "장건": "./assets/actors/show-pf293074-13.webp",
+        "한선우": "./assets/actors/show-pf293074-14.webp",
+        "고명진": "./assets/actors/show-pf293074-15.webp",
+        "김혜라": "./assets/actors/show-pf293074-16.webp",
+        "석민주": "./assets/actors/show-pf293074-17.webp",
+        "송현진": "./assets/actors/show-pf293074-18.webp",
+        "이율린": "./assets/actors/show-pf293074-19.webp",
+        "김영훈": "./assets/actors/show-pf293074-20.webp",
+        "김지석": "./assets/actors/show-pf293074-21.webp",
+        "윤동진": "./assets/actors/show-pf293074-22.webp",
+        "윤석준": "./assets/actors/show-pf293074-23.webp"
       }
     },
     {
@@ -42336,7 +42345,7 @@
       "kopisId": "PF293558",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-04T15:44:33+09:00",
-      "updatedAt": "2026-12-19T06:30:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "신": [
           "석봉준",
@@ -42365,24 +42374,27 @@
         ]
       },
       "actorPhotos": {
-        "배진범": "./assets/actors/actor-30468.webp",
-        "오하성": "./assets/actors/actor-33025.webp",
-        "윤민혁": "./assets/actors/actor-51175.webp",
-        "전시후": "./assets/actors/actor-38559.webp",
-        "전주형": "./assets/actors/actor-23673.webp",
-        "전청일": "./assets/actors/actor-37696.webp",
-        "조제상": "./assets/actors/actor-44978.webp",
-        "한재우": "./assets/actors/actor-41065.webp",
-        "허원도": "./assets/actors/actor-37309.webp",
-        "강종현": "./assets/actors/actor-46449.webp",
-        "김윤수": "./assets/actors/actor-45098.webp",
-        "노진욱": "./assets/actors/actor-37301.webp",
-        "류종현": "./assets/actors/actor-51442.webp",
-        "박태현": "./assets/actors/actor-46869.webp",
-        "윤풀호": "./assets/actors/actor-40728.webp",
-        "이어진": "./assets/actors/actor-51721.webp",
-        "조신휘": "./assets/actors/actor-51336.webp",
-        "최민석": "./assets/actors/actor-51593.webp"
+        "석봉준": "./assets/actors/show-pf293558-01.webp",
+        "배진범": "./assets/actors/show-pf293558-02.webp",
+        "윤민혁": "./assets/actors/show-pf293558-03.webp",
+        "노승민": "./assets/actors/show-pf293558-04.webp",
+        "오하성": "./assets/actors/show-pf293558-05.webp",
+        "전청일": "./assets/actors/show-pf293558-06.webp",
+        "전시후": "./assets/actors/show-pf293558-07.webp",
+        "전주형": "./assets/actors/show-pf293558-08.webp",
+        "조제상": "./assets/actors/show-pf293558-09.webp",
+        "한재우": "./assets/actors/show-pf293558-10.webp",
+        "허원도": "./assets/actors/show-pf293558-11.webp",
+        "강종현": "./assets/actors/show-pf293558-12.webp",
+        "김윤수": "./assets/actors/show-pf293558-13.webp",
+        "노진욱": "./assets/actors/show-pf293558-14.webp",
+        "류종현": "./assets/actors/show-pf293558-15.webp",
+        "박태현": "./assets/actors/show-pf293558-16.webp",
+        "윤풀호": "./assets/actors/show-pf293558-17.webp",
+        "이어진": "./assets/actors/show-pf293558-18.webp",
+        "조신휘": "./assets/actors/show-pf293558-19.webp",
+        "최민석": "./assets/actors/show-pf293558-20.webp",
+        "김보승": "./assets/actors/show-pf293558-21.webp"
       }
     },
     {
@@ -66872,7 +66884,7 @@
       "kopisId": "PF304638",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-10-28T15:00:00+09:00",
-      "updatedAt": "2026-12-19T07:05:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "건규": [
           "표지훈",
@@ -66896,16 +66908,16 @@
         ]
       },
       "actorPhotos": {
-        "표지훈": "./assets/actors/actor-33507.webp",
-        "허영손": "./assets/actors/actor-43996.webp",
-        "신성하": "./assets/actors/actor-41137.webp",
-        "이충호": "./assets/actors/actor-41279.webp",
-        "오원권": "./assets/actors/actor-56324.webp",
-        "장원혁": "./assets/actors/actor-41591.webp",
-        "이예준": "./assets/actors/actor-54568.webp",
-        "임동진": "./assets/actors/actor-41280.webp",
-        "김기주": "./assets/actors/actor-46981.webp",
-        "김종현": "./assets/actors/actor-42121.webp"
+        "표지훈": "./assets/actors/show-pf304638-01.webp",
+        "허영손": "./assets/actors/show-pf304638-02.webp",
+        "신성하": "./assets/actors/show-pf304638-03.webp",
+        "이충호": "./assets/actors/show-pf304638-04.webp",
+        "오원권": "./assets/actors/show-pf304638-05.webp",
+        "장원혁": "./assets/actors/show-pf304638-06.webp",
+        "이예준": "./assets/actors/show-pf304638-07.webp",
+        "임동진": "./assets/actors/show-pf304638-08.webp",
+        "김기주": "./assets/actors/show-pf304638-09.webp",
+        "김종현": "./assets/actors/show-pf304638-10.webp"
       },
       "venueId": "jayu"
     },
@@ -67354,7 +67366,7 @@
       "kopisId": "PF305831",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-09T18:00:03+09:00",
-      "updatedAt": "2026-12-19T07:05:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "허상만": [
           "공형진",
@@ -67395,27 +67407,28 @@
         ]
       },
       "actorPhotos": {
-        "공형진": "./assets/actors/actor-13954.webp",
-        "박형준": "./assets/actors/actor-4102.webp",
-        "김지훈": "./assets/actors/actor-7111.webp",
-        "이수웅": "./assets/actors/actor-46704.webp",
-        "강민규": "./assets/actors/actor-45195.webp",
-        "손윤필": "./assets/actors/actor-42281.webp",
-        "최낙희": "./assets/actors/actor-30607.webp",
-        "이태식": "./assets/actors/actor-23083.webp",
-        "구도경": "./assets/actors/actor-47603.webp",
-        "권하진": "./assets/actors/actor-57122.webp",
-        "한유정": "./assets/actors/actor-58101.webp",
-        "하성민": "./assets/actors/actor-26809.webp",
-        "신정만": "./assets/actors/actor-2268.webp",
-        "변세영": "./assets/actors/actor-10977.webp",
-        "조연진": "./assets/actors/actor-2095.webp",
-        "하나리": "./assets/actors/actor-12388.webp",
-        "서덕훈": "./assets/actors/actor-30865.webp",
-        "허욱": "./assets/actors/actor-22530.webp",
-        "오현철": "./assets/actors/actor-30413.webp",
-        "원주영": "./assets/actors/actor-58072.webp",
-        "최창빈": "./assets/actors/actor-47414.webp"
+        "공형진": "./assets/actors/show-pf305831-01.webp",
+        "김지훈": "./assets/actors/show-pf305831-02.webp",
+        "이수웅": "./assets/actors/show-pf305831-03.webp",
+        "강민규": "./assets/actors/show-pf305831-04.webp",
+        "손윤필": "./assets/actors/show-pf305831-05.webp",
+        "최낙희": "./assets/actors/show-pf305831-06.webp",
+        "이태식": "./assets/actors/show-pf305831-07.webp",
+        "구도경": "./assets/actors/show-pf305831-08.webp",
+        "권하진": "./assets/actors/show-pf305831-09.webp",
+        "한유정": "./assets/actors/show-pf305831-10.webp",
+        "하성민": "./assets/actors/show-pf305831-11.webp",
+        "신정만": "./assets/actors/show-pf305831-12.webp",
+        "변세영": "./assets/actors/show-pf305831-13.webp",
+        "조연진": "./assets/actors/show-pf305831-14.webp",
+        "하나리": "./assets/actors/show-pf305831-15.webp",
+        "서덕훈": "./assets/actors/show-pf305831-16.webp",
+        "허욱": "./assets/actors/show-pf305831-17.webp",
+        "오현철": "./assets/actors/show-pf305831-18.webp",
+        "원주영": "./assets/actors/show-pf305831-19.webp",
+        "최창빈": "./assets/actors/show-pf305831-20.webp",
+        "강건우": "./assets/actors/show-pf305831-21.webp",
+        "박형준": "./assets/actors/actor-4102.webp"
       }
     },
     {
@@ -73433,7 +73446,7 @@
       "kopisId": "PF304792",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-08T10:03:37+09:00",
-      "updatedAt": "2026-12-19T07:05:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "최경구": [
           "최무인"
@@ -73446,9 +73459,9 @@
         ]
       },
       "actorPhotos": {
-        "최무인": "./assets/actors/actor-6474.webp",
-        "김동현": "./assets/actors/actor-46693.webp",
-        "홍경인": "./assets/actors/actor-3737.webp"
+        "김동현": "./assets/actors/show-pf304792-01.webp",
+        "최무인": "./assets/actors/show-pf304792-02.webp",
+        "홍경인": "./assets/actors/show-pf304792-03.webp"
       }
     },
     {
@@ -76595,7 +76608,7 @@
       "kopisId": "PF303908",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-10T13:26:25+09:00",
-      "updatedAt": "2026-12-22T20:36:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "문석": [
           "김성규",
@@ -76613,14 +76626,14 @@
         ]
       },
       "actorPhotos": {
-        "김성규": "./assets/actors/actor-26452.webp",
-        "이시형": "./assets/actors/actor-28683.webp",
-        "홍기준": "./assets/actors/actor-23810.webp",
-        "안우연": "./assets/actors/actor-52957.webp",
-        "오경주": "./assets/actors/actor-42864.webp",
-        "이봉준": "./assets/actors/actor-45802.webp",
-        "곽선영": "./assets/actors/actor-4009.webp",
-        "공민정": "./assets/actors/actor-31316.webp"
+        "김성규": "./assets/actors/show-pf303908-01.webp",
+        "이시형": "./assets/actors/show-pf303908-02.webp",
+        "홍기준": "./assets/actors/show-pf303908-03.webp",
+        "안우연": "./assets/actors/show-pf303908-04.webp",
+        "오경주": "./assets/actors/show-pf303908-05.webp",
+        "이봉준": "./assets/actors/show-pf303908-06.webp",
+        "곽선영": "./assets/actors/show-pf303908-07.webp",
+        "공민정": "./assets/actors/show-pf303908-08.webp"
       },
       "seatMapImages": [
         {
@@ -94099,7 +94112,7 @@
       "kopisId": "PF303566",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-09T14:05:10+09:00",
-      "updatedAt": "2026-12-19T06:30:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "상곤": [
           "권겸민"
@@ -94121,11 +94134,12 @@
         ]
       },
       "actorPhotos": {
-        "김현진": "./assets/actors/actor-49740.webp",
-        "문성복": "./assets/actors/actor-24578.webp",
-        "민대식": "./assets/actors/actor-4276.webp",
-        "박수진": "./assets/actors/actor-31442.webp",
-        "윤진성": "./assets/actors/actor-11560.webp"
+        "권겸민": "./assets/actors/show-pf303566-01.webp",
+        "문성복": "./assets/actors/show-pf303566-02.webp",
+        "윤진성": "./assets/actors/show-pf303566-03.webp",
+        "민대식": "./assets/actors/show-pf303566-04.webp",
+        "박수진": "./assets/actors/show-pf303566-05.webp",
+        "김현진": "./assets/actors/show-pf303566-06.webp"
       }
     },
     {
@@ -97272,7 +97286,7 @@
       "kopisId": "PF306608",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-03T14:00:53+09:00",
-      "updatedAt": "2026-12-19T06:30:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
         "모라": [
           "이여진",
@@ -97295,13 +97309,15 @@
         ]
       },
       "actorPhotos": {
-        "이여진": "./assets/actors/actor-45452.webp",
-        "유호인": "./assets/actors/actor-48211.webp",
-        "남도윤": "./assets/actors/actor-47313.webp",
-        "전종혁": "./assets/actors/actor-50761.webp",
-        "오혜민": "./assets/actors/actor-46817.webp",
-        "김여름": "./assets/actors/actor-48835.webp",
-        "임종우": "./assets/actors/actor-48094.webp"
+        "이여진": "./assets/actors/show-pf306608-01.webp",
+        "유호인": "./assets/actors/show-pf306608-02.webp",
+        "전종혁": "./assets/actors/show-pf306608-03.webp",
+        "남도윤": "./assets/actors/show-pf306608-04.webp",
+        "오혜민": "./assets/actors/show-pf306608-05.webp",
+        "김여름": "./assets/actors/show-pf306608-06.webp",
+        "임종우": "./assets/actors/show-pf306608-07.webp",
+        "김현선": "./assets/actors/show-pf306608-08.webp",
+        "김로완": "./assets/actors/show-pf306608-09.webp"
       }
     },
     {
@@ -110681,9 +110697,9 @@
       "kopisId": "PF306161",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-11T18:00:03+09:00",
-      "updatedAt": "2026-12-22T21:26:45.179Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "actorPhotos": {
-        "정율": "./assets/actors/actor-57351.webp"
+        "정율": "./assets/actors/show-pf306161-01.webp"
       },
       "castRoles": {
         "지하생활자": [
@@ -123198,33 +123214,33 @@
       "kopisId": "PF172538",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-26T13:23:47+09:00",
-      "updatedAt": "2026-12-19T07:25:00.000Z",
+      "updatedAt": "2026-12-25T04:08:48.000Z",
       "actorPhotos": {
-        "김유림": "./assets/actors/actor-50376.webp",
-        "강은채": "./assets/actors/actor-50891.webp",
-        "이주하": "./assets/actors/actor-47977.webp",
-        "정유정": "./assets/actors/actor-51674.webp",
-        "차유나": "./assets/actors/actor-49069.webp",
-        "강진성": "./assets/actors/actor-53814.webp",
-        "오세영": "./assets/actors/actor-49571.webp",
-        "김주찬": "./assets/actors/actor-42117.webp",
-        "강민규": "./assets/actors/actor-45195.webp",
-        "추세민": "./assets/actors/actor-53461.webp",
-        "서현주": "./assets/actors/actor-55959.webp",
-        "안서희": "./assets/actors/actor-55216.webp",
-        "강정원": "./assets/actors/actor-48771.webp",
-        "이가영": "./assets/actors/actor-56730.webp",
-        "권채원": "./assets/actors/actor-55104.webp",
-        "정재헌": "./assets/actors/actor-48866.webp",
-        "이종환": "./assets/actors/actor-57021.webp",
-        "조민규": "./assets/actors/actor-55235.webp",
-        "이준송": "./assets/actors/actor-48732.webp",
-        "허태안": "./assets/actors/actor-56717.webp",
-        "이진호": "./assets/actors/actor-40300.webp",
-        "권순형": "./assets/actors/actor-45817.webp",
-        "강홍종": "./assets/actors/actor-51431.webp",
-        "김준효": "./assets/actors/actor-53734.webp",
-        "권희대": "./assets/actors/actor-48731.webp"
+        "강진성": "./assets/actors/show-pf172538-01.webp",
+        "오세영": "./assets/actors/show-pf172538-02.webp",
+        "김주찬": "./assets/actors/show-pf172538-03.webp",
+        "강민규": "./assets/actors/show-pf172538-04.webp",
+        "추세민": "./assets/actors/show-pf172538-05.webp",
+        "김유림": "./assets/actors/show-pf172538-06.webp",
+        "강은채": "./assets/actors/show-pf172538-07.webp",
+        "이주하": "./assets/actors/show-pf172538-08.webp",
+        "정유정": "./assets/actors/show-pf172538-09.webp",
+        "차유나": "./assets/actors/show-pf172538-10.webp",
+        "정재헌": "./assets/actors/show-pf172538-11.webp",
+        "이종환": "./assets/actors/show-pf172538-12.webp",
+        "조민규": "./assets/actors/show-pf172538-13.webp",
+        "이준송": "./assets/actors/show-pf172538-14.webp",
+        "허태안": "./assets/actors/show-pf172538-15.webp",
+        "서현주": "./assets/actors/show-pf172538-16.webp",
+        "안서희": "./assets/actors/show-pf172538-17.webp",
+        "강정원": "./assets/actors/show-pf172538-18.webp",
+        "이가영": "./assets/actors/show-pf172538-19.webp",
+        "권채원": "./assets/actors/show-pf172538-20.webp",
+        "이진호": "./assets/actors/show-pf172538-21.webp",
+        "권순형": "./assets/actors/show-pf172538-22.webp",
+        "강홍종": "./assets/actors/show-pf172538-23.webp",
+        "김준효": "./assets/actors/show-pf172538-24.webp",
+        "권희대": "./assets/actors/show-pf172538-25.webp"
       },
       "castRoles": {
         "야한길": [
