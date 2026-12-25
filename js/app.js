@@ -10,7 +10,7 @@
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
-import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats } from './seatmap.js';
+import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
@@ -17611,6 +17611,9 @@ function seatMiddleAnchorOf(scroller) {
   if (!scroller) return null;
   const arc = scroller.querySelector('.seatmap-arc-wrap');
   if (arc) return arc;
+  /* v3 · 19차 — 공식 격자 좌석도(grid)는 중블 가운데 기준점(.grid-anchor)으로 */
+  const grid = scroller.querySelector('.seatmap-grid');
+  if (grid) return grid.querySelector('.grid-anchor') || grid;
   const inner = scroller.querySelector('.seatmap-inner');
   if (!inner) return null;
   let best = null;
@@ -17709,8 +17712,8 @@ function renderSeatMap(recs) {
   els.seatMeta.title = layout.source === 'venue-catalog'
     ? `${layout.name} · 공용 극장 좌석배치도(catalog/venues.json)`
     : (layout.name || '');
-  /* 48차 — 직사각형 배치도 위에만 구 버전 STAGE 바를 둔다(원형·3면·부채꼴은 자체 STAGE 바 있음) */
-  els.seatStageBar.hidden = !!layout.curve;
+  /* 48차 — 직사각형 배치도 위에만 구 버전 STAGE 바를 둔다(원형·3면·부채꼴·공식 격자 배치도는 자체 STAGE 있음) */
+  els.seatStageBar.hidden = !!layout.curve || !!layout.grid;
   els.seatMap.className = 'seatmap-body';
   els.seatMap.innerHTML = seatMapHTML(layout, marks)
     + (unplaced.length
@@ -17730,6 +17733,45 @@ function renderSeatMap(recs) {
    v3 · 12차 — `heat: true` 면 시야 탭 5색 히트맵 모드: marks 가 없는 좌석은 연회색,
    후기가 있는 좌석(mark.kind = h5…h1)은 그 색으로 칠한 클릭 버튼이 된다. */
 function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
+  /* v3 · 19차 — 공식 격자(직교·사선) 배치도: 충무아트센터 중극장 블랙 · 대학로 TOM 2관.
+     좌석 크기(16~18px)와 최소 간격(2px 이상)이 확보되는 픽셀 배율을 엔진이 정하고,
+     캔버스 폭 상한(860px)을 두지 않는다 — 화면과 정산표 PNG 가 같은 좌표를 쓴다. */
+  const grid = layout.grid ? gridSeats(layout) : null;
+  if (grid && grid.seats.length) {
+    const st = grid.stage;
+    const stageHTML = st
+      ? (st.shape === 'poly'
+        ? `<svg class="grid-stage poly" style="left:${st.left}px;top:${st.top}px;width:${st.width}px;height:${st.height}px" viewBox="${st.left} ${st.top} ${st.width} ${st.height}" aria-hidden="true"><polygon points="${st.points.map((p) => `${p[0]},${p[1]}`).join(' ')}"/><text x="${st.cx.toFixed(1)}" y="${st.cy.toFixed(1)}">STAGE</text></svg>`
+        : `<div class="grid-stage" style="left:${st.left}px;top:${st.top}px;width:${st.width}px;height:${st.height}px" aria-hidden="true">STAGE</div>`)
+      : '';
+    const zoneHTML = grid.zoneLabels.map((z) => `<span class="grid-zone" style="left:${z.x}px;top:${z.y}px">${esc(z.text)}</span>`).join('');
+    const rowLabelHTML = grid.rowLabels.map((l) => `<span class="grid-rowlabel" style="left:${l.x}px;top:${l.y}px">${esc(l.text)}</span>`).join('');
+    const wheelHTML = grid.wheelchairs.map((wv) => `<span class="grid-wheel" style="left:${wv.x}px;top:${wv.y}px" aria-hidden="true">♿</span>`).join('');
+    const seatsHTML = grid.seats.map((seat) => {
+      const mark = marks.get(seat.key);
+      const label = seatLabel(layout, seat.key);
+      const style = `left:${seat.px}px;top:${seat.py}px;width:${seat.pw}px;height:${seat.ph}px`;
+      const font = Math.min(10, Math.max(7, Math.min(seat.pw, seat.ph) * 0.62)).toFixed(1);
+      const inner = `<i class="sg-bg"${seat.rot ? ` style="transform:rotate(${seat.rot}deg)"` : ''}></i><b class="sg-n" style="font-size:${font}px">${seat.num}</b>`;
+      if (heat) {
+        if (!mark) return `<span class="seat-g heat none" style="${style}" aria-hidden="true">${inner}</span>`;
+        const aria = `${label} · 평균 ★${Number(mark.avg || 0).toFixed(1)} · 후기 ${Number(mark.count || 0)}건`;
+        return `<button type="button" class="seat-g heat ${mark.kind}${mark.selected ? ' is-selected' : ''}" data-seat="${esc(seat.key)}" data-sight-seat-key="${esc(mark.seatKey || '')}" data-sight-seat-label="${esc(mark.seatLabel || label)}" aria-label="${esc(aria)}" title="${esc(aria)}" style="${style}">${inner}</button>`;
+      }
+      if (!mark) return `<span class="seat-g" style="${style}" aria-hidden="true">${inner}</span>`;
+      return `<button type="button" class="seat-g ${mark.kind}" data-seat="${esc(seat.key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}" style="${style}">${inner}</button>`;
+    }).join('');
+    const zoneKey = grid.zoneLabels.map((z) => z.text.replace(/구역$/, '')).join(' · ');
+    return `
+      <div class="seatmap-floor">
+        <div class="seat-floor-label"><span class="seat-floor-pill">${esc((layout.floors[0] || {}).label || '객석')}</span>${zoneKey ? `<span class="arc-zone-key">${esc(zoneKey)}구역</span>` : ''}</div>
+        <div class="seatmap-scroll"><div class="seatmap-grid" style="width:${grid.width}px;height:${grid.height}px">
+          <span class="grid-anchor" style="left:${grid.anchor.x}px;top:${grid.anchor.y}px" aria-hidden="true"></span>
+          ${stageHTML}${zoneHTML}${rowLabelHTML}${wheelHTML}${seatsHTML}
+        </div></div>
+      </div>`;
+  }
+
   /* 44차 — 원형·3면·부채꼴 극장은 각도·반지름 좌표로 그린다(화면·PNG 같은 엔진) */
   const curved = layout.curve ? curvedSeats(layout) : null;
   if (curved && curved.seats.length) {
@@ -17977,7 +18019,7 @@ function renderSeatLegend(layout, marks) {
     const mark = marks.get(key);
     if (!mark) return;
     /* 47차 — 직사각·원형 배치도 모두 선택 표시를 지운다 */
-    $$('.seat-box.is-selected, .seat-arc.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
+    $$('.seat-box.is-selected, .seat-arc.is-selected, .seat-g.is-selected', els.seatMap).forEach((b) => b.classList.remove('is-selected'));
     box.classList.add('is-selected');
     /* 49차 — 고른 좌석이 가로 가운데 오게 옮긴다(리렌더 뒤에도 이 기준을 유지) */
     seatPickedKey = key;
@@ -18869,7 +18911,7 @@ function renderSightMap() {
     const marks = sightHeatMarksFor(layout, seats, st.selectedSeatKey);
     if (titleEl) titleEl.textContent = `💺 ${layout.name || show.venue || '좌석'} 히트맵`;
     if (metaEl) metaEl.textContent = `후기 ${total}건 · 좌석 ${seats.length}곳`;
-    const stage = layout.curve ? '' : '<div class="stage-bar" aria-hidden="true">STAGE (무대)</div>';
+    const stage = (layout.curve || layout.grid) ? '' : '<div class="stage-bar" aria-hidden="true">STAGE (무대)</div>';
     const hint = total === 0
       ? '<p class="sight-hint">아직 이 작품의 시야 후기가 없어요. ＋ 후기 등록으로 첫 후기를 남겨 보세요.</p>'
       : '<p class="sight-hint">좌석 색이 평균 별점이에요. 후기가 있는 좌석을 누르면 그 좌석의 후기를 아래에 보여 드려요.</p>';

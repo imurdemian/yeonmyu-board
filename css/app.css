@@ -3862,6 +3862,61 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   font-size: 8.5px; font-weight: 850; color: var(--text-muted); letter-spacing: 0.04em;
 }
 
+/* ── v3 · 19차 — 공식 격자(직교·사선) 좌석표 — 충무아트센터 중극장 블랙 · 대학로 TOM 2관 ──
+   좌석 버튼(.seat-g)은 돌리지 않은 정사각/직사각 칸이고, 사선 구역은 안쪽 <i> 배경만
+   row.rot 만큼 돌려 마름모로 그린다. 그래서 좌석 버튼 박스끼리 겹침이 0 이고,
+   숫자(<b>)는 언제나 정방향이다. */
+.seatmap-grid { position: relative; margin: 0 auto; flex: 0 0 auto; }
+.grid-anchor { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+.grid-stage {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; background: var(--accent-soft-2, var(--surface-2)); color: var(--accent-ink);
+  font-size: 11px; font-weight: 850; letter-spacing: 0.16em; box-sizing: border-box;
+}
+.grid-stage.poly { display: block; border-radius: 0; background: transparent; overflow: visible; }
+.grid-stage.poly polygon { fill: var(--accent-soft-2, var(--surface-2)); }
+.grid-stage.poly text { fill: var(--accent-ink); font-size: 11px; font-weight: 850; letter-spacing: 0.16em; text-anchor: middle; dominant-baseline: middle; }
+.grid-zone {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font-size: 10px; font-weight: 850; color: var(--text-sub); letter-spacing: 0.02em;
+}
+.grid-rowlabel {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font-size: 8px; font-weight: 800; color: var(--text-muted);
+}
+.grid-wheel { position: absolute; transform: translate(-50%, -50%); font-size: 12px; line-height: 1; opacity: 0.7; pointer-events: none; }
+.seat-g {
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; margin: 0; border: 0; background: transparent; box-sizing: border-box; appearance: none;
+}
+.seat-g > i.sg-bg {
+  position: absolute; inset: 0; box-sizing: border-box; border-radius: 3px;
+  background: var(--surface-2); border: 1px solid var(--border); font-style: normal;
+}
+.seat-g > b.sg-n { position: relative; z-index: 1; font-weight: 700; line-height: 1; color: var(--text-muted); pointer-events: none; }
+span.seat-g { pointer-events: none; }
+button.seat-g { cursor: pointer; z-index: 3; pointer-events: auto; touch-action: manipulation; }
+button.seat-g::after { content: ''; position: absolute; inset: -3px; border-radius: 5px; }
+button.seat-g.done > i.sg-bg { background: var(--booked); border-color: var(--booked); }
+button.seat-g.soon > i.sg-bg { background: var(--gold); border-color: var(--gold); }
+button.seat-g.done > b.sg-n, button.seat-g.soon > b.sg-n { color: #fff; }
+.seat-g.is-selected > i.sg-bg { outline: 2px solid var(--text); outline-offset: 1px; }
+.seat-g.heat > b.sg-n { font-weight: 800; }
+.seat-g.heat.h5 > i.sg-bg { background: var(--sight-h5); border-color: var(--sight-h5); }
+.seat-g.heat.h5 > b.sg-n { color: #fff; }
+.seat-g.heat.h4 > i.sg-bg { background: var(--sight-h4); border-color: var(--sight-h4); }
+.seat-g.heat.h4 > b.sg-n { color: #2f3a05; }
+.seat-g.heat.h3 > i.sg-bg { background: var(--sight-h3); border-color: var(--sight-h3); }
+.seat-g.heat.h3 > b.sg-n { color: #453a00; }
+.seat-g.heat.h2 > i.sg-bg { background: var(--sight-h2); border-color: var(--sight-h2); }
+.seat-g.heat.h2 > b.sg-n { color: #fff; }
+.seat-g.heat.h1 > i.sg-bg { background: var(--sight-h1); border-color: var(--sight-h1); }
+.seat-g.heat.h1 > b.sg-n { color: #fff; }
+.seat-g.heat.none > i.sg-bg { background: var(--sight-none); border-color: transparent; }
+.seat-g.heat.none > b.sg-n { color: var(--text-muted); }
+.seat-g.heat.is-selected > i.sg-bg { outline: 2px solid var(--text); outline-offset: 1px; }
+
 /* ── 45차 — 극장 좌석배치도 칩(버튼) + 크게 보기 모달 ───────────────── */
 .sp-venue-chip, .seat-src-chip { appearance: none; cursor: pointer; font-family: inherit; }
 .sp-venue-chip:hover, .seat-src-chip:hover { filter: brightness(0.98); }

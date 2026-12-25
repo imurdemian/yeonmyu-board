@@ -100,9 +100,14 @@ const tom1 = {
   }],
 };
 
-/* 대학로 TOM 2관 — C구역(정면) 1~6열 · B구역(좌)/D구역(우) 1~7열 */
-const tom2Counts = { 1: 15, 2: 16, 3: 17, 4: 18, 5: 18, 6: 17 };
-const tom2Side = { 1: 8, 2: 10, 3: 11, 4: 11, 5: 11, 6: 10, 7: 9 };
+/* 대학로 TOM 2관 — 〈샤이닝〉 공식 좌석배치도(shining-vendor-grade.jpg) · v3 · 19차
+   C구역(정면·수평) 1~6열 · B구역(왼쪽 45° 사선) 1~7열 · D구역(오른쪽 -45° 사선) 1~6열.
+   공식 도면의 격자를 그대로 옮기고(원호 curve 없음), 칸 간격만 최소 2px 이상 되게 잡았다.
+   좌표 단위: C구역 가로 피치 1칸 = 1 · C구역 세로 피치 0.79.
+   사선 구역은 한 칸 걸음 (±0.7086, ∓0.7086) · 열 간격 (±0.72, ±0.72). */
+const T2_RP = 0.79;
+const T2_S = 0.7086;
+const t2n = (n) => +Number(n).toFixed(3);
 const tom2 = {
   id: 'tom2',
   name: '대학로 TOM 2관',
@@ -111,22 +116,46 @@ const tom2 = {
   matchRule: { include: ['TOM'], includeAny: ['2관'], exclude: ['1관'] },
   zoneNames: true,
   keyFmt: '{zone}-{row}-{num}',
+  grid: {
+    seat: { w: 0.88, h: 0.67 },
+    rowPitch: T2_RP,
+    fit: { seat: 0.66, px: 16 },
+    stage: {
+      shape: 'poly',
+      points: [[-0.53, -9.52], [19.8, -9.52], [19.8, -6.27], [16.69, -3.02], [2.62, -3.02], [-0.53, -6.27]],
+    },
+    zones: [
+      { text: 'C구역', x: 9.6, y: -1.0 },
+      { text: 'B구역', x: -2.3, y: -4.85 },
+      { text: 'D구역', x: 20.2, y: -4.3 },
+    ],
+    anchor: { x: 9.6, y: 2.0 },
+  },
   floors: [{
     label: '1층',
     rows: [
-      ...[1, 2, 3, 4, 5, 6].map((r) => {
-        const cnt = tom2Counts[r];
-        const pad = Math.floor((18 - cnt) / 2);
-        return { label: String(r), cells: [...blank(pad), ...seat(1, cnt, 'C'), ...blank(18 - cnt - pad)] };
-      }),
-      { label: 'B · D구역', gapRow: true, cells: [] },
-      ...[1, 2, 3, 4, 5, 6, 7].map((r) => {
-        const cnt = tom2Side[r];
-        return {
-          label: String(r),
-          cells: [...blank(11 - cnt), ...seat(1, cnt, 'B'), ...aisle(2), ...seat(1, cnt, 'D'), ...blank(11 - cnt)],
-        };
-      }),
+      /* C구역 — 정면, 수평 6열 (1번이 왼쪽 → 오른쪽) */
+      { label: '1', cells: seat(1, 14, 'C'), x: 3, y: 0, dx: 1, dy: 0 },
+      { label: '2', cells: seat(1, 15, 'C'), x: 2, y: T2_RP, dx: 1, dy: 0 },
+      { label: '3', cells: seat(1, 16, 'C'), x: 2, y: t2n(2 * T2_RP), dx: 1, dy: 0 },
+      { label: '4', cells: seat(1, 17, 'C'), x: 1, y: t2n(3 * T2_RP), dx: 1, dy: 0 },
+      { label: '5', cells: seat(1, 18, 'C'), x: 1, y: t2n(4 * T2_RP), dx: 1, dy: 0 },
+      { label: '6', cells: seat(1, 21, 'C'), x: 0, y: t2n(5 * T2_RP), dx: 1, dy: 0 },
+      /* B구역 — 왼쪽 45° 사선. 1번이 무대 쪽(오른쪽 아래), 번호가 왼쪽 위로 커진다 */
+      { label: '1', cells: seat(1, 8, 'B'), x: -0.486, y: -1.546, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      { label: '2', cells: seat(1, 10, 'B'), x: -0.497, y: -0.117, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      { label: '3', cells: seat(1, 11, 'B'), x: -1.217, y: 0.603, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      { label: '4', cells: seat(1, 11, 'B'), x: -1.937, y: 1.323, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      { label: '5', cells: seat(1, 10, 'B'), x: -2.657, y: 2.043, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      { label: '6', cells: seat(1, 8, 'B'), x: -4.086, y: 2.054, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      { label: '7', cells: seat(1, 6, 'B'), x: -5.515, y: 2.065, dx: -T2_S, dy: -T2_S, rot: 45, w: 0.66, h: 0.66 },
+      /* D구역 — 오른쪽 -45° 사선. 1번이 무대 쪽(왼쪽), 번호가 오른쪽 아래로 커진다 */
+      { label: '1', cells: seat(1, 8, 'D'), x: 18.38, y: -1.272, dx: T2_S, dy: -T2_S, rot: -45, w: 0.66, h: 0.66 },
+      { label: '2', cells: seat(1, 9, 'D'), x: 19.1, y: -0.552, dx: T2_S, dy: -T2_S, rot: -45, w: 0.66, h: 0.66 },
+      { label: '3', cells: seat(1, 10, 'D'), x: 19.82, y: 0.168, dx: T2_S, dy: -T2_S, rot: -45, w: 0.66, h: 0.66 },
+      { label: '4', cells: seat(1, 10, 'D'), x: 20.54, y: 0.888, dx: T2_S, dy: -T2_S, rot: -45, w: 0.66, h: 0.66 },
+      { label: '5', cells: seat(1, 9, 'D'), x: 21.26, y: 1.608, dx: T2_S, dy: -T2_S, rot: -45, w: 0.66, h: 0.66 },
+      { label: '6', cells: seat(1, 9, 'D'), x: 21.98, y: 2.328, dx: T2_S, dy: -T2_S, rot: -45, w: 0.66, h: 0.66 },
     ],
   }],
 };
@@ -241,17 +270,14 @@ const yes24 = {
   ],
 };
 
-/* 충무아트센터 중극장 블랙 — B구역(정면) 1~7열 · A구역(좌)/C구역(우) 1~7열 */
-const chungmuB = [
-  { r: 1, segs: [[1, 22]], padL: 6 },
-  { r: 2, segs: [[1, 25]], padL: 4 },
-  { r: 3, segs: [[1, 28]], padL: 3 },
-  { r: 4, segs: [[1, 31]], padL: 1 },
-  { r: 5, segs: [[1, 34]], padL: 0 },
-  { r: 6, segs: [[1, 3], null, [26, 34]], padL: 0, gapW: 22 },
-  { r: 7, segs: [[1, 2], null, [27, 34]], padL: 0, gapW: 24 },
-];
-const chungmuSide = { 1: 15, 2: 14, 3: 13, 4: 12, 5: 11, 6: 2, 7: 2 };
+/* 충무아트센터 중극장 블랙 — 〈인트라 무로스〉 공식 좌석배치도(intra-vendor-grade.jpg) · v3 · 19차
+   중앙 직사각형 STAGE를 3면으로 감싸는 단일 평면.
+   A구역(왼쪽 세로 열) 1~7열 · B구역(정면 가로 열) 1~7열 · C구역(오른쪽 세로 열) 1~7열.
+   공식 도면의 37칸 × 21줄 격자를 그대로 옮기고(원호 curve 없음), 좌석이 겹치지 않게 칸 간격만 2px 이상 잡았다.
+   좌표 단위: 가로 피치 1칸 = 1 · 세로 피치 0.72. A·C구역은 세로 열이라 1번이 아래(무대 쪽)에서 위로,
+   B구역은 가로 열이라 1번이 왼쪽에서 오른쪽으로 번호가 커진다. */
+const CM_RP = 0.72;
+const cmn = (n) => +Number(n).toFixed(3);
 const chungmu = {
   id: 'chungmu',
   name: '충무아트센터 중극장 블랙',
@@ -260,38 +286,50 @@ const chungmu = {
   matchRule: { include: ['충무아트센터'], includeAny: ['중극장', '블랙'], exclude: ['대극장'] },
   zoneNames: true,
   keyFmt: '{zone}-{row}-{num}',
-  /* 실제 3면 반원 극장 — 원형·3면 엔진(curvedSeats)으로 그린다 */
-  curve: {
-    zones: { A: 166, B: 114, C: 62 },
-    zoneEnds: { A: 118, B: 66, C: 14 },
-    innerRadius: 0.34,
-    rowGap: 0.062,
-    stageAt: 'top',
+  grid: {
+    seat: { w: 0.88, h: 0.6 },
+    rowPitch: CM_RP,
+    fit: { seat: 0.88, px: 18 },
+    stage: { shape: 'rect', x: 9.5, y: cmn(-1.36 * CM_RP), w: 16.91, h: cmn(11.66 * CM_RP) },
+    zones: [
+      { text: 'A구역', x: 7.45, y: 3.42 },
+      { text: 'C구역', x: 28.95, y: 3.42 },
+      { text: 'B구역', x: 18.3, y: 9.05 },
+    ],
+    wheelchairs: [
+      { x: 7, y: cmn(19 * CM_RP) }, { x: 8, y: cmn(19 * CM_RP) }, { x: 9, y: cmn(19 * CM_RP) }, { x: 10, y: cmn(19 * CM_RP) },
+    ],
+    anchor: { x: 18.5, y: 12.3 },
   },
-  floors: [
-    {
-      label: 'B구역 · 정면',
-      rows: chungmuB.map((sp) => ({
-        label: String(sp.r),
-        cells: [
-          ...blank(sp.padL || 0),
-          ...sp.segs.reduce((acc, seg) => (seg ? acc.concat(seat(seg[0], seg[1], 'B')) : acc.concat(blank(sp.gapW || 1))), []),
-        ],
-      })),
-    },
-    {
-      label: 'A구역(좌) · C구역(우)',
-      rows: [1, 2, 3, 4, 5, 6, 7].map((r) => {
-        const cnt = chungmuSide[r];
-        return {
-          label: String(r),
-          cells: [
-            ...blank(15 - cnt), ...seat(cnt, 1, 'A'), ...aisle(2), ...seat(1, cnt, 'C'), ...blank(15 - cnt),
-          ],
-        };
-      }),
-    },
-  ],
+  floors: [{
+    label: '1층',
+    rows: [
+      /* A구역 — 왼쪽 세로 열 (1번이 아래 → 위로 커진다) */
+      { label: '1', cells: seat(1, 11, 'A'), x: 6, y: cmn(10 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '2', cells: seat(1, 12, 'A'), x: 5, y: cmn(11 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '3', cells: seat(1, 13, 'A'), x: 4, y: cmn(12 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '4', cells: seat(1, 14, 'A'), x: 3, y: cmn(13 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '5', cells: seat(1, 15, 'A'), x: 2, y: cmn(14 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '6', cells: [...seat(1, 6, 'A'), ...blank(3), ...seat(7, 12, 'A')], x: 1, y: cmn(15 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '7', cells: seat(1, 5, 'A'), x: 0, y: cmn(15 * CM_RP), dx: 0, dy: -CM_RP },
+      /* B구역 — 정면 가로 열 (1번이 왼쪽 → 오른쪽으로 커진다) */
+      { label: '1', cells: seat(1, 22, 'B'), x: 8, y: cmn(14 * CM_RP), dx: 1, dy: 0 },
+      { label: '2', cells: seat(1, 25, 'B'), x: 6, y: cmn(15 * CM_RP), dx: 1, dy: 0 },
+      { label: '3', cells: seat(1, 28, 'B'), x: 5, y: cmn(16 * CM_RP), dx: 1, dy: 0 },
+      { label: '4', cells: seat(1, 31, 'B'), x: 3, y: cmn(17 * CM_RP), dx: 1, dy: 0 },
+      { label: '5', cells: seat(1, 34, 'B'), x: 2, y: cmn(18 * CM_RP), dx: 1, dy: 0 },
+      { label: '6', cells: [...seat(1, 3, 'B'), ...blank(22), ...seat(26, 34, 'B')], x: 2, y: cmn(19 * CM_RP), dx: 1, dy: 0 },
+      { label: '7', cells: [...seat(1, 2, 'B'), ...blank(24), ...seat(27, 34, 'B')], x: 2, y: cmn(20 * CM_RP), dx: 1, dy: 0 },
+      /* C구역 — 오른쪽 세로 열 (1번이 아래 → 위로 커진다) */
+      { label: '1', cells: seat(1, 11, 'C'), x: 30, y: cmn(10 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '2', cells: seat(1, 12, 'C'), x: 31, y: cmn(11 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '3', cells: seat(1, 13, 'C'), x: 32, y: cmn(12 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '4', cells: seat(1, 14, 'C'), x: 33, y: cmn(13 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '5', cells: seat(1, 15, 'C'), x: 34, y: cmn(14 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '6', cells: [...seat(1, 6, 'C'), ...blank(3), ...seat(7, 12, 'C')], x: 35, y: cmn(15 * CM_RP), dx: 0, dy: -CM_RP },
+      { label: '7', cells: seat(1, 5, 'C'), x: 36, y: cmn(15 * CM_RP), dx: 0, dy: -CM_RP },
+    ],
+  }],
 };
 
 /* NOL 서경스퀘어 스콘 1관 — 1층 0~13열(A·B·C구역) · 2층 14~19열 */
@@ -3627,6 +3665,142 @@ export function curvedSeats(layout) {
     });
   }
   return { seats, zoneLabels, aspect: (maxY - minY + size) / (maxX - minX + size) || 1, stageAt: curve.stageAt || 'top' };
+}
+
+/* ── v3 · 19차 — 공식 격자(직교·사선) 좌석표 엔진 ─────────────────────────
+   공식 좌석배치도를 **행·열 격자 그대로** 옮긴 극장(충무아트센터 중극장 블랙,
+   대학로 TOM 2관)을 그린다. 원호(curve) 대신 각 열(row)이 시작 좌표와 한 칸씩
+   나아가는 벡터를 갖고, 좌석은 그 위에 놓인다. 사선 구역은 row.rot(도) 만큼
+   좌석 칸을 돌린다(글자는 정방향 유지).
+
+   venues.json · 내장 배치도의 `grid`:
+     seat: { w, h }       기본 좌석 칸 크기(가로 피치 1칸 = 1 단위)
+     stage: { shape:'rect', x,y,w,h } | { shape:'poly', points:[[x,y],…] }
+     zones: [{ text, x, y }] · wheelchairs: [{ x, y }] · anchor: { x, y }(중블 가운데)
+     fit: { seat, px }    이 단위값(fit.seat)을 fit.px 픽셀로 그린다 → 캔버스 폭 자동 계산
+   각 열(row): x,y(1번 좌석 중심, 단위) · dx,dy(한 칸 걸음) · rot(도, 사선 구역) ·
+              w,h(이 열만 다른 좌석 크기, 사선 구역 정사각형)
+
+   반환: { seats:[{key,floor,row,zone,num,x,y,rot,w,h,px,py,pw,ph}], stage, rowLabels,
+           zoneLabels, wheelchairs, anchor, unitPx, width, height, aspect, bbox }
+   px·py·pw·ph·width·height 는 모두 **픽셀**(좌상단이 0,0) — 화면(app.js)과 정산표
+   PNG(settle-png.js)가 같은 출력을 그대로 그린다. */
+const GRID_PAD = 16;
+export function gridSeats(layout) {
+  const grid = layout && layout.grid;
+  if (!grid || !Array.isArray(layout.floors)) return null;
+  const seatW = (grid.seat && grid.seat.w) || 0.86;
+  const seatH = (grid.seat && grid.seat.h) || 0.58;
+  const rowPitch = grid.rowPitch || 0.72;
+  const raw = [];
+  const rowLabels = [];
+  for (const floor of layout.floors) {
+    for (const row of floor.rows) {
+      if (!row || row.gapRow) continue;
+      if (row.x == null || row.y == null) continue;
+      const x0 = Number(row.x);
+      const y0 = Number(row.y);
+      const dx = row.dx == null ? 1 : Number(row.dx);
+      const dy = row.dy == null ? 0 : Number(row.dy);
+      const w = row.w != null ? Number(row.w) : seatW;
+      const h = row.h != null ? Number(row.h) : seatH;
+      const rot = Number(row.rot) || 0;
+      let i = 0;
+      for (const cell of row.cells) {
+        if (cell == null) { i += 1; continue; }
+        if (cell.gap != null) { i += Number(cell.gap) || 1; continue; }
+        raw.push({
+          key: layout.key(floor.label, row.label, cell),
+          floor: floor.label, row: row.label, zone: cell.zone || '', num: cell.num,
+          x: x0 + i * dx, y: y0 + i * dy, rot, w, h,
+        });
+        i += 1;
+      }
+      /* 열 이름 — 1번 좌석의 진행 반대쪽(앞)에 둔다 */
+      const stepLen = Math.hypot(dx, dy) || 1;
+      rowLabels.push({
+        text: rowText(row.label),
+        x: x0 - (dx / stepLen) * 0.95,
+        y: y0 - (dy / stepLen) * 0.95,
+      });
+    }
+  }
+  if (!raw.length) return null;
+
+  /* 좌석 회전을 감싸는 가로·세로 반지름 */
+  const extentOf = (s) => {
+    const r = (Math.abs(s.rot || 0) * Math.PI) / 180;
+    const c = Math.abs(Math.cos(r));
+    const sn = Math.abs(Math.sin(r));
+    return { hx: (s.w * c + s.h * sn) / 2, hy: (s.w * sn + s.h * c) / 2 };
+  };
+
+  /* 전체 좌표 범위 — 좌석 · 무대 · 라벨 · 휠체어석 모두 */
+  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+  const grow = (ax, ay, bx, by) => {
+    if (ax < x0) x0 = ax; if (ay < y0) y0 = ay;
+    if (bx > x1) x1 = bx; if (by > y1) y1 = by;
+  };
+  for (const s of raw) {
+    const e = extentOf(s);
+    grow(s.x - e.hx, s.y - e.hy, s.x + e.hx, s.y + e.hy);
+  }
+  const stageIn = grid.stage || null;
+  if (stageIn && stageIn.shape === 'poly' && Array.isArray(stageIn.points)) {
+    for (const p of stageIn.points) grow(Number(p[0]), Number(p[1]), Number(p[0]), Number(p[1]));
+  } else if (stageIn) {
+    grow(Number(stageIn.x), Number(stageIn.y), Number(stageIn.x) + Number(stageIn.w), Number(stageIn.y) + Number(stageIn.h));
+  }
+  const zoneLabels = Array.isArray(grid.zones) ? grid.zones.map((z) => ({ text: String(z.text || ''), x: Number(z.x), y: Number(z.y) })) : [];
+  for (const z of zoneLabels) {
+    const half = Math.max(0.3, z.text.length * 0.26);
+    grow(z.x - half, z.y - 0.24, z.x + half, z.y + 0.24);
+  }
+  for (const l of rowLabels) grow(l.x - 0.42, l.y - 0.2, l.x + 0.42, l.y + 0.2);
+  const wheels = Array.isArray(grid.wheelchairs) ? grid.wheelchairs.map((wv) => ({ x: Number(wv.x), y: Number(wv.y) })) : [];
+  for (const wv of wheels) grow(wv.x - 0.3, wv.y - 0.3, wv.x + 0.3, wv.y + 0.3);
+
+  /* 캔버스 픽셀 배율 — fit.seat(단위)을 fit.px 픽셀로. 상한(860px) 없이 좌석 크기로 폭이 정해진다. */
+  const fit = grid.fit || {};
+  const unitPx = Number(grid.unitPx) || (Number(fit.px) || 18) / (Number(fit.seat) || seatW);
+  const padU = GRID_PAD / unitPx;
+  x0 -= padU; y0 -= padU; x1 += padU; y1 += padU;
+  const bbox = { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+  const PX = (v) => +((v - x0) * unitPx).toFixed(2);
+  const PY = (v) => +((v - y0) * unitPx).toFixed(2);
+  const PN = (v) => +((v) * unitPx).toFixed(2);
+
+  const seats = raw.map((s) => ({
+    ...s,
+    px: PX(s.x), py: PY(s.y), pw: PN(s.w), ph: PN(s.h),
+    rx: s.x, ry: s.y,
+  }));
+  const width = Math.ceil(bbox.w * unitPx);
+  const height = Math.ceil(bbox.h * unitPx);
+
+  let stage = null;
+  if (stageIn) {
+    if (stageIn.shape === 'poly' && Array.isArray(stageIn.points)) {
+      const points = stageIn.points.map((p) => [PX(Number(p[0])), PY(Number(p[1]))]);
+      const xs = points.map((p) => p[0]); const ys = points.map((p) => p[1]);
+      const left = Math.min(...xs); const top = Math.min(...ys);
+      const w = Math.max(...xs) - left; const h = Math.max(...ys) - top;
+      stage = { shape: 'poly', points, left, top, width: w, height: h, cx: left + w / 2, cy: top + h * 0.42 };
+    } else {
+      const left = PX(Number(stageIn.x)); const top = PY(Number(stageIn.y));
+      const w = PN(Number(stageIn.w)); const h = PN(Number(stageIn.h));
+      stage = { shape: 'rect', left, top, width: w, height: h, cx: left + w / 2, cy: top + h / 2 };
+    }
+  }
+  const anchorIn = grid.anchor || { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+  return {
+    seats, stage,
+    rowLabels: rowLabels.map((l) => ({ text: l.text, x: PX(l.x), y: PY(l.y) })),
+    zoneLabels: zoneLabels.map((z) => ({ text: z.text, x: PX(z.x), y: PY(z.y) })),
+    wheelchairs: wheels.map((wv) => ({ x: PX(wv.x), y: PY(wv.y) })),
+    anchor: { x: PX(Number(anchorIn.x)), y: PY(Number(anchorIn.y)) },
+    unitPx, width, height, aspect: height / Math.max(1, width), bbox, rowPitch,
+  };
 }
 
 /* 열 이름 표시 — 숫자 열은 '5열', 글자 열은 'B' 그대로 */

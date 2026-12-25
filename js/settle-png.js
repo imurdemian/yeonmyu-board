@@ -11,7 +11,7 @@
    · 절대 넣지 않는 것: 예매번호 · 예매자 · 연락처 · 금액 · 내역서 사진 · 후기
    ========================================================================= */
 
-import { rowText, curvedSeats } from './seatmap.js';
+import { rowText, curvedSeats, gridSeats } from './seatmap.js';
 
 const W = 820;
 const SCALE = 2;
@@ -377,6 +377,59 @@ function drawCurvedMap(ctx, layout, marks, { x, y, width, pal }) {
   return built.height;
 }
 
+/* v3 · 19차 — 공식 격자(직교·사선) 좌석표 PNG — 화면(app.js)과 같은 gridSeats() 좌표를 그대로 그린다 */
+function gridMapGeometry(layout, width) {
+  const geo = gridSeats(layout);
+  if (!geo) return null;
+  const scale = width / Math.max(1, geo.width);
+  return { geo, scale, height: Math.round(geo.height * scale) + 14 };
+}
+
+function drawGridMap(ctx, layout, marks, { x, y, width, pal }) {
+  const built = gridMapGeometry(layout, width);
+  if (!built) return 0;
+  const { geo, scale } = built;
+  const top = y + 14;
+  const PX = (v) => x + v * scale;
+  const PY = (v) => top + v * scale;
+  if (geo.stage) {
+    ctx.fillStyle = pal.stage;
+    if (geo.stage.shape === 'poly') {
+      ctx.beginPath();
+      geo.stage.points.forEach((p, i) => (i ? ctx.lineTo(PX(p[0]), PY(p[1])) : ctx.moveTo(PX(p[0]), PY(p[1]))));
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      roundRect(ctx, PX(geo.stage.left), PY(geo.stage.top), geo.stage.width * scale, geo.stage.height * scale, 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = FONT(700, 7.5);
+    ctx.textAlign = 'center';
+    ctx.fillText('STAGE', PX(geo.stage.cx), PY(geo.stage.cy) + 2.5);
+    ctx.textAlign = 'left';
+  }
+  for (const seat of geo.seats) {
+    const mark = marks && marks.get(seat.key);
+    const n = mark ? ((mark.recs && mark.recs.length) || 1) : 0;
+    ctx.save();
+    ctx.translate(PX(seat.px), PY(seat.py));
+    if (seat.rot) ctx.rotate((seat.rot * Math.PI) / 180);
+    ctx.fillStyle = n >= 4 ? pal.visit4 : n === 3 ? pal.visit3 : n === 2 ? pal.visit2 : n === 1 ? pal.visit1 : BASE.seat;
+    roundRect(ctx, (-seat.pw * scale) / 2, (-seat.ph * scale) / 2, seat.pw * scale, seat.ph * scale, 1.4);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = BASE.muted;
+  ctx.font = FONT(800, 7);
+  ctx.textAlign = 'center';
+  for (const z of geo.zoneLabels) ctx.fillText(z.text, PX(z.x), PY(z.y) + 2.5);
+  ctx.font = FONT(600, 5.6);
+  for (const l of geo.rowLabels) ctx.fillText(l.text, PX(l.x), PY(l.y) + 2);
+  ctx.textAlign = 'left';
+  return built.height;
+}
+
 function drawLegend(ctx, x, y, pal, width) {
   const items = [['1회', pal.visit1], ['2회', pal.visit2], ['3회', pal.visit3], ['4회 이상', pal.visit4]];
   ctx.font = FONT(600, 9);
@@ -564,6 +617,10 @@ function mapBlockHeight(sec, width) {
     const g = curvedMapGeometry(sec.layout, width);
     return (g ? g.height : 0) + 34;
   }
+  if (sec.layout && sec.layout.grid) {
+    const g = gridMapGeometry(sec.layout, width);
+    return (g ? g.height : 0) + 34;
+  }
   if (sec.layout) return 24 + seatMapGeometry(sec.layout, width).height + 34;
   return 20 + Math.min(7, (sec.seatTexts || []).length) * 16;
 }
@@ -608,18 +665,22 @@ export async function drawSettlePNG(model) {
       visit3: BASE.visit3, visit4: BASE.visit4,
     };
     /* 좌석배치도가 가로로 넓거나 배우가 많으면 상·하 배치 */
-    const probeCurved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, W * 0.5) : null;
-    const probeFlat = sec.layout && !sec.layout.curve ? seatMapGeometry(sec.layout, W * 0.5) : null;
-    const probeH = probeCurved ? probeCurved.height : (probeFlat ? probeFlat.height : 0);
+    const useCurve = !!(sec.layout && sec.layout.curve);
+    const useGrid = !!(sec.layout && sec.layout.grid);
+    const probeCurved = useCurve ? curvedMapGeometry(sec.layout, W * 0.5) : null;
+    const probeGrid = useGrid ? gridMapGeometry(sec.layout, W * 0.5) : null;
+    const probeFlat = sec.layout && !useCurve && !useGrid ? seatMapGeometry(sec.layout, W * 0.5) : null;
+    const probeH = probeCurved ? probeCurved.height : (probeGrid ? probeGrid.height : (probeFlat ? probeFlat.height : 0));
     const rows = group ? group.rows.length : 0;
-    const wide = !sec.layout || (sec.layout.curve
-      ? (!!probeCurved && probeCurved.geo.aspect < 0.85)
+    const wide = !sec.layout || ((useCurve || useGrid)
+      ? ((probeCurved || probeGrid) && (probeCurved || probeGrid).geo.aspect < 0.85)
       : (probeH < W * 0.24));
     const stacked = wide || rows > 12;
     const mapW = stacked ? W * (1 - STACK_SPLIT) - PAD : W * SIDE_SPLIT - PAD - 10;
-    const curved = sec.layout && sec.layout.curve ? curvedMapGeometry(sec.layout, mapW) : null;
-    const flat = sec.layout && !sec.layout.curve ? seatMapGeometry(sec.layout, mapW) : null;
-    const mapH = curved ? curved.height : (flat ? flat.height : 0);
+    const curved = useCurve ? curvedMapGeometry(sec.layout, mapW) : null;
+    const grid = useGrid ? gridMapGeometry(sec.layout, mapW) : null;
+    const flat = sec.layout && !useCurve && !useGrid ? seatMapGeometry(sec.layout, mapW) : null;
+    const mapH = curved ? curved.height : (grid ? grid.height : (flat ? flat.height : 0));
     const mapBlockH = mapBlockHeight(sec, mapW);
     const infoW = infoWidthFor(stacked);
     const measure = document.createElement('canvas').getContext('2d');
@@ -756,6 +817,8 @@ export async function drawSettlePNG(model) {
     let my = stacked ? top + Math.max(2, (plan.infoH - plan.mapBlockH) / 2) : infoBottom + 18;
     if (sec.layout && sec.layout.curve) {
       my += drawCurvedMap(ctx, sec.layout, sec.marks, { x: mapX, y: my, width: mapW, pal });
+    } else if (sec.layout && sec.layout.grid) {
+      my += drawGridMap(ctx, sec.layout, sec.marks, { x: mapX, y: my, width: mapW, pal });
     } else if (sec.layout) {
       ctx.fillStyle = pal.stage;
       roundRect(ctx, mapX, my, mapW, 16, 4);

@@ -30,10 +30,10 @@ const CHECK_ONLY = process.argv.slice(2).includes('--check');
 /* 각 극장에 대한 짧은 설명 — 공식 좌석배치도를 어디서 옮겼는지 남긴다 */
 const NOTES = {
   tom1: '대학로 TOM 1관 공식 좌석배치도 (A~R열, 1~5열 아래쪽 · 6~8열 3분할 · 9~18열 통로 2개)',
-  tom2: '대학로 TOM 2관 공식 좌석배치도 (C구역 정면 1~6열 · B구역 좌 · D구역 우 1~7열)',
+  tom2: '대학로 TOM 2관 공식 좌석배치도 (C구역 정면 1~6열 · B구역 왼쪽 45° 1~7열 · D구역 오른쪽 -45° 1~6열, 공식 격자 grid)',
   cube: '디큐브 링크아트센터 공식 좌석배치도 (1F 1~20열 · 2F 1~12열, A·B·C구역)',
   yes24_1: '예스24 스테이지 1관 공식 좌석배치도 (1F A~N열 · 2F O~T열)',
-  chungmu: '충무아트센터 중극장 블랙 공식 좌석배치도 (B구역 정면 · A구역 좌 · C구역 우 1~7열)',
+  chungmu: '충무아트센터 중극장 블랙 공식 좌석배치도 (A구역 왼쪽 1~7열 · B구역 정면 1~7열 · C구역 오른쪽 1~7열 + 6열 휠체어석 4, 공식 격자 grid)',
   seokyeong: 'NOL 서경스퀘어 스콘 1관 공식 좌석배치도 (1층 0~13열 · 2층 14~19열, A·B·C구역)',
   yegreen: '예그린씨어터 공식 좌석배치도 (A구역 · B구역 1~10열)',
   shart: 'SH아트홀 공식 좌석배치도 (1층 A·B·C블록 · 2층 D·E블록)',
@@ -133,6 +133,10 @@ function buildVenues() {
         ? { gapRow: true, cells: [] }
         : {
           label: row.label,
+          /* v3 · 19차 — 공식 격자 좌표(grid) 배치도는 열마다 시작 좌표·걸음·회전을 함께 싣는다 */
+          ...(row.x != null ? { x: row.x, y: row.y, dx: row.dx == null ? 1 : row.dx, dy: row.dy == null ? 0 : row.dy } : {}),
+          ...(row.rot ? { rot: row.rot } : {}),
+          ...(row.w != null ? { w: row.w, h: row.h } : {}),
           cells: row.cells.map((cell) => {
             if (cell == null) return { gap: 1 };
             if (cell.gap != null) return cell.aisle ? { gap: cell.gap, aisle: true } : { gap: cell.gap };
@@ -151,6 +155,8 @@ function buildVenues() {
       ...(layout.floorMap ? { floorMap: layout.floorMap } : {}),
       /* 112차 — 3면 반원 등 곡선 배치(curve)는 있는 극장만 그대로 내보낸다 */
       ...(layout.curve ? { curve: layout.curve } : {}),
+      /* v3 · 19차 — 공식 격자(직교·사선) 좌석표(grid)도 있는 극장만 그대로 내보낸다 */
+      ...(layout.grid ? { grid: layout.grid } : {}),
       seatCount: seatCountOf(floors),
       note: NOTES[layout.id] || '',
       floors,
