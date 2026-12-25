@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 30차 — 12/25 13시 공계 정기 확인: 공식 X 52계정 신규 이벤트 19건 · 갱신 2건 · 캐스팅 변경 2건 · 스위니토드 4차 오픈 캐스팅 스케줄 29회차 추가
    v3 · 29차 — 낮공·밤공·특정 시각 회차 한정 이벤트 session/times 전수 복구(139건) · 날짜 상세 시트 회차 배지 · update-catalog --check 낮공·밤공 가드
    v3 · 27차 — 캐시 불일치 근본 수정:
    - 앱 셸(`index.html` · `css/app.css` · `js/*.js` · `manifest.webmanifest`)은
@@ -14,7 +15,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v29';
+const CACHE_VERSION = 'ymv3-v30';
 const CORE_ASSETS = [
   './',
   './index.html',
