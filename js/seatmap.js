@@ -662,9 +662,29 @@ const yes24Artwon1 = {
    catalog/seatmaps/ 의 공식 좌석배치도 이미지를 직접 판독해 옮긴 배치도.
    임의로 좌석을 만들지 않고 도면에 보이는 구역·열·번호·휠체어석만 담는다. */
 
-/* 국립극단 [명동] · 명동예술극장 — 1층 291석 · 2층 116석 · 3층 101석
+/* 국립극단 [명동] · 명동예술극장 — 1층 291석 · 2층 116석 · 3층 101석 = 508석
    (catalog/seatmaps/antigone-seat-1f.jpg · -2f.jpg · -3f.jpg,
-    국립극단 홈페이지 좌석배치도 팝업. BOX 1·2열과 휠체어 W1~W3/W1~W6 포함) */
+    국립극단 홈페이지 좌석배치도 팝업. BOX 1·2열과 휠체어 W1~W3/W1~W6 포함)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: BOX 1·2열과 W석을 메인 블록 아래 가로 줄로 이어 붙임):
+     · 1칸 = 공식 도면 56.3px · 한 줄 간격 60px · 좌석 칸 0.86×0.62칸
+     · 1층(도면 antigone-seat-1f) — 가운데 14석 블록(열 0~13) 좌우에 왼쪽 블록(최대 6석, 오른쪽 끝 −2.63칸)과
+       오른쪽 블록(최대 6석, 왼쪽 끝 15.57칸)이 병렬. 12·13열은 도면처럼 좌·중·우 세 조각으로 나뉜다.
+       W1~W3은 12·13열 왼쪽 자리(도면 W1~W3 휠체어 자리), BOX 1열·BOX 2열은 양쪽 벽면 세로 열(1~5).
+     · 2층(antigone-seat-2f) — 좌 7석 | 중앙 14석 | 우 7석 병렬(1~3열), 4열은 중앙 14석,
+       W1~W6은 가운데 아래, BOX 1·2열 1~6은 양쪽 벽면 세로 열.
+     · 3층(antigone-seat-3f) — 좌 7석 | 중앙 14석 | 우 7석 병렬(1~3열), 4열은 중앙 11석,
+       BOX 1·2열 1~3은 양쪽 벽면 세로 열.
+     · 좌석 키는 35차와 100% 동일 (1F-1-1… · 1F-12-8…22 · 1F-W-1…3 · 1F-BOX1-1…5 · 2F-… · 3F-…). */
+const MD_L = -2.63;     /* 1층 왼쪽 블록 오른쪽 끝(열) */
+const MD_L2 = -2.56;    /* 2·3층 왼쪽 블록 오른쪽 끝(열) */
+const MD_R = 15.57;     /* 1층 오른쪽 블록 왼쪽 끝(열) */
+const MD_R2 = 15.6;     /* 2·3층 오른쪽 블록 왼쪽 끝(열) */
+const MD_BOX_L = -10.9; /* BOX 1열 기둥(열) */
+const MD_BOX_R = 23.9;  /* BOX 2열 기둥(열) */
+const MD_Y = 60 / 56.3;   /* 한 줄 간격 60px ÷ 1칸 56.3px */
+const mdRow = (label, x, y, cells, extra = {}) => ({
+  label, labelText: '', x: +x.toFixed(2), y: +(y * MD_Y).toFixed(2), dx: 1, dy: 0, w: 0.86, h: 0.62, cells, ...extra,
+});
 const myeongdong = {
   id: 'myeongdong',
   name: '국립극단 [명동] (명동예술극장)',
@@ -674,41 +694,95 @@ const myeongdong = {
   zoneNames: false,
   keyFmt: '{floor}-{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', '3층': '3F', 1: '1F', 2: '2F', 3: '3F' },
+  grid: {
+    seat: { w: 0.86, h: 0.62 },
+    rowPitch: 1,
+    fit: { seat: 0.86, px: 11 },
+    stage: { shape: 'rect', x: -3.37, y: -3.73, w: 19.7, h: 1.77 },
+    zones: [
+      { text: '1층', x: -13.2, y: -0.45 },
+      { text: '2층', x: -13.2, y: 21.74 },
+      { text: '3층', x: -13.2, y: 30.69 },
+      { text: 'BOX1열', x: MD_BOX_L, y: 4.16 },
+      { text: 'BOX2열', x: MD_BOX_R, y: 4.16 },
+      { text: 'BOX1열', x: MD_BOX_L, y: 14.1 },
+      { text: 'BOX2열', x: MD_BOX_R, y: 14.1 },
+      { text: 'BOX1열', x: MD_BOX_L, y: 24.83 },
+      { text: 'BOX2열', x: MD_BOX_R, y: 24.83 },
+    ],
+    anchor: { x: 6.5, y: 6.4 },
+  },
   floors: [
     {
       label: '1층',
       rows: [
-        { label: '1', cells: [...blank(7), ...seat(1, 14)] },
-        { label: '2', cells: [...blank(3), ...seat(1, 3), ...aisle(), ...seat(4, 17), ...aisle(), ...seat(18, 20), ...blank(3)] },
-        { label: '3', cells: [...seat(1, 5), ...blank(1), ...aisle(), ...seat(6, 19), ...aisle(), ...seat(20, 24), ...blank(1)] },
-        { label: '4', cells: [...seat(1, 5), ...blank(1), ...aisle(), ...seat(6, 19), ...aisle(), ...seat(20, 24), ...blank(1)] },
-        ...[5, 6, 7, 8, 9, 10].map((r) => ({ label: String(r), cells: [...seat(1, 6), ...aisle(), ...seat(7, 20), ...aisle(), ...seat(21, 26)] })),
-        { label: '11', cells: [...blank(7), ...seat(1, 12)] },
-        /* 12~13열은 뒤쪽 8번부터 — 1~7번 자리에 휠체어석(W1~W3)이 있다 */
-        { label: '12', cells: [...blank(4), ...seat(8, 11), ...blank(2), ...seat(12, 15), ...blank(2), ...seat(16, 22)] },
-        { label: '13', cells: [...blank(4), ...seat(8, 10), ...blank(1), ...aisle(), ...seat(11, 13), ...blank(1), ...aisle(), ...seat(14, 20)] },
-        { label: 'BOX1', cells: seat(1, 5) },
-        { label: 'BOX2', cells: seat(1, 5) },
-        { label: 'W', cells: seat(1, 3) },
+        /* 1~10열 — 왼쪽 블록 · 가운데 14석 · 오른쪽 블록(1열은 가운데 14석만) */
+        mdRow('1', 0, 0, seat(1, 14), { labelText: '1' }),
+        mdRow('2', MD_L - 2, 1, seat(1, 3), { labelText: '' }),
+        mdRow('2', 0, 1, seat(4, 17), { labelText: '2' }),
+        mdRow('2', MD_R, 1, seat(18, 20)),
+        mdRow('3', MD_L - 4, 2, seat(1, 5)),
+        mdRow('3', 0, 2, seat(6, 19), { labelText: '3' }),
+        mdRow('3', MD_R, 2, seat(20, 24)),
+        mdRow('4', MD_L - 4, 3, seat(1, 5)),
+        mdRow('4', 0, 3, seat(6, 19), { labelText: '4' }),
+        mdRow('4', MD_R, 3, seat(20, 24)),
+        ...[5, 6, 7, 8, 9, 10].map((r) => {
+          const y = r - 1;
+          const first = (r - 5) * 6 + 1;
+          return [
+            mdRow(String(r), MD_L - 5, y, seat(1, 6)),
+            mdRow(String(r), 0, y, seat(7, 20), { labelText: String(r) }),
+            mdRow(String(r), MD_R, y, seat(21, 26)),
+          ];
+        }).flat(),
+        /* 11열 — 가운데 12석 */
+        mdRow('11', 1, 10.1, seat(1, 12), { labelText: '11' }),
+        /* 12·13열 — 좌·중·우 세 조각 (8~11 | 12~15 | 16~22 · 8~10 | 11~13 | 14~20) */
+        mdRow('12', 0.49, 12.14, seat(8, 11)),
+        mdRow('12', 9.43, 12.14, seat(12, 15), { labelText: '12' }),
+        mdRow('12', MD_R, 12.14, seat(16, 22)),
+        mdRow('13', 1.48, 13.2, seat(8, 10)),
+        mdRow('13', 9.43, 13.2, seat(11, 13), { labelText: '13' }),
+        mdRow('13', MD_R, 13.2, seat(14, 20)),
+        /* W1~W3 — 12·13열 왼쪽 자리 */
+        mdRow('W', -7.84, 12.72, seat(1, 3), { dx: 2.32, labelText: 'W' }),
+        /* BOX 1열·BOX 2열 1~5 — 양쪽 벽면 세로 열 */
+        mdRow('BOX1', MD_BOX_L, 5, seat(1, 5), { dx: 0, dy: 1, labelText: '' }),
+        mdRow('BOX2', MD_BOX_R, 5, seat(1, 5), { dx: 0, dy: 1, labelText: '' }),
       ],
     },
     {
       label: '2층',
       rows: [
-        ...[1, 2, 3].map((r) => ({ label: String(r), cells: [...seat(1, 7), ...aisle(), ...seat(8, 21), ...aisle(), ...seat(22, 28)] })),
-        { label: '4', cells: [...blank(7), ...seat(1, 14)] },
-        { label: 'BOX1', cells: seat(1, 6) },
-        { label: 'BOX2', cells: seat(1, 6) },
-        { label: 'W', cells: seat(1, 6) },
+        ...['1', '2', '3'].map((r, k) => {
+          const y = 20.76 + k;
+          return [
+            mdRow(r, MD_L2 - 6, y, seat(1, 7)),
+            mdRow(r, 0, y, seat(8, 21), { labelText: r }),
+            mdRow(r, MD_R2, y, seat(22, 28)),
+          ];
+        }).flat(),
+        mdRow('4', 0, 23.76, seat(1, 14), { labelText: '4' }),
+        mdRow('W', 1.53, 25.94, seat(1, 6), { dx: 2.005, labelText: 'W' }),
+        mdRow('BOX1', MD_BOX_L, 14.2, seat(1, 6), { dx: 0, dy: 1, labelText: '' }),
+        mdRow('BOX2', MD_BOX_R, 14.2, seat(1, 6), { dx: 0, dy: 1, labelText: '' }),
       ],
     },
     {
       label: '3층',
       rows: [
-        ...[1, 2, 3].map((r) => ({ label: String(r), cells: [...seat(1, 7), ...aisle(), ...seat(8, 21), ...aisle(), ...seat(22, 28)] })),
-        { label: '4', cells: [...blank(7), ...seat(1, 11)] },
-        { label: 'BOX1', cells: seat(1, 3) },
-        { label: 'BOX2', cells: seat(1, 3) },
+        ...['1', '2', '3'].map((r, k) => {
+          const y = 29.0 + k;
+          return [
+            mdRow(r, MD_L2 - 6, y, seat(1, 7)),
+            mdRow(r, 0, y, seat(8, 21), { labelText: r }),
+            mdRow(r, MD_R2, y, seat(22, 28)),
+          ];
+        }).flat(),
+        mdRow('4', 1.45, 32.0, seat(1, 11), { labelText: '4' }),
+        mdRow('BOX1', MD_BOX_L, 24.33, seat(1, 3), { dx: 0, dy: 1, labelText: '' }),
+        mdRow('BOX2', MD_BOX_R, 24.33, seat(1, 3), { dx: 0, dy: 1, labelText: '' }),
       ],
     },
   ],
@@ -920,31 +994,51 @@ const hongikBig = {
 };
 
 /* 국립극장 (달오름극장) — 1층 350석(일반 344 + 휠체어 6) · 2층 142석 = 492석
-   (catalog/seatmaps/dajeong-seatmap.jpg · ongong-seatmap.jpg · dangsin-seatmap.jpg,
+   (catalog/seatmaps/dajeong-seatmap.jpg(2026-11) · ongong-seatmap.jpg · dangsin-seatmap.jpg,
     국립극장 공식 좌석배치도. A구역 좌 · B구역 중앙 · C구역 우 3블록.
-    1층 M열은 6·7번·18·19번과 좌우 휠체어석 3석씩, 2층 F열은 가운데 B구역이 없다) */
-const daloreumRows1F = [
-  { r: 'A', a: [1, 9], b: [10, 18], c: [19, 27] },
-  { r: 'B', a: [1, 9], b: [10, 19], c: [20, 28] },
-  { r: 'C', a: [1, 9], b: [10, 20], c: [21, 29] },
-  { r: 'D', a: [1, 9], b: [10, 21], c: [22, 30] },
-  { r: 'E', a: [1, 8], b: [9, 21], c: [22, 29] },
-  { r: 'F', a: [1, 8], b: [9, 22], c: [23, 30] },
-  { r: 'G', a: [1, 7], b: [8, 22], c: [23, 29] },
-  { r: 'H', a: [1, 6], b: [7, 22], c: [23, 28] },
-  { r: 'I', a: [1, 6], b: [7, 23], c: [24, 29] },
-  { r: 'J', a: [1, 5], b: [6, 23], c: [24, 28] },
-  { r: 'K', a: [1, 5], b: [6, 24], c: [25, 29] },
-  { r: 'L', a: [1, 5], b: [6, 19], c: [20, 24] },
+    A·C 날개는 무대 쪽을 향한 부채꼴 — 줄이 20° 안팎 기울고 위로 갈수록 바깥으로 퍼진다.
+    1층 M열은 6·7번·18·19번과 좌우 휠체어석 3석씩, 2층 F열은 가운데 B구역이 없다)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: A·B·C 블록과 줄을 전부 위→아래로 이어 붙여 평면화):
+     · 1칸 = 공식 도면 18px · 한 줄 간격 24.3px · 좌석 칸 0.86×0.62칸
+     · B구역(중앙) 1~12열은 수평 줄, 번호는 블록 가운데 정렬(위로 갈수록 좁아지는 부채꼴).
+       M열은 B 6·7번(왼쪽) · 18·19번(오른쪽), 휠체어 W1~3(왼쪽)·W4~6(오른쪽).
+     · A구역(왼쪽 날개)과 C구역(오른쪽 날개)은 줄마다 +20.4° / −20.4° 기울인 사선 줄 —
+       도면처럼 무대(위)에서 바깥으로 벌어지고 좌석 타일도 줄 방향으로 돌아간다(rot).
+     · 2층은 B 1~5열 수평 줄 + A·C 날개(약 ±14.2°) + F열 날개만(가운데 없음).
+     · 구역 이름 A구역·B구역·C구역은 블록 위. 번호·열 이름은 35차와 100% 동일
+       (1F-A-A-1… · 1F-B-A-1… · 1F-C-A-1… · 1F-W-M-1…6 · 1F-B-M-6·7·18·19 · 2F-…). */
+const DAL_X0 = 376.3;   /* B구역 가운데(px) */
+const DAL_Y0 = 551;     /* 1층 A열 높이(px) */
+const DAL_COL = 18;     /* 1칸 = 공식 도면 18px */
+const DAL_ROW = 24.27;  /* 1층 한 줄 간격 24.3px */
+const dalX = (px) => +((px - DAL_X0) / DAL_COL).toFixed(2);
+const dalY = (py) => +((py - DAL_Y0) / DAL_COL).toFixed(2);   /* 세로도 가로와 같은 18px 단위 */
+const dalRow = (label, x, y, cells, extra = {}) => ({
+  label, labelText: '', x, y, dx: 1, dy: 0, w: 0.86, h: 0.62, cells, ...extra,
+});
+/* 가운데 B구역 — 번호 a~b, 가운데 정렬 */
+const dalCenter = (label, y, a, b) => dalRow(label, -((b - a) / 2), y, seat(a, b, 'B'), { labelText: '' });
+/* 날개 A·C — 번호 a~b, 줄 방향(dx,dy)과 기울기(rot) */
+const dalWing = (label, zone, xpx, ypx, a, b, dx, dy, rot, labelText = '') => ({
+  label, labelText, x: dalX(xpx), y: dalY(ypx), dx: +dx.toFixed(3), dy: +dy.toFixed(3), rot,
+  w: 0.78, h: 0.56, cells: seat(a, b, zone),
+});
+const DAL_W_DX = 17.7 / DAL_COL;   /* 1층 날개 좌석 걸음(칸) */
+const DAL_W_DY = 6.6 / DAL_COL;   /* 날개 줄 기울기(칸) */
+const DAL_2F_DX = 17 / DAL_COL;
+const DAL_2F_DY = 4.3 / DAL_COL;
+/* 1층 A구역(왼쪽 날개) A~L — [시작px x, 시작px y, 번호 a, 번호 b] */
+const DAL_1FA = [
+  [122, 492, 1, 9], [112, 516, 1, 9], [102, 540, 1, 9], [92, 564, 1, 9], [94, 592, 1, 8], [94, 618, 1, 8],
+  [94, 646, 1, 7], [94, 673, 1, 6], [94, 700, 1, 6], [94, 728, 1, 5], [94, 754, 1, 5], [94, 782, 1, 5],
 ];
-const daloreumRows2F = [
-  { r: 'A', a: [1, 5], b: [6, 19], c: [20, 24] },
-  { r: 'B', a: [1, 6], b: [7, 21], c: [22, 27] },
-  { r: 'C', a: [1, 5], b: [6, 21], c: [22, 26] },
-  { r: 'D', a: [1, 5], b: [6, 22], c: [23, 27] },
-  { r: 'E', a: [1, 4], b: [5, 22], c: [23, 26] },
-  { r: 'F', a: [1, 6], b: null, c: [22, 27] },
+const DAL_1FC = [ /* 1층 C구역(오른쪽 날개) — A구역을 가운데 기준으로 뒤집은 자리 */
+  [489.0, 544.8, 19, 27], [499.0, 568.8, 20, 28], [509.0, 592.8, 21, 29], [519.0, 616.8, 22, 30],
+  [534.7, 638.2, 22, 29], [534.7, 664.2, 23, 30], [552.4, 685.6, 23, 29], [570.1, 706.0, 23, 28],
+  [570.1, 733.0, 24, 29], [587.8, 754.4, 24, 28], [587.8, 780.4, 25, 29], [587.8, 808.4, 20, 24],
 ];
+const DAL_2FA = [[159, 1010, 1, 5], [130, 1030, 1, 6], [136, 1055, 1, 5], [130, 1075, 1, 5], [138, 1101, 1, 4], [109, 1119, 1, 6]];
+const DAL_2FC = [[534, 1043, 20, 24], [538, 1058, 22, 27], [527, 1073, 22, 26], [554, 1088, 23, 27], [558, 1103, 23, 26], [564, 1122, 22, 27]];
 const daloreum = {
   id: 'daloreum',
   name: '국립극장 (달오름극장)',
@@ -954,27 +1048,54 @@ const daloreum = {
   zoneNames: true,
   keyFmt: '{floor}-{zone}-{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  grid: {
+    seat: { w: 0.86, h: 0.62 },
+    rowPitch: 1,
+    fit: { seat: 0.86, px: 11 },
+    stage: { shape: 'rect', x: dalX(260), y: dalY(462), w: dalX(492) - dalX(260), h: dalY(520) - dalY(462) },
+    zones: [
+      { text: 'A구역', x: dalX(140), y: dalY(470) },
+      { text: 'B구역', x: 0, y: -1.4 },
+      { text: 'C구역', x: dalX(612), y: dalY(470) },
+      { text: 'M열', x: dalX(210), y: dalY(836) },
+      { text: '2층', x: 0, y: dalY(1008) },
+      { text: 'A구역', x: dalX(120), y: dalY(1008) },
+      { text: 'C구역', x: dalX(630), y: dalY(1008) },
+    ],
+    anchor: { x: 0, y: 5 },
+  },
   floors: [
     {
       label: '1층',
       rows: [
-        ...daloreumRows1F.map((x) => ({
-          label: x.r,
-          cells: [...seat(x.a[0], x.a[1], 'A'), ...aisle(), ...seat(x.b[0], x.b[1], 'B'), ...aisle(), ...seat(x.c[0], x.c[1], 'C')],
-        })),
-        { label: 'M', cells: [...seat(1, 3, 'W'), ...aisle(), ...blank(3), ...seat(6, 7, 'B'), ...aisle(), ...seat(18, 19, 'B'), ...blank(3), ...aisle(), ...seat(4, 6, 'W')] },
+        /* A구역(왼쪽 날개) A~L — +20.4° */
+        ...DAL_1FA.map(([x, y, a, b], i) => dalWing('ABCDEFGHIJKL'[i], 'A', x, y, a, b, DAL_W_DX, DAL_W_DY, 20.4, 'ABCDEFGHIJKL'[i])),
+        /* B구역(가운데) A~L — 수평 줄, 가운데 정렬 */
+        dalCenter('A', 0, 10, 18), dalCenter('B', 1, 10, 19), dalCenter('C', 2, 10, 20), dalCenter('D', 3, 10, 21),
+        dalCenter('E', 4, 9, 21), dalCenter('F', 5, 9, 22), dalCenter('G', 6, 8, 22), dalCenter('H', 7, 7, 22),
+        dalCenter('I', 8, 7, 23), dalCenter('J', 9, 6, 23), dalCenter('K', 10, 6, 24), dalCenter('L', 11, 6, 19),
+        /* C구역(오른쪽 날개) A~L — −20.4° */
+        ...DAL_1FC.map(([x, y, a, b], i) => dalWing('ABCDEFGHIJKL'[i], 'C', x, y, a, b, DAL_W_DX, -DAL_W_DY, -20.4)),
+        /* M열 — B 6·7(왼쪽) · 18·19(오른쪽) · 휠체어 W1~3(왼쪽) · W4~6(오른쪽) */
+        dalRow('M', -7, 11.83, seat(6, 7, 'B'), { labelText: 'M' }),
+        dalRow('M', 6, 11.83, seat(18, 19, 'B'), { labelText: '' }),
+        dalRow('M', -15.8, 15.6, seat(1, 3, 'W'), { dx: 1.7, labelText: 'W' }),
+        dalRow('M', 12.2, 15.6, seat(4, 6, 'W'), { dx: 1.7, labelText: '' }),
       ],
     },
     {
       label: '2층',
-      rows: daloreumRows2F.map((x) => ({
-        label: x.r,
-        cells: [
-          ...seat(x.a[0], x.a[1], 'A'), ...aisle(),
-          ...(x.b ? seat(x.b[0], x.b[1], 'B') : blank(14)), ...aisle(),
-          ...seat(x.c[0], x.c[1], 'C'),
-        ],
-      })),
+      rows: [
+        ...DAL_2FA.map(([x, y, a, b], i) => dalWing('ABCDEF'[i], 'A', x, y, a, b, DAL_2F_DX, DAL_2F_DY, 14.2, 'ABCDEF'[i])),
+        /* B구역 2층 A~E — 가운데 x 370px 정렬 */
+        ...[
+          [6, 19, 1036], [7, 21, 1058], [6, 21, 1078], [6, 22, 1099], [5, 22, 1121],
+        ].map(([a, b, py], i) => ({
+          label: 'ABCDE'[i], labelText: '', x: dalX(370) - (b - a) / 2, y: dalY(py),
+          dx: 1, dy: 0, w: 0.86, h: 0.62, cells: seat(a, b, 'B'),
+        })),
+        ...DAL_2FC.map(([x, y, a, b], i) => dalWing('ABCDEF'[i], 'C', x, y, a, b, DAL_2F_DX, -DAL_2F_DY, -14.2)),
+      ],
     },
   ],
 };
@@ -1656,7 +1777,18 @@ const vTheater = {
     2층 고정석 1~5열 1~20 · 2층 L·R열 1~16.
     wasp 도면은 1층 1~7열(7줄)이었고, 2026-07 네이처 도면은 1~6열로 바뀌었다.
     튜링머신 도면(2025-12)은 무대를 가운데 두고 C구역(무대 위 1~3열)·B·D구역(좌우 1~13열)을 두는
-    다른 구성이라 따르지 않았다) */
+    다른 구성이라 따르지 않았다)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: L·R 사이드 열을 가로 행으로 이어 붙임):
+     · 1칸 = 공식 도면 30px · 한 줄 간격 23px(≈0.77칸) · 좌석 칸 0.86×0.62칸
+     · 1층 L열(왼쪽)·R열(오른쪽)은 공식 도면처럼 사이드 두 줄짜리 세로 기둥(11줄 × 2열 = 22석):
+       L은 왼쪽 줄 12~22 · 오른쪽 줄 1~11, R은 왼쪽 줄 1~11 · 오른쪽 줄 12~22.
+     · 2층 L·R열 16석은 도면처럼 1층 양옆 벽면의 세로 기둥(1~7 위 · 8~16 아래, 사이 한 줄 여백).
+     · 1층 1열은 ♿1·♿2(넓은 두 칸) | 3~9 | ♿10·♿11(넓은 두 칸) — 도면의 넓은 휠체어 칸 그대로.
+     · 2층 고정석 1~5열(1~20)은 1층 아래 가로 블록.
+   좌석 키는 35차와 100% 동일 (1F-OP-1…51 · 1F-1-1…11 · 1F-2-1…1F-6-15 · 1F-L-1…22 · 1F-R-1…22 ·
+    2F-1-1…2F-5-20 · 2F-L-1…16 · 2F-R-1…16). */
+const SJS_P = 0.767;   /* 한 줄 간격(칸) — 공식 도면 세로 23px / 가로 30px */
+const sjsRow = (label, x, y, cells, extra = {}) => ({ label, labelText: '', x: +x.toFixed(2), y: +y.toFixed(2), dx: 1, dy: 0, cells, ...extra });
 const sejongS = {
   id: 'sejong_s',
   name: '세종문화회관 (세종S씨어터)',
@@ -1666,27 +1798,50 @@ const sejongS = {
   zoneNames: false,
   keyFmt: '{floor}-{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  grid: {
+    seat: { w: 0.86, h: 0.62 },
+    rowPitch: SJS_P,
+    fit: { seat: 0.86, px: 10.5 },
+    stage: { shape: 'rect', x: -1.45, y: -6.57, w: 16.63, h: 5.2 },
+    zones: [
+      { text: 'L열', x: -4.12, y: -3.3 },
+      { text: 'R열', x: 17.6, y: -3.3 },
+      { text: '1F', x: 7, y: 9.4 },
+      { text: '2F', x: 7, y: 15.9 },
+      { text: 'L열', x: -7.13, y: -4.9 },
+      { text: 'R열', x: 21.13, y: -4.9 },
+    ],
+    anchor: { x: 7, y: 5 },
+  },
   floors: [
     {
       label: '1층',
       rows: [
-        { label: 'OP', cells: seat(1, 17) },
-        { label: 'OP', cells: seat(18, 34) },
-        { label: 'OP', cells: seat(35, 51) },
-        { label: '1', cells: [{ num: 1, zone: 'W' }, { num: 2, zone: 'W' }, ...seat(3, 9), { num: 10, zone: 'W' }, { num: 11, zone: 'W' }] },
-        ...[2, 3, 4, 5, 6].map((r) => ({ label: String(r), cells: seat(1, 15) })),
-        { label: 'L', cells: seat(12, 22) },
-        { label: 'L', cells: seat(1, 11) },
-        { label: 'R', cells: seat(1, 11) },
-        { label: 'R', cells: seat(12, 22) },
+        /* OP석 1~51 — 무대 앞 3줄(17석×3) */
+        sjsRow('OP', -1, 0, seat(1, 17)),
+        sjsRow('OP', -1, 0.75, seat(18, 34)),
+        sjsRow('OP', -1, 1.5, seat(35, 51)),
+        /* 1열 — ♿1·♿2(두 칸 너비) | 3~9 | ♿10·♿11(두 칸 너비) */
+        sjsRow('1', 0.5, 3.55, [{ num: 1, zone: 'W' }, { num: 2, zone: 'W' }], { dx: 2, w: 1.85, h: 0.62 }),
+        sjsRow('1', 4, 3.55, seat(3, 9)),
+        sjsRow('1', 11.5, 3.55, [{ num: 10, zone: 'W' }, { num: 11, zone: 'W' }], { dx: 2, w: 1.85, h: 0.62 }),
+        /* 2~6열 — 15석씩 5줄 */
+        ...[2, 3, 4, 5, 6].map((r, k) => sjsRow(String(r), 0, +(4.30 + k * SJS_P).toFixed(2), seat(1, 15))),
+        /* 1층 L열(왼쪽) — 세로 두 줄: 왼쪽 12~22 · 오른쪽 1~11 */
+        sjsRow('L', -4.12, -1.8, seat(12, 22), { dx: 0, dy: SJS_P, labelText: '' }),
+        sjsRow('L', -3.10, -1.8, seat(1, 11), { dx: 0, dy: SJS_P, labelText: '' }),
+        /* 1층 R열(오른쪽) — 왼쪽 1~11 · 오른쪽 12~22 */
+        sjsRow('R', 17.10, -1.8, seat(1, 11), { dx: 0, dy: SJS_P, labelText: '' }),
+        sjsRow('R', 18.10, -1.8, seat(12, 22), { dx: 0, dy: SJS_P, labelText: '' }),
       ],
     },
     {
       label: '2층',
       rows: [
-        ...[1, 2, 3, 4, 5].map((r) => ({ label: String(r), cells: seat(1, 20) })),
-        { label: 'L', cells: seat(1, 16) },
-        { label: 'R', cells: seat(1, 16) },
+        ...['1', '2', '3', '4', '5'].map((r, k) => sjsRow(r, -2.5, +(11.83 + k * SJS_P).toFixed(2), seat(1, 20))),
+        /* 2층 L·R열 16석 — 1층 양옆 벽면의 세로 기둥(1~7 위 · 8~16 아래) */
+        sjsRow('L', -7.13, -3.28, [...seat(1, 7), ...blank(1.26), ...seat(8, 16)], { dx: 0, dy: 0.77 }),
+        sjsRow('R', 21.13, -3.28, [...seat(1, 7), ...blank(1.26), ...seat(8, 16)], { dx: 0, dy: 0.77 }),
       ],
     },
   ],
@@ -1783,7 +1938,7 @@ const uniplux3 = {
   }],
 };
 
-/* 충무아트센터 (대극장) — 1,228석(+번호 없는 건 아님 · 표기 좌석)
+/* 충무아트센터 (대극장) — 1,240석 (1층 689 · 2층 283 · 3층 268)
    1층 A·B·C구역 1~20열 + 2층 A·B·C구역 + 3층 A·B·C구역
    (catalog/seatmaps/rebecca-grade.jpg · rebecca-vendor.jpg(2026-12) · swingdays-grade.jpg ·
     hanbok-grade.jpg · hanbok-vendor.jpg.
@@ -1792,43 +1947,21 @@ const uniplux3 = {
     2층 A 1~6열 1~9 · 7열 1~7 · B 1~7열 16/15 교대 · 8~10열 1~11 · 11열 1~8 · C 1~6열 1~9 + W1~W6 ·
     2층 사이드 S1~S6(좌·우) · 3층 A·C 1~8열 1~9 · B 1~8열 16/15 교대.
     레베카 도면에는 사이드 S1~S6이 그려져 있지 않고, 한복 입은 남자·스윙 데이즈 도면에는 있다.
-    한복 도면 2층 B 10열은 1~10이었으나 레베카 도면은 1~11이다) */
-const chungmuBigRows1F = Array.from({ length: 20 }, (_, i) => {
-  const r = i + 1;
-  const aCnt = r <= 3 ? 7 : r === 4 ? 8 : 9;
-  const cCnt = aCnt;
-  const bCnt = r % 2 === 1 ? 17 : 16;
-  return {
-    label: String(r),
-    cells: [
-      ...blank(9 - aCnt), ...seat(1, aCnt, 'A'), ...aisle(),
-      ...seat(1, bCnt, 'B'), ...aisle(),
-      ...seat(1, cCnt, 'C'), ...blank(9 - cCnt),
-    ],
-  };
-});
-const chungmuBigRows2F = Array.from({ length: 11 }, (_, i) => {
-  const r = i + 1;
-  const cells = [];
-  if (r <= 6) cells.push(...seat(1, 9, 'A'));
-  else if (r === 7) cells.push(...seat(1, 7, 'A'), ...blank(2));
-  else cells.push(...blank(9));
-  cells.push(...aisle());
-  if (r <= 7) cells.push(...seat(1, r % 2 === 1 ? 16 : 15, 'B'));
-  else if (r <= 10) cells.push(...blank(3), ...seat(1, 11, 'B'), ...blank(2));
-  else cells.push(...blank(4), ...seat(1, 8, 'B'), ...blank(4));
-  cells.push(...aisle());
-  if (r <= 6) cells.push(...seat(1, 9, 'C'));
-  else cells.push(...blank(9));
-  return { label: String(r), cells };
-});
-const chungmuBigRows3F = Array.from({ length: 8 }, (_, i) => {
-  const r = i + 1;
-  const bCnt = r % 2 === 1 ? 16 : 15;
-  return {
-    label: String(r),
-    cells: [...seat(1, 9, 'A'), ...aisle(), ...seat(1, bCnt, 'B'), ...aisle(), ...seat(1, 9, 'C')],
-  };
+    한복 도면 2층 B 10열은 1~10이었으나 레베카 도면은 1~11이다)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: 3개 층 모든 블록을 세로 1열로 이어 붙임):
+     · 1칸 = 공식 도면 24px · 한 줄 간격 22px(≈0.917칸) · 좌석 칸 0.86×0.66칸
+     · A구역 0~8열 · B구역 10~26열 · C구역 28~36열 세 블록 가로 병렬(도면과 같은 열 위치):
+       A·C는 1~3열 7석(2~8·28~34) · 4열 8석(1~8·28~35) · 5~20열 9석(0~8·28~36),
+       B는 홀수 열 17석(10~26) · 짝수 열 16석(10~25) 왼쪽 맞춤.
+     · 1층 W1~W6은 A구역 21열 자리(2~7칸), C 21열은 29~35칸.
+     · 2층 사이드 S1~S6(한복 입은 남자 도면)은 도면처럼 A구역 왼쪽 끝(0칸)·C구역 오른쪽 끝(36칸)
+       위쪽 세로 6줄(2층 1열 바로 위)에 세로 열로 두었다.
+     · 2층 C구역 W1~W6은 C 7열 자리(29~34칸). 3층은 1~8열 세 블록 가로 병렬.
+   좌석 키는 35차와 100% 동일 (1F-A-1-1… 1F-A-W-1…6 · 1F-C-21-1…7 · 2F-A-S-1…6 · 2F-C-W-1…6 …). */
+const CMB_P = 0.917;   /* 한 줄 간격(칸) — 공식 도면 세로 22px / 가로 24px */
+const cmbRow = (label, x, y, cells, zone, extra = {}) => ({
+  label, labelText: '', x, y: +y.toFixed(2), dx: 1, dy: 0, w: 0.86, h: 0.66,
+  cells, ...extra,
 });
 const chungmuBig = {
   id: 'chungmu_big',
@@ -1839,25 +1972,91 @@ const chungmuBig = {
   zoneNames: true,
   keyFmt: '{floor}-{zone}-{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', '3층': '3F', 1: '1F', 2: '2F', 3: '3F' },
+  grid: {
+    seat: { w: 0.86, h: 0.66 },
+    rowPitch: CMB_P,
+    fit: { seat: 0.86, px: 11.5 },
+    stage: { shape: 'rect', x: 3, y: -5.6, w: 29.9, h: 2.1 },
+    zones: [
+      { text: 'A구역', x: 4, y: -1.9 },
+      { text: 'B구역', x: 18.5, y: -1.9 },
+      { text: 'C구역', x: 32.5, y: -1.9 },
+      { text: '2층', x: -4.2, y: 24.0 },
+      { text: 'A구역', x: 4, y: 24.0 },
+      { text: 'B구역', x: 18.5, y: 24.0 },
+      { text: 'C구역', x: 32.5, y: 24.0 },
+      { text: '3층', x: -4.2, y: 35.8 },
+      { text: 'A구역', x: 4, y: 35.8 },
+      { text: 'B구역', x: 18.5, y: 35.8 },
+      { text: 'C구역', x: 32.5, y: 35.8 },
+      { text: 'S', x: -1.4, y: 19.5 },
+      { text: 'S', x: 37.4, y: 19.5 },
+    ],
+    anchor: { x: 18.5, y: 8 },
+  },
   floors: [
     {
       label: '1층',
-      rows: [
-        ...chungmuBigRows1F,
-        { label: 'W', cells: [...blank(2), ...seat(1, 6, 'A')] },
-        { label: '21', cells: [...blank(29), ...seat(1, 7, 'C')] },
-      ],
+      rows: (() => {
+        const rows = [];
+        for (let r = 1; r <= 20; r += 1) {
+          const aCnt = r <= 3 ? 7 : r === 4 ? 8 : 9;
+          const bCnt = r % 2 === 1 ? 17 : 16;
+          const y = (r - 1) * CMB_P;
+          rows.push(
+            cmbRow(String(r), 9 - aCnt, y, seat(1, aCnt, 'A'), 'A'),
+            cmbRow(String(r), 10, y, seat(1, bCnt, 'B'), 'B', { labelText: String(r) }),
+            cmbRow(String(r), 28, y, seat(1, aCnt, 'C'), 'C'),
+          );
+        }
+        rows.push(cmbRow('W', 2, 20 * CMB_P, seat(1, 6, 'A'), 'A', { labelText: '' }));
+        rows.push(cmbRow('21', 29, 20 * CMB_P, seat(1, 7, 'C'), 'C'));
+        return rows;
+      })(),
     },
     {
       label: '2층',
-      rows: [
-        ...chungmuBigRows2F,
-        { label: 'W', cells: [...blank(1), ...seat(1, 6, 'C')] },
-        { label: 'S', cells: seat(1, 6, 'A') },
-        { label: 'S', cells: seat(1, 6, 'C') },
-      ],
+      rows: (() => {
+        const rows = [];
+        for (let r = 1; r <= 11; r += 1) {
+          const y = 25.0 + (r - 1) * CMB_P;
+          if (r <= 6) {
+            rows.push(
+              cmbRow(String(r), 0, y, seat(1, 9, 'A'), 'A'),
+              cmbRow(String(r), 10, y, seat(1, r % 2 === 1 ? 16 : 15, 'B'), 'B', { labelText: String(r) }),
+              cmbRow(String(r), 28, y, seat(1, 9, 'C'), 'C'),
+            );
+          } else if (r === 7) {
+            rows.push(
+              cmbRow('7', 0, y, seat(1, 7, 'A'), 'A'),
+              cmbRow('7', 10, y, seat(1, 16, 'B'), 'B', { labelText: '7' }),
+              cmbRow('W', 29, y, seat(1, 6, 'C'), 'C'),
+            );
+          } else {
+            rows.push(cmbRow(String(r), r <= 10 ? 12 : 13, y, seat(1, r <= 10 ? 11 : 8, 'B'), 'B', { labelText: String(r) }));
+          }
+        }
+        /* 2층 사이드 S1~S6 — A구역 왼쪽 끝(0칸)·C구역 오른쪽 끝(36칸) 위쪽 세로 6줄 */
+        for (let k = 0; k < 6; k += 1) {
+          const y = 25.0 - (6 - k) * CMB_P;
+          rows.push(cmbRow('S', 0, y, [{ num: k + 1, zone: 'A' }], 'A', { dx: 0, dy: 1, labelText: '' }));
+          rows.push(cmbRow('S', 36, y, [{ num: k + 1, zone: 'C' }], 'C', { dx: 0, dy: 1, labelText: '' }));
+        }
+        return rows;
+      })(),
     },
-    { label: '3층', rows: chungmuBigRows3F },
+    {
+      label: '3층',
+      rows: Array.from({ length: 8 }, (_, i) => {
+        const r = i + 1;
+        const y = 36.8 + (r - 1) * CMB_P;
+        return [
+          cmbRow(String(r), 0, y, seat(1, 9, 'A'), 'A'),
+          cmbRow(String(r), 10, y, seat(1, r % 2 === 1 ? 16 : 15, 'B'), 'B', { labelText: String(r) }),
+          cmbRow(String(r), 28, y, seat(1, 9, 'C'), 'C'),
+        ];
+      }).flat(),
+    },
   ],
 };
 
@@ -2037,51 +2236,34 @@ const gwanglimBbch = {
     1층 BOX 1~4 (1~10 · 1~18 · 1~10 · 1~18)
     2층 A·B·C구역 1~6열 — A·C 1열 1~12 / 2~5열 1~8 / 6열 1~7 · B 1열 1~23 / 2~6열 1~21 · BOX 1·2 1~8
     3층 A·B·C구역 1~5열 — A·C 1열 1~12 / 2열 1~11 / 3·4열 1~9 / 5열 1~7 · B 1·2열 1~24 / 3열 1~21 /
-      4·5열 1~22 · BOX 1·2 1~8) */
-const havAlign = (n, max, zone, align) => {
-  if (!n) return blank(max);
-  const pad = align === 'R' ? max - n : align === 'L' ? 0 : Math.floor((max - n) / 2);
-  return [...blank(pad), ...seat(1, n, zone), ...blank(max - n - pad)];
-};
-const havRow = (label, a, b, c, maxA, maxB, aAlign, cAlign) => ({
-  label,
-  cells: [
-    ...havAlign(a, maxA, 'A', aAlign), ...aisle(),
-    ...havAlign(b, maxB, 'B', 'C'), ...aisle(),
-    ...havAlign(c, maxA, 'C', cAlign),
-  ],
+      4·5열 1~22 · BOX 1·2 1~8)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: BOX 1~4 와 2·3층 BOX 1·2 를 메인 블록 아래 가로 줄로 이어 붙임):
+     · 1칸 = 공식 도면 11.6px · 한 줄 간격 9.8px(≈0.845칸) · 좌석 칸 0.84×0.52칸
+     · BOX 1(1층 왼쪽 위)·BOX 3(오른쪽 위)·BOX 2(왼쪽 아래)·BOX 4(오른쪽 아래)는 도면처럼
+       좌우 벽면을 따라 세로 열(1~10 · 1~5)로 두고, BOX 2·4 의 6~18번(가로 두 줄)은 도면처럼
+       아래쪽 가로 두 줄에 두었다.
+     · 2층·3층 BOX 1(왼쪽)·BOX 2(오른쪽) 8석은 도면처럼 좌우 벽면 세로 열(가운데 여백 두고 1~4 · 5~8).
+     · 1층 A구역 오른쪽 맞춤(227.2px) · B구역 가운데 정렬(371px) · C구역 왼쪽 맞춤(514.8px).
+     · 2·3층은 도면의 줄별 시작 자리와 칸 폭을 그대로 옮겼다(1열 A·C 12석은 좁은 칸, 2·3층 B구역 21~24석 등).
+     · OP석 1~3줄은 무대 앞 가운데(1열 2|16|2 · 2·3열 5|17|5).
+   좌석 키는 35차와 100% 동일 (1F-OP1-1… · 1F-A1-1… · 1F-BOX1-1… · 2F-BOX1-1…8 …). */
+const HAV_U = 11.6;    /* 공식 도면 1칸(가로) = 11.6px */
+const havU = (px) => +(px / HAV_U).toFixed(2);
+const havRow = (label, xpx, ypx, cells, extra = {}) => ({
+  label, labelText: '', x: havU(xpx), y: havU(ypx), dx: 1, dy: 0, w: 0.84, h: 0.52, cells, ...extra,
 });
 const hav1FA = [5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 7, 7, 4];
 const hav1FB = [17, 18, 17, 18, 17, 18, 17, 18, 17, 18, 17, 18, 17, 19, 18, 19, 20, 19, 20, 0];
 const hav1FC = [5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 7, 7, 2];
-const hav1FRows = [
-  { label: '1', cells: [...blank(4), ...seat(1, 2, 'OP'), ...aisle(), ...seat(3, 18, 'OP'), ...blank(1), ...aisle(), ...seat(19, 20, 'OP'), ...blank(4)] },
-  { label: '2', cells: [...blank(1), ...seat(1, 5, 'OP'), ...aisle(), ...seat(6, 22, 'OP'), ...aisle(), ...seat(23, 27, 'OP'), ...blank(1)] },
-  { label: '3', cells: [...seat(1, 6, 'OP'), ...aisle(), ...seat(7, 23, 'OP'), ...aisle(), ...seat(24, 29, 'OP')] },
-  ...hav1FA.map((_, i) => havRow(String(i + 1), hav1FA[i], hav1FB[i], hav1FC[i], 8, 20, 'R', 'L')),
-  { label: 'BOX1', cells: seat(1, 10) },
-  { label: 'BOX2', cells: seat(1, 5) },
-  { label: 'BOX2', cells: [...blank(1), ...seat(6, 12)] },
-  { label: 'BOX2', cells: [...blank(2), ...seat(13, 18)] },
-  { label: 'BOX3', cells: seat(1, 10) },
-  { label: 'BOX4', cells: seat(1, 5) },
-  { label: 'BOX4', cells: [...blank(1), ...seat(12, 6)] },
-  { label: 'BOX4', cells: [...blank(2), ...seat(18, 13)] },
-];
-const hav2FA = [12, 8, 8, 8, 8, 7];
-const hav2FB = [23, 21, 21, 21, 21, 21];
-const hav2FRows = [
-  ...hav2FA.map((_, i) => havRow(String(i + 1), hav2FA[i], hav2FB[i], hav2FA[i], 12, 23, 'C', 'C')),
-  { label: 'BOX1', cells: seat(1, 8) },
-  { label: 'BOX2', cells: seat(1, 8) },
-];
-const hav3FA = [12, 11, 9, 9, 7];
-const hav3FB = [24, 24, 21, 22, 22];
-const hav3FRows = [
-  ...hav3FA.map((_, i) => havRow(String(i + 1), hav3FA[i], hav3FB[i], hav3FA[i], 12, 24, 'C', 'C')),
-  { label: 'BOX1', cells: seat(1, 8) },
-  { label: 'BOX2', cells: seat(1, 8) },
-];
+const hav1FY = (r) => (r <= 13 ? 355 + (r - 1) * 9.78 : 514 + (r - 14) * 9.78);
+/* 2·3층 줄별 [시작px x, 칸 간격 px, 좌석 수] — 2층 A·C [r1 12석 · r2~5 8석 · r6 7석], B [r1 23석 · r2~6 21석] */
+const HAV2FA = [[105, 9.1, 12], [97, 11.75, 8], [97, 11.75, 8], [97, 11.75, 8], [97, 11.75, 8], [111, 11.4, 7]];
+const HAV2FB = [[242, 11.78, 23], [252, 11.8, 21], [252, 11.8, 21], [252, 11.8, 21], [252, 11.8, 21], [252, 11.8, 21]];
+const HAV2FC = [[539, 9.1, 12], [562, 11.75, 8], [562, 11.75, 8], [562, 11.75, 8], [562, 11.75, 8], [562, 11.4, 7]];
+const HAV3FA = [[148, 6.7, 12], [148, 7.3, 11], [137, 7.7, 9], [137, 7.7, 9], [137, 9.7, 7]];
+const HAV3FB = [[241, 12.0, 24], [241, 12.0, 24], [253, 12.0, 21], [253, 12.0, 22], [253, 12.0, 22]];
+const HAV3FC = [[540, 6.7, 12], [540, 7.3, 11], [562, 7.7, 9], [562, 7.7, 9], [562, 9.7, 7]];
+const havNarrow = (dxpx) => ({ dx: +(dxpx / HAV_U).toFixed(3), w: +((dxpx / HAV_U) * 0.84).toFixed(2) });
 const haeoreum = {
   id: 'haeoreum',
   name: '국립극장 (해오름극장)',
@@ -2091,10 +2273,79 @@ const haeoreum = {
   zoneNames: true,
   keyFmt: '{floor}-{zone}{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', '3층': '3F', 1: '1F', 2: '2F', 3: '3F' },
+  grid: {
+    seat: { w: 0.84, h: 0.52 },
+    rowPitch: 0.845,
+    fit: { seat: 0.84, px: 12.5 },
+    stage: { shape: 'rect', x: havU(230), y: havU(258), w: havU(520), h: havU(58) },
+    zones: [
+      { text: 'A구역', x: havU(222), y: havU(336) },
+      { text: 'B구역', x: havU(382), y: havU(336) },
+      { text: 'C구역', x: havU(560), y: havU(336) },
+      { text: '2층', x: havU(70), y: havU(690) },
+      { text: 'A구역', x: havU(160), y: havU(690) },
+      { text: 'B구역', x: havU(371), y: havU(690) },
+      { text: 'C구역', x: havU(590), y: havU(690) },
+      { text: '3층', x: havU(70), y: havU(846) },
+      { text: 'A구역', x: havU(180), y: havU(846) },
+      { text: 'B구역', x: havU(371), y: havU(846) },
+      { text: 'C구역', x: havU(575), y: havU(846) },
+    ],
+    anchor: { x: havU(371), y: havU(650) },
+  },
   floors: [
-    { label: '1층', rows: hav1FRows },
-    { label: '2층', rows: hav2FRows },
-    { label: '3층', rows: hav3FRows },
+    {
+      label: '1층',
+      rows: [
+        /* OP석 3줄 — 1열 2|16|2 · 2·3열 5|17|5 */
+        havRow('1', 216.8, 287, [...seat(1, 2, 'OP'), ...blank(3.62), ...seat(3, 18, 'OP'), ...blank(4.07), ...seat(19, 20, 'OP')]),
+        havRow('2', 180.8, 297.5, [...seat(1, 5, 'OP'), ...blank(3.19), ...seat(6, 22, 'OP'), ...blank(3.51), ...seat(23, 27, 'OP')]),
+        havRow('3', 168.8, 308, [...seat(1, 6, 'OP'), ...blank(3.22), ...seat(7, 23, 'OP'), ...blank(3.52), ...seat(24, 29, 'OP')]),
+        /* A·B·C구역 1~20열 — A 오른쪽 맞춤(227.2px) · B 가운데(371px) · C 왼쪽 맞춤(514.8px) */
+        ...hav1FA.map((a, i) => {
+          const y = hav1FY(i + 1);
+          const b = hav1FB[i];
+          const c = hav1FC[i];
+          return [
+            havRow(String(i + 1), 227.2 - (a - 1) * HAV_U, y, seat(1, a, 'A')),
+            ...(b ? [havRow(String(i + 1), 371 - ((b - 1) * HAV_U) / 2, y, seat(1, b, 'B'), { labelText: String(i + 1) })] : []),
+            havRow(String(i + 1), 514.8, y, seat(1, c, 'C')),
+          ];
+        }).flat(),
+        /* 1층 BOX 1(왼쪽 위 1~10) · BOX 3(오른쪽 위 1~10) — 세로 열 */
+        havRow('BOX1', 44, 383, seat(1, 10), { dx: 0, dy: 0.785, w: 0.84, h: 0.56, labelText: 'BOX1열' }),
+        havRow('BOX3', 698, 383, seat(1, 10), { dx: 0, dy: 0.785, w: 0.84, h: 0.56, labelText: 'BOX3열' }),
+        /* 1층 BOX 2(왼쪽 아래) — 세로 1~5 + 가로 6~12 · 13~18 두 줄 */
+        havRow('BOX2', 44, 516, seat(1, 5), { dx: 0, dy: 0.95, w: 0.84, h: 0.56, labelText: '' }),
+        havRow('BOX2', 60.7, 593, seat(6, 12), { w: 0.84, h: 0.56, labelText: '' }),
+        havRow('BOX2', 73.5, 602, seat(13, 18), { w: 0.84, h: 0.56, labelText: '' }),
+        /* 1층 BOX 4(오른쪽 아래) — 세로 1~5 + 가로 12~6 · 18~13 두 줄 */
+        havRow('BOX4', 698, 516, seat(1, 5), { dx: 0, dy: 0.95, w: 0.84, h: 0.56, labelText: '' }),
+        havRow('BOX4', 610.7, 593, seat(12, 6), { w: 0.84, h: 0.56, labelText: '' }),
+        havRow('BOX4', 610.7, 602, seat(18, 13), { w: 0.84, h: 0.56, labelText: '' }),
+      ],
+    },
+    {
+      label: '2층',
+      rows: [
+        ...HAV2FA.map(([x, dx, n], i) => havRow(String(i + 1), x, 703 + i * 10.5, seat(1, n, 'A'), havNarrow(dx))),
+        ...HAV2FB.map(([x, dx, n], i) => havRow(String(i + 1), x, 703 + i * 10.5, seat(1, n, 'B'), { ...havNarrow(dx), labelText: String(i + 1) })),
+        ...HAV2FC.map(([x, dx, n], i) => havRow(String(i + 1), x, 703 + i * 10.5, seat(1, n, 'C'), havNarrow(dx))),
+        /* 2층 BOX 1(왼쪽)·BOX 2(오른쪽) 1~8 — 위 1~4 · 아래 5~8 두 묶음(도면처럼 가운데 여백) */
+        havRow('BOX1', 44, 664, [...seat(1, 4), ...blank(1.43), ...seat(5, 8)], { dx: 0, dy: 1.0, w: 0.84, h: 0.56, labelText: 'BOX1열' }),
+        havRow('BOX2', 698, 664, [...seat(1, 4), ...blank(1.43), ...seat(5, 8)], { dx: 0, dy: 1.0, w: 0.84, h: 0.56, labelText: 'BOX2열' }),
+      ],
+    },
+    {
+      label: '3층',
+      rows: [
+        ...HAV3FA.map(([x, dx, n], i) => havRow(String(i + 1), x, 862 + i * 10.6, seat(1, n, 'A'), havNarrow(dx))),
+        ...HAV3FB.map(([x, dx, n], i) => havRow(String(i + 1), x, 862 + i * 10.6, seat(1, n, 'B'), { ...havNarrow(dx), labelText: String(i + 1) })),
+        ...HAV3FC.map(([x, dx, n], i) => havRow(String(i + 1), x, 862 + i * 10.6, seat(1, n, 'C'), havNarrow(dx))),
+        havRow('BOX1', 44, 813, [...seat(1, 4), ...blank(1.5), ...seat(5, 8)], { dx: 0, dy: 1.0, w: 0.84, h: 0.56, labelText: 'BOX1열' }),
+        havRow('BOX2', 698, 813, [...seat(1, 4), ...blank(1.5), ...seat(5, 8)], { dx: 0, dy: 1.0, w: 0.84, h: 0.56, labelText: 'BOX2열' }),
+      ],
+    },
   ],
 };
 
@@ -2106,35 +2357,29 @@ const haeoreum = {
       B 1열 ♿ 1~6 ♿ · 2열 1~11 · 3·4열 1~12 · 5·6열 1~13 · 7·8열 1~14 · 9·10열 1~15 ·
       11열은 ♿ 3자리(번호 없음) / 콘솔 ·
     1층 12열 A 1~8 · C 1~7 · 좌우 박스석 L1~L8 · R1~R8
-    2층 D·E구역 1~5열: 1열 1~14 · 2~4열 1~15 · 5열 1~16 · 좌우 박스석 L1~L6 · R1~R6) */
-const dhBigA = [7, 7, 7, 7, 7, 7, 6, 6, 6, 6];
-const dhBigB = [6, 11, 12, 12, 13, 13, 14, 14, 15, 15];
-const dhBig1F = dhBigA.map((n, i) => ({
-  label: String(i + 1),
-  cells: [
-    ...seat(1, n, 'A'), ...blank(7 - n), ...aisle(),
-    ...(i === 0 ? [...blank(1), ...seat(1, 6, 'B'), ...blank(8)] : [...seat(1, dhBigB[i], 'B'), ...blank(15 - dhBigB[i])]),
-    ...aisle(),
-    ...seat(1, n, 'C'), ...blank(7 - n),
-  ],
-}));
-dhBig1F.push(
-  { label: '12', cells: [...seat(1, 8, 'A'), ...aisle(), ...blank(15), ...aisle(), ...seat(1, 7, 'C'), ...blank(1)] },
-  { label: 'L', cells: seat(1, 8) },
-  { label: 'R', cells: seat(1, 8) },
-);
-const dhBig2F = [14, 15, 15, 15, 16].map((n, i) => ({
-  label: String(i + 1),
-  cells: [
-    ...seat(1, n, 'D'), ...blank(16 - n), ...aisle(),
-    ...aisle(),
-    ...seat(1, n, 'E'), ...blank(16 - n),
-  ],
-}));
-dhBig2F.push(
-  { label: 'L', cells: seat(1, 6) },
-  { label: 'R', cells: seat(1, 6) },
-);
+    2층 D·E구역 1~5열: 1열 1~14 · 2~4열 1~15 · 5열 1~16 · 좌우 박스석 L1~L6 · R1~R6)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: 좌우 박스석 L·R 을 각 층 아래 가로 줄로 이어 붙임):
+     · 1칸 = 공식 도면 1px(도면 좌표 그대로) · 좌석 칸 12×10px · fit 12px → 10.5px
+     · 1층 A·C 날개는 줄마다 약 ±15.5° 기운 사선 줄(부채꼴: 위에서 바깥으로 퍼지고 rot 으로 좌석 타일도 회전),
+       B구역은 수평 줄(1열 6석 · 2열 11석 · 3·4열 12석 · 5·6열 13석 · 7·8열 14석 · 9·10열 15석).
+     · 1층 좌우 박스석 L·R 1~8은 도면처럼 양쪽 벽면의 세로 열, 2층 L·R 1~6도 양쪽 벽면 세로 열.
+     · 1층 12열(A 1~8 · C 1~7)은 A·C 날개 아래 도면 자리(기울기 약 7°).
+   좌석 키는 35차와 100% 동일 (1F-A1-1… · 1F-B1-1… · 1F-A12-1… · 1F-L-1…8 · 2F-D1-1… · 2F-L-1…6). */
+const DH_U = 12.5;    /* 1칸 = 공식 도면 12.5px */
+const dhP = (px) => +(px / DH_U).toFixed(2);
+/* 도면 px 좌표를 칸 단위로 옮긴다 — extra 의 dx·dy·w·h 도 px 값을 주면 함께 바꾼다 */
+const dhRow = (label, x, y, cells, extra = {}) => {
+  const e = { ...extra };
+  if (e.dx != null) e.dx = +(e.dx / DH_U).toFixed(3);
+  if (e.dy != null) e.dy = +(e.dy / DH_U).toFixed(3);
+  if (e.w != null) e.w = +(e.w / DH_U).toFixed(2);
+  if (e.h != null) e.h = +(e.h / DH_U).toFixed(2);
+  return {
+    label, labelText: '', x: dhP(x), y: dhP(y), dx: +(14.6 / DH_U).toFixed(3), dy: 0, rot: 0, w: 0.86, h: 0.66,
+    cells, ...e,
+  };
+};
+const dhWing = (label, zone, x, y, n, dx, dy, rot) => dhRow(label, x, y, seat(1, n, zone), { dx, dy, rot });
 const daehakroBig = {
   id: 'daehakro_big',
   name: '대학로예술극장 (대극장)',
@@ -2144,9 +2389,89 @@ const daehakroBig = {
   zoneNames: true,
   keyFmt: '{floor}-{zone}{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  grid: {
+    seat: { w: 0.86, h: 0.66 },
+    rowPitch: 1.15,
+    fit: { seat: 0.86, px: 9.5 },
+    stage: { shape: 'rect', x: dhP(330), y: dhP(205), w: dhP(180), h: dhP(48) },
+    zones: [
+      { text: 'A구역', x: dhP(255), y: dhP(250) },
+      { text: 'B구역', x: dhP(400), y: dhP(292) },
+      { text: 'C구역', x: dhP(588), y: dhP(250) },
+      { text: 'L', x: dhP(147), y: dhP(296) },
+      { text: 'R', x: dhP(697), y: dhP(296) },
+      { text: '2층', x: dhP(110), y: dhP(930) },
+      { text: 'D구역', x: dhP(290), y: dhP(995) },
+      { text: 'E구역', x: dhP(580), y: dhP(995) },
+      { text: 'L', x: dhP(128), y: dhP(935) },
+      { text: 'R', x: dhP(714), y: dhP(935) },
+    ],
+    anchor: { x: dhP(421), y: dhP(400) },
+  },
   floors: [
-    { label: '1층', rows: dhBig1F },
-    { label: '2층', rows: dhBig2F },
+    {
+      label: '1층',
+      rows: [
+        /* A구역(왼쪽 날개) 1~10열 — 도면 줄마다 기운 사선 */
+        dhWing('1', 'A', 212, 272, 7, 14.4, 4.2, 16.3),
+        dhWing('2', 'A', 208, 296, 7, 14.4, 4.2, 16.3),
+        dhWing('3', 'A', 204, 320, 7, 14.4, 4.2, 16.3),
+        dhWing('4', 'A', 206, 348, 7, 13.6, 3.8, 15.6),
+        dhWing('5', 'A', 202, 372, 7, 13.6, 3.8, 15.6),
+        dhWing('6', 'A', 201, 396, 7, 13.5, 3.8, 15.7),
+        dhWing('7', 'A', 211, 426, 6, 13.2, 3.6, 15.3),
+        dhWing('8', 'A', 208, 450, 6, 13.3, 3.6, 15.2),
+        dhWing('9', 'A', 204, 474, 6, 13.3, 3.6, 15.2),
+        dhWing('10', 'A', 204, 500, 6, 13.3, 3.6, 15.2),
+        /* B구역(가운데) 1~10열 — 수평 줄 */
+        dhRow('1', 385, 310, seat(1, 6, 'B'), { labelText: '1' }),
+        dhRow('2', 320, 331, seat(1, 11, 'B'), { labelText: '2' }),
+        dhRow('3', 316, 354, seat(1, 12, 'B'), { labelText: '3' }),
+        dhRow('4', 312, 380, seat(1, 12, 'B'), { labelText: '4' }),
+        dhRow('5', 308, 403, seat(1, 13, 'B'), { labelText: '5' }),
+        dhRow('6', 305, 429, seat(1, 13, 'B'), { labelText: '6' }),
+        dhRow('7', 325, 453, seat(1, 14, 'B'), { labelText: '7' }),
+        dhRow('8', 325, 478, seat(1, 14, 'B'), { labelText: '8' }),
+        dhRow('9', 319, 502, seat(1, 15, 'B'), { labelText: '9' }),
+        dhRow('10', 319, 527, seat(1, 15, 'B'), { labelText: '10' }),
+        /* C구역(오른쪽 날개) 1~10열 — A구역을 가운데(421px) 기준으로 뒤집은 좌표 */
+        dhWing('1', 'C', 543.6, 297.2, 7, 14.4, -4.2, -16.3),
+        dhWing('2', 'C', 547.6, 321.2, 7, 14.4, -4.2, -16.3),
+        dhWing('3', 'C', 551.6, 345.2, 7, 14.4, -4.2, -16.3),
+        dhWing('4', 'C', 554.4, 370.8, 7, 13.6, -3.8, -15.6),
+        dhWing('5', 'C', 558.4, 394.8, 7, 13.6, -3.8, -15.6),
+        dhWing('6', 'C', 560.0, 418.8, 7, 13.5, -3.8, -15.7),
+        dhWing('7', 'C', 565.0, 444.0, 6, 13.2, -3.6, -15.3),
+        dhWing('8', 'C', 567.5, 468.0, 6, 13.3, -3.6, -15.2),
+        dhWing('9', 'C', 571.5, 492.0, 6, 13.3, -3.6, -15.2),
+        dhWing('10', 'C', 571.5, 518.0, 6, 13.3, -3.6, -15.2),
+        /* 12열 — A 1~8 · C 1~7 (도면 자리, 기울기 약 7°) */
+        dhWing('12', 'A', 202, 608, 8, 14.7, 1.8, 7),
+        dhWing('12', 'C', 537.1, 620.6, 7, 14.7, -1.8, -7),
+        /* 좌우 박스석 L·R 1~8 — 양쪽 벽면 세로 열 */
+        dhRow('L', 147, 320, seat(1, 8), { dx: 0, dy: 24.6, w: 13, h: 11, labelText: '' }),
+        dhRow('R', 697, 320, seat(1, 8), { dx: 0, dy: 24.6, w: 13, h: 11, labelText: '' }),
+      ],
+    },
+    {
+      label: '2층',
+      rows: [
+        /* 2층 D구역(왼쪽)·E구역(오른쪽) 1~5열 — 도면처럼 약 ±10° 기운 사선 */
+        dhWing('1', 'D', 214, 1021, 14, 14.9, 2.7, 10.3),
+        dhWing('2', 'D', 184, 1042, 15, 14.9, 2.7, 10.3),
+        dhWing('3', 'D', 184, 1068, 15, 14.9, 2.7, 10.3),
+        dhWing('4', 'D', 185, 1096, 15, 14.9, 2.7, 10.3),
+        dhWing('5', 'D', 170, 1118, 16, 14.9, 2.7, 10.3),
+        dhWing('1', 'E', 463, 1043, 14, 14.9, -2.7, -10.3),
+        dhWing('2', 'E', 462, 1072, 15, 14.9, -2.7, -10.3),
+        dhWing('3', 'E', 462, 1098, 15, 14.9, -2.7, -10.3),
+        dhWing('4', 'E', 462, 1126, 15, 14.9, -2.7, -10.3),
+        dhWing('5', 'E', 462, 1154, 16, 14.9, -2.7, -10.3),
+        /* 2층 좌우 박스석 L·R 1~6 — 양쪽 벽면 세로 열 */
+        dhRow('L', 128, 957, seat(1, 6), { dx: 0, dy: 23.5, w: 13, h: 11, labelText: '' }),
+        dhRow('R', 714, 957, seat(1, 6), { dx: 0, dy: 23.5, w: 13, h: 11, labelText: '' }),
+      ],
+    },
   ],
 };
 
@@ -2327,58 +2652,32 @@ const upstage = {
       C 4열 1~2 · 5열 1~3 · 6열 1~14 · 7·8열 1~15 · 9열 1~10 · 10열 1~4
     도면 오식 2곳: 1층 A블록 8열이 1~9·11·11·12 로, 3층 A블록 6열이 4·5·7·7·9·9 로 겹쳐 인쇄돼 있어
     같은 블록의 다른 열과 이어지는 번호(1~12 · 1~10)로 바로잡았다.
-    휠체어석 w4·w5·w10 등(1층 A·C 14열, 2층 A·C 9열, 2층 B 9열)은 숫자 번호가 아니라 넣지 않았다) */
-const navOpRows = [
-  { label: '1', cells: [...blank(1), ...seat(1, 4, 'OP'), ...aisle(), ...seat(5, 15, 'OP'), ...aisle(), ...seat(16, 19, 'OP')] },
-  { label: '2', cells: [...seat(1, 5, 'OP'), ...aisle(), ...seat(6, 17, 'OP'), ...aisle(), ...seat(18, 22, 'OP')] },
-  { label: '3', cells: [...seat(1, 5, 'OP'), ...aisle(), ...seat(6, 17, 'OP'), ...aisle(), ...seat(18, 22, 'OP')] },
-];
-const nav1FA = [9, 10, 10, 11, 11, 11, 12, 12, 12, 11, 10, 9, 8, 3];
-const nav1FB = [13, 13, 14, 14, 15, 15, 16, 16, 16, 17, 17, 18, 18, 0];
-const nav1FC = nav1FA;
-const nav1FRows = [
-  ...navOpRows,
-  ...nav1FA.map((a, i) => {
-    const b = nav1FB[i];
-    const c = nav1FC[i];
-    const rowA = i === 13
-      ? [...blank(6), ...seat(1, 3, 'A'), ...blank(3)]
-      : [...blank(12 - a), ...seat(1, a, 'A')];
-    const rowB = b ? [...seat(1, b, 'B'), ...blank(18 - b)] : blank(18);
-    const rowC = i === 13
-      ? [...seat(1, 3, 'C'), ...blank(9)]
-      : [...seat(1, c, 'C'), ...blank(12 - c)];
-    return { label: String(i + 1), cells: [...rowA, ...aisle(), ...rowB, ...aisle(), ...rowC] };
-  }),
-];
-const nav2FA = [2, 2, 3, 3, 14, 14, 15, 15, 9, 4];
-const nav2FB = [0, 0, 0, 0, 16, 17, 18, 19, 0, 0];
-const nav2FRows = nav2FA.map((a, i) => {
-  const b = nav2FB[i];
-  let rowA, rowC;
-  if (i === 8) { rowA = [...blank(1), ...seat(1, a, 'A'), ...blank(15 - 1 - a)]; rowC = [...blank(15 - 1 - a), ...seat(1, a, 'C'), ...blank(1)]; }
-  else if (i === 9) { rowA = [...blank(3), ...seat(1, a, 'A'), ...blank(15 - 3 - a)]; rowC = [...blank(15 - 3 - a), ...seat(1, a, 'C'), ...blank(3)]; }
-  else { rowA = [...seat(1, a, 'A'), ...blank(15 - a)]; rowC = [...blank(15 - a), ...seat(1, a, 'C')]; }
-  let rowB;
-  if (i === 8) rowB = [...seat(1, 2, 'B'), ...blank(1), ...seat(3, 4, 'B'), ...blank(8), ...seat(9, 10, 'B'), ...blank(1), ...seat(11, 12, 'B'), ...blank(1)];
-  else if (b) { const padB = Math.floor((19 - b) / 2); rowB = [...blank(padB), ...seat(1, b, 'B'), ...blank(19 - b - padB)]; }
-  else rowB = blank(19);
-  return { label: String(i + 1), cells: [...rowA, ...aisle(), ...rowB, ...aisle(), ...rowC] };
+    휠체어석 w4·w5·w10 등(1층 A·C 14열, 2층 A·C 9열, 2층 B 9열)은 숫자 번호가 아니라 넣지 않았다)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: A·B·C 블록과 층을 전부 세로 1열로 이어 붙임):
+     · 1칸 = 공식 도면 18px · 한 줄 간격 16px · 좌석 칸 0.86×0.66칸
+     · 1층 A블록(왼쪽)은 오른쪽 끝 14.7칸 맞춤 — 앞줄이 좁고 뒤로 갈수록 왼쪽으로 넓어지는 부채꼴 계단 모양,
+       B블록(가운데)은 24.5칸 가운데 정렬(13→18석), C블록(오른쪽)은 35.3칸 왼쪽 맞춤.
+       세 블록 사이 수직 통로와 좌석 줄은 도면처럼 같은 격자에 맞춘다.
+     · OP석 3줄은 무대 앞 가운데(칸 폭 12px), 1층 14열 A·C 1~3은 도면 자리.
+     · 2·3층은 A·C 블록이 바깥 끝(왼쪽 0칸 · 오른쪽 49칸) 맞춤, B블록은 가운데 정렬.
+   좌석 키는 35차와 100% 동일 (1F-OP-1-1… · 1F-A-1-1… · 2F-A-1-1… · 3F-C-10-4 …). */
+const NAV_X0 = 92;     /* 도면 칸 기준점(px) — A블록 왼쪽 끝 */
+const NAV_COL = 18;    /* 1칸 = 공식 도면 18px */
+const NAV_Y0 = 420;    /* 1층 1열 높이(px) */
+const NAV_ROW = 16;    /* 한 줄 간격 16px */
+const navX = (px) => +((px - NAV_X0) / NAV_COL).toFixed(2);
+const navY = (py) => +((py - NAV_Y0) / NAV_COL).toFixed(2);   /* 세로도 가로와 같은 18px 단위 */
+const navRow = (label, zone, x, y, cells, extra = {}) => ({
+  label, labelText: '', x: +Number(x).toFixed(2), y: +Number(y).toFixed(2), dx: 1, dy: 0, w: 0.86, h: 0.66, cells, ...extra,
 });
-const nav3FA = [2, 3, 14, 15, 15, 10, 4, 0, 0, 0];
-const nav3FB = [0, 0, 0, 0, 17, 18, 19, 13, 0, 0];
-const nav3FC = [0, 0, 0, 2, 3, 14, 15, 15, 10, 4];
-const nav3FRows = nav3FA.map((a, i) => {
-  const b = nav3FB[i];
-  const c = nav3FC[i];
-  const rowA = a ? [...seat(1, a, 'A'), ...blank(15 - a)] : blank(15);
-  const rowC = c ? [...blank(15 - c), ...seat(1, c, 'C')] : blank(15);
-  let rowB;
-  if (i === 7) rowB = [...seat(1, 2, 'B'), ...blank(1), ...seat(3, 11, 'B'), ...blank(5), ...seat(12, 13, 'B')];
-  else if (b) rowB = [...seat(1, b, 'B'), ...blank(24 - b)];
-  else rowB = blank(24);
-  return { label: String(i + 1), cells: [...rowA, ...aisle(), ...rowB, ...aisle(), ...rowC] };
-});
+const navRowZ = (label, zone, x, y, from, to, extra = {}) => navRow(label, zone, x, y, seat(from, to, zone), extra);
+const NAV_A = [9, 10, 10, 11, 11, 11, 12, 12, 12, 11, 10, 9, 8];
+const NAV_B = [13, 13, 14, 14, 15, 15, 16, 16, 16, 17, 17, 18, 18];
+const NAV_2FA = [2, 2, 3, 3, 14, 14, 15, 15, 9, 4];
+const NAV_2FB = [0, 0, 0, 0, 16, 17, 18, 19, 0, 0];
+const NAV_3FA = [2, 3, 14, 15, 15, 10, 4, 0, 0, 0];
+const NAV_3FB = [0, 0, 0, 0, 17, 18, 19, 13, 0, 0];
+const NAV_3FC = [0, 0, 0, 2, 3, 14, 15, 15, 10, 4];
 const sacTowol = {
   id: 'sac_towol',
   name: '예술의전당 [서울] (CJ 토월극장)',
@@ -2388,10 +2687,107 @@ const sacTowol = {
   zoneNames: true,
   keyFmt: '{floor}-{zone}-{row}-{num}',
   floorMap: { '1층': '1F', '2층': '2F', '3층': '3F', 1: '1F', 2: '2F', 3: '3F' },
+  grid: {
+    seat: { w: 0.86, h: 0.66 },
+    rowPitch: 1,
+    fit: { seat: 0.86, px: 12 },
+    stage: { shape: 'rect', x: 14, y: -9.5, w: 22, h: 1.8 },
+    zones: [
+      { text: 'OP석', x: navX(470), y: navY(296) - 0.5 },
+      { text: 'A블록', x: 7, y: -1.5 },
+      { text: 'B블록', x: 24.5, y: -1.5 },
+      { text: 'C블록', x: 42, y: -1.5 },
+      { text: '2층', x: 24.5, y: navY(685) - 0.9 },
+      { text: 'A블록', x: 7, y: navY(685) - 0.9 },
+      { text: 'B블록', x: 24.5, y: navY(685) - 0.9 },
+      { text: 'C블록', x: 42, y: navY(685) - 0.9 },
+      { text: '3층', x: 24.5, y: navY(887) - 0.9 },
+      { text: 'A블록', x: 7, y: navY(887) - 0.9 },
+      { text: 'B블록', x: 24.5, y: navY(887) - 0.9 },
+      { text: 'C블록', x: 42, y: navY(887) - 0.9 },
+    ],
+    anchor: { x: 24.5, y: 6 },
+  },
   floors: [
-    { label: '1층', rows: nav1FRows },
-    { label: '2층', rows: nav2FRows },
-    { label: '3층', rows: nav3FRows },
+    {
+      label: '1층',
+      rows: [
+        /* OP석 3줄 — 1열 1~4 | 5~15 | 16~19 · 2·3열 1~5 | 6~17 | 18~22 (칸 폭 12px) */
+        navRowZ('1', 'OP', navX(352), navY(312), 1, 4, { dx: 0.667, w: 0.58 }),
+        navRowZ('1', 'OP', navX(420), navY(312), 5, 15, { dx: 0.667, w: 0.58 }),
+        navRowZ('1', 'OP', navX(567), navY(312), 16, 19, { dx: 0.667, w: 0.58 }),
+        navRowZ('2', 'OP', navX(309), navY(330), 1, 5, { dx: 0.667, w: 0.58 }),
+        navRowZ('2', 'OP', navX(420), navY(330), 6, 17, { dx: 0.667, w: 0.58 }),
+        navRowZ('2', 'OP', navX(570), navY(330), 18, 22, { dx: 0.667, w: 0.58 }),
+        navRowZ('3', 'OP', navX(309), navY(345), 1, 5, { dx: 0.667, w: 0.58 }),
+        navRowZ('3', 'OP', navX(420), navY(345), 6, 17, { dx: 0.667, w: 0.58 }),
+        navRowZ('3', 'OP', navX(570), navY(345), 18, 22, { dx: 0.667, w: 0.58 }),
+        /* A블록 1~13열(오른쪽 끝 14.7칸) · B블록 1~13열(가운데 24.5칸) · C블록 1~13열(왼쪽 35.3칸) */
+        ...NAV_A.map((a, i) => {
+          const y = i;
+          const b = NAV_B[i];
+          return [
+            navRowZ(String(i + 1), 'A', 14.7 - (a - 1), y, 1, a, { labelText: String(i + 1) }),
+            navRowZ(String(i + 1), 'B', 24.5 - (b - 1) / 2, y, 1, b, { labelText: '' }),
+            navRowZ(String(i + 1), 'C', 35.3, y, 1, a, { labelText: '' }),
+          ];
+        }).flat(),
+        /* 14열 — A 1~3 (도면 자리 265px) · C 1~3 (728px) */
+        navRowZ('14', 'A', 9.6, 13, 1, 3),
+        navRowZ('14', 'C', 35.3, 13, 1, 3),
+      ],
+    },
+    {
+      label: '2층',
+      rows: (() => {
+        const rows = [];
+        for (let i = 0; i < 10; i += 1) {
+          const y = navY(685 + i * NAV_ROW);
+          const a = NAV_2FA[i];
+          const b = NAV_2FB[i];
+          if (a) {
+            const ax = i === 8 ? 6.06 : i === 9 ? 9.1 : 0;
+            rows.push(navRowZ(String(i + 1), 'A', ax, y, 1, a, { labelText: String(i + 1) }));
+          }
+          if (i === 8) {
+            /* B 9열 — 1~2 | 3~4 | 9~10 | 11~12 (그 사이 휠체어 w5·w7·w8 자리) */
+            rows.push(navRow('9', 'B', 15.0, y, [
+              ...seat(1, 2, 'B'), ...blank(2), ...seat(3, 4, 'B'), ...blank(10), ...seat(9, 10, 'B'), ...blank(1), ...seat(11, 12, 'B'),
+            ], { labelText: '' }));
+          } else if (b) {
+            const right = 32.9;
+            rows.push(navRowZ(String(i + 1), 'B', right - (b - 1), y, 1, b, { labelText: '' }));
+          }
+          if (a) {
+            const cx = i === 8 ? 35.9 : i === 9 ? 37.9 : 49.0 - (a - 1);
+            rows.push(navRowZ(String(i + 1), 'C', cx, y, 1, a, { labelText: '' }));
+          }
+        }
+        return rows;
+      })(),
+    },
+    {
+      label: '3층',
+      rows: (() => {
+        const rows = [];
+        for (let i = 0; i < 10; i += 1) {
+          const y = navY(887 + i * NAV_ROW);
+          const a = NAV_3FA[i];
+          const b = NAV_3FB[i];
+          const c = NAV_3FC[i];
+          if (a) rows.push(navRowZ(String(i + 1), 'A', i === 5 ? 5.11 : i === 6 ? 9.06 : 0, y, 1, a, { labelText: String(i + 1) }));
+          if (b) {
+            const bx = i === 4 ? 16.9 : i === 5 ? 16.9 : i === 6 ? 15.7 : 15.0;
+            rows.push(navRowZ(String(i + 1), 'B', bx, y, 1, b, { labelText: '' }));
+          }
+          if (c) {
+            const cx = i === 3 ? 47 : i === 4 ? 46 : i === 5 ? 35.9 : i === 6 ? 34.8 : i === 7 ? 34.8 : i === 8 ? 35.9 : 37.9;
+            rows.push(navRowZ(String(i + 1), 'C', cx, y, 1, c, { labelText: a ? '' : String(i + 1) }));
+          }
+        }
+        return rows;
+      })(),
+    },
   ],
 };
 
@@ -2839,8 +3235,16 @@ const ninejin2 = {
 /* 대학로 스카이씨어터 (2관(5층 구 JK아트홀)) — 139석
    (catalog/seatmaps/naibyeol-grade.jpg(2026-04 MUSEat 공식 X · 나의 별) — 번호가 적힌 도면.
     A~H열 16석이 2구역(좌) 16~13 | 1구역(중앙) 12~5 | 3구역(우) 4~1 순서로 오른쪽이 1번이다.
-    I열은 왼쪽 11~8 네 자리, 그 아래 판매보류석 줄은 7~1 일곱 자리 — 번호가 이어져 I열 7~1번으로 두었다.
-    판매보류석도 번호가 있는 좌석이라 그대로 담았다) */
+    I열은 11~8과 판매보류석 줄 7~1로 나뉘어 인쇄돼 있으나 I열 11~1 한 줄이다.
+    판매보류석도 번호가 있는 좌석이라 그대로 담았다)
+   v3 · 36차 — 공식 도면 1:1 격자(grid) 재배치(이전: I열 11~8 · 7~1 이 두 행으로 쪼개져 세로로 쌓임
+    → 공식: A~H열 4석|8석|4석 세 블록 가로 병렬, I열 11~1을 한 행으로 복원):
+     · 1칸 = 공식 도면 46px · 한 줄 간격 41.4px(≈0.9칸) · 좌석 칸 0.87×0.82칸
+     · 왼쪽 블록(16~13) 4칸 · 가운데 블록(12~5) 8칸 · 오른쪽 블록(4~1) 4칸 — 블록 사이 2.25칸 통로
+     · I열 11~8은 왼쪽 블록 4칸, 7~1은 가운데 오른쪽 끝~오른쪽 블록 자리(도면처럼 7~1 일곱 칸이 이어짐)에
+       두어 11~1을 한 줄로 복원했다.
+   좌석 키는 35차와 100% 동일 (A-16…A-1 · I-11…I-1). */
+const skyRow = (label, y, cells) => ({ label, labelText: '', x: 0, y: +y.toFixed(2), dx: 1, dy: 0, cells });
 const skyTheater2 = {
   id: 'sky_theater_2',
   name: '대학로 스카이씨어터 (2관)',
@@ -2849,12 +3253,26 @@ const skyTheater2 = {
   matchRule: { include: ['스카이씨어터'], exclude: ['1관'], hall: '2관' },
   zoneNames: false,
   keyFmt: '{row}-{num}',
+  grid: {
+    seat: { w: 0.87, h: 0.82 },
+    rowPitch: 0.9,
+    fit: { seat: 0.87, px: 12 },
+    stage: { shape: 'rect', x: -0.49, y: -3.16, w: 18.59, h: 1.11 },
+    zones: [
+      { text: '2구역', x: 1.5, y: -1.15 },
+      { text: '1구역', x: 8.7, y: -1.15 },
+      { text: '3구역', x: 16, y: -1.15 },
+    ],
+    anchor: { x: 8.74, y: 4 },
+  },
   floors: [{
     label: '1층',
     rows: [
-      ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((l) => ({ label: l, cells: [...seat(16, 13), ...aisle(), ...seat(12, 5), ...aisle(), ...seat(4, 1)] })),
-      { label: 'I', cells: [...seat(11, 8), ...aisle(), ...blank(8), ...aisle(), ...blank(4)] },
-      { label: 'I', cells: [...blank(9), ...seat(7, 1)] },
+      ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((l, i) => skyRow(l, i * 0.9, [
+        ...seat(16, 13), ...blank(2.25), ...seat(12, 5), ...blank(2.25), ...seat(4, 1),
+      ])),
+      /* I열 11~1 — 한 줄로 복원: 11~8 왼쪽 블록 · 7~5 가운데 오른쪽 끝 · 4~1 오른쪽 블록 */
+      skyRow('I', 8 * 0.9, [...seat(11, 8), ...blank(7.5), ...seat(7, 1)]),
     ],
   }],
 };
