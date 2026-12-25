@@ -74,21 +74,26 @@
   <main class="main">
     <!-- ── 달력 ─────────────────────────────────────────────────── -->
     <section class="panel" id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
+      <!-- v3 · 21차 — 달력 상단을 2줄로 정리한다.
+           1줄: ‹ 2026년 12월 ›  +  ＋ 일정 추가(오른쪽)
+           2줄: 🎭 공연정보 · 🔄 새로고침 · 📋 요청함(관리자 모드에서만) -->
       <div class="cal-toolbar">
-        <div class="month-nav">
-          <button type="button" class="icon-btn sm" id="btnPrevMonth" aria-label="이전 달">‹</button>
-          <button type="button" class="month-label" id="btnThisMonth" title="이번 달로">2026년 12월</button>
-          <button type="button" class="icon-btn sm" id="btnNextMonth" aria-label="다음 달">›</button>
+        <div class="cal-top">
+          <div class="month-nav">
+            <button type="button" class="icon-btn sm" id="btnPrevMonth" aria-label="이전 달">‹</button>
+            <button type="button" class="month-label" id="btnThisMonth" title="이번 달로">2026년 12월</button>
+            <button type="button" class="icon-btn sm" id="btnNextMonth" aria-label="다음 달">›</button>
+          </div>
+          <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
         </div>
         <div class="cal-actions">
           <button type="button" class="btn soft sm" id="btnShowsCal">🎭 공연정보</button>
-          <!-- v3 · 9차 — 메인 화면에서도 바로 최신 정보를 받도록 추가. 작품 상세의 🔄 최신 정보 동기화 버튼과 같은 핸들러(refreshLatest)를 쓴다. -->
-          <button type="button" class="btn soft sm sp-refresh" id="btnSyncMain" aria-label="최신 정보 동기화" title="공용 DB의 최신 공연 정보로 새로 고치기"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">최신 정보 동기화</span></button>
+          <!-- v3 · 9차 — 메인 화면에서도 바로 최신 정보를 받도록 추가. 작품 상세의 🔄 새로고침 버튼과 같은 핸들러(refreshLatest)를 쓴다. -->
+          <button type="button" class="btn soft sm sp-refresh" id="btnSyncMain" aria-label="새로고침" title="공용 DB의 최신 공연 정보로 새로 고치기"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">새로고침</span></button>
           <!-- 66차 — 달력 위 `📮 업데이트 요청` 은 없앴다. 요청 창구는 공연정보 화면으로 모았다
                (사용자 모드: 목록의 `📮 공연 등록 요청` · 작품 상세의 `📮 업데이트 요청`).
                📋 요청함은 관리자 모드에서만 보인다. -->
           <button type="button" class="btn ghost sm" id="btnRequestInbox" aria-label="요청함" hidden>📋 요청함</button>
-          <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
         </div>
       </div>
 
@@ -296,7 +301,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 20차 수정</span>
+    <span>연뮤 정산판 v3 · 21차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>

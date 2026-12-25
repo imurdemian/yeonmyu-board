@@ -10369,7 +10369,7 @@ function spHeroHTML(show) {
       ${mine}
     </div>
     <div class="sp-tools">
-      <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="최신 정보 동기화"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">최신 정보 동기화</span></button>
+      <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="새로고침" title="공용 DB의 최신 공연 정보로 새로 고치기"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">새로고침</span></button>
       ${seatChip}
     </div>
     ${/* 65차 — 사용자 모드에서도 보이는 📮 업데이트 요청. 위의 두 버튼 줄이 좁아(390px) 한 줄을 따로 쓴다. */ ''}
