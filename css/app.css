@@ -487,8 +487,10 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
 
 .cal-legend {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
+  align-items: center;
+  gap: 4px 12px;
   padding: 9px 4px 1px;
   border-top: 1px solid var(--border);
   margin-top: 8px;
@@ -496,6 +498,17 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
 .cal-legend .lg {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 10.5px; color: var(--text-sub); font-weight: 600;
+  white-space: nowrap;
+}
+/* v3 · 32차 — 범례의 친구 일정 미니 이니셜 배지(달력 우상단 배지와 같은 모양) */
+.cal-legend .lg-fb {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 12px; height: 12px; flex: 0 0 auto;
+  border-radius: 4px;
+  background: #0f9d8f;
+  color: #fff;
+  font-style: normal; font-size: 8px; font-weight: 800; line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 /* ── 이번 달 요약 ─────────────────────────────────────────────────── */
@@ -4228,40 +4241,49 @@ button.seat-g.done > b.sg-n, button.seat-g.soon > b.sg-n { color: #fff; }
 /* =========================================================================
    56차 — 친구 관극 일정 공유·비교 (👥 친구 일정)
    내 일정(포스터 카드·시간 칩)과 섞이지 않게, 친구 일정은 **색 점·점선 카드**로
-   구분한다. 달력 칸에는 친구별 색 점(최대 3명 + n), 그날 일정에는 이름표 줄.
+   구분한다. 달력 칸에는 친구별 이니셜 미니 배지(최대 2명 + n), 그날 일정에는 이름표 줄.
    ========================================================================= */
 
-/* ── 달력 칸: 친구 색 점 ───────────────────────────────────────────── */
+/* ── 달력 칸 우상단: 친구 이니셜 미니 배지 (v3 · 32차) ────────────────
+   내 일정(하단 시간 칩)과 자리·모양을 모두 분리한다. 칸 너비가 46px 로 좁아
+   우상단 기준으로 한 줄에 1명씩 세로로 쌓고(최대 2명 + `+n`), 날짜 숫자를 가리지 않는다. */
 .cell-friends {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
+  top: 4px;
+  right: 4px;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  pointer-events: none;
+}
+.cell-friends .fb {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 1px 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 0 1px rgba(20, 19, 16, 0.08);
-  line-height: 1;
-}
-.cell-friends i {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-}
-.cell-friends b {
-  font-size: 7px;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 8px;
   font-weight: 800;
-  color: #46505c;
+  line-height: 1;
   letter-spacing: -0.02em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
-html[data-theme="dark"] .cell-friends { background: rgba(18, 17, 16, 0.82); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
-html[data-theme="dark"] .cell-friends b { color: #f2f0e8; }
-/* 친구 점 줄이 아래에 있으니 시간 칩을 한 줄 위로 — 서로 가리지 않게 */
-.cell.has-friends .cell-times { bottom: 15px; }
+.cell-friends .fb.more {
+  width: auto;
+  min-width: 12px;
+  padding: 0 2px;
+  background: #4b5563;
+  font-size: 7.5px;
+  font-variant-numeric: tabular-nums;
+}
+/* 친구가 있는 날은 날짜 숫자를 왼쪽으로 — 포스터 없는 날의 가운데 숫자와 배지가 겹치지 않게 */
+.cell.has-friends:not(.has-art) .num { align-self: flex-start; margin-left: 2px; }
+/* 내 일정 2건 이상 표시(cell-cnt)는 날짜 숫자 아래로 내려 친구 배지와 겹치지 않게 */
+.cell.has-art.has-friends .cell-cnt { top: 24px; right: auto; left: 3px; }
 
 /* ── 그날 일정: 친구 일정 줄 ──────────────────────────────────────── */
 .friend-day { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }

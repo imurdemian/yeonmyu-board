@@ -14138,17 +14138,23 @@ function friendsByDate() {
   return map;
 }
 
-/* 달력 칸 — 친구별 색 점 최대 3개(사람 기준·중복 없이) + `+n` */
+/* v3 · 32차 — 달력 칸 우상단 미니 이니셜 배지(사람 기준·중복 없이 최대 2명) + `+n`
+   별명 첫 글자(이모지·서로게이트 쌍 안전), 별명이 없으면 '친구' → '친'. */
+function friendInitialOf(friend) {
+  const nick = String((friend && friend.nickname) || '친구').trim() || '친구';
+  return Array.from(nick)[0] || '친';
+}
+
 function cellFriendDotsHTML(entries) {
   if (!entries || !entries.length) return '';
   const people = [];
   for (const { friend } of entries) {
     if (!people.some((p) => p.code === friend.code)) people.push(friend);
   }
-  const shown = people.slice(0, 3);
+  const shown = people.slice(0, 2);
   const more = people.length - shown.length;
-  const dots = shown.map((f) => `<i style="background:${friendColorHex(f.color)}"></i>`).join('');
-  return `<span class="cell-friends" aria-hidden="true">${dots}${more > 0 ? `<b>+${more}</b>` : ''}</span>`;
+  const badges = shown.map((f) => `<b class="fb" style="background:${friendColorHex(f.color)}">${esc(friendInitialOf(f))}</b>`).join('');
+  return `<span class="cell-friends" aria-hidden="true">${badges}${more > 0 ? `<b class="fb more">+${more}</b>` : ''}</span>`;
 }
 
 /* 그날 일정 카드 아래 — 친구 일정 줄 (내 카드와 색·모양을 달리한다) */
