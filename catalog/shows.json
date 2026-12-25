@@ -69113,7 +69113,31 @@
         "주성중": "./assets/actors/show-pf305670-29.webp",
         "김명희": "./assets/actors/show-pf305670-30.webp",
         "장예원": "./assets/actors/show-pf305670-31.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "rnj-grade",
+          "label": "등급별 좌석배치도 (SEAT PLAN)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "VIP석 · R석 · S석 · A석 · 사석",
+          "src": "./catalog/seatmaps/rnj-grade.jpg",
+          "sourceUrl": "https://x.com/musical_rnj/status/2115039913557336418",
+          "sourceLabel": "뮤지컬 로미오와 줄리엣 공식 X · 1st TICKET OPEN 안내 (2026-10-27)",
+          "note": "한전아트센터. 1층 A~R열(5블록)과 양 측면 J·K박스(1~8), 2층 A~I열. 1층 좌·중앙·우 장애우석 표시. VIP석(연두)·R석(하늘색)·S석(분홍)·A석(노랑)·사석(회색)."
+        },
+        {
+          "id": "rnj-vendor",
+          "label": "예매처별 좌석배치도 (SEAT PLAN)",
+          "kind": "vendor",
+          "vendor": "NOL · 티켓링크 · 예스24티켓",
+          "grades": "예매처별 좌석 구분 · 사석",
+          "src": "./catalog/seatmaps/rnj-vendor.jpg",
+          "sourceUrl": "https://x.com/musical_rnj/status/2115039913557336418",
+          "sourceLabel": "뮤지컬 로미오와 줄리엣 공식 X · 1st TICKET OPEN 안내 (2026-10-27)",
+          "note": "예매처별 배정 좌석. NOL(노랑)·티켓링크(분홍)·예스24(초록), 사석(회색). 1층 A~R열·2층 A~I열."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf306377",
@@ -74137,7 +74161,20 @@
         "윤연준": "./assets/actors/show-pf304931-03.webp",
         "최민석": "./assets/actors/show-pf304931-04.webp"
       },
-      "venueId": "sanullim_small"
+      "venueId": "sanullim_small",
+      "seatMapImages": [
+        {
+          "id": "sanletter-seatmap",
+          "label": "소극장 산울림 좌석배치도",
+          "kind": "vendor",
+          "vendor": "NOL티켓 · 예스24티켓",
+          "grades": "전석 동일가 (50,000원) · 예매처별 좌석 구분",
+          "src": "./catalog/seatmaps/sanletter-seatmap.jpg",
+          "sourceUrl": "https://x.com/tcSanwoollim/status/2115644957533049143",
+          "sourceLabel": "극단 소극장 산울림 공식 X · 티켓 오픈 안내 (2026-10-29)",
+          "note": "소극장 산울림. 무대를 둘러싼 A~E열(A 1~20번, B 1~23번, C 1~24번, D 1~21번, E 1~2번). NOL 티켓(분홍)은 무대 기준 왼쪽~중앙, YES24 티켓(연두)은 중앙~오른쪽 좌석입니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf305676",
@@ -83016,7 +83053,31 @@
         "이다솜": "./assets/actors/k-pf305499-13.webp",
         "이소연": "./assets/actors/k-pf305499-14.webp"
       },
-      "venueId": "plus_theater"
+      "venueId": "plus_theater",
+      "seatMapImages": [
+        {
+          "id": "feng-grade",
+          "label": "등급별 좌석배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 휠체어석 · 판매보류석",
+          "src": "./catalog/seatmaps/feng-grade.jpg",
+          "sourceUrl": "https://x.com/companyrang/status/2115307922842583289",
+          "sourceLabel": "주식회사 랑 공식 X · 프리뷰 티켓오픈 안내 (2026-10-28)",
+          "note": "플러스씨어터. 1F A~O열, 2F P~T열. R석(1F, 보라)·S석(2F, 연두)·휠체어석(주황 W, A열 3·4·16·17번)·판매보류석(회색). 판매보류석은 무대 설치 상황에 따라 추후 오픈될 수 있습니다."
+        },
+        {
+          "id": "feng-vendor",
+          "label": "예매처별 좌석배치도",
+          "kind": "vendor",
+          "vendor": "티켓링크 · 예스24티켓",
+          "grades": "예매처별 좌석 구분 · 휠체어석 · 판매보류석",
+          "src": "./catalog/seatmaps/feng-vendor.jpg",
+          "sourceUrl": "https://x.com/companyrang/status/2115307922842583289",
+          "sourceLabel": "주식회사 랑 공식 X · 프리뷰 티켓오픈 안내 (2026-10-28)",
+          "note": "예매처별 배정 좌석. 티켓링크(분홍)·예스24(하늘색), 휠체어석(주황 W, A열 3·4·16·17번), 판매보류석(회색). 1F A~O열, 2F P~T열."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf307918",
@@ -134528,7 +134589,20 @@
         "도유현": "./assets/actors/show-pf294747-11.webp",
         "조은성": "./assets/actors/show-pf294747-12.webp"
       },
-      "castNote": "4역 12인 캐스팅 — 공식 X @rnbtheatre_kr 프로필 포스터(6/25)·캐스팅 스케줄(프리뷰·1차·2차·마지막)·캐스팅 변경 공지(9/15)로 확인. 캐스팅 변경 반영: 10/1(목) 20:00 야코포 조은성→도유현, 10/2(금) 20:00 야코포 도유현→조은성. 캐릭터 프로필 칩은 공식 프로필 포스터(6/25) 12인에서 1인 1칩으로 크롭했다. 이벤트는 기존 4건(남작의 초상 포토카드·Good-Bye Time Sale·굿바이 물품 증정·마지막 공연 무대인사)을 유지하고, 티켓오픈 4회·티저/카페/SNS/공연시선/후기 이벤트·GV·첫공 무대인사·쿠폰팩·커튼콜/스페셜 커튼콜·포토카드/엽서/악보 증정·더블 적립 위크·하이터치·기간 한정 특가·NOL DAY/당근/타임티켓/광복절/가을 문화 나들이·추석 할인을 추가해 정리했다. 상시·대상 할인(청소년 30%·청년문화예술패스 35%), 당일 공연 할인(8/21~23·9/11~13·9/24~27·10/8~11·10/15·10/17), 공연 실황 촬영 안내는 제외했고, 재관람 카드·실황 OST 관련 공지는 revisit-cards.json에 별도 보관했다."
+      "castNote": "4역 12인 캐스팅 — 공식 X @rnbtheatre_kr 프로필 포스터(6/25)·캐스팅 스케줄(프리뷰·1차·2차·마지막)·캐스팅 변경 공지(9/15)로 확인. 캐스팅 변경 반영: 10/1(목) 20:00 야코포 조은성→도유현, 10/2(금) 20:00 야코포 도유현→조은성. 캐릭터 프로필 칩은 공식 프로필 포스터(6/25) 12인에서 1인 1칩으로 크롭했다. 이벤트는 기존 4건(남작의 초상 포토카드·Good-Bye Time Sale·굿바이 물품 증정·마지막 공연 무대인사)을 유지하고, 티켓오픈 4회·티저/카페/SNS/공연시선/후기 이벤트·GV·첫공 무대인사·쿠폰팩·커튼콜/스페셜 커튼콜·포토카드/엽서/악보 증정·더블 적립 위크·하이터치·기간 한정 특가·NOL DAY/당근/타임티켓/광복절/가을 문화 나들이·추석 할인을 추가해 정리했다. 상시·대상 할인(청소년 30%·청년문화예술패스 35%), 당일 공연 할인(8/21~23·9/11~13·9/24~27·10/8~11·10/15·10/17), 공연 실황 촬영 안내는 제외했고, 재관람 카드·실황 OST 관련 공지는 revisit-cards.json에 별도 보관했다.",
+      "seatMapImages": [
+        {
+          "id": "boysportrait-seatmap",
+          "label": "좌석 배치도",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · A석",
+          "src": "./catalog/seatmaps/boysportrait-seatmap.jpg",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26008698",
+          "sourceLabel": "NOL티켓 상품 상세 · 좌석 배치도",
+          "note": "티오엠씨어터 2관. B구역(좌측 사선)·C구역(중앙)·D구역(우측 사선) 3구역. B·D구역 1~7열(1~11번대), C구역 1~6열(1~25번대). R석(진청록)·S석(하늘색)·A석(보라)."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf294244",
@@ -251659,7 +251733,20 @@
         "이준겸": "./assets/actors/show-pf295831-14.webp",
         "곽명진": "./assets/actors/show-pf295831-15.webp"
       },
-      "venueId": "daloreum"
+      "venueId": "daloreum",
+      "seatMapImages": [
+        {
+          "id": "galmaegi-dal-seatmap",
+          "label": "달오름극장 좌석배치도",
+          "kind": "grade",
+          "vendor": "국립극장",
+          "grades": "좌석 등급 구분 없음 (달오름극장 좌석배치도)",
+          "src": "./catalog/seatmaps/galmaegi-dal-seatmap.png",
+          "sourceUrl": "https://www.ntok.go.kr/ntok/cm/cntnts/cntntsView.do?mi=21235&cntntsId=2547",
+          "sourceLabel": "국립극장 공식 홈페이지 · 달오름극장 좌석배치도",
+          "note": "국립극장 달오름극장. 1층 A~M열(A·B·C구역), 2층 A~F열. 1층 350석·2층 162석 총 512석(휠체어석 6석 포함). 좌석 등급 색상 구분은 없습니다."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf298137",
@@ -475533,7 +475620,20 @@
         "김경록": "./assets/actors/show-pf309292-08.webp",
         "곽민수": "./assets/actors/show-pf309292-09.webp"
       },
-      "castNote": "2027 앵콜 공연 별도 등록(기존 2026 시즌 show_cat_k-pf298171 과 분리). 배역은 오셀로(고훈정·박규원·박정원·김지온) / 이아고(양지원·최석진·홍승안·김경록·곽민수) 2역 9인. KOPIS PF309292 · NOL 26017782 · 티켓링크 67711. 회차 19건은 1차 티켓오픈(1/14~1/31) 캐스팅 스케줄 이미지와 예매처 캐스팅 캘린더(플앱)를 대조해 전사. 전기간 참여 아닌 출연진의 배우별 상세 출연 일정은 제작사 추후 공지 예정(12/9 공지). 캐릭터 프로필은 공식 X 프로필 사진 공개(2026-12-10) 9건의 2장 중 얼굴이 큰 컷으로 144×144 WebP 생성. 재관람 카드 혜택 안내(2026-12-14)는 이벤트가 아니라 revisit-cards.json 에 별도 기록."
+      "castNote": "2027 앵콜 공연 별도 등록(기존 2026 시즌 show_cat_k-pf298171 과 분리). 배역은 오셀로(고훈정·박규원·박정원·김지온) / 이아고(양지원·최석진·홍승안·김경록·곽민수) 2역 9인. KOPIS PF309292 · NOL 26017782 · 티켓링크 67711. 회차 19건은 1차 티켓오픈(1/14~1/31) 캐스팅 스케줄 이미지와 예매처 캐스팅 캘린더(플앱)를 대조해 전사. 전기간 참여 아닌 출연진의 배우별 상세 출연 일정은 제작사 추후 공지 예정(12/9 공지). 캐릭터 프로필은 공식 X 프로필 사진 공개(2026-12-10) 9건의 2장 중 얼굴이 큰 컷으로 144×144 WebP 생성. 재관람 카드 혜택 안내(2026-12-14)는 이벤트가 아니라 revisit-cards.json 에 별도 기록.",
+      "seatMapImages": [
+        {
+          "id": "osello-seatmap",
+          "label": "SEAT GUIDE",
+          "kind": "vendor-grade",
+          "vendor": "NOL · 티켓링크",
+          "grades": "R석 · S석 · A석 · 휠체어석",
+          "src": "./catalog/seatmaps/osello-seatmap.jpg",
+          "sourceUrl": "https://x.com/newpro_OI/status/2132347371325706275",
+          "sourceLabel": "뮤지컬 오셀로와 이아고 공식 X · 1차 티켓 오픈 안내 (2026-12-14)",
+          "note": "NOL 씨어터 대학로 우리투자증권홀. 객석 1층 1~14열, 객석 2층 1~5열. NOL R석(빨강)·S석(분홍)·A석(베이지), 티켓링크 R석(청록)·S석(연두)·A석(파랑). 1층 1열 중앙(12~15번 자리)에 휠체어석 표시."
+        }
+      ]
     },
     {
       "id": "show_cat_k-pf309295",
