@@ -6936,7 +6936,20 @@
         "홍성원": "./assets/actors/surewheel-14.webp",
         "황건우": "./assets/actors/surewheel-15.webp",
         "황만익": "./assets/actors/surewheel-16.webp"
-      }
+      },
+      "seatMapImages": [
+        {
+          "id": "subaseo-seatmap",
+          "label": "좌석배치도 (SEATING CHART)",
+          "kind": "grade",
+          "vendor": "공통",
+          "grades": "R석 · S석 · 판매보류석",
+          "src": "./catalog/seatmaps/subaseo-seatmap.png",
+          "sourceUrl": "https://pickspot.kr/information/%EC%88%98%EB%A0%88%EB%B0%94%ED%80%B4-%EC%95%84%EB%9E%98%EC%84%9C-2/",
+          "sourceLabel": "픽스포트 공연 큐레이션 노트(SH아트홀 SEATING CHART)",
+          "note": "1층 A·B·C구역(R석) / 2층 D·E구역(S석) / 판매보류석 포함 · 판매보류석은 추후 좌석 상황에 따라 오픈될 수 있음"
+        }
+      ]
     },
     {
       "id": "show_cat_narcissus",
