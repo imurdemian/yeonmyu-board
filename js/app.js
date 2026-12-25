@@ -17769,10 +17769,13 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
       if (!mark) return `<span class="seat-g" style="${style}" aria-hidden="true">${inner}</span>`;
       return `<button type="button" class="seat-g ${mark.kind}" data-seat="${esc(seat.key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}" style="${style}">${inner}</button>`;
     }).join('');
-    const zoneKey = grid.zoneLabels.map((z) => z.text.replace(/구역$/, '')).join(' · ');
+    /* v3 · 33차 — 구역 이름이 한 글자(A·B·C)일 때만 뒤에 '구역'을 붙인다(1F A·테이블석·2층처럼 이미 이름인 구역은 그대로) */
+    const zoneTexts = grid.zoneLabels.map((z) => z.text.replace(/구역$/, ''));
+    const zoneKey = zoneTexts.join(' · ');
+    const zoneUnit = zoneKey && zoneTexts.every((t) => /^[A-Za-z]$/.test(t));
     return `
       <div class="seatmap-floor">
-        <div class="seat-floor-label"><span class="seat-floor-pill">${esc((layout.floors[0] || {}).label || '객석')}</span>${zoneKey ? `<span class="arc-zone-key">${esc(zoneKey)}구역</span>` : ''}</div>
+        <div class="seat-floor-label"><span class="seat-floor-pill">${esc((layout.floors[0] || {}).label || '객석')}</span>${zoneKey ? `<span class="arc-zone-key">${esc(zoneKey)}${zoneUnit ? '구역' : ''}</span>` : ''}</div>
         <div class="seatmap-scroll"><div class="seatmap-grid" style="width:${grid.width}px;height:${grid.height}px">
           <span class="grid-anchor" style="left:${grid.anchor.x}px;top:${grid.anchor.y}px" aria-hidden="true"></span>
           ${stageHTML}${zoneHTML}${rowLabelHTML}${wheelHTML}${seatsHTML}

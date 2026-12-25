@@ -508,19 +508,43 @@ const linkthespace1 = {
    · 일반석 1층: E~N열 (E열 2~20번 / F·H·J·L·N열은 16번 없음 · 나머지 1~21번)
    · 일반석 2층: O열 1~21번 · P열 3~20번 · Q열 3~19번
    · 발코니석: 좌(L)·우(R) 각 1~12번
-   공식 도면의 판매보류석(E열 2·3번, 발코니 1~3번)도 도면에 그려진 자리 그대로 담는다. */
+   공식 도면의 판매보류석(E열 2·3번, 발코니 1~3번)도 도면에 그려진 자리 그대로 담는다.
+
+   v3 · 33차 — 공식 도면 좌표 1:1 격자(grid) 재배치(이전 표 모양 → 도면과 같은 좌표):
+     · 무대석(STAGE 박스 안): 왼쪽에 테이블석 2×4쌍(1~16 | 17~32, 네 묶음 사이 한 줄 여백)
+       가운데 STAGE 자리, 오른쪽에 바스툴석(1~6 세로 · 7~11 세로 · 12~14 는 11 오른쪽 가로 · 15~18 아래 가로)
+     · 1층 E~N열 위 정중앙에 일렬석 S열(5~14번 바로 위)
+     · 발코니석 L·R — 1층 양옆 세로 12줄(1번은 S열 한 줄 위, 2번은 S열, 12번은 N열 높이)
+     · 2층 O~Q열
+   좌석 키는 32차와 100% 동일 — 무대석은 열 이름이 '테이블석'·'바스툴석'(세로줄도 같은 열 이름),
+   발코니석은 층 '발코니석' + 열 '발코니L'·'발코니R' 그대로라 STG--테이블석-1 · BAL--발코니L-1 … 이 바뀌지 않는다.
+   같은 '테이블석'·'바스툴석' 열이 여러 줄이라 이름은 한 줄에만 보이고 나머지 줄은 labelText: '' 로 숨긴다. */
+const LGU_P = 0.688;   /* 한 줄 간격 — 공식 도면 열 간격 21.5px 기준(좌석 폭 1단위) */
+const LGU_TOP = -8.66; /* 테이블석 첫 묶음 윗줄 — S열(0)에서 12.6줄 위(공식 도면 162px) */
+/* 테이블석 세로 한 줄 — 2×2 네 묶음을 두 칸씩 내려오며, 묶음 사이는 한 줄 여백 */
+const lguTableCol = (x, n0, named) => ({
+  label: '테이블석', ...(named ? {} : { labelText: '' }),
+  x, y: LGU_TOP, dx: 0, dy: LGU_P,
+  cells: [
+    { num: n0 }, { num: n0 + 2 }, { gap: 1 },
+    { num: n0 + 4 }, { num: n0 + 6 }, { gap: 1 },
+    { num: n0 + 8 }, { num: n0 + 10 }, { gap: 1 },
+    { num: n0 + 12 }, { num: n0 + 14 },
+  ],
+});
+const lguRow = (label, y, cells) => ({ label, x: 0, y, dx: 1, dy: 0, cells });
 const lguGeneralRows = [
-  { label: 'S', cells: [...blank(4), ...seat(1, 10, null), ...blank(7)] }, // 일렬석 (S열 1~10번)
-  { label: 'E', cells: [...blank(1), ...seat(2, 20), ...blank(1)] },
-  { label: 'F', cells: [...seat(1, 15), ...blank(1), ...seat(17, 21)] },
-  { label: 'G', cells: seat(1, 21) },
-  { label: 'H', cells: [...seat(1, 15), ...blank(1), ...seat(17, 21)] },
-  { label: 'I', cells: seat(1, 21) },
-  { label: 'J', cells: [...seat(1, 15), ...blank(1), ...seat(17, 21)] },
-  { label: 'K', cells: seat(1, 21) },
-  { label: 'L', cells: [...seat(1, 15), ...blank(1), ...seat(17, 21)] },
-  { label: 'M', cells: seat(1, 21) },
-  { label: 'N', cells: [...seat(1, 15), ...blank(1), ...seat(17, 21)] },
+  lguRow('S', 0, [...blank(4), ...seat(1, 10, null), ...blank(7)]), // 일렬석 (S열 1~10번) — E열 5~14번 바로 위
+  lguRow('E', LGU_P, [...blank(1), ...seat(2, 20), ...blank(1)]),
+  lguRow('F', LGU_P * 2, [...seat(1, 15), ...blank(1), ...seat(17, 21)]),
+  lguRow('G', LGU_P * 3, seat(1, 21)),
+  lguRow('H', LGU_P * 4, [...seat(1, 15), ...blank(1), ...seat(17, 21)]),
+  lguRow('I', LGU_P * 5, seat(1, 21)),
+  lguRow('J', LGU_P * 6, [...seat(1, 15), ...blank(1), ...seat(17, 21)]),
+  lguRow('K', LGU_P * 7, seat(1, 21)),
+  lguRow('L', LGU_P * 8, [...seat(1, 15), ...blank(1), ...seat(17, 21)]),
+  lguRow('M', LGU_P * 9, seat(1, 21)),
+  lguRow('N', LGU_P * 10, [...seat(1, 15), ...blank(1), ...seat(17, 21)]),
 ];
 const lguplus = {
   id: 'lguplus',
@@ -531,50 +555,51 @@ const lguplus = {
   zoneNames: false,
   keyFmt: '{floor}-{zone}-{row}-{num}',
   floorMap: { '무대석': 'STG', '1층': '1F', '2층': '2F', '발코니석': 'BAL', 1: '1F', 2: '2F' },
+  grid: {
+    seat: { w: 0.88, h: 0.6 },
+    rowPitch: LGU_P,
+    fit: { seat: 0.88, px: 9.6 },
+    /* 공식 도면의 회색 STAGE 박스 — 왼쪽은 테이블석 첫 칸 앞, 오른쪽은 바스툴석 14번 끝(도면 140~589px).
+       윗변만 '테이블석' 이름이 박스 안에 들어오도록 도면(153px)보다 0.76단위 올렸다 */
+    stage: { shape: 'rect', x: -1.06, y: -10.2, w: 20.9, h: 9.07 },
+    /* 2층 O~Q열 왼쪽 표시 — 공식 도면의 '2F' 자리(층 이름 '2층'은 좌석 키에 그대로 남는다) */
+    zones: [{ text: '2층', x: -2.6, y: LGU_P * 13 }],
+    anchor: { x: 10, y: 3.44 },
+  },
   floors: [
-    {
-      label: '무대석',
-      rows: [
-        /* 테이블석 — 2×2 네 자리씩 8개 테이블, 왼쪽에 1~16 · 오른쪽에 17~32 */
-        { label: '테이블석', cells: [...seat(1, 2), ...blank(4), ...seat(17, 18)] },
-        { label: '테이블석', cells: [...seat(3, 4), ...blank(4), ...seat(19, 20)] },
-        gapRow(),
-        { label: '테이블석', cells: [...seat(5, 6), ...blank(4), ...seat(21, 22)] },
-        { label: '테이블석', cells: [...seat(7, 8), ...blank(4), ...seat(23, 24)] },
-        gapRow(),
-        { label: '테이블석', cells: [...seat(9, 10), ...blank(4), ...seat(25, 26)] },
-        { label: '테이블석', cells: [...seat(11, 12), ...blank(4), ...seat(27, 28)] },
-        gapRow(),
-        { label: '테이블석', cells: [...seat(13, 14), ...blank(4), ...seat(29, 30)] },
-        { label: '테이블석', cells: [...seat(15, 16), ...blank(4), ...seat(31, 32)] },
-        gapRow(),
-        /* 바스툴석 — ㄴ자로 놓인 1~18번 (1~6 왼쪽 세로 · 7~11 오른쪽 세로 · 12~14 오른쪽으로 · 15~18 아래쪽) */
-        { label: '바스툴석', cells: [...seat(1, 1), ...blank(8), ...seat(7, 7)] },
-        { label: '바스툴석', cells: [...seat(2, 2), ...blank(8), ...seat(8, 8)] },
-        { label: '바스툴석', cells: [...seat(3, 3), ...blank(8), ...seat(9, 9)] },
-        { label: '바스툴석', cells: [...seat(4, 4), ...blank(8), ...seat(10, 10)] },
-        { label: '바스툴석', cells: [...seat(5, 5), ...blank(8), ...seat(11, 14)] },
-        { label: '바스툴석', cells: [...seat(6, 6)] },
-        { label: '바스툴석', cells: [...blank(3), ...seat(15, 18)] },
-      ],
-    },
     {
       label: '1층',
       rows: lguGeneralRows,
     },
     {
-      label: '발코니석',
+      label: '2층',
       rows: [
-        { label: '발코니L', cells: seat(1, 12) },
-        { label: '발코니R', cells: seat(1, 12) },
+        lguRow('O', LGU_P * 13, seat(1, 21)),
+        lguRow('P', LGU_P * 14, [...blank(2), ...seat(3, 20), ...blank(1)]),
+        lguRow('Q', LGU_P * 15, [...blank(2), ...seat(3, 19), ...blank(2)]),
       ],
     },
     {
-      label: '2층',
+      label: '무대석',
       rows: [
-        { label: 'O', cells: seat(1, 21) },
-        { label: 'P', cells: [...blank(2), ...seat(3, 20), ...blank(1)] },
-        { label: 'Q', cells: [...blank(2), ...seat(3, 19), ...blank(2)] },
+        /* 테이블석 — 왼쪽 1~16 · 오른쪽 17~32, 세로 8줄(2×2 네 묶음) */
+        lguTableCol(0, 1, true),
+        lguTableCol(1, 2, false),
+        lguTableCol(4, 17, false),
+        lguTableCol(5, 18, false),
+        /* 바스툴석 — 1~6 세로 · 7~11 세로 · 12~14 는 11 오른쪽 가로 · 15~18 아래 가로 */
+        { label: '바스툴석', x: 14, y: LGU_TOP + LGU_P * 2, dx: 0, dy: LGU_P, cells: seat(1, 6) },
+        { label: '바스툴석', labelText: '', x: 16, y: LGU_TOP + LGU_P * 2, dx: 0, dy: LGU_P, cells: seat(7, 11) },
+        { label: '바스툴석', labelText: '', x: 17, y: LGU_TOP + LGU_P * 7, dx: 1, dy: 0, cells: seat(12, 14) },
+        { label: '바스툴석', labelText: '', x: 15, y: LGU_TOP + LGU_P * 9, dx: 1, dy: 0, cells: seat(15, 18) },
+      ],
+    },
+    {
+      label: '발코니석',
+      rows: [
+        /* 1층 양옆 세로 12줄 — 1번(S열 한 줄 위)에서 12번(N열 높이)까지 */
+        { label: '발코니L', x: -4, y: -LGU_P, dx: 0, dy: LGU_P, cells: seat(1, 12) },
+        { label: '발코니R', x: 24, y: -LGU_P, dx: 0, dy: LGU_P, cells: seat(1, 12) },
       ],
     },
   ],
@@ -4086,13 +4111,18 @@ export function gridSeats(layout) {
         });
         i += 1;
       }
-      /* 열 이름 — 1번 좌석의 진행 반대쪽(앞)에 둔다 */
+      /* 열 이름 — 1번 좌석의 진행 반대쪽(앞)에 둔다.
+         v3 · 33차 — row.labelText 를 주면 그 글자를 쓴다(빈 문자열이면 이름을 숨긴다: 무대석 테이블석·바스툴석처럼
+         같은 열 이름이 여러 줄에 반복되는 경우). 좌석 키에는 계속 row.label 이 쓰인다. */
+      const labelText = row.labelText != null ? String(row.labelText) : rowText(row.label);
       const stepLen = Math.hypot(dx, dy) || 1;
-      rowLabels.push({
-        text: rowText(row.label),
-        x: x0 - (dx / stepLen) * 0.95,
-        y: y0 - (dy / stepLen) * 0.95,
-      });
+      if (labelText) {
+        rowLabels.push({
+          text: labelText,
+          x: x0 - (dx / stepLen) * 0.95,
+          y: y0 - (dy / stepLen) * 0.95,
+        });
+      }
     }
   }
   if (!raw.length) return null;
@@ -4126,7 +4156,11 @@ export function gridSeats(layout) {
     const half = Math.max(0.3, z.text.length * 0.26);
     grow(z.x - half, z.y - 0.24, z.x + half, z.y + 0.24);
   }
-  for (const l of rowLabels) grow(l.x - 0.42, l.y - 0.2, l.x + 0.42, l.y + 0.2);
+  /* v3 · 33차 — '발코니L'처럼 두 글자 넘는 열 이름도 잘리지 않게 글자 수만큼 자리를 잡는다 */
+  for (const l of rowLabels) {
+    const half = Math.max(0.42, l.text.length * 0.26);
+    grow(l.x - half, l.y - 0.2, l.x + half, l.y + 0.2);
+  }
   const wheels = Array.isArray(grid.wheelchairs) ? grid.wheelchairs.map((wv) => ({ x: Number(wv.x), y: Number(wv.y) })) : [];
   for (const wv of wheels) grow(wv.x - 0.3, wv.y - 0.3, wv.x + 0.3, wv.y + 0.3);
 
