@@ -67033,6 +67033,7 @@
       "events": [],
       "kopisId": "PF295977",
       "kopisState": "공연중",
+      "venueId": "haneul",
       "kopisUpdatedAt": "2026-11-04T15:00:03+09:00",
       "updatedAt": "2026-12-24T04:45:52.000Z",
       "castRoles": {
@@ -69783,6 +69784,7 @@
       ],
       "kopisId": "PF305670",
       "kopisState": "공연중",
+      "venueId": "kepco",
       "kopisUpdatedAt": "2026-12-10T16:08:53+09:00",
       "updatedAt": "2026-12-25T04:30:00.000Z",
       "castRoles": {
@@ -75281,6 +75283,7 @@
       ],
       "kopisId": "PF305676",
       "kopisState": "공연중",
+      "venueId": "yeonwoo",
       "kopisUpdatedAt": "2026-12-11T10:59:38+09:00",
       "updatedAt": "2026-12-21T20:38:20.000Z",
       "castRoles": {
@@ -101051,6 +101054,7 @@
       ],
       "kopisId": "PF307353",
       "kopisState": "공연예정",
+      "venueId": "olympic_arena",
       "kopisUpdatedAt": "2026-11-24T15:00:03+09:00",
       "updatedAt": "2026-12-25T02:50:00.000Z",
       "seatMapImages": [
@@ -135513,6 +135517,7 @@
       ],
       "kopisId": "PF294747",
       "kopisState": "공연완료",
+      "venueId": "tom2",
       "kopisUpdatedAt": "2026-10-13T16:07:36+09:00",
       "updatedAt": "2026-12-22T11:54:50.000Z",
       "castRoles": {
@@ -215011,6 +215016,7 @@
       ],
       "kopisId": "PF290322",
       "kopisState": "공연완료",
+      "venueId": "tom1",
       "kopisUpdatedAt": "2026-06-10T11:11:40+09:00",
       "updatedAt": "2026-12-22T20:36:00.000Z",
       "seatMapImages": [
@@ -282864,6 +282870,7 @@
       "events": [],
       "kopisId": "PF296163",
       "kopisState": "공연완료",
+      "venueId": "haneul",
       "kopisUpdatedAt": "2026-08-18T18:00:00+09:00",
       "updatedAt": "2026-12-21T09:10:00.000Z",
       "seatMapImages": [
@@ -329627,6 +329634,7 @@
       ],
       "kopisId": "PF285149",
       "kopisState": "공연완료",
+      "venueId": "charlotte",
       "kopisUpdatedAt": "2026-10-12T12:25:29+09:00",
       "updatedAt": "2026-12-22T04:50:01.000Z",
       "castRoles": {
@@ -354025,6 +354033,7 @@
       ],
       "kopisId": "PF287941",
       "kopisState": "공연완료",
+      "venueId": "haneul",
       "kopisUpdatedAt": "2026-07-03T18:04:40+09:00",
       "updatedAt": "2026-12-21T13:04:46.000Z",
       "castRoles": {
@@ -388927,6 +388936,7 @@
       ],
       "kopisId": "PF273043",
       "kopisState": "공연완료",
+      "venueId": "tom2",
       "kopisUpdatedAt": "2026-01-26T14:01:36+09:00",
       "updatedAt": "2026-12-22T20:36:00.000Z",
       "seatMapImages": [
@@ -408025,6 +408035,7 @@
       ],
       "kopisId": "PF276238",
       "kopisState": "공연완료",
+      "venueId": "tom1",
       "kopisUpdatedAt": "2026-01-26T14:31:37+09:00",
       "updatedAt": "2026-12-22T20:36:00.000Z",
       "castRoles": {
@@ -466469,6 +466480,7 @@
       ],
       "kopisId": "PF285934",
       "kopisState": "공연완료",
+      "venueId": "haneul",
       "kopisUpdatedAt": "2026-03-09T10:44:10+09:00",
       "updatedAt": "2026-12-22T04:50:01.000Z",
       "seatMapImages": [
@@ -476648,6 +476660,7 @@
       ],
       "kopisId": "PF305666",
       "kopisState": "공연예정",
+      "venueId": "lotte_concert",
       "kopisUpdatedAt": "2026-11-09T13:07:10+09:00",
       "updatedAt": "2026-12-24T06:55:50.000Z",
       "actorPhotos": {

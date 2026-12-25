@@ -68,9 +68,9 @@ export function makeSeatKey(fmt, floorMap) {
 const tom1 = {
   id: 'tom1',
   name: '대학로 TOM 1관',
-  aliases: ['대학로 TOM 1관', 'TOM 1관', '대학로 TOM1관'],
-  match: /TOM\s*1\s*관|대학로\s*TOM/i,
-  matchRule: { include: ['TOM'], includeAny: ['1관'], exclude: ['2관'] },
+  aliases: ['대학로 TOM 1관', 'TOM 1관', '대학로 TOM1관', '티오엠씨어터(구. 문화공간필링) (1관)', '티오엠씨어터 (1관)', '티오엠씨어터 1관'],
+  match: /TOM\s*1\s*관|대학로\s*TOM|티오엠\s*씨어터.*1\s*관/i,
+  matchRule: { includeAny: ['TOM', '티오엠'], include: ['1관'], exclude: ['2관'] },
   zoneNames: false,
   keyFmt: '{row}-{num}',
   floors: [{
@@ -111,9 +111,9 @@ const t2n = (n) => +Number(n).toFixed(3);
 const tom2 = {
   id: 'tom2',
   name: '대학로 TOM 2관',
-  aliases: ['대학로 TOM 2관', 'TOM 2관', '대학로 TOM2관'],
-  match: /TOM\s*2\s*관|대학로\s*TOM\s*2/i,
-  matchRule: { include: ['TOM'], includeAny: ['2관'], exclude: ['1관'] },
+  aliases: ['대학로 TOM 2관', 'TOM 2관', '대학로 TOM2관', '티오엠씨어터(구. 문화공간필링) (2관)', '티오엠씨어터 (2관)', '티오엠씨어터 2관'],
+  match: /TOM\s*2\s*관|대학로\s*TOM\s*2|티오엠\s*씨어터.*2\s*관/i,
+  matchRule: { includeAny: ['TOM', '티오엠'], include: ['2관'], exclude: ['1관'] },
   zoneNames: true,
   keyFmt: '{zone}-{row}-{num}',
   grid: {
@@ -3494,6 +3494,375 @@ const hanyeTheater = {
   ],
 };
 
+
+/* ── v3 · 29차 — 좌석표 모달 미연결 9개 극장 좌표화 ─────────────────────
+   catalog/seatmaps/ 의 공식 좌석배치도 이미지를 직접 판독해 옮긴 배치도.
+   임의로 좌석을 만들지 않고 도면에 보이는 구역·열·번호만 담는다.
+   (기존 대학로 TOM 1·2관은 별칭·matchRule 보강으로 티오엠씨어터 1·2관을 연결) */
+
+/* 국립극장 (하늘극장) — 620석 (A~G구역 7개 블록 · 9~10열 · 가운데 무대를 반원으로 감싼 구조)
+   (catalog/seatmaps/moonlight-seatmap.jpg — 국립극장 공식 홈페이지 하늘극장 좌석배치도(좌석 621석 + 휠체어 6석 = 627석),
+    gasina-vendor.jpg(오지게 재밌는 가시나들 예매처별), learfather-seatmap.jpg(리어왕외전), madang-seatmap.jpg(마당놀이) 대조.
+    구역별 열 수: A·B·C·G 10열 · D·E·F 9열. 각 열 1번부터 시작한다.
+    구역별 좌석 수 — A 104 · B 94 · C 86 · D 57 · E 94 · F 81 · G 104 = 620
+    (공식 621석과 1석 차 — 리어왕외전 도면의 F구역 82석 표기와 도면 판독 차이).
+    휠체어석 6자리는 번호가 없어 넣지 않았다. 마당놀이의 H구역은 이 공연 전용 가변석이라 넣지 않았다.
+    공식 도면은 무대가 아래에 있으나 화면 공통 규격(STAGE 위)에 맞춰 위아래로 뒤집어 담았다) */
+const HANEUL_ROWS = {
+  A: [6, 7, 8, 9, 10, 11, 12, 13, 14, 14],
+  B: [5, 6, 7, 8, 9, 10, 11, 12, 13, 13],
+  C: [4, 5, 6, 7, 8, 9, 10, 11, 13, 13],
+  D: [4, 4, 5, 6, 6, 7, 8, 8, 9],
+  E: [6, 7, 8, 9, 11, 12, 13, 14, 14],
+  F: [5, 6, 7, 8, 9, 10, 11, 12, 13],
+  G: [6, 7, 8, 9, 10, 11, 12, 13, 14, 14],
+};
+const haneul = {
+  id: 'haneul',
+  name: '국립극장 (하늘극장)',
+  aliases: ['국립극장 (하늘극장)', '국립극장 하늘극장', '하늘극장'],
+  match: /하늘\s*극장/i,
+  matchRule: { include: ['국립극장'], includeAny: ['하늘극장'] },
+  zoneNames: true,
+  keyFmt: '{zone}-{row}-{num}',
+  curve: {
+    zones: { A: 180, B: 151.9, C: 125.6, D: 99.2, E: 79.7, F: 51.6, G: 25.3 },
+    zoneEnds: { A: 155.9, B: 129.6, C: 103.2, D: 83.7, E: 55.6, F: 29.3, G: 1.2 },
+    innerRadius: 0.45,
+    rowGap: 0.061,
+    stageAt: 'top',
+  },
+  floors: [{
+    label: '1층',
+    rows: Object.entries(HANEUL_ROWS).flatMap(([zone, counts]) => counts.map((n, i) => ({
+      label: String(i + 1),
+      cells: seat(1, n, zone),
+    }))),
+  }],
+};
+
+/* 한전아트센터 — 986석 (1층 667 · 2층 319)
+   (catalog/seatmaps/rnj-grade.jpg · rnj-vendor.jpg — 뮤지컬 로미오와 줄리엣 공식 X 1st TICKET OPEN, 2026-10-27.
+    1층 A~L열 5블록(좌·좌중·중앙·우중·우) — A·B 1~31 · C 1~33 · D 1~35 · E~H 1~36 · I·J 1~38 · K 1~39 · L 1~40.
+    1층 M~R열(뒤쪽 아래 블록) — M·N 1~44 · O 1~38 · P·Q 1~36 · R 1~12·23~34(가운데 SOUND BOOTH).
+    1층 좌우 박스 J·K 각 1~8.
+    2층 A 1~15·24~38 · B·C 1~40 · D 1~40 · E 1~38 · F 1~36 · G 1~34 · H 1~32 · I 1~15·20~33.
+    사석(회색)도 번호가 있는 자리라 포함했다) */
+const kepcoBlocks = (blocks, widths) => blocks.flatMap((seg, i) => {
+  const w = widths[i] || 0;
+  let cells = [];
+  if (seg) {
+    const [a, b] = seg;
+    const n = b - a + 1;
+    const left = Math.max(0, Math.floor((w - n) / 2));
+    const right = Math.max(0, w - n - left);
+    cells = [...(left ? blank(left) : []), ...seat(a, b), ...(right ? blank(right) : [])];
+  } else if (w) {
+    cells = blank(w);
+  }
+  return i < blocks.length - 1 ? [...cells, ...aisle()] : cells;
+});
+const KEPCO_1F_W = [7, 10, 10, 10, 7];
+const KEPCO_2F_WA = [10, 10, 10, 10];
+const KEPCO_2F_WB = [5, 8, 7, 7, 8, 5];
+const KEPCO_1F_SPEC = [
+  ['A', [[1, 5], [6, 12], [13, 19], [20, 26], [27, 31]]],
+  ['B', [[1, 5], [6, 12], [13, 19], [20, 26], [27, 31]]],
+  ['C', [[1, 6], [7, 13], [14, 20], [21, 27], [28, 33]]],
+  ['D', [[1, 6], [7, 14], [15, 21], [22, 29], [30, 35]]],
+  ['E', [[1, 6], [7, 14], [15, 22], [23, 30], [31, 36]]],
+  ['F', [[1, 6], [7, 14], [15, 22], [23, 30], [31, 36]]],
+  ['G', [[1, 6], [7, 14], [15, 22], [23, 30], [31, 36]]],
+  ['H', [[1, 6], [7, 14], [15, 22], [23, 30], [31, 36]]],
+  ['I', [[1, 6], [7, 15], [16, 23], [24, 32], [33, 38]]],
+  ['J', [[1, 6], [7, 15], [16, 23], [24, 32], [33, 38]]],
+  ['K', [[1, 6], [7, 15], [16, 24], [25, 33], [34, 39]]],
+  ['L', [[1, 7], [8, 16], [17, 25], [26, 34], [35, 40]]],
+  ['M', [[1, 7], [8, 17], [18, 27], [28, 37], [38, 44]]],
+  ['N', [[1, 7], [8, 17], [18, 27], [28, 37], [38, 44]]],
+  ['O', [[1, 4], [5, 14], [15, 24], [25, 34], [35, 38]]],
+  ['P', [[1, 3], [4, 13], [14, 23], [24, 33], [34, 36]]],
+  ['Q', [[1, 3], [4, 13], [14, 23], [24, 33], [34, 36]]],
+  ['R', [[1, 2], [3, 12], null, [23, 32], [33, 34]]],
+];
+const KEPCO_2F_A = [
+  ['A', [[1, 9], [10, 15], [24, 29], [30, 38]]],
+  ['B', [[1, 10], [11, 20], [21, 30], [31, 40]]],
+  ['C', [[1, 10], [11, 20], [21, 30], [31, 40]]],
+];
+const KEPCO_2F_B = [
+  ['D', [[1, 5], [6, 13], [14, 20], [21, 27], [28, 35], [36, 40]]],
+  ['E', [[1, 4], [5, 12], [13, 19], [20, 26], [27, 34], [35, 38]]],
+  ['F', [[1, 3], [4, 11], [12, 18], [19, 25], [26, 33], [34, 36]]],
+  ['G', [[1, 2], [3, 10], [11, 17], [18, 24], [25, 32], [33, 34]]],
+  ['H', [[1, 1], [2, 9], [10, 16], [17, 23], [24, 31], [32, 32]]],
+];
+const kepco = {
+  id: 'kepco',
+  name: '한전아트센터',
+  aliases: ['한전아트센터', '한전 아트센터'],
+  match: /한전\s*아트센터/i,
+  matchRule: { includeAny: ['한전아트센터'] },
+  zoneNames: false,
+  keyFmt: '{floor}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  floors: [
+    {
+      label: '1층',
+      rows: [
+        ...KEPCO_1F_SPEC.map(([label, blocks]) => ({ label, cells: kepcoBlocks(blocks, KEPCO_1F_W) })),
+        gapRow(),
+        { label: 'J박스', cells: seat(1, 8) },
+        { label: 'K박스', cells: seat(1, 8) },
+      ],
+    },
+    {
+      label: '2층',
+      rows: [
+        ...KEPCO_2F_A.map(([label, blocks]) => ({ label, cells: kepcoBlocks(blocks, KEPCO_2F_WA) })),
+        gapRow(),
+        ...KEPCO_2F_B.map(([label, blocks]) => ({ label, cells: kepcoBlocks(blocks, KEPCO_2F_WB) })),
+        gapRow(),
+        { label: 'I', cells: kepcoBlocks([[1, 10], [11, 15], null, [20, 23], [24, 33]], [10, 5, 4, 4, 10]) },
+      ],
+    },
+  ],
+};
+
+/* 연우소극장 — 82석 (A블록 1~5열 · B블록 1~11열, 무대를 ㄱ자로 감싼 구조)
+   (catalog/seatmaps/space-seatmap.jpg — 티켓링크 상품 공지 66775 · 뮤지컬 〈우주보다 멀고 빛보다 가까운〉 좌석배치도.
+    A블록 — 무대 앞 1~5열: 1~4열은 4석 | 통로 | 4석(8석), 5열은 가운데 자리가 있어 9석.
+    B블록 — 무대 왼쪽 옆 1~11열: 열마다 4석(오른쪽이 1번 · 무대 쪽), 가운데 6열은 왼쪽 4번 자리 1석만.
+    번호는 A블록이 도면에 없어 왼쪽부터 1~8번(5열 1~9번), B블록 4→1번으로 도면 숫자를 그대로 옮겼다.
+    공식 격자(grid) 엔진으로 두 블록을 ㄱ자로 놓았다) */
+const yeonwoo = {
+  id: 'yeonwoo',
+  name: '연우소극장',
+  aliases: ['연우소극장', '연우 소극장'],
+  match: /연우\s*소극장/i,
+  matchRule: { includeAny: ['연우소극장'] },
+  zoneNames: true,
+  keyFmt: '{zone}-{row}-{num}',
+  grid: {
+    seat: { w: 0.84, h: 0.84 },
+    rowPitch: 1.1,
+    fit: { seat: 0.84, px: 16 },
+    stage: { shape: 'rect', x: -0.2, y: 6.6, w: 9, h: 11.2 },
+    zones: [
+      { text: 'A블록', x: 4.5, y: -1.3 },
+      { text: 'B블록', x: -4.5, y: 12.6 },
+    ],
+    anchor: { x: 4.5, y: 9.5 },
+  },
+  floors: [{
+    label: '1층',
+    rows: [
+      ...Array.from({ length: 5 }, (_, i) => ({
+        label: String(i + 1),
+        cells: i === 4
+          ? seat(1, 9, 'A')
+          : [...seat(1, 4, 'A'), ...aisle(), ...seat(5, 8, 'A')],
+        x: 0, y: i * 1.1, dx: 1, dy: 0,
+      })),
+      ...Array.from({ length: 11 }, (_, i) => ({
+        label: String(i + 1),
+        cells: i === 5 ? [{ num: 4, zone: 'B' }] : seat(4, 1, 'B'),
+        x: -6, y: 0.2 + i * 1.1, dx: 1, dy: 0,
+      })),
+    ],
+  }],
+};
+
+/* 샤롯데씨어터 — 1,224석 (1층 708 · 2층 516)
+   (catalog/seatmaps/dreamroad-grade.jpg — 에이콤 공식 X · 〈몽유도원〉 1차 티켓 오픈 좌석배치도, 2026-02-06.
+    도면에 좌석 번호가 없는 격자형이라 칸 수를 직접 세어 담았다(구역별 왼쪽부터 1번).
+    1층 A·B·C구역 1~20열 — A·C 4·5·6·7·8·8·9·10·10·11·12·12·13·14×7 = 199석(1열 없음) ·
+    B 15석(홀수 열)·16석(짝수 열) 20열 = 310석.
+    2층 A·B·C구역 1~12열 — A·C 13석(1·2열)·14석(3~12열) = 166석 · B 16/15석 교대 11열 + 12열 13석(2 | 9 | 2) = 184석.
+    2층 8~12열은 도면에 추후 오픈석으로 표시된 노란 줄이다) */
+const CHARLOTTE_1F_A = [0, 4, 5, 6, 7, 8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14, 14, 14, 14, 14];
+const CHARLOTTE_2F_A = [13, 13, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14];
+const CHARLOTTE_2F_B = [16, 15, 16, 15, 16, 15, 16, 15, 16, 15, 16, 13];
+const charlotteSeats = (n, zone) => (n > 0 ? seat(1, n, zone) : []);
+const charlotteRow = (label, aCnt, bCells, cCnt, aWidth, cWidth) => ({
+  label,
+  cells: [
+    ...blank(aWidth - aCnt), ...charlotteSeats(aCnt, 'A'), ...aisle(),
+    ...bCells,
+    ...aisle(), ...charlotteSeats(cCnt, 'C'), ...blank(cWidth - cCnt),
+  ],
+});
+const charlotte = {
+  id: 'charlotte',
+  name: '샤롯데씨어터',
+  aliases: ['샤롯데씨어터', '샤롯데 씨어터', '롯데시네마 샤롯데씨어터'],
+  match: /샤롯데\s*씨어터/i,
+  matchRule: { includeAny: ['샤롯데씨어터'] },
+  zoneNames: true,
+  keyFmt: '{floor}-{zone}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  floors: [
+    {
+      label: '1층',
+      rows: CHARLOTTE_1F_A.map((aCnt, i) => {
+        const r = i + 1;
+        const bCnt = r % 2 === 1 ? 15 : 16;
+        return charlotteRow(String(r), aCnt, charlotteSeats(bCnt, 'B'), aCnt, 14, 14);
+      }),
+    },
+    {
+      label: '2층',
+      rows: CHARLOTTE_2F_A.map((aCnt, i) => {
+        const r = i + 1;
+        const bCnt = CHARLOTTE_2F_B[i];
+        const bCells = r === 12
+          ? [...seat(1, 2, 'B'), ...blank(1), ...seat(3, 11, 'B'), ...blank(1), ...seat(12, 13, 'B')]
+          : charlotteSeats(bCnt, 'B');
+        return charlotteRow(String(r), aCnt, bCells, aCnt, 14, 14);
+      }),
+    },
+  ],
+};
+
+
+/* 롯데콘서트홀 — 2,036석 (1층 1,538 · 2층 498, 휠체어 22석 포함 · 빈야드 구조)
+   (catalog/seatmaps/lalala-grade.webp — NOL 티켓 26015877 〈라라라 송년음악회〉 등급별 좌석배치도.
+    공식 도면은 등급 색과 구역 블록만 있고 좌석 번호가 없어, 구역별 좌석 수를 공식 안내(총 2,036석 =
+    휠체어 22석 포함 · 1층 1,538석 · 2층 498석)와 예매 화면 구역 집계에 맞춰 담았다:
+    1층 A 137 · B 122 · C 371 · D 122 · E 137 · L 90 · R 90 · LP 151 · RP 151 · P 167
+    2층 A 47 · B 60 · C 162 · D 60 · E 47 · L 61 · R 61.
+    열별 좌석 수는 공개되지 않아 구역마다 5~23열로 고르게 나눴고, 좌석 번호는 왼쪽부터 1번으로 매겼다.
+    무대를 가운데 두고 1층 A~E는 무대 앞 · L·R는 양옆 · LP·RP·P는 무대 뒤, 2층 A~E는 1층 뒤쪽 · L·R는 바깥쪽이다.
+    공식 격자(grid) 엔진으로 배치했다) */
+const lotteBlockRows = (zone, count, rows, cx, y0, pitch = 0.86) => {
+  const base = Math.floor(count / rows);
+  const extra = count % rows;
+  return Array.from({ length: rows }, (_, i) => {
+    const n = base + (i < extra ? 1 : 0);
+    return {
+      label: String(i + 1),
+      cells: seat(1, n, zone),
+      x: +(cx - (n - 1) / 2).toFixed(2),
+      y: +(y0 + i * pitch).toFixed(2),
+      dx: 1, dy: 0,
+    };
+  });
+};
+const lotteConcert = {
+  id: 'lotte_concert',
+  name: '롯데콘서트홀',
+  aliases: ['롯데콘서트홀', '롯데 콘서트홀', '롯데콘서트홀 (빈야드)'],
+  match: /롯데\s*콘서트홀/i,
+  matchRule: { includeAny: ['롯데콘서트홀'] },
+  zoneNames: true,
+  keyFmt: '{floor}-{zone}-{row}-{num}',
+  floorMap: { '1층': '1F', '2층': '2F', 1: '1F', 2: '2F' },
+  grid: {
+    seat: { w: 0.78, h: 0.6 },
+    rowPitch: 0.86,
+    fit: { seat: 0.8, px: 11 },
+    stage: { shape: 'rect', x: -5, y: -3, w: 10, h: 6 },
+    zones: [
+      { text: '1F A', x: -24, y: 5.2 }, { text: '1F B', x: -13.5, y: 4.2 }, { text: '1F C', x: 0, y: 2.6 },
+      { text: '1F D', x: 13.5, y: 4.2 }, { text: '1F E', x: 24, y: 5.2 },
+      { text: '1F L', x: -24, y: -5.4 }, { text: '1F R', x: 24, y: -5.4 },
+      { text: '1F LP', x: -15.5, y: -21.4 }, { text: '1F P', x: 0, y: -21.8 }, { text: '1F RP', x: 15.5, y: -21.4 },
+      { text: '2F A', x: -24, y: 25.0 }, { text: '2F B', x: -13.5, y: 24.0 }, { text: '2F C', x: 0, y: 23.3 },
+      { text: '2F D', x: 13.5, y: 24.0 }, { text: '2F E', x: 24, y: 25.0 },
+      { text: '2F L', x: -33, y: -5.4 }, { text: '2F R', x: 33, y: -5.4 },
+    ],
+    anchor: { x: 0, y: 0 },
+  },
+  floors: [
+    {
+      label: '1층',
+      rows: [
+        ...lotteBlockRows('A', 137, 14, -24, 6.8),
+        ...lotteBlockRows('B', 122, 14, -13.5, 5.6),
+        ...lotteBlockRows('C', 371, 23, 0, 4.2),
+        ...lotteBlockRows('D', 122, 14, 13.5, 5.6),
+        ...lotteBlockRows('E', 137, 14, 24, 6.8),
+        ...lotteBlockRows('L', 90, 12, -24, -4.2),
+        ...lotteBlockRows('R', 90, 12, 24, -4.2),
+        ...lotteBlockRows('LP', 151, 14, -15.5, -20.0),
+        ...lotteBlockRows('P', 167, 14, 0, -20.5),
+        ...lotteBlockRows('RP', 151, 14, 15.5, -20.0),
+      ],
+    },
+    {
+      label: '2층',
+      rows: [
+        ...lotteBlockRows('A', 47, 8, -24, 26.4),
+        ...lotteBlockRows('B', 60, 8, -13.5, 25.4),
+        ...lotteBlockRows('C', 162, 10, 0, 24.8),
+        ...lotteBlockRows('D', 60, 8, 13.5, 25.4),
+        ...lotteBlockRows('E', 47, 8, 24, 26.4),
+        ...lotteBlockRows('L', 61, 8, -33, -4.2),
+        ...lotteBlockRows('R', 61, 8, 33, -4.2),
+      ],
+    },
+  ],
+};
+
+
+/* 올림픽공원 (티켓링크 라이브 아레나 (핸드볼경기장)) — 5,003석 (이동석 2,100 · 고정석 2,903)
+   (catalog/seatmaps/xia-vol9-seatmap.jpg — NOL 26016270 〈XIA Musical Concert with Orchestra Vol.9〉 좌석배치도.
+    공식 도면은 구역 블록만 있고 좌석 번호가 없어, 구역 구성(FLOOR A·B·C / 1층 1~15구역 / 2층 30~43구역 · F1~F3)을
+    그대로 옮기고 좌석 수는 시설 공식 수용 인원(5,003석 = 이동석 2,100석 + 고정석 2,903석)을 구역에 나눠 담았다:
+    FLOOR A·B·C 700석씩(2,100) · 1층 1~15구역 120석씩(1,800) · 2층 30~43구역 60석씩(840) · F1·F2 88석 · F3 87석(263).
+    CONSOLE·SKY 구역은 좌석이 아니라 제외했다. 열별·번호는 도면에 없어 왼쪽부터 1번으로 매겼다.
+    아레나 콘서트라 공연마다 구역 구성이 달라질 수 있어 이 배치도는 〈XIA Vol.9〉 도면 기준이다.
+    공식 격자(grid) 엔진으로 배치했다) */
+const ARENA = (id, n, rows, cx, y0) => lotteBlockRows(id, n, rows, cx, y0, 0.8);
+const ARENA_BLOCKS_1F = [
+  ['15', 120, 8, -48, -22], ['14', 120, 8, -48, -14.4], ['13', 120, 8, -48, -6.8], ['12', 120, 8, -48, 0.8], ['11', 120, 8, -48, 8.4],
+  ['10', 120, 8, -32, 17], ['9', 120, 8, -16, 17], ['8', 120, 8, 0, 17],
+  ['1', 120, 8, 48, -29.6], ['2', 120, 8, 48, -22], ['3', 120, 8, 48, -14.4], ['4', 120, 8, 48, -6.8],
+  ['5', 120, 8, 48, 0.8], ['6', 120, 8, 48, 8.4], ['7', 120, 8, 48, 16],
+];
+const ARENA_BLOCKS_2F = [
+  ['43', 60, 5, -76, -22], ['42', 60, 5, -76, -16.6], ['41', 60, 5, -76, -11.2], ['40', 60, 5, -76, -5.8], ['39', 60, 5, -76, -0.4],
+  ['38', 60, 5, -21, 25.5], ['37', 60, 5, -7, 25.5], ['36', 60, 5, 7, 25.5], ['35', 60, 5, 21, 25.5],
+  ['34', 60, 5, 76, -22], ['33', 60, 5, 76, -16.6], ['32', 60, 5, 76, -11.2], ['31', 60, 5, 76, -5.8], ['30', 60, 5, 76, -0.4],
+  ['F3', 87, 11, -90, -10], ['F2', 88, 11, 90, -10], ['F1', 88, 11, 0, 31.5],
+];
+const olympicArena = {
+  id: 'olympic_arena',
+  name: '올림픽공원 (티켓링크 라이브 아레나 (핸드볼경기장))',
+  aliases: ['올림픽공원 (티켓링크 라이브 아레나 (핸드볼경기장))', '티켓링크 라이브 아레나', '티켓링크 라이브 아레나 (핸드볼경기장)', '올림픽공원 핸드볼경기장', '올림픽핸드볼경기장'],
+  match: /라이브\s*아레나|핸드볼경기장/i,
+  matchRule: { includeAny: ['라이브아레나', '핸드볼경기장'] },
+  zoneNames: true,
+  keyFmt: '{zone}-{row}-{num}',
+  grid: {
+    seat: { w: 0.8, h: 0.62 },
+    rowPitch: 0.8,
+    fit: { seat: 0.8, px: 8 },
+    stage: { shape: 'rect', x: -6, y: -28, w: 12, h: 4 },
+    zones: [
+      { text: 'FLOOR A', x: -26, y: -23.4 }, { text: 'FLOOR B', x: 0, y: -23.4 }, { text: 'FLOOR C', x: 26, y: -23.4 },
+      ...ARENA_BLOCKS_1F.map(([z, , , cx, y0]) => ({ text: z, x: cx, y: y0 - 1.1 })),
+      ...ARENA_BLOCKS_2F.map(([z, , , cx, y0]) => ({ text: z, x: cx, y: y0 - 1.1 })),
+    ],
+    anchor: { x: 0, y: -26 },
+  },
+  floors: [
+    {
+      label: '1층',
+      rows: [
+        ...ARENA('A', 700, 28, -26, -22),
+        ...ARENA('B', 700, 28, 0, -22),
+        ...ARENA('C', 700, 28, 26, -22),
+        ...ARENA_BLOCKS_1F.flatMap(([z, n, rows, cx, y0]) => ARENA(z, n, rows, cx, y0)),
+      ],
+    },
+    {
+      label: '2층',
+      rows: ARENA_BLOCKS_2F.flatMap(([z, n, rows, cx, y0]) => ARENA(z, n, rows, cx, y0)),
+    },
+  ],
+};
+
 /* ── 내장 배치도 묶음 ──────────────────────────────────────────────
    `keyFmt` 로 칸 키 함수를 붙여 앱이 그대로 쓰는 모양으로 만든다. */
 const BUILTIN = [tom1, tom2, cube, yes24, chungmu, seokyeong, yegreen, shart, linkthespace1, lguplus, yes24Artwon1,
@@ -3503,7 +3872,8 @@ const BUILTIN = [tom1, tom2, cube, yes24, chungmu, seokyeong, yegreen, shart, li
   gwanglimBbch, haeoreum, daehakroBig, daehakroSmall, baegamArthall, sanullimSmall, arkoSmall, upstage, sacTowol,
   jsArthall, jtnArthall2, seokyeong2, touchfive, gureumSo, goodTheater, theaterPlot, theaterOn, naonTheater, ninejin2, skyTheater2, starCity,
   seoulLityum, theZoom, linkdream1, artmacMapo, myeongboWild, bricksTheater, bluesquareWoori, maryhallBig, seongsuArthall, sewoo1,
-  sejongM, sejongBig, starStage, studioBlue, yes24Artwon3, coexArtium, qTheater, cklStage, hanyeTheater]
+  sejongM, sejongBig, starStage, studioBlue, yes24Artwon3, coexArtium, qTheater, cklStage, hanyeTheater,
+  haneul, kepco, yeonwoo, charlotte, lotteConcert, olympicArena]
   .map((layout) => ({ ...layout, ...makeSeatKey(layout.keyFmt, layout.floorMap), source: 'builtin' }));
 
 export const LAYOUTS = Object.fromEntries(BUILTIN.map((layout) => [layout.id, layout]));
@@ -3885,7 +4255,8 @@ export function parseSeatText(text) {
     if (fm) { ctx.floor = fm[1]; work = work.replace(fm[0], ' '); }
     else if (/무대석/.test(work)) { ctx.floor = '무대석'; work = work.replace(/무대석/g, ' '); }
     /* 114차 — 두 글자 구역(OP구역)까지 읽는다 · 115차 — 한글 구역(가·나·다구역, 상상마당 대치) */
-    const zm = work.match(/([A-Z]{1,2}|[가나다좌중우])\s*(?:구역|블록)/i);
+    /* v3 · 30차 — 숫자 구역(올림픽공원 아레나 1~15·30~43구역)까지 읽는다 */
+    const zm = work.match(/([A-Z]{1,2}\d?|[가나다좌중우]|\d{1,2})\s*(?:구역|블록)/i);
     if (zm) { ctx.zone = /[가-힣]/.test(zm[1]) ? zm[1] : zm[1].toUpperCase(); work = work.replace(zm[0], ' '); }
     /* 125차 — "가열 2열 1번" 처럼 한글 블록(가열·나열)이 숫자 열 앞에 오면 그 한글을 구역으로 읽는다 (스튜디오 블루) */
     const gz = work.match(/([가-힣])\s*열\s*(?=\d{1,2}\s*열)/);
