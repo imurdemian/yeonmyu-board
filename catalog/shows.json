@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-24T21:28:50.138Z",
+  "generatedAt": "2026-12-25T21:28:56.667Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -4813,12 +4813,13 @@
           "claimable": false
         },
         {
-          "id": "ev-intra-graeyday",
-          "title": "혜공 그래이공DAY 전관",
-          "place": "예스24 티켓",
-          "timeText": "12/30 16:00·20:00 · 12/31 20:00 (티켓오픈 12/7 13:00)",
-          "desc": "혜화로운 공연생활 X 예스24 전관 회차",
-          "url": "https://x.com/mbz_company/status/2128716489188614297",
+          "id": "ev-intra-lastopen",
+          "title": "마지막 티켓오픈 (1/26~2/14)",
+          "place": "예스24티켓·NOL",
+          "timeText": "선예매 12/30(수) 11:00~14:59 (충무아트센터) · 일반 예매 12/31(목) 13:00",
+          "desc": "LAST TICKET OPEN · 오픈 회차 2027-01-26(화)~02-14(일) · 선예매 12/30(수) 11:00~14:59 충무아트센터 / 일반 예매 12/31(목) 13:00 · 예매처 예스24티켓·NOL · 무통장 입금 제한 12/30(수) 11:00~2027-01-03(일) 16:59 · 마지막 조기예매 할인 25%(1인 4매 · 예매 가능 12/30~2027-01-06)",
+          "url": "https://x.com/mbz_company/status/2135964143563976803",
+          "sourceUrl": "https://x.com/mbz_company/status/2135964143563976803",
           "dates": [
             "2026-12-30",
             "2026-12-31"
@@ -4828,13 +4829,12 @@
           "claimable": false
         },
         {
-          "id": "ev-intra-lastopen",
-          "title": "마지막 티켓오픈 (1/26~2/14)",
-          "place": "예스24티켓·NOL",
-          "timeText": "선예매 12/30(수) 11:00~14:59 (충무아트센터) · 일반 예매 12/31(목) 13:00",
-          "desc": "LAST TICKET OPEN · 오픈 회차 2027-01-26(화)~02-14(일) · 선예매 12/30(수) 11:00~14:59 충무아트센터 / 일반 예매 12/31(목) 13:00 · 예매처 예스24티켓·NOL · 무통장 입금 제한 12/30(수) 11:00~2027-01-03(일) 16:59 · 마지막 조기예매 할인 25%(1인 4매 · 예매 가능 12/30~2027-01-06)",
-          "url": "https://x.com/mbz_company/status/2135964143563976803",
-          "sourceUrl": "https://x.com/mbz_company/status/2135964143563976803",
+          "id": "ev-intra-graeyday",
+          "title": "혜공 그래이공DAY 전관",
+          "place": "예스24 티켓",
+          "timeText": "12/30 16:00·20:00 · 12/31 20:00 (티켓오픈 12/7 13:00)",
+          "desc": "혜화로운 공연생활 X 예스24 전관 회차",
+          "url": "https://x.com/mbz_company/status/2128716489188614297",
           "dates": [
             "2026-12-30",
             "2026-12-31"
@@ -7329,6 +7329,23 @@
           "session": "matinee"
         },
         {
+          "id": "ev-swl-awards-sale",
+          "title": "한국뮤지컬어워즈 노미네이트 기념 타임세일 — 전석 30%",
+          "place": "SH아트홀",
+          "timeText": "할인예매 12/26(토) 11:00~12/28(월) 23:59 · 할인공연 12/26(토)~2027-01-03(일)",
+          "desc": "제11회 한국뮤지컬어워즈 청새치 작품상(400석 미만) 노미네이트 기념 타임세일 · 전석 30% 할인 · 권종명: 제11회 한국뮤지컬어워즈 청새치 노미네이트 기념 타임세일 · 할인 공연기간 2026-12-26~2027-01-03",
+          "url": "https://x.com/nepcontents/status/2136378939883028481",
+          "sourceUrl": "https://x.com/nepcontents/status/2136378939883028481",
+          "dates": [
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-28"
+          ],
+          "dateStart": "2026-12-26",
+          "dateEnd": "2026-12-28",
+          "claimable": false
+        },
+        {
           "id": "ev-swl-curtainday",
           "title": "커튼콜 데이 & 막공 무대 인사",
           "place": "SH아트홀",
@@ -7345,23 +7362,6 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-swl-awards-sale",
-          "title": "한국뮤지컬어워즈 노미네이트 기념 타임세일 — 전석 30%",
-          "place": "SH아트홀",
-          "timeText": "할인예매 12/26(토) 11:00~12/28(월) 23:59 · 할인공연 12/26(토)~2027-01-03(일)",
-          "desc": "제11회 한국뮤지컬어워즈 청새치 작품상(400석 미만) 노미네이트 기념 타임세일 · 전석 30% 할인 · 권종명: 제11회 한국뮤지컬어워즈 청새치 노미네이트 기념 타임세일 · 할인 공연기간 2026-12-26~2027-01-03",
-          "url": "https://x.com/nepcontents/status/2136378939883028481",
-          "sourceUrl": "https://x.com/nepcontents/status/2136378939883028481",
-          "dates": [
-            "2026-12-26",
-            "2026-12-27",
-            "2026-12-28"
-          ],
-          "dateStart": "2026-12-26",
-          "dateEnd": "2026-12-28",
           "claimable": false
         }
       ],
@@ -11435,21 +11435,6 @@
           "claimable": false
         },
         {
-          "id": "ev-mah-sing2",
-          "title": "싱어롱 올데이",
-          "place": "링크아트센터 페이코홀",
-          "timeText": "1/2 15:00·19:00 · 1/3 14:00",
-          "desc": "떼창 회차",
-          "url": "https://x.com/m_mahagonny/status/2125943719119708639",
-          "dates": [
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2027-01-02",
-          "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
           "id": "ev-mah-bookmark",
           "title": "투명 책갈피 증정 이벤트",
           "place": "링크아트센터 페이코홀",
@@ -11471,6 +11456,21 @@
             "20:00"
           ],
           "claimable": true
+        },
+        {
+          "id": "ev-mah-sing2",
+          "title": "싱어롱 올데이",
+          "place": "링크아트센터 페이코홀",
+          "timeText": "1/2 15:00·19:00 · 1/3 14:00",
+          "desc": "떼창 회차",
+          "url": "https://x.com/m_mahagonny/status/2125943719119708639",
+          "dates": [
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2027-01-02",
+          "dateEnd": "2027-01-03",
+          "claimable": false
         }
       ],
       "updatedAt": "2026-12-25T19:30:00.000Z",
@@ -45656,7 +45656,8 @@
         "이창호": "./assets/actors/show-pf292160-13.webp",
         "임진웅": "./assets/actors/show-pf292160-14.webp",
         "정열": "./assets/actors/show-pf292160-15.webp"
-      }
+      },
+      "venueId": "charlotte"
     },
     {
       "id": "show_cat_k-pf296265",
@@ -53448,26 +53449,6 @@
           "claimable": true
         },
         {
-          "id": "ev-pos-pairphoto",
-          "title": "페어 폴라로이드 증정 위크",
-          "place": "더굿씨어터",
-          "timeText": "12/29(화)~1/3(일)",
-          "desc": "12월 EVENT CALENDAR 표기 — 해당 기간 관람객 대상 페어 폴라로이드 증정 (세부 내용은 추후 공지)",
-          "url": "https://www.ticketlink.co.kr/product/66150",
-          "sourceUrl": "https://www.ticketlink.co.kr/product/66150",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2027-01-03",
-          "claimable": true
-        },
-        {
           "id": "ev-pos-md-badge",
           "title": "MD 판매 안내 — 25-26 시즌 샹들리에 뱃지 (9,000원)",
           "place": "더굿씨어터",
@@ -53511,6 +53492,26 @@
           "dateStart": "2026-12-25",
           "dateEnd": "2027-01-24",
           "claimable": false
+        },
+        {
+          "id": "ev-pos-pairphoto",
+          "title": "페어 폴라로이드 증정 위크",
+          "place": "더굿씨어터",
+          "timeText": "12/29(화)~1/3(일)",
+          "desc": "12월 EVENT CALENDAR 표기 — 해당 기간 관람객 대상 페어 폴라로이드 증정 (세부 내용은 추후 공지)",
+          "url": "https://www.ticketlink.co.kr/product/66150",
+          "sourceUrl": "https://www.ticketlink.co.kr/product/66150",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
         }
       ],
       "kopisId": "PF302924",
@@ -56526,6 +56527,26 @@
           "claimable": false
         },
         {
+          "id": "ev-tc-paperweek",
+          "title": "필사지&연필 증정 위크 — 총 9회차",
+          "place": "광림아트센터 BBCH홀",
+          "timeText": "12/29(화)~2027/1/3(일) 총 9회차",
+          "desc": "티켓 수령 시 매표소에서 유료 티켓 1매당 가사 필사지 2종과 연필 1자루 증정 · 필사지는 가사와 넘버명, 필사 공간으로 구성",
+          "url": "https://x.com/shownote/status/2135993886489161942",
+          "sourceUrl": "https://x.com/shownote/status/2135993886489161942",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
+        },
+        {
           "id": "ev-tc-lettercheck",
           "title": "엽서 인증 이벤트",
           "place": "SNS",
@@ -56546,26 +56567,6 @@
           "dateStart": "2027-01-09",
           "dateEnd": "2027-01-17",
           "claimable": false
-        },
-        {
-          "id": "ev-tc-paperweek",
-          "title": "필사지&연필 증정 위크 — 총 9회차",
-          "place": "광림아트센터 BBCH홀",
-          "timeText": "12/29(화)~2027/1/3(일) 총 9회차",
-          "desc": "티켓 수령 시 매표소에서 유료 티켓 1매당 가사 필사지 2종과 연필 1자루 증정 · 필사지는 가사와 넘버명, 필사 공간으로 구성",
-          "url": "https://x.com/shownote/status/2135993886489161942",
-          "sourceUrl": "https://x.com/shownote/status/2135993886489161942",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2027-01-03",
-          "claimable": true
         }
       ],
       "kopisId": "PF300974",
@@ -59634,22 +59635,6 @@
           "claimable": false
         },
         {
-          "id": "ev-sgh-goodbye-card",
-          "title": "굿바이 포토카드 증정 데이",
-          "place": "큐씨어터(티켓부스)",
-          "timeText": "12/27(일)~12/28(월) 해당 회차",
-          "desc": "굿바이 포토카드 증정 데이 · 12/27(일)~12/28(월) · 이벤트 기간 동안 해당 회차 유료 티켓 1매당 1세트(5매) 증정 · 굿바이 포토카드는 해당 회차 출연진 5매로 구성, 지정 불가 · 티켓부스에서 티켓 수령 시 함께 증정",
-          "url": "https://x.com/pj_deboun/status/2135208707080548683",
-          "sourceUrl": "https://x.com/pj_deboun/status/2135208707080548683",
-          "dates": [
-            "2026-12-27",
-            "2026-12-28"
-          ],
-          "dateStart": "2026-12-27",
-          "dateEnd": "2026-12-28",
-          "claimable": true
-        },
-        {
           "id": "ev-sgh-xmassale",
           "title": "크리스마스 타임세일 — 전석 20,000원",
           "place": "티켓링크·예스24 티켓",
@@ -59666,6 +59651,22 @@
           "dateStart": "2026-12-24",
           "dateEnd": "2026-12-27",
           "claimable": false
+        },
+        {
+          "id": "ev-sgh-goodbye-card",
+          "title": "굿바이 포토카드 증정 데이",
+          "place": "큐씨어터(티켓부스)",
+          "timeText": "12/27(일)~12/28(월) 해당 회차",
+          "desc": "굿바이 포토카드 증정 데이 · 12/27(일)~12/28(월) · 이벤트 기간 동안 해당 회차 유료 티켓 1매당 1세트(5매) 증정 · 굿바이 포토카드는 해당 회차 출연진 5매로 구성, 지정 불가 · 티켓부스에서 티켓 수령 시 함께 증정",
+          "url": "https://x.com/pj_deboun/status/2135208707080548683",
+          "sourceUrl": "https://x.com/pj_deboun/status/2135208707080548683",
+          "dates": [
+            "2026-12-27",
+            "2026-12-28"
+          ],
+          "dateStart": "2026-12-27",
+          "dateEnd": "2026-12-28",
+          "claimable": true
         }
       ],
       "kopisId": "PF304882",
@@ -64553,73 +64554,6 @@
           "claimable": false
         },
         {
-          "id": "ev-gd-luckydraw",
-          "title": "럭키드로우 이벤트",
-          "place": "NOL 유니플렉스 1관",
-          "timeText": "12/29(화)~1/3(일)",
-          "desc": "럭키드로우 이벤트 진행 · 자세한 사항은 공지 이미지 참고",
-          "url": "https://x.com/thegoddess_yw/status/2134846333013967072",
-          "sourceUrl": "https://x.com/thegoddess_yw/status/2134846333013967072",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2027-01-03",
-          "claimable": true
-        },
-        {
-          "id": "ev-gd-early3",
-          "title": "3차 조기예매 할인 30% — 1/5~1/24 회차",
-          "place": "NOL 티켓",
-          "timeText": "예매 12/9(수) ~ 12/15(화) · 적용 1/5~1/24 회차",
-          "desc": "전석 30% · 3차 조기예매 · NOL 26014511 할인정보 이미지(게시 2026-12-14) 판독",
-          "url": "https://nol.yanolja.com/ticket/products/26014511",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014511",
-          "dates": [
-            "2027-01-05",
-            "2027-01-06",
-            "2027-01-07",
-            "2027-01-08",
-            "2027-01-09",
-            "2027-01-10",
-            "2027-01-12",
-            "2027-01-13",
-            "2027-01-14",
-            "2027-01-15",
-            "2027-01-16",
-            "2027-01-17",
-            "2027-01-19",
-            "2027-01-20",
-            "2027-01-21",
-            "2027-01-22",
-            "2027-01-23",
-            "2027-01-24"
-          ],
-          "dateStart": "2027-01-05",
-          "dateEnd": "2027-01-24",
-          "claimable": false
-        },
-        {
-          "id": "ev-gd-presale4",
-          "title": "4차 티켓오픈 — 연우패밀리 선예매 안내",
-          "place": "NOL 티켓",
-          "timeText": "선예매 12/31(목) 11:00~13:30 · 사전 인증 12/28(월) 14:00부터",
-          "desc": "연우패밀리 4차 티켓오픈 선예매 · 대상: 기존 유료 회원 및 2026-11-30(월)까지 멤버십 가입을 완료한 유료 회원 · 회차별 1인 2매 · 사전 인증 기간 12/28(월) 14:00부터(‘예매하기’ 클릭 후 유료 회원 성함·연락처 뒷자리 4자리 입력) · NOL 로그인 후 티켓 오픈 당일 인증 완료 NOL ID로 접속 예매",
-          "url": "https://x.com/thegoddess_yw/status/2135963931932086601",
-          "sourceUrl": "https://x.com/thegoddess_yw/status/2135963931932086601",
-          "dates": [
-            "2026-12-31"
-          ],
-          "dateStart": "2026-12-31",
-          "dateEnd": "2026-12-31",
-          "claimable": false
-        },
-        {
           "id": "ev-gd-soldoutsale",
           "title": "매진 기념 할인 — 전석 45%",
           "place": "NOL 티켓",
@@ -64667,6 +64601,73 @@
           "times": [
             "18:00"
           ],
+          "claimable": false
+        },
+        {
+          "id": "ev-gd-luckydraw",
+          "title": "럭키드로우 이벤트",
+          "place": "NOL 유니플렉스 1관",
+          "timeText": "12/29(화)~1/3(일)",
+          "desc": "럭키드로우 이벤트 진행 · 자세한 사항은 공지 이미지 참고",
+          "url": "https://x.com/thegoddess_yw/status/2134846333013967072",
+          "sourceUrl": "https://x.com/thegoddess_yw/status/2134846333013967072",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
+        },
+        {
+          "id": "ev-gd-presale4",
+          "title": "4차 티켓오픈 — 연우패밀리 선예매 안내",
+          "place": "NOL 티켓",
+          "timeText": "선예매 12/31(목) 11:00~13:30 · 사전 인증 12/28(월) 14:00부터",
+          "desc": "연우패밀리 4차 티켓오픈 선예매 · 대상: 기존 유료 회원 및 2026-11-30(월)까지 멤버십 가입을 완료한 유료 회원 · 회차별 1인 2매 · 사전 인증 기간 12/28(월) 14:00부터(‘예매하기’ 클릭 후 유료 회원 성함·연락처 뒷자리 4자리 입력) · NOL 로그인 후 티켓 오픈 당일 인증 완료 NOL ID로 접속 예매",
+          "url": "https://x.com/thegoddess_yw/status/2135963931932086601",
+          "sourceUrl": "https://x.com/thegoddess_yw/status/2135963931932086601",
+          "dates": [
+            "2026-12-31"
+          ],
+          "dateStart": "2026-12-31",
+          "dateEnd": "2026-12-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-gd-early3",
+          "title": "3차 조기예매 할인 30% — 1/5~1/24 회차",
+          "place": "NOL 티켓",
+          "timeText": "예매 12/9(수) ~ 12/15(화) · 적용 1/5~1/24 회차",
+          "desc": "전석 30% · 3차 조기예매 · NOL 26014511 할인정보 이미지(게시 2026-12-14) 판독",
+          "url": "https://nol.yanolja.com/ticket/products/26014511",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014511",
+          "dates": [
+            "2027-01-05",
+            "2027-01-06",
+            "2027-01-07",
+            "2027-01-08",
+            "2027-01-09",
+            "2027-01-10",
+            "2027-01-12",
+            "2027-01-13",
+            "2027-01-14",
+            "2027-01-15",
+            "2027-01-16",
+            "2027-01-17",
+            "2027-01-19",
+            "2027-01-20",
+            "2027-01-21",
+            "2027-01-22",
+            "2027-01-23",
+            "2027-01-24"
+          ],
+          "dateStart": "2027-01-05",
+          "dateEnd": "2027-01-24",
           "claimable": false
         }
       ],
@@ -69754,6 +69755,25 @@
           "claimable": false
         },
         {
+          "id": "ev-rnj-jopyeongbam",
+          "title": "〈조현아의 평범한 목요일 밤〉 출연 기념 타임세일 — 전석 30%",
+          "place": "예매처",
+          "timeText": "판매 12/24(목)~12/28(월) · 적용 12/25(금)~1/17(일)",
+          "desc": "전석 30% 할인 · 1인 4매 · 예매 시 [내 운명을 찾았어] 권종 선택 시 할인 적용 · 유튜브 채널 〈조현아의 평범한 목요일 밤〉 출연(로미오 남우현 · 줄리엣 김보라) 기념",
+          "url": "https://x.com/musical_rnj/status/2136039192350146908",
+          "sourceUrl": "https://x.com/musical_rnj/status/2136039192350146908",
+          "dates": [
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-28"
+          ],
+          "dateStart": "2026-12-24",
+          "dateEnd": "2026-12-28",
+          "claimable": false
+        },
+        {
           "id": "ev-rnj-xmascc",
           "title": "크리스마스 서프라이즈 커튼콜 데이",
           "place": "한전아트센터",
@@ -69767,6 +69787,26 @@
           ],
           "dateStart": "2026-12-24",
           "dateEnd": "2026-12-25",
+          "claimable": false
+        },
+        {
+          "id": "ev-rnj-cast1226",
+          "title": "캐스팅 변경 — 12/26~12/27 로렌스 신부 役 (신재희↔박상돈)",
+          "place": "한전아트센터",
+          "timeText": "12/26(토) 14:00·18:30 · 12/27(일) 14:00",
+          "desc": "배우 건강상의 이유로 로렌스 신부 役 캐스팅 스케줄 변경 · 12/26(토) 14:00 신재희 → 박상돈 · 12/26(토) 18:30 신재희 → 박상돈 · 12/27(일) 14:00 박상돈 → 신재희",
+          "url": "https://x.com/musical_rnj/status/2136337288686653851",
+          "sourceUrl": "https://x.com/musical_rnj/status/2136337288686653851",
+          "dates": [
+            "2026-12-26",
+            "2026-12-27"
+          ],
+          "dateStart": "2026-12-26",
+          "dateEnd": "2026-12-27",
+          "times": [
+            "14:00",
+            "18:30"
+          ],
           "claimable": false
         },
         {
@@ -69822,45 +69862,6 @@
           ],
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-10",
-          "claimable": false
-        },
-        {
-          "id": "ev-rnj-jopyeongbam",
-          "title": "〈조현아의 평범한 목요일 밤〉 출연 기념 타임세일 — 전석 30%",
-          "place": "예매처",
-          "timeText": "판매 12/24(목)~12/28(월) · 적용 12/25(금)~1/17(일)",
-          "desc": "전석 30% 할인 · 1인 4매 · 예매 시 [내 운명을 찾았어] 권종 선택 시 할인 적용 · 유튜브 채널 〈조현아의 평범한 목요일 밤〉 출연(로미오 남우현 · 줄리엣 김보라) 기념",
-          "url": "https://x.com/musical_rnj/status/2136039192350146908",
-          "sourceUrl": "https://x.com/musical_rnj/status/2136039192350146908",
-          "dates": [
-            "2026-12-24",
-            "2026-12-25",
-            "2026-12-26",
-            "2026-12-27",
-            "2026-12-28"
-          ],
-          "dateStart": "2026-12-24",
-          "dateEnd": "2026-12-28",
-          "claimable": false
-        },
-        {
-          "id": "ev-rnj-cast1226",
-          "title": "캐스팅 변경 — 12/26~12/27 로렌스 신부 役 (신재희↔박상돈)",
-          "place": "한전아트센터",
-          "timeText": "12/26(토) 14:00·18:30 · 12/27(일) 14:00",
-          "desc": "배우 건강상의 이유로 로렌스 신부 役 캐스팅 스케줄 변경 · 12/26(토) 14:00 신재희 → 박상돈 · 12/26(토) 18:30 신재희 → 박상돈 · 12/27(일) 14:00 박상돈 → 신재희",
-          "url": "https://x.com/musical_rnj/status/2136337288686653851",
-          "sourceUrl": "https://x.com/musical_rnj/status/2136337288686653851",
-          "dates": [
-            "2026-12-26",
-            "2026-12-27"
-          ],
-          "dateStart": "2026-12-26",
-          "dateEnd": "2026-12-27",
-          "times": [
-            "14:00",
-            "18:30"
-          ],
           "claimable": false
         }
       ],
@@ -71104,6 +71105,25 @@
           "claimable": false
         },
         {
+          "id": "ev-mn-cast1226",
+          "title": "캐스팅 변경 — 12/26(토) 15:00 맨 役 (김도하→한재원)",
+          "place": "NOL 유니플렉스 3관",
+          "timeText": "12/26(토) 15:00",
+          "desc": "맨 役 김도하 배우 조모상으로 12/26(토) 15시 공연 김도하→한재원 변경 · 취소·환불: 12/24(목) 16:30 이전 예매자에 한하여 12/25(금) 17:00까지 각 예매처 고객센터 접수 시 수수료 없음(웹/앱 직접 취소 시 수수료 발생) · NOL 1544-1555 · 티켓링크 1588-7890 · 예스24티켓 1544-6399 · 타임티켓 1599-3089 · 클립서비스 1577-3363",
+          "url": "https://x.com/Midnight_M2017/status/2136001430481965100",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2136001430481965100",
+          "dates": [
+            "2026-12-26"
+          ],
+          "dateStart": "2026-12-26",
+          "dateEnd": "2026-12-26",
+          "session": "matinee",
+          "times": [
+            "15:00"
+          ],
+          "claimable": false
+        },
+        {
           "id": "ev-mn-open3",
           "title": "3차 티켓 오픈 (1/5~1/31 회차)",
           "place": "네이버 예약·티켓링크·NOL",
@@ -71139,25 +71159,6 @@
           ],
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-31",
-          "claimable": false
-        },
-        {
-          "id": "ev-mn-cast1226",
-          "title": "캐스팅 변경 — 12/26(토) 15:00 맨 役 (김도하→한재원)",
-          "place": "NOL 유니플렉스 3관",
-          "timeText": "12/26(토) 15:00",
-          "desc": "맨 役 김도하 배우 조모상으로 12/26(토) 15시 공연 김도하→한재원 변경 · 취소·환불: 12/24(목) 16:30 이전 예매자에 한하여 12/25(금) 17:00까지 각 예매처 고객센터 접수 시 수수료 없음(웹/앱 직접 취소 시 수수료 발생) · NOL 1544-1555 · 티켓링크 1588-7890 · 예스24티켓 1544-6399 · 타임티켓 1599-3089 · 클립서비스 1577-3363",
-          "url": "https://x.com/Midnight_M2017/status/2136001430481965100",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2136001430481965100",
-          "dates": [
-            "2026-12-26"
-          ],
-          "dateStart": "2026-12-26",
-          "dateEnd": "2026-12-26",
-          "session": "matinee",
-          "times": [
-            "15:00"
-          ],
           "claimable": false
         }
       ],
@@ -83849,6 +83850,25 @@
           "claimable": false
         },
         {
+          "id": "ev-pw-dangwan",
+          "title": "혜화로운 공연생활 단관 — R석 55% (31,500원)",
+          "place": "플러스씨어터",
+          "timeText": "2027-01-02(토) 19:00 공연 · 신청 12/24(목) 16:00부터",
+          "desc": "혜화로운 공연생활 열일곱 번째 단관 · 2027-01-02(토) 19시 공연 · 40매(최대 2매 신청) · R석 55% 할인가 31,500원 · 신청 url.kr/miffr5 · 좌석 배정(객석 1층)",
+          "url": "https://x.com/culture9uide/status/2135979625839013946",
+          "sourceUrl": "https://x.com/culture9uide/status/2135979625839013946",
+          "dates": [
+            "2027-01-02"
+          ],
+          "dateStart": "2027-01-02",
+          "dateEnd": "2027-01-02",
+          "session": "evening",
+          "times": [
+            "19:00"
+          ],
+          "claimable": false
+        },
+        {
           "id": "ev-pw-newyear-card",
           "title": "새해 덕담 포토카드 증정",
           "place": "플러스씨어터",
@@ -83905,25 +83925,6 @@
           ],
           "dateStart": "2027-01-16",
           "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-pw-dangwan",
-          "title": "혜화로운 공연생활 단관 — R석 55% (31,500원)",
-          "place": "플러스씨어터",
-          "timeText": "2027-01-02(토) 19:00 공연 · 신청 12/24(목) 16:00부터",
-          "desc": "혜화로운 공연생활 열일곱 번째 단관 · 2027-01-02(토) 19시 공연 · 40매(최대 2매 신청) · R석 55% 할인가 31,500원 · 신청 url.kr/miffr5 · 좌석 배정(객석 1층)",
-          "url": "https://x.com/culture9uide/status/2135979625839013946",
-          "sourceUrl": "https://x.com/culture9uide/status/2135979625839013946",
-          "dates": [
-            "2027-01-02"
-          ],
-          "dateStart": "2027-01-02",
-          "dateEnd": "2027-01-02",
-          "session": "evening",
-          "times": [
-            "19:00"
-          ],
           "claimable": false
         }
       ],
@@ -86610,6 +86611,25 @@
           "claimable": false
         },
         {
+          "id": "ev-hs-timechange",
+          "title": "공연 시간 변경 안내 — 12/25(금) 14:00 → 14:40",
+          "place": "예스24스테이지 3관",
+          "timeText": "12/25(금) 14:00 공연 → 14:40 시작",
+          "desc": "공연 전 시스템 점검 과정에서 음향기기 오류가 발견되어 12/25(금) 14시 공연 시작 시간이 14시 40분으로 변경 · 관람을 원하지 않는 분은 티켓 미수령 또는 반환 시 전액 환불 · 관람하는 분에게는 본 공연 50% 할인(별도 할인권 증정 없음 — [사양 일기 50% 할인권] 권종으로 예매 후 해당 회차(12/25 14:00) 티켓을 증빙으로 사용)",
+          "url": "https://x.com/arthus_initium/status/2136321523669663798",
+          "sourceUrl": "https://x.com/arthus_initium/status/2136321523669663798",
+          "dates": [
+            "2026-12-25"
+          ],
+          "dateStart": "2026-12-25",
+          "dateEnd": "2026-12-25",
+          "session": "matinee",
+          "times": [
+            "14:00"
+          ],
+          "claimable": false
+        },
+        {
           "id": "ev-hs-special-curtain",
           "title": "스페셜 커튼콜 (12/29~1/3)",
           "place": "예스24스테이지 3관",
@@ -86627,25 +86647,6 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-hs-timechange",
-          "title": "공연 시간 변경 안내 — 12/25(금) 14:00 → 14:40",
-          "place": "예스24스테이지 3관",
-          "timeText": "12/25(금) 14:00 공연 → 14:40 시작",
-          "desc": "공연 전 시스템 점검 과정에서 음향기기 오류가 발견되어 12/25(금) 14시 공연 시작 시간이 14시 40분으로 변경 · 관람을 원하지 않는 분은 티켓 미수령 또는 반환 시 전액 환불 · 관람하는 분에게는 본 공연 50% 할인(별도 할인권 증정 없음 — [사양 일기 50% 할인권] 권종으로 예매 후 해당 회차(12/25 14:00) 티켓을 증빙으로 사용)",
-          "url": "https://x.com/arthus_initium/status/2136321523669663798",
-          "sourceUrl": "https://x.com/arthus_initium/status/2136321523669663798",
-          "dates": [
-            "2026-12-25"
-          ],
-          "dateStart": "2026-12-25",
-          "dateEnd": "2026-12-25",
-          "session": "matinee",
-          "times": [
-            "14:00"
-          ],
           "claimable": false
         }
       ],
@@ -87383,6 +87384,21 @@
           "claimable": false
         },
         {
+          "id": "ev-wbb-open3",
+          "title": "3차 티켓 오픈 (1/19~2/14) — 오픈 12/28(월) 13:00",
+          "place": "티켓링크",
+          "timeText": "오픈 12/28(월) 13:00 · 대상 2027-01-19(화)~02-14(일)",
+          "desc": "3차 티켓 오픈 — 당초 12/28(월) 오후 2시에서 오후 1시로 변경 · 오픈 회차 2027-01-19(화)~02-14(일) · 예매처 티켓링크",
+          "url": "https://x.com/tank_of_fire/status/2136018584010961398",
+          "sourceUrl": "https://x.com/tank_of_fire/status/2136018584010961398",
+          "dates": [
+            "2026-12-28"
+          ],
+          "dateStart": "2026-12-28",
+          "dateEnd": "2026-12-28",
+          "claimable": false
+        },
+        {
           "id": "ev-wbb-dresscode",
           "title": "스페셜 커튼콜 〈오늘의 드레스 코드〉",
           "place": "링크 더 스페이스 2관",
@@ -87541,21 +87557,6 @@
             "18:00"
           ],
           "session": "evening"
-        },
-        {
-          "id": "ev-wbb-open3",
-          "title": "3차 티켓 오픈 (1/19~2/14) — 오픈 12/28(월) 13:00",
-          "place": "티켓링크",
-          "timeText": "오픈 12/28(월) 13:00 · 대상 2027-01-19(화)~02-14(일)",
-          "desc": "3차 티켓 오픈 — 당초 12/28(월) 오후 2시에서 오후 1시로 변경 · 오픈 회차 2027-01-19(화)~02-14(일) · 예매처 티켓링크",
-          "url": "https://x.com/tank_of_fire/status/2136018584010961398",
-          "sourceUrl": "https://x.com/tank_of_fire/status/2136018584010961398",
-          "dates": [
-            "2026-12-28"
-          ],
-          "dateStart": "2026-12-28",
-          "dateEnd": "2026-12-28",
-          "claimable": false
         }
       ],
       "kopisId": "PF306732",
@@ -88790,6 +88791,21 @@
           "claimable": true
         },
         {
+          "id": "ev-um-open3",
+          "title": "3차 티켓오픈 (1/19~2/9) — 오픈 12/30(수) 14:00",
+          "place": "NOL·티켓링크",
+          "timeText": "오픈 12/30(수) 14:00 · 대상 2027-01-19(화)~02-09(화)",
+          "desc": "3RD TICKET OPEN · 오픈 일시 12/30(수) 14:00 · 3차 공연 기간 2027-01-19(화)~02-09(화) · 예매처 NOL·티켓링크 · 무통장 입금 제한 12/30(수) 14:00~1/1(금) 23:59 · 조기예매 할인 25%(1/10(일)까지 예매 시 한함)",
+          "url": "https://x.com/gleam__company/status/2135963680898424932",
+          "sourceUrl": "https://x.com/gleam__company/status/2135963680898424932",
+          "dates": [
+            "2026-12-30"
+          ],
+          "dateStart": "2026-12-30",
+          "dateEnd": "2026-12-30",
+          "claimable": false
+        },
+        {
           "id": "ev-um-early2",
           "title": "2차 조기예매 할인 25% — 1/5~1/17 회차",
           "place": "NOL 티켓·클립서비스",
@@ -88813,21 +88829,6 @@
           ],
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-um-open3",
-          "title": "3차 티켓오픈 (1/19~2/9) — 오픈 12/30(수) 14:00",
-          "place": "NOL·티켓링크",
-          "timeText": "오픈 12/30(수) 14:00 · 대상 2027-01-19(화)~02-09(화)",
-          "desc": "3RD TICKET OPEN · 오픈 일시 12/30(수) 14:00 · 3차 공연 기간 2027-01-19(화)~02-09(화) · 예매처 NOL·티켓링크 · 무통장 입금 제한 12/30(수) 14:00~1/1(금) 23:59 · 조기예매 할인 25%(1/10(일)까지 예매 시 한함)",
-          "url": "https://x.com/gleam__company/status/2135963680898424932",
-          "sourceUrl": "https://x.com/gleam__company/status/2135963680898424932",
-          "dates": [
-            "2026-12-30"
-          ],
-          "dateStart": "2026-12-30",
-          "dateEnd": "2026-12-30",
           "claimable": false
         }
       ],
@@ -93568,130 +93569,6 @@
           "claimable": false
         },
         {
-          "id": "ev-al-postcard",
-          "title": "신년 메시지 엽서 증정",
-          "place": "매표소",
-          "timeText": "12/29~1/3",
-          "desc": "유료 예매자·HJ멤버십 초대권 구매자, 티켓 1매당 엽서 1세트",
-          "url": "https://nol.yanolja.com/ticket/products/26014988",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2027-01-03",
-          "claimable": true
-        },
-        {
-          "id": "ev-al-newyear-double",
-          "title": "새해기념 1+1 더블 적립 데이",
-          "place": "예스24아트원 1관",
-          "timeText": "1/1(금)~1/3(일)",
-          "desc": "1월 1일 새해기념 재관람 카드 더블 적립 — 더블적립 기간에 한해 재관람 카드에 도장이 더블 적립 · 다수의 재관람 카드에 분할 적립 불가 · 적립 부스 운영 시간에 한해 적립 가능하며 동일 회차 중복 날인 불가",
-          "url": "https://x.com/HJCULTURE/status/2135948583295701017",
-          "sourceUrl": "https://x.com/HJCULTURE/status/2135948583295701017",
-          "dates": [
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2027-01-01",
-          "dateEnd": "2027-01-03",
-          "claimable": false
-        },
-        {
-          "id": "ev-al-coupon",
-          "title": "쿠폰팩 증정 (35% 할인·더블 적립)",
-          "place": "매표소",
-          "timeText": "1/5~1/10 증정",
-          "desc": "중빙패스 쿠폰팩: 온라인·현장 35% 할인 + 더블 적립 · 사용 1/5~2/14(온라인 35%는 1/6부터)",
-          "url": "https://nol.yanolja.com/ticket/products/26014988",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
-          "dates": [
-            "2027-01-05",
-            "2027-01-06",
-            "2027-01-07",
-            "2027-01-08",
-            "2027-01-09",
-            "2027-01-10"
-          ],
-          "dateStart": "2027-01-05",
-          "dateEnd": "2027-01-10",
-          "claimable": true
-        },
-        {
-          "id": "ev-al-gay",
-          "title": "그래이공 DAY (전관 이벤트)",
-          "place": "예스24아트원 1관",
-          "timeText": "1/9~1/10",
-          "desc": "혜화로운 공연생활 전관 이벤트 · 1/9~1/10 4회 · 35% 할인(1인 4매) · 예매 12/18(금) 15:00 오픈(예스24 단독)",
-          "url": "https://nol.yanolja.com/ticket/products/26014988",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
-          "dates": [
-            "2027-01-09",
-            "2027-01-10"
-          ],
-          "dateStart": "2027-01-09",
-          "dateEnd": "2027-01-10",
-          "claimable": false
-        },
-        {
-          "id": "ev-al-curtain2",
-          "title": "스페셜 커튼콜 — 장면 시연",
-          "place": "예스24아트원 1관",
-          "timeText": "1/19~1/24",
-          "desc": "스페셜 커튼콜 · 플래시·보조광 없이 사진·영상 촬영 가능",
-          "url": "https://nol.yanolja.com/ticket/products/26014988",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
-          "dates": [
-            "2027-01-19",
-            "2027-01-20",
-            "2027-01-21",
-            "2027-01-22",
-            "2027-01-23",
-            "2027-01-24"
-          ],
-          "dateStart": "2027-01-19",
-          "dateEnd": "2027-01-24",
-          "claimable": false
-        },
-        {
-          "id": "ev-al-qna",
-          "title": "관객과의 대화 (1/16~1/17)",
-          "place": "예스24아트원 1관",
-          "timeText": "1/16(토) 15:00·19:00 · 1/17(일) 14:00·18:00",
-          "desc": "공연 종료 후 약 30분 내 진행 · 공연 예매자에 한하여 참석 가능 · 중도 퇴장 시 재입장 불가 · 사전 접수 질문으로 진행(현장 추가 질문 없음) · 질문 마감 1/8(금) 23:59 · 사진·영상 촬영 및 녹음 제한 · 1/16 15:00 유승현·곽민수 / 1/16 19:00 주민진·조훈 / 1/17 14:00 박규원·조성윤 / 1/17 18:00 유승현·박두호 (연출 정찬수)",
-          "url": "https://x.com/HJCULTURE/status/2136295879438946668",
-          "sourceUrl": "https://x.com/HJCULTURE/status/2136295879438946668",
-          "dates": [
-            "2027-01-16",
-            "2027-01-17"
-          ],
-          "dateStart": "2027-01-16",
-          "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-al-restricted",
-          "title": "시야제한석 운영·판매 안내 (12/28 11:00~)",
-          "place": "NOL 티켓",
-          "timeText": "판매 12/28(월) 11:00~ · 12/24(목)~12/27(일) 현장판매",
-          "desc": "프리뷰 공연 종료 후 객석 모니터링 결과 2층 객석 일부 장면의 시야 방해로 시야제한석으로 전환 운영 · 시야제한석: A열 1번 · G~M열 1번 · K~M열 2번 · 50% 할인 38,500원 · 판매처 NOL(놀티켓) · 12/24(목)~12/27(일)은 현장판매로 운영 · 해당 좌석 기존 예매자는 순차 개별 연락 및 안내",
-          "url": "https://x.com/HJCULTURE/status/2135984804013527212",
-          "sourceUrl": "https://x.com/HJCULTURE/status/2135984804013527212",
-          "dates": [
-            "2026-12-28"
-          ],
-          "dateStart": "2026-12-28",
-          "dateEnd": "2026-12-28",
-          "claimable": false
-        },
-        {
           "id": "ev-al-md-pouch",
           "title": "MD 재입고 안내 — 벨벳 파우치",
           "place": "예스24아트원 1관 MD부스",
@@ -93783,6 +93660,130 @@
           ],
           "dateStart": "2026-12-25",
           "dateEnd": "2027-03-14",
+          "claimable": false
+        },
+        {
+          "id": "ev-al-restricted",
+          "title": "시야제한석 운영·판매 안내 (12/28 11:00~)",
+          "place": "NOL 티켓",
+          "timeText": "판매 12/28(월) 11:00~ · 12/24(목)~12/27(일) 현장판매",
+          "desc": "프리뷰 공연 종료 후 객석 모니터링 결과 2층 객석 일부 장면의 시야 방해로 시야제한석으로 전환 운영 · 시야제한석: A열 1번 · G~M열 1번 · K~M열 2번 · 50% 할인 38,500원 · 판매처 NOL(놀티켓) · 12/24(목)~12/27(일)은 현장판매로 운영 · 해당 좌석 기존 예매자는 순차 개별 연락 및 안내",
+          "url": "https://x.com/HJCULTURE/status/2135984804013527212",
+          "sourceUrl": "https://x.com/HJCULTURE/status/2135984804013527212",
+          "dates": [
+            "2026-12-28"
+          ],
+          "dateStart": "2026-12-28",
+          "dateEnd": "2026-12-28",
+          "claimable": false
+        },
+        {
+          "id": "ev-al-postcard",
+          "title": "신년 메시지 엽서 증정",
+          "place": "매표소",
+          "timeText": "12/29~1/3",
+          "desc": "유료 예매자·HJ멤버십 초대권 구매자, 티켓 1매당 엽서 1세트",
+          "url": "https://nol.yanolja.com/ticket/products/26014988",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
+        },
+        {
+          "id": "ev-al-newyear-double",
+          "title": "새해기념 1+1 더블 적립 데이",
+          "place": "예스24아트원 1관",
+          "timeText": "1/1(금)~1/3(일)",
+          "desc": "1월 1일 새해기념 재관람 카드 더블 적립 — 더블적립 기간에 한해 재관람 카드에 도장이 더블 적립 · 다수의 재관람 카드에 분할 적립 불가 · 적립 부스 운영 시간에 한해 적립 가능하며 동일 회차 중복 날인 불가",
+          "url": "https://x.com/HJCULTURE/status/2135948583295701017",
+          "sourceUrl": "https://x.com/HJCULTURE/status/2135948583295701017",
+          "dates": [
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2027-01-01",
+          "dateEnd": "2027-01-03",
+          "claimable": false
+        },
+        {
+          "id": "ev-al-coupon",
+          "title": "쿠폰팩 증정 (35% 할인·더블 적립)",
+          "place": "매표소",
+          "timeText": "1/5~1/10 증정",
+          "desc": "중빙패스 쿠폰팩: 온라인·현장 35% 할인 + 더블 적립 · 사용 1/5~2/14(온라인 35%는 1/6부터)",
+          "url": "https://nol.yanolja.com/ticket/products/26014988",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
+          "dates": [
+            "2027-01-05",
+            "2027-01-06",
+            "2027-01-07",
+            "2027-01-08",
+            "2027-01-09",
+            "2027-01-10"
+          ],
+          "dateStart": "2027-01-05",
+          "dateEnd": "2027-01-10",
+          "claimable": true
+        },
+        {
+          "id": "ev-al-gay",
+          "title": "그래이공 DAY (전관 이벤트)",
+          "place": "예스24아트원 1관",
+          "timeText": "1/9~1/10",
+          "desc": "혜화로운 공연생활 전관 이벤트 · 1/9~1/10 4회 · 35% 할인(1인 4매) · 예매 12/18(금) 15:00 오픈(예스24 단독)",
+          "url": "https://nol.yanolja.com/ticket/products/26014988",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
+          "dates": [
+            "2027-01-09",
+            "2027-01-10"
+          ],
+          "dateStart": "2027-01-09",
+          "dateEnd": "2027-01-10",
+          "claimable": false
+        },
+        {
+          "id": "ev-al-qna",
+          "title": "관객과의 대화 (1/16~1/17)",
+          "place": "예스24아트원 1관",
+          "timeText": "1/16(토) 15:00·19:00 · 1/17(일) 14:00·18:00",
+          "desc": "공연 종료 후 약 30분 내 진행 · 공연 예매자에 한하여 참석 가능 · 중도 퇴장 시 재입장 불가 · 사전 접수 질문으로 진행(현장 추가 질문 없음) · 질문 마감 1/8(금) 23:59 · 사진·영상 촬영 및 녹음 제한 · 1/16 15:00 유승현·곽민수 / 1/16 19:00 주민진·조훈 / 1/17 14:00 박규원·조성윤 / 1/17 18:00 유승현·박두호 (연출 정찬수)",
+          "url": "https://x.com/HJCULTURE/status/2136295879438946668",
+          "sourceUrl": "https://x.com/HJCULTURE/status/2136295879438946668",
+          "dates": [
+            "2027-01-16",
+            "2027-01-17"
+          ],
+          "dateStart": "2027-01-16",
+          "dateEnd": "2027-01-17",
+          "claimable": false
+        },
+        {
+          "id": "ev-al-curtain2",
+          "title": "스페셜 커튼콜 — 장면 시연",
+          "place": "예스24아트원 1관",
+          "timeText": "1/19~1/24",
+          "desc": "스페셜 커튼콜 · 플래시·보조광 없이 사진·영상 촬영 가능",
+          "url": "https://nol.yanolja.com/ticket/products/26014988",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
+          "dates": [
+            "2027-01-19",
+            "2027-01-20",
+            "2027-01-21",
+            "2027-01-22",
+            "2027-01-23",
+            "2027-01-24"
+          ],
+          "dateStart": "2027-01-19",
+          "dateEnd": "2027-01-24",
           "claimable": false
         }
       ],
@@ -109387,6 +109388,23 @@
           "claimable": false
         },
         {
+          "id": "ev-rep-awards-sale",
+          "title": "한국뮤지컬어워즈 노미네이트 기념 타임세일 — 전석 30%",
+          "place": "홍익대 대학로 아트센터 (소극장)",
+          "timeText": "할인예매 12/26(토) 11:00~12/28(월) 23:59 · 할인공연 12/29(화)~2027-01-17(일)",
+          "desc": "제11회 한국뮤지컬어워즈 청새치 작품상(400석 미만) 노미네이트 기념 타임세일 · 전석 30% 할인 · 권종명: 제11회 한국뮤지컬어워즈 청새치 노미네이트 기념 타임세일 · 할인 공연기간 2026-12-29~2027-01-17",
+          "url": "https://x.com/nepcontents/status/2136378939883028481",
+          "sourceUrl": "https://x.com/nepcontents/status/2136378939883028481",
+          "dates": [
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-28"
+          ],
+          "dateStart": "2026-12-26",
+          "dateEnd": "2026-12-28",
+          "claimable": false
+        },
+        {
           "id": "ev-rep-open2",
           "title": "2차 티켓오픈 (1/19~2/7)",
           "place": "티켓링크",
@@ -109446,23 +109464,6 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
-          "id": "ev-rep-awards-sale",
-          "title": "한국뮤지컬어워즈 노미네이트 기념 타임세일 — 전석 30%",
-          "place": "홍익대 대학로 아트센터 (소극장)",
-          "timeText": "할인예매 12/26(토) 11:00~12/28(월) 23:59 · 할인공연 12/29(화)~2027-01-17(일)",
-          "desc": "제11회 한국뮤지컬어워즈 청새치 작품상(400석 미만) 노미네이트 기념 타임세일 · 전석 30% 할인 · 권종명: 제11회 한국뮤지컬어워즈 청새치 노미네이트 기념 타임세일 · 할인 공연기간 2026-12-29~2027-01-17",
-          "url": "https://x.com/nepcontents/status/2136378939883028481",
-          "sourceUrl": "https://x.com/nepcontents/status/2136378939883028481",
-          "dates": [
-            "2026-12-26",
-            "2026-12-27",
-            "2026-12-28"
-          ],
-          "dateStart": "2026-12-26",
-          "dateEnd": "2026-12-28",
           "claimable": false
         },
         {
@@ -115203,7 +115204,8 @@
         "김규연": "./assets/actors/show-pf308710-37.webp",
         "임진환": "./assets/actors/show-pf308710-38.webp"
       },
-      "castNote": "출연진·배역·회차별 캐스팅은 티켓링크 공식 상품 페이지(캐스트 소개·캐스팅 스케줄 이미지)와 KOPIS 등재 출연을 대조해 정리했습니다. 싸진_김아론·김준호·지병현, 끌레시치_민호준·박창하·최승하, 페페르_공성민·서주원, 꼬스뜨일로프_박주영·이연·이승원, 나타샤_강예린·김노을·홍산하, 끄바쉬냐_구해리·김민영, 루까_이로한·차예준, 나스짜_김유리·맹시현·서원, 바실리사_강유희·문수빈·장현, 안나_류한나·박서해·박지현, 배우_신현우·윤여백·이재홍, 메드베제프_공필주·박세동, 부브노프_고범준·최우태, 알료쉬까_김규연·임진환, 남작_한민우·홍순기, 타타르인_신현우·이승원의 16개 역할·38명입니다(기존 DB 7명에서 티켓링크 공식 캐스트의 31명 보강). 신현우는 배우·타타르인, 이승원은 꼬스뜨일로프·타타르인 1인 2역입니다. 회차별 cast는 티켓링크 공식 캐스팅 스케줄 표(12/24~1/3, 16회차, 회차당 16명)를 그대로 옮겼습니다. 다만 2026-12-25(금) 18:00 회차의 싸진 배역은 공식 캐스팅 스케줄에 '김결'로 표기되어 있어(연출가와 동명) 그대로 반영했고, 캐스트 소개에는 싸진 3명만 등재되어 있어 김결의 프로필 사진은 등록하지 않았습니다. 공연 기간은 2026-12-24~2027-01-24이나 현재 판매·공개된 회차는 2027-01-03까지 16회차입니다(이후 회차 미오픈). KOPIS 기준 러닝타임 2시간·관람연령 15세 이상·전석 40,000원입니다. 이벤트는 티켓링크 공식 할인정보 15종(프리뷰 50%, 조기예매 30%, 재관람 30%, 범내려온다 25%, 40% 할인권 40%, 마티네 30%, SNS 팔로우 10%, 동반 2인 20%, 동반 3인 30%, 청소년 30%, 수험생 40%, 예술인 30%, 복지 50%, 가까이 70%, 단체관람)을 등록했습니다. 공식 인스타그램·X 계정은 확인되지 않아 officialLinks에는 추가하지 않았습니다(카카오톡 채널 bbumlab은 문의 채널). 배우칩은 티켓링크 공식 캐스트 이미지에서 38명 모두 신규 등록했습니다(김결 제외)."
+      "castNote": "출연진·배역·회차별 캐스팅은 티켓링크 공식 상품 페이지(캐스트 소개·캐스팅 스케줄 이미지)와 KOPIS 등재 출연을 대조해 정리했습니다. 싸진_김아론·김준호·지병현, 끌레시치_민호준·박창하·최승하, 페페르_공성민·서주원, 꼬스뜨일로프_박주영·이연·이승원, 나타샤_강예린·김노을·홍산하, 끄바쉬냐_구해리·김민영, 루까_이로한·차예준, 나스짜_김유리·맹시현·서원, 바실리사_강유희·문수빈·장현, 안나_류한나·박서해·박지현, 배우_신현우·윤여백·이재홍, 메드베제프_공필주·박세동, 부브노프_고범준·최우태, 알료쉬까_김규연·임진환, 남작_한민우·홍순기, 타타르인_신현우·이승원의 16개 역할·38명입니다(기존 DB 7명에서 티켓링크 공식 캐스트의 31명 보강). 신현우는 배우·타타르인, 이승원은 꼬스뜨일로프·타타르인 1인 2역입니다. 회차별 cast는 티켓링크 공식 캐스팅 스케줄 표(12/24~1/3, 16회차, 회차당 16명)를 그대로 옮겼습니다. 다만 2026-12-25(금) 18:00 회차의 싸진 배역은 공식 캐스팅 스케줄에 '김결'로 표기되어 있어(연출가와 동명) 그대로 반영했고, 캐스트 소개에는 싸진 3명만 등재되어 있어 김결의 프로필 사진은 등록하지 않았습니다. 공연 기간은 2026-12-24~2027-01-24이나 현재 판매·공개된 회차는 2027-01-03까지 16회차입니다(이후 회차 미오픈). KOPIS 기준 러닝타임 2시간·관람연령 15세 이상·전석 40,000원입니다. 이벤트는 티켓링크 공식 할인정보 15종(프리뷰 50%, 조기예매 30%, 재관람 30%, 범내려온다 25%, 40% 할인권 40%, 마티네 30%, SNS 팔로우 10%, 동반 2인 20%, 동반 3인 30%, 청소년 30%, 수험생 40%, 예술인 30%, 복지 50%, 가까이 70%, 단체관람)을 등록했습니다. 공식 인스타그램·X 계정은 확인되지 않아 officialLinks에는 추가하지 않았습니다(카카오톡 채널 bbumlab은 문의 채널). 배우칩은 티켓링크 공식 캐스트 이미지에서 38명 모두 신규 등록했습니다(김결 제외).",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf307467",
@@ -144301,7 +144303,8 @@
       "kopisId": "PF297712",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T16:32:17+09:00",
-      "updatedAt": "2026-11-26T16:32:17+09:00"
+      "updatedAt": "2026-11-26T16:32:17+09:00",
+      "venueId": "tom1"
     },
     {
       "id": "show_cat_k-pf299214",
@@ -171766,7 +171769,8 @@
       "kopisId": "PF301777",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-28T15:00:00+09:00",
-      "updatedAt": "2026-09-28T15:00:00+09:00"
+      "updatedAt": "2026-09-28T15:00:00+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf300591",
@@ -172626,7 +172630,8 @@
       "kopisId": "PF301677",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-26T16:09:18+09:00",
-      "updatedAt": "2026-11-26T16:09:18+09:00"
+      "updatedAt": "2026-11-26T16:09:18+09:00",
+      "venueId": "tom2"
     },
     {
       "id": "show_cat_k-pf302754",
@@ -179309,7 +179314,8 @@
       "kopisId": "PF303685",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-09T10:48:06+09:00",
-      "updatedAt": "2026-11-09T10:48:06+09:00"
+      "updatedAt": "2026-11-09T10:48:06+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf303661",
@@ -182214,7 +182220,8 @@
       "kopisId": "PF302792",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-10-12T10:31:07+09:00",
-      "updatedAt": "2026-10-12T10:31:07+09:00"
+      "updatedAt": "2026-10-12T10:31:07+09:00",
+      "venueId": "lotte_concert"
     },
     {
       "id": "show_cat_k-pf302033",
@@ -188356,7 +188363,8 @@
         "이지현": "./assets/actors/actor-10530.webp",
         "서경화": "./assets/actors/actor-7250.webp",
         "신해인": "./assets/actors/actor-27846.webp"
-      }
+      },
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf305560",
@@ -241283,7 +241291,8 @@
         "고경태": "./assets/actors/show-pf294339-04.webp",
         "강연주": "./assets/actors/show-pf294339-05.webp"
       },
-      "castNote": "배역·출연진은 NOL 공식 상세 출연진(5명: 연출 이해성 / 무대감독 이은정 / 안중근 이설현 / 조연출 고경태 / 미소부치·치바 강연주) 기준이며 KOPIS 등록값과 일치합니다. 회차별 캐스팅 구분이 없어 전 회차 동일 캐스트(5명)로 기재했습니다. 회차는 NOL 공식 회차 목록(7/23~7/31 평일 19:30, 7/25·7/26·8/2 15:00, 8/1 15:00·19:00, 총 11회)과 일치합니다. NOL 공지에 러닝타임이 기존 120분에서 약 105분으로 변경되었다는 안내가 있으나 카탈로그 runtimeMin/runtimeText(120/2시간)는 출연진·이벤트 범위 밖이라 그대로 두었습니다."
+      "castNote": "배역·출연진은 NOL 공식 상세 출연진(5명: 연출 이해성 / 무대감독 이은정 / 안중근 이설현 / 조연출 고경태 / 미소부치·치바 강연주) 기준이며 KOPIS 등록값과 일치합니다. 회차별 캐스팅 구분이 없어 전 회차 동일 캐스트(5명)로 기재했습니다. 회차는 NOL 공식 회차 목록(7/23~7/31 평일 19:30, 7/25·7/26·8/2 15:00, 8/1 15:00·19:00, 총 11회)과 일치합니다. NOL 공지에 러닝타임이 기존 120분에서 약 105분으로 변경되었다는 안내가 있으나 카탈로그 runtimeMin/runtimeText(120/2시간)는 출연진·이벤트 범위 밖이라 그대로 두었습니다.",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf293600",
@@ -248957,7 +248966,8 @@
       "kopisId": "PF296218",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-07-16T15:00:02+09:00",
-      "updatedAt": "2026-07-16T15:00:02+09:00"
+      "updatedAt": "2026-07-16T15:00:02+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf295922",
@@ -250274,7 +250284,8 @@
       "kopisId": "PF295802",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-06T18:00:00+09:00",
-      "updatedAt": "2026-08-06T18:00:00+09:00"
+      "updatedAt": "2026-08-06T18:00:00+09:00",
+      "venueId": "charlotte"
     },
     {
       "id": "show_cat_k-pf296822",
@@ -254338,7 +254349,8 @@
       "kopisId": "PF297888",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-08-06T15:00:00+09:00",
-      "updatedAt": "2026-08-06T15:00:00+09:00"
+      "updatedAt": "2026-08-06T15:00:00+09:00",
+      "venueId": "haneul"
     },
     {
       "id": "show_cat_k-pf299105",
@@ -263811,7 +263823,8 @@
       "kopisId": "PF298769",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-11-18T10:46:12+09:00",
-      "updatedAt": "2026-11-18T10:46:12+09:00"
+      "updatedAt": "2026-11-18T10:46:12+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf298045",
@@ -270843,7 +270856,8 @@
       "updatedAt": "2026-12-19T01:00:41.000Z",
       "castRoles": {},
       "actorPhotos": {},
-      "castNote": "출연진은 NOL 공식 상세 CAST(신의정·선유하·김초하·곽나윤·표바하·류비·서동진·김이담·최반석·김현기·신준석 / MC 호박고구마)를 그대로 옮겼습니다. MC 호박고구마는 NOL CAST에 함께 표기되어 있으나 진행자(MC) 표기로 보아 출연진 목록에는 넣지 않았습니다(NOL CAST 표기: MC 호박고구마). KOPIS 등재 출연은 신의정·선유하·김초하·곽나윤·표바하·류비·서동진 7명으로, NOL CAST의 김이담·최반석·김현기·신준석 4명을 보강했습니다. 콘서트 공연이라 배역명이 없어 roles·castRoles는 비웠습니다. 회차는 NOL 회차 목록·공연 시간 안내(9/21(월) 20:00 대학로 티오엠 1관, 1회)와 일치하며 전 회차 같은 출연진입니다. 제작진: 프로듀서 옥한나 / 구성작가·연출 김연진 / 제작PD 김아린 / 컨텐츠 디렉터 제이팩토리 이제우 / 주최·제작 (주)라슨컴퍼니. KOPIS 기준 러닝타임 1시간 50분·만 16세 이상·R석 55,000원·S석 44,000원입니다. 이벤트는 NOL 공식 할인정보(집들이 콘서트 재관람 10%, 뮤지컬 <잔혹동화 생존기> 관람자 10%) 2종을 등록했습니다. NOL 공식 상세에는 출연진 프로필 컷이 없어 배우칩은 등록하지 않았습니다."
+      "castNote": "출연진은 NOL 공식 상세 CAST(신의정·선유하·김초하·곽나윤·표바하·류비·서동진·김이담·최반석·김현기·신준석 / MC 호박고구마)를 그대로 옮겼습니다. MC 호박고구마는 NOL CAST에 함께 표기되어 있으나 진행자(MC) 표기로 보아 출연진 목록에는 넣지 않았습니다(NOL CAST 표기: MC 호박고구마). KOPIS 등재 출연은 신의정·선유하·김초하·곽나윤·표바하·류비·서동진 7명으로, NOL CAST의 김이담·최반석·김현기·신준석 4명을 보강했습니다. 콘서트 공연이라 배역명이 없어 roles·castRoles는 비웠습니다. 회차는 NOL 회차 목록·공연 시간 안내(9/21(월) 20:00 대학로 티오엠 1관, 1회)와 일치하며 전 회차 같은 출연진입니다. 제작진: 프로듀서 옥한나 / 구성작가·연출 김연진 / 제작PD 김아린 / 컨텐츠 디렉터 제이팩토리 이제우 / 주최·제작 (주)라슨컴퍼니. KOPIS 기준 러닝타임 1시간 50분·만 16세 이상·R석 55,000원·S석 44,000원입니다. 이벤트는 NOL 공식 할인정보(집들이 콘서트 재관람 10%, 뮤지컬 <잔혹동화 생존기> 관람자 10%) 2종을 등록했습니다. NOL 공식 상세에는 출연진 프로필 컷이 없어 배우칩은 등록하지 않았습니다.",
+      "venueId": "tom1"
     },
     {
       "id": "show_cat_k-pf301171",
@@ -276989,7 +277003,8 @@
         "박주성": "./assets/actors/show-pf293863-08.webp",
         "임은희": "./assets/actors/show-pf293863-09.webp",
         "양수아": "./assets/actors/show-pf293863-10.webp"
-      }
+      },
+      "venueId": "haneul"
     },
     {
       "id": "show_cat_k-pf298307",
@@ -279058,7 +279073,8 @@
       "kopisId": "PF300416",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-09-14T11:26:26+09:00",
-      "updatedAt": "2026-09-14T11:26:26+09:00"
+      "updatedAt": "2026-09-14T11:26:26+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf301690",
@@ -318696,6 +318712,24 @@
           "claimable": false
         },
         {
+          "id": "ev-284306-sale-0421",
+          "title": "타임세일 (4/21~5/31 · 5/5~5/10 제외)",
+          "place": "예매처",
+          "timeText": "판매 4/20 10:00~4/23 23:59 · 적용 4/21~5/31",
+          "desc": "타임세일 — 적용 4/21(화)~5/31(일), 단 5/5(화)~5/10(일) 공연 제외",
+          "url": "https://x.com/showplay/status/2046033549745336413",
+          "sourceUrl": "https://x.com/showplay/status/2046033549745336413",
+          "dates": [
+            "2026-04-20",
+            "2026-04-21",
+            "2026-04-22",
+            "2026-04-23"
+          ],
+          "dateStart": "2026-04-20",
+          "dateEnd": "2026-04-23",
+          "claimable": false
+        },
+        {
           "id": "ev-284306-02",
           "title": "스페셜 커튼콜",
           "place": "예스24아트원 1관",
@@ -318713,24 +318747,6 @@
           ],
           "dateStart": "2026-04-21",
           "dateEnd": "2026-04-26",
-          "claimable": false
-        },
-        {
-          "id": "ev-284306-sale-0421",
-          "title": "타임세일 (4/21~5/31 · 5/5~5/10 제외)",
-          "place": "예매처",
-          "timeText": "판매 4/20 10:00~4/23 23:59 · 적용 4/21~5/31",
-          "desc": "타임세일 — 적용 4/21(화)~5/31(일), 단 5/5(화)~5/10(일) 공연 제외",
-          "url": "https://x.com/showplay/status/2046033549745336413",
-          "sourceUrl": "https://x.com/showplay/status/2046033549745336413",
-          "dates": [
-            "2026-04-20",
-            "2026-04-21",
-            "2026-04-22",
-            "2026-04-23"
-          ],
-          "dateStart": "2026-04-20",
-          "dateEnd": "2026-04-23",
           "claimable": false
         },
         {
@@ -335816,7 +335832,8 @@
       "kopisId": "PF289728",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-20T15:00:04+09:00",
-      "updatedAt": "2026-04-20T15:00:04+09:00"
+      "updatedAt": "2026-04-20T15:00:04+09:00",
+      "venueId": "tom2"
     },
     {
       "id": "show_cat_k-pf289357",
@@ -348449,7 +348466,8 @@
         "박주혁": "./assets/actors/actor-52295.webp",
         "송유택": "./assets/actors/actor-23183.webp",
         "임재윤": "./assets/actors/actor-53767.webp"
-      }
+      },
+      "venueId": "tom2"
     },
     {
       "id": "show_cat_k-pf289660",
@@ -354813,7 +354831,8 @@
       "kopisId": "PF289359",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-04-15T15:00:04+09:00",
-      "updatedAt": "2026-04-15T15:00:04+09:00"
+      "updatedAt": "2026-04-15T15:00:04+09:00",
+      "venueId": "lotte_concert"
     },
     {
       "id": "show_cat_k-pf290198",
@@ -355766,7 +355785,8 @@
         "김록현": "./assets/actors/actor-42607.webp",
         "신윤재": "./assets/actors/actor-51504.webp",
         "정여진": "./assets/actors/actor-57229.webp"
-      }
+      },
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf291188",
@@ -359281,7 +359301,8 @@
         "박경주": "./assets/actors/actor-20177.webp",
         "오남영": "./assets/actors/actor-45777.webp",
         "한현진": "./assets/actors/actor-42549.webp"
-      }
+      },
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf291078",
@@ -368678,7 +368699,8 @@
       "kopisId": "PF293145",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-08T18:00:04+09:00",
-      "updatedAt": "2026-06-08T18:00:04+09:00"
+      "updatedAt": "2026-06-08T18:00:04+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf294204",
@@ -372856,7 +372878,8 @@
       "kopisId": "PF291114",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-06-22T16:00:05+09:00",
-      "updatedAt": "2026-06-22T16:00:05+09:00"
+      "updatedAt": "2026-06-22T16:00:05+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf292340",
@@ -417613,7 +417636,8 @@
         "엄기준": "./assets/actors/actor-4225.webp",
         "이홍기": "./assets/actors/actor-15363.webp",
         "정택운": "./assets/actors/actor-34313.webp"
-      }
+      },
+      "venueId": "kepco"
     },
     {
       "id": "show_cat_k-pf281085",
@@ -425945,7 +425969,8 @@
         "이재환": "./assets/actors/actor-37172.webp",
         "강홍석": "./assets/actors/actor-26127.webp",
         "서경수": "./assets/actors/actor-10358.webp"
-      }
+      },
+      "venueId": "charlotte"
     },
     {
       "id": "show_cat_k-pf279087",
@@ -447051,7 +447076,8 @@
         "정단비": "./assets/actors/actor-51787.webp",
         "임진구": "./assets/actors/actor-44643.webp",
         "최기욱": "./assets/actors/actor-54592.webp"
-      }
+      },
+      "venueId": "tom2"
     },
     {
       "id": "show_cat_k-pf282294",
@@ -453199,7 +453225,8 @@
       "kopisId": "PF284272",
       "kopisState": "공연완료",
       "kopisUpdatedAt": "2026-02-02T15:00:04+09:00",
-      "updatedAt": "2026-02-02T15:00:04+09:00"
+      "updatedAt": "2026-02-02T15:00:04+09:00",
+      "venueId": "yeonwoo"
     },
     {
       "id": "show_cat_k-pf282480",
@@ -456075,7 +456102,8 @@
         "강연정": "./assets/actors/actor-4426.webp",
         "류세일": "./assets/actors/actor-45805.webp",
         "김창일": "./assets/actors/actor-43725.webp"
-      }
+      },
+      "venueId": "tom2"
     },
     {
       "id": "show_cat_k-pf284885",
@@ -478145,6 +478173,52 @@
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-16T15:00:03+09:00",
       "updatedAt": "2026-12-16T15:00:03+09:00"
+    },
+    {
+      "id": "show_cat_k-pf309497",
+      "slug": "k-pf309497",
+      "origin": "catalog",
+      "title": "창작산실, 살아가기에 알맞은 서식지",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [
+        "창작산실, 살아가기에 알맞은 서식지 [대학로]"
+      ],
+      "venue": "대학로예술극장 (대극장)",
+      "venueId": "daehakro_big",
+      "periodStart": "2027-01-23",
+      "periodEnd": "2027-01-31",
+      "runtimeMin": 100,
+      "runtimeText": "1시간 40분",
+      "posterUrl": "./catalog/posters/k-pf309497.jpg",
+      "officialLinks": [
+        {
+          "label": "놀유니버스 예매",
+          "kind": "ticket",
+          "url": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26017833"
+        },
+        {
+          "label": "아르코대학로예술극장(한국문화예술위원회) 예매",
+          "kind": "ticket",
+          "url": "https://theater.arko.or.kr/product/ko/performance/259604"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "김의태",
+        "박용우",
+        "박지연",
+        "장요훈",
+        "최희진",
+        "홍지인"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF309497",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-24T15:03:40+09:00",
+      "updatedAt": "2026-12-24T15:03:40+09:00"
     }
   ],
   "sources": [
@@ -478152,8 +478226,8 @@
       "name": "KOPIS 공연예술통합전산망",
       "url": "https://www.kopis.or.kr",
       "kind": "public-api",
-      "collectedAt": "2026-12-24T21:27:05.295Z",
-      "window": "2026-12-24 ~ 2027-01-22"
+      "collectedAt": "2026-12-25T21:27:02.780Z",
+      "window": "2026-12-25 ~ 2027-01-23"
     }
   ],
   "kopisSkippedChild": [
@@ -478609,13 +478683,16 @@
     "PF308193",
     "PF308296",
     "PF308325",
+    "PF308502",
     "PF308690",
     "PF308748",
     "PF308848",
     "PF308849",
     "PF308882",
     "PF308964",
-    "PF309047"
+    "PF309047",
+    "PF309081",
+    "PF309589"
   ],
   "lastAdminPatchAt": "2026-12-17T19:26:54.453Z",
   "updatedAt": "2026-12-23T04:19:19.000Z"
