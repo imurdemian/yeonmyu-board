@@ -1,12 +1,19 @@
 /* =========================================================================
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
-   `catalog/shows.json`(공용 공연정보)은 **네트워크 우선** — 최신 공식 공지가
-   열자마자 반영되고, 오프라인일 때만 캐시로 떨어진다.
+
+   v3 · 27차 — 캐시 불일치 근본 수정:
+   - 앱 셸(`index.html` · `css/app.css` · `js/*.js` · `manifest.webmanifest`)은
+     **네트워크 우선**(`cache: 'no-cache'` 로 HTTP 캐시도 매번 서버에 재검증)이고,
+     오프라인일 때만 캐시로 떨어진다. 200 OK 응답만 캐시에 갱신한다.
+   - `catalog/*.json` 도 기존처럼 네트워크 우선(오프라인 시 캐시 폴백).
+   - `assets/actors/*` · `catalog/seatmaps/*` · `icons/*` 같은 무거운 정적 이미지는
+     기존처럼 **캐시 우선**이라 로딩 속도는 그대로다.
+   - 캐시 키는 버전 쿼리(`?v=...`)를 뗀 경로로 저장하고, 캐시 조회도 경로로 한다.
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v26';
+const CACHE_VERSION = 'ymv3-v27';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -32,6 +39,19 @@ const CORE_ASSETS = [
   './icons/apple-touch-icon-180.png',
 ];
 const NETWORK_FIRST = [/\/catalog\/shows\.json$/, /\/catalog\/venues\.json$/, /\/catalog\/revisit-cards\.json$/];
+/* v3 · 27차 — 앱 셸(코드·스타일·문서)은 전부 네트워크 우선. 이미지·아이콘은 캐시 우선(아래 기본 분기). */
+const APP_SHELL = [
+  /\/index\.html$/,
+  /\/css\/app\.css$/,
+  /\/js\/[^/]+\.js$/,
+  /\/manifest\.webmanifest$/,
+];
+
+/* 버전 쿼리(`?v=ymv3-v27` 등)를 뗀 캐시 키 — `cache.put` 과 조회가 같은 키를 쓰게 한다. */
+const cacheKey = (input) => {
+  const u = new URL(typeof input === 'string' ? input : input.url, self.location.href);
+  return `${u.origin}${u.pathname}`;
+};
 
 /* 22차 수정 — GitHub Pages 는 정적 파일에 `cache-control: max-age=600` 을 준다.
    그래서 배포 직후(=10분 안에) 새 버전을 설치하면 `caches.addAll()` 이 브라우저
@@ -45,10 +65,27 @@ const fetchFresh = (url) => fetch(new Request(url, { cache: 'reload' }))
   })
   .catch(() => fetch(url));
 
+/* v3 · 27차 — 네트워크 우선 요청: HTTP 캐시를 건너뛰고 서버에 재검증(`no-cache`).
+   성공(200 OK)하면 정규화 키로 캐시에 갱신하고 응답을 돌려준다.
+   실패(네트워크 오류·비정상 응답)하면 캐시에서 같은 경로를 찾아 폴백한다. */
+function networkFirst(request, cacheKeyStr) {
+  const key = cacheKeyStr || cacheKey(request);
+  return fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    .then((response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_VERSION).then((cache) => cache.put(key, copy)).catch(() => {});
+        return response;
+      }
+      return caches.match(key).then((hit) => hit || response);
+    })
+    .catch(() => caches.match(key).then((hit) => hit || Response.error()));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => Promise.all(CORE_ASSETS.map((url) => fetchFresh(url).then((res) => cache.put(url, res)))))
+      .then((cache) => Promise.all(CORE_ASSETS.map((url) => fetchFresh(url).then((res) => cache.put(cacheKey(url), res)))))
       .then(() => self.skipWaiting())
   );
 });
@@ -68,35 +105,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // 외부 API(OCR 등)는 네트워크 그대로
 
+  /* 페이지 열기(index.html) — 네트워크 우선, 오프라인일 때만 캐시 폴백 */
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put('./index.html', copy)).catch(() => {});
-          return response;
-        })
-        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
-    );
+    event.respondWith(networkFirst(request, cacheKey('./index.html')));
+    return;
+  }
+
+  /* 앱 셸(css·js·manifest) — v3 · 27차 네트워크 우선 (오프라인일 때만 캐시 폴백) */
+  if (APP_SHELL.some((re) => re.test(url.pathname))) {
+    event.respondWith(networkFirst(request));
     return;
   }
 
   /* 공용 카탈로그는 네트워크 우선 (오프라인일 때만 캐시 폴백) */
   if (NETWORK_FIRST.some((re) => re.test(url.pathname))) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match(request, { ignoreSearch: true }).then((hit) => hit || Response.error()))
-    );
+    event.respondWith(networkFirst(request));
     return;
   }
 
+  /* 무거운 정적 이미지(배우 사진·좌석배치도·아이콘 등)는 기존처럼 캐시 우선 */
   event.respondWith(
     caches.match(request).then((hit) => {
       if (hit) return hit;

@@ -352,9 +352,10 @@ code {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: nowrap;
+  white-space: nowrap;
   min-width: 0;
 }
-.cal-top .month-nav { flex: 0 1 auto; min-width: 0; }
+.cal-top .month-nav { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
 .cal-top .month-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cal-top #btnAdd { flex: 0 0 auto; }
 .month-nav { display: flex; align-items: center; gap: 4px; min-width: 0; }
