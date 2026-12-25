@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "app": "yeonmyu-board-v2",
   "kind": "venue-catalog",
-  "generatedAt": "2026-12-25T14:29:44.521Z",
+  "generatedAt": "2026-12-25T15:12:44.705Z",
   "sourceNote": "공연장의 공식 좌석배치도만 담았습니다. 좌석 수·구역·열 나눔은 극장 공식 좌석배치도를 그대로 옮겼고, 개인 예매·좌석·금액 정보는 없습니다.",
   "builtBy": "scripts/build-venues.mjs (js/seatmap.js 의 배치도에서 그대로 뽑음)",
   "venues": [
@@ -1750,6 +1750,45 @@
       "match": "국립정동극장\\s*세실|세실극장",
       "zoneNames": false,
       "keyFmt": "{row}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.88,
+          "h": 0.72
+        },
+        "rowPitch": 0.9,
+        "fit": {
+          "seat": 0.88,
+          "px": 11.5
+        },
+        "stage": {
+          "shape": "rect",
+          "x": -0.8,
+          "y": -5,
+          "w": 25.5,
+          "h": 1.6
+        },
+        "zones": [
+          {
+            "text": "A열",
+            "x": 2.5,
+            "y": -1.7
+          },
+          {
+            "text": "B열",
+            "x": 12,
+            "y": -1.7
+          },
+          {
+            "text": "C열",
+            "x": 21.5,
+            "y": -1.7
+          }
+        ],
+        "anchor": {
+          "x": 12,
+          "y": 4.5
+        }
+      },
       "seatCount": 232,
       "note": "국립정동극장 세실 공식 좌석배치도 (A열 1~64 · B열 1~106 · C열 1~61 + 휠체어석 1 — 43·44·49번 자리)",
       "floors": [
@@ -1758,146 +1797,308 @@
           "rows": [
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 0.9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 1.8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 2.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 3.6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 4.5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 5.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 6.3,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 7.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 8.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
-              "gapRow": true,
-              "cells": []
-            },
-            {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 0.9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 1.8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 2.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 3.6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 4.5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 5.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 6.3,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 7.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 8.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 7.5,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106}]
             },
             {
-              "gapRow": true,
-              "cells": []
-            },
-            {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 0.9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 1.8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 2.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 3.6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 4.5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 5.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 6.3,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":2},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 7.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":2},{"num":50},{"num":51},{"num":52},{"num":53}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 8.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 19,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "W",
+              "labelText": "",
+              "x": 19.5,
+              "y": 6.75,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1}]
             }
           ]
@@ -1921,232 +2122,515 @@
       "match": "국립정동극장(?!\\s*세실)",
       "zoneNames": false,
       "keyFmt": "{row}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.88,
+          "h": 0.76
+        },
+        "rowPitch": 1,
+        "fit": {
+          "seat": 0.88,
+          "px": 11
+        },
+        "stage": {
+          "shape": "rect",
+          "x": -1.8,
+          "y": -3.6,
+          "w": 26.6,
+          "h": 1.25
+        },
+        "zones": [
+          {
+            "text": "D열",
+            "x": 3.5,
+            "y": -1.3
+          },
+          {
+            "text": "E열",
+            "x": 11.5,
+            "y": -1.3
+          },
+          {
+            "text": "F열",
+            "x": 19.5,
+            "y": -1.3
+          },
+          {
+            "text": "A열",
+            "x": 3,
+            "y": 3.9
+          },
+          {
+            "text": "B열",
+            "x": 11.5,
+            "y": 3.9
+          },
+          {
+            "text": "C열",
+            "x": 20,
+            "y": 3.9
+          }
+        ],
+        "anchor": {
+          "x": 11.5,
+          "y": 11
+        }
+      },
       "seatCount": 342,
       "note": "국립정동극장 공식 좌석배치도 (OP석 D·E·F열 3줄 · A·B·C열 13줄 · B열 마지막 줄 97번+휠체어 2석+98번)",
       "floors": [
         {
-          "label": "D열 (OP석)",
+          "label": "1층",
           "rows": [
             {
               "label": "D",
+              "labelText": "",
+              "x": 1,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 1,
+              "y": 1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 1,
+              "y": 2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
-            }
-          ]
-        },
-        {
-          "label": "E열 (OP석)",
-          "rows": [
+            },
             {
               "label": "E",
+              "labelText": "",
+              "x": 8,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 8,
+              "y": 1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 8,
+              "y": 2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
-            }
-          ]
-        },
-        {
-          "label": "F열 (OP석)",
-          "rows": [
+            },
             {
               "label": "F",
+              "labelText": "",
+              "x": 17,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 17,
+              "y": 1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 17,
+              "y": 2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
-            }
-          ]
-        },
-        {
-          "label": "A열",
-          "rows": [
+            },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 10,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 11,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91}]
-            }
-          ]
-        },
-        {
-          "label": "B열",
-          "rows": [
+            },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 10,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 11,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 8,
+              "y": 16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "B",
-              "cells": [{"num":97},{"gap":2},{"num":98}]
+              "labelText": "",
+              "x": 8,
+              "y": 17,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":97},{"gap":6},{"num":98}]
             },
             {
-              "label": "W",
-              "cells": [{"num":1},{"num":2}]
-            }
-          ]
-        },
-        {
-          "label": "C열",
-          "rows": [
-            {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 10,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 11,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 17,
+              "y": 17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91}]
+            },
+            {
+              "label": "W",
+              "labelText": "",
+              "x": 9,
+              "y": 17,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":1}]
+            },
+            {
+              "label": "W",
+              "labelText": "",
+              "x": 14,
+              "y": 17,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":2}]
             }
           ]
         }
@@ -3902,6 +4386,45 @@
       "match": "동덕여.*코튼|코튼\\s*홀",
       "zoneNames": false,
       "keyFmt": "{row}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.86,
+          "h": 1.16
+        },
+        "rowPitch": 1.35,
+        "fit": {
+          "seat": 0.86,
+          "px": 10.5
+        },
+        "stage": {
+          "shape": "rect",
+          "x": -0.4,
+          "y": -4.9,
+          "w": 26.3,
+          "h": 1.4
+        },
+        "zones": [
+          {
+            "text": "가",
+            "x": 3,
+            "y": -1.85
+          },
+          {
+            "text": "나",
+            "x": 12.7,
+            "y": -1.85
+          },
+          {
+            "text": "다",
+            "x": 22.4,
+            "y": -1.85
+          }
+        ],
+        "anchor": {
+          "x": 12.2,
+          "y": 10.8
+        }
+      },
       "seatCount": 401,
       "note": "동덕여대공연예술센터 코튼홀 공식 좌석배치도 (가열 1~107 · 나열 1~187 · 다열 1~107 — 앞줄부터 번호가 이어지는 번호제)",
       "floors": [
@@ -3910,206 +4433,461 @@
           "rows": [
             {
               "label": "가",
-              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
+              "labelText": "1",
+              "x": 0,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
             },
             {
               "label": "가",
+              "labelText": "2",
+              "x": 0,
+              "y": 1.35,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13}]
             },
             {
               "label": "가",
+              "labelText": "3",
+              "x": 0,
+              "y": 2.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20}]
             },
             {
               "label": "가",
+              "labelText": "4",
+              "x": 0,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
             },
             {
               "label": "가",
-              "cells": [{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
+              "labelText": "5",
+              "x": 0,
+              "y": 5.4,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "가",
-              "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38}]
+              "labelText": "6",
+              "x": 0,
+              "y": 6.75,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38}]
             },
             {
               "label": "가",
-              "cells": [{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44}]
+              "labelText": "7",
+              "x": 0,
+              "y": 8.1,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44}]
             },
             {
               "label": "가",
+              "labelText": "8",
+              "x": 0,
+              "y": 9.45,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51}]
             },
             {
               "label": "가",
+              "labelText": "9",
+              "x": 0,
+              "y": 10.8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "가",
+              "labelText": "10",
+              "x": 0,
+              "y": 12.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65}]
             },
             {
               "label": "가",
-              "cells": [{"num":66},{"num":67},{"num":68},{"num":69},{"num":70}]
+              "labelText": "11",
+              "x": 0,
+              "y": 13.5,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70}]
             },
             {
               "label": "가",
-              "cells": [{"num":71},{"num":72},{"num":73},{"num":74},{"num":75}]
+              "labelText": "12",
+              "x": 0,
+              "y": 14.85,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75}]
             },
             {
               "label": "가",
-              "cells": [{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81}]
+              "labelText": "13",
+              "x": 0,
+              "y": 16.2,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81}]
             },
             {
               "label": "가",
-              "cells": [{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87}]
+              "labelText": "14",
+              "x": 0,
+              "y": 17.55,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87}]
             },
             {
               "label": "가",
+              "labelText": "15",
+              "x": 0,
+              "y": 18.9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94}]
             },
             {
               "label": "가",
+              "labelText": "16",
+              "x": 0,
+              "y": 20.25,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":95},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101}]
             },
             {
               "label": "가",
-              "cells": [{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
+              "labelText": "17",
+              "x": 0,
+              "y": 21.6,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 1.35,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 2.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 5.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 6.75,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":56},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 8.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 9.45,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 10.8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96},{"num":97},{"num":98},{"num":99}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 12.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 13.5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":111},{"num":112},{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 14.85,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 16.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 17.55,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":144},{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 18.9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":155},{"num":156},{"num":157},{"num":158},{"num":159},{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 20.25,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":166},{"num":167},{"num":168},{"num":169},{"num":170},{"num":171},{"num":172},{"num":173},{"num":174},{"num":175},{"num":176}]
             },
             {
               "label": "나",
+              "labelText": "",
+              "x": 7.7,
+              "y": 21.6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":177},{"num":178},{"num":179},{"num":180},{"num":181},{"num":182},{"num":183},{"num":184},{"num":185},{"num":186},{"num":187}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 1.35,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 2.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 5.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 6.75,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 8.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 9.45,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 10.8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 12.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 13.5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":66},{"num":67},{"num":68},{"num":69},{"num":70}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 14.85,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":71},{"num":72},{"num":73},{"num":74},{"num":75}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 16.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 17.55,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 18.9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 20.25,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":95},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101}]
             },
             {
               "label": "다",
+              "labelText": "",
+              "x": 19.4,
+              "y": 21.6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
             }
           ]

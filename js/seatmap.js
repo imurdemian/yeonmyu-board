@@ -715,8 +715,20 @@ const myeongdong = {
 };
 
 /* 국립정동극장 세실 (구. 세실극장) — 232석 (A열 64 · B열 106 · C열 61 + 휠체어석 1)
-   (catalog/seatmaps/geumseong-seatmap.jpg · melo-seatmap.jpg. A/B/C열은 좌석 번호가
-    블록 안에서 1번부터 이어지는 번호제라 열 이름을 A/B/C로 두고 번호를 그대로 쓴다) */
+   (catalog/seatmaps/melo-seatmap.jpg · geumseong-seatmap.jpg · cheongsachorong-seatmap.jpg.
+    A/B/C열은 좌석 번호가 블록 안에서 1번부터 이어지는 번호제라 열 이름을 A/B/C로 두고 번호를 그대로 쓴다)
+   v3 · 34차 — 공식 도면 1:1 격자(grid) 재배치(이전: A 11줄 → B 11줄 → C 11줄 세로 3단 적층
+    → 공식: 무대 아래 A(6석×11줄) | B(10석×11줄) | C(6석×11줄) 좌·중·우 가로 병렬):
+     · 가로 좌표 — A 0~5칸 · B 7.5~16.5칸 · C 19~24칸(블록 사이 1.5칸 여백 · 공식 도면 23.6px/칸)
+     · 세로 — 11줄, 한 줄 간격 0.9칸(공식 도면 21.1px/줄)
+     · A열 9·10줄(49~58)은 오른쪽 한 칸 비움 · B열 9·10줄(81~96)은 왼쪽 한 칸 들여쓰기
+     · C열 8·9줄 왼쪽 1~2칸은 휠체어 자리(45~48·50~53은 3~6칸 · 54~58은 2~6칸) —
+       W열 1번(휠체어석 1)은 공식 도면 휠체어 아이콘 자리(C열 8·9줄 왼쪽 두 칸 가운데)에 둔다
+     · 열 이름은 블록 머리(A열·B열·C열)로만 보이고 줄마다 반복하지 않는다(labelText '').
+   좌석 키는 33차와 100% 동일 (A-1…64 · B-1…106 · C-1…42·45~48·50~64 · W-1). */
+const JDS_P = 0.9;   /* 한 줄 간격 — 공식 도면 세로 21.1px / 가로 23.6px */
+const jdsRow = (label, x, y, cells) => ({ label, labelText: '', x, y: +y.toFixed(2), dx: 1, dy: 0, cells });
+const jdsAB = [[1, 6], [7, 12], [13, 18], [19, 24], [25, 30], [31, 36], [37, 42], [43, 48], [49, 53], [54, 58], [59, 64]];
 const jeongdongSecil = {
   id: 'jeongdong_secil',
   name: '국립정동극장 세실 (구.세실극장)',
@@ -725,28 +737,36 @@ const jeongdongSecil = {
   matchRule: { include: ['국립정동극장세실'] },
   zoneNames: false,
   keyFmt: '{row}-{num}',
+  grid: {
+    seat: { w: 0.88, h: 0.72 },
+    rowPitch: JDS_P,
+    fit: { seat: 0.88, px: 11.5 },
+    stage: { shape: 'rect', x: -0.8, y: -5.0, w: 25.5, h: 1.6 },
+    zones: [
+      { text: 'A열', x: 2.5, y: -1.7 },
+      { text: 'B열', x: 12, y: -1.7 },
+      { text: 'C열', x: 21.5, y: -1.7 },
+    ],
+    anchor: { x: 12, y: 4.5 },
+  },
   floors: [{
     label: '1층',
     rows: [
-      /* A열 1~64번 — 6석씩 8줄, 49~58번은 5석, 59~64번은 6석 */
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ label: 'A', cells: seat(i * 6 + 1, i * 6 + 6) })),
-      { label: 'A', cells: seat(49, 53) },
-      { label: 'A', cells: seat(54, 58) },
-      { label: 'A', cells: seat(59, 64) },
-      gapRow(),
-      /* B열 1~106번 — 10석씩 8줄, 81~96번은 8석(한 칸 들여쓰기), 97~106번은 10석 */
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ label: 'B', cells: seat(i * 10 + 1, i * 10 + 10) })),
-      { label: 'B', cells: [...blank(1), ...seat(81, 88)] },
-      { label: 'B', cells: [...blank(1), ...seat(89, 96)] },
-      { label: 'B', cells: seat(97, 106) },
-      gapRow(),
-      /* C열 1~64번 — 7줄(1~42) 뒤 43·44·49번 자리가 휠체어석 1석 자리(45~48·50~53·54~64번) */
-      ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({ label: 'C', cells: seat(i * 6 + 1, i * 6 + 6) })),
-      { label: 'C', cells: [...blank(2), ...seat(45, 48)] },
-      { label: 'C', cells: [...blank(2), ...seat(50, 53)] },
-      { label: 'C', cells: [...blank(1), ...seat(54, 58)] },
-      { label: 'C', cells: seat(59, 64) },
-      { label: 'W', cells: [{ num: 1 }] },
+      /* A열 1~64번 — 왼쪽 블록(x 0~5): 6석씩 8줄, 49~58번은 5석(오른쪽 한 칸 비움), 59~64번은 6석 */
+      ...jdsAB.map(([a, b], i) => jdsRow('A', 0, i * JDS_P, seat(a, b))),
+      /* B열 1~106번 — 가운데 블록(x 7.5~16.5): 10석씩 8줄, 81~96번은 8석(왼쪽 한 칸 들여쓰기), 97~106번은 10석 */
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => jdsRow('B', 7.5, i * JDS_P, seat(i * 10 + 1, i * 10 + 10))),
+      jdsRow('B', 7.5, 8 * JDS_P, [...blank(1), ...seat(81, 88)]),
+      jdsRow('B', 7.5, 9 * JDS_P, [...blank(1), ...seat(89, 96)]),
+      jdsRow('B', 7.5, 10 * JDS_P, seat(97, 106)),
+      /* C열 1~61번 — 오른쪽 블록(x 19~24): 7줄(1~42) 뒤 8·9줄 왼쪽 두 칸이 휠체어 자리 */
+      ...[0, 1, 2, 3, 4, 5, 6].map((i) => jdsRow('C', 19, i * JDS_P, seat(i * 6 + 1, i * 6 + 6))),
+      jdsRow('C', 19, 7 * JDS_P, [...blank(2), ...seat(45, 48)]),
+      jdsRow('C', 19, 8 * JDS_P, [...blank(2), ...seat(50, 53)]),
+      jdsRow('C', 19, 9 * JDS_P, [...blank(1), ...seat(54, 58)]),
+      jdsRow('C', 19, 10 * JDS_P, seat(59, 64)),
+      /* 휠체어석 1 — 공식 도면 휠체어 아이콘 자리(C열 8·9줄 왼쪽 두 칸 가운데) */
+      jdsRow('W', 19.5, 7.5 * JDS_P, [{ num: 1 }]),
     ],
   }],
 };
@@ -960,8 +980,18 @@ const daloreum = {
 };
 
 /* 국립정동극장 (본관) — 340석 + 휠체어석 2 = 342
-   (catalog/seatmaps/seom-seatmap.jpg · piedpiper-seatmap.jpg · cheongsachorong-seatmap.jpg.
-    D·E·F열은 무대 앞 OP석(3줄), A·B·C열은 뒤 블록(13줄). B열 마지막 줄은 97번 + 휠체어 2석 + 98번) */
+   (catalog/seatmaps/seom-seatmap.jpg · cheongsachorong-seatmap.jpg · piedpiper-seatmap.jpg.
+    D·E·F열은 무대 앞 OP석(3줄), A·B·C열은 뒤 블록(13줄). B열 마지막 줄은 97번 + 휠체어 2석 + 98번)
+   v3 · 34차 — 공식 도면 1:1 격자(grid) 재배치(이전: D열→E열→F열→A열→B열→C열 6개 층 세로 적층
+    → 공식: 상단 OP석 D·E·F 3박스 가로 병렬 + 하단 A·B·C 3블록 가로 병렬):
+     · 가로 좌표 — A 0~6칸 · B 8~15칸 · C 17~23칸(블록 사이 한 칸 통로 · 공식 도면 32.3px/칸)
+     · OP석 — D는 A열 오른쪽 6칸에 맞춤(x 1~6) · E는 B열과 같은 x 8~15 · F는 C열 왼쪽 6칸(x 17~22)
+     · 세로 — OP석 3줄(y 0~2) · A·B·C열 13줄(y 5~17, 공식 도면 31.6~32.4px/줄)
+     · B열 13줄: 97(1번째 칸) · 휠체어 W1(2번째 칸) · W2(7번째 칸) · 98(8번째 칸)
+     · 열 이름은 블록 머리(D열·E열·F열·A열·B열·C열)로만 보이고 줄마다 반복하지 않는다(labelText '').
+   좌석 키는 33차와 100% 동일 (A-1…91 · B-1…98 · C-1…91 · D-1…18 · E-1…24 · F-1…18 · W-1·W-2). */
+const JD_P = 1;   /* 한 줄 간격 — 공식 도면 세로 31.6px / 가로 32.3px */
+const jdRow = (label, x, y, cells) => ({ label, labelText: '', x, y, dx: 1, dy: 0, cells });
 const jeongdong = {
   id: 'jeongdong',
   name: '국립정동극장',
@@ -970,36 +1000,40 @@ const jeongdong = {
   matchRule: { include: ['국립정동극장'], exclude: ['세실'] },
   zoneNames: false,
   keyFmt: '{row}-{num}',
-  floors: [
-    {
-      label: 'D열 (OP석)',
-      rows: [seat(1, 6), seat(7, 12), seat(13, 18)].map((cells) => ({ label: 'D', cells })),
-    },
-    {
-      label: 'E열 (OP석)',
-      rows: [seat(1, 8), seat(9, 16), seat(17, 24)].map((cells) => ({ label: 'E', cells })),
-    },
-    {
-      label: 'F열 (OP석)',
-      rows: [seat(1, 6), seat(7, 12), seat(13, 18)].map((cells) => ({ label: 'F', cells })),
-    },
-    {
-      label: 'A열',
-      rows: Array.from({ length: 13 }, (_, i) => ({ label: 'A', cells: seat(i * 7 + 1, i * 7 + 7) })),
-    },
-    {
-      label: 'B열',
-      rows: [
-        ...Array.from({ length: 12 }, (_, i) => ({ label: 'B', cells: seat(i * 8 + 1, i * 8 + 8) })),
-        { label: 'B', cells: [...seat(97, 97), ...blank(2), ...seat(98, 98)] },
-        { label: 'W', cells: [{ num: 1 }, { num: 2 }] },
-      ],
-    },
-    {
-      label: 'C열',
-      rows: Array.from({ length: 13 }, (_, i) => ({ label: 'C', cells: seat(i * 7 + 1, i * 7 + 7) })),
-    },
-  ],
+  grid: {
+    seat: { w: 0.88, h: 0.76 },
+    rowPitch: JD_P,
+    fit: { seat: 0.88, px: 11 },
+    stage: { shape: 'rect', x: -1.8, y: -3.6, w: 26.6, h: 1.25 },
+    zones: [
+      { text: 'D열', x: 3.5, y: -1.3 },
+      { text: 'E열', x: 11.5, y: -1.3 },
+      { text: 'F열', x: 19.5, y: -1.3 },
+      { text: 'A열', x: 3, y: 3.9 },
+      { text: 'B열', x: 11.5, y: 3.9 },
+      { text: 'C열', x: 20, y: 3.9 },
+    ],
+    anchor: { x: 11.5, y: 11 },
+  },
+  floors: [{
+    label: '1층',
+    rows: [
+      /* OP석 D·E·F — 무대 앞 3줄, 3박스 가로 병렬 */
+      ...[0, 1, 2].map((r) => jdRow('D', 1, r * JD_P, seat(r * 6 + 1, r * 6 + 6))),
+      ...[0, 1, 2].map((r) => jdRow('E', 8, r * JD_P, seat(r * 8 + 1, r * 8 + 8))),
+      ...[0, 1, 2].map((r) => jdRow('F', 17, r * JD_P, seat(r * 6 + 1, r * 6 + 6))),
+      /* A열 1~91 — 왼쪽 블록(x 0~6), 13줄 */
+      ...Array.from({ length: 13 }, (_, i) => jdRow('A', 0, 5 + i * JD_P, seat(i * 7 + 1, i * 7 + 7))),
+      /* B열 — 가운데 블록(x 8~15), 1~96 12줄 + 마지막 줄 97 · (휠체어 자리 6칸) · 98 */
+      ...Array.from({ length: 12 }, (_, i) => jdRow('B', 8, 5 + i * JD_P, seat(i * 8 + 1, i * 8 + 8))),
+      jdRow('B', 8, 5 + 12 * JD_P, [{ num: 97 }, ...blank(6), { num: 98 }]),
+      /* C열 1~91 — 오른쪽 블록(x 17~23), 13줄 */
+      ...Array.from({ length: 13 }, (_, i) => jdRow('C', 17, 5 + i * JD_P, seat(i * 7 + 1, i * 7 + 7))),
+      /* 휠체어석 W1·W2 — B열 13줄의 2번째 칸(x 9) · 7번째 칸(x 14) */
+      jdRow('W', 9, 5 + 12 * JD_P, [{ num: 1 }]),
+      jdRow('W', 14, 5 + 12 * JD_P, [{ num: 2 }]),
+    ],
+  }],
 };
 
 /* 대학로 자유극장 (자유문화발전소) — 233석 (A~L열, 3블록)
@@ -1421,11 +1455,20 @@ const nolDaehakroWoori = {
 };
 
 /* 동덕여대공연예술센터 (코튼홀) — 가열 1~107 · 나열 1~187 · 다열 1~107 = 401석
-   (catalog/seatmaps/iceforest-vendor-grade.jpg · jonguigiwon-grade.jpg · pan-grade.jpg ·
-    pan-vendor.jpg. 가·나·다 3구역이 앞줄부터 번호가 이어지는 번호제 —
+   (catalog/seatmaps/pan-grade.jpg · pan-vendor.jpg · iceforest-vendor-grade.jpg · jonguigiwon-grade.jpg.
+    가·나·다 3구역이 앞줄부터 번호가 이어지는 번호제 —
     가·다열 17줄(1~6 · 7~13 · 14~20 · 21~27 · 28~32 · 33~38 · 39~44 · 45~51 · 52~58 · 59~65 ·
-    66~70 · 71~75 · 76~81 · 82~87 · 88~94 · 95~101 · 102~107), 나열 17줄 각 1~11번씩 1~187) */
+    66~70 · 71~75 · 76~81 · 82~87 · 88~94 · 95~101 · 102~107), 나열 17줄 각 1~11번씩 1~187)
+   v3 · 34차 — 공식 도면 1:1 격자(grid) 재배치(이전: 가 17줄 → 나 17줄 → 다 17줄 세로 3단 적층
+    → 공식: 무대 아래 가(7칸) | 나(11칸) | 다(7칸) 3구역 가로 병렬 17행):
+     · 가로 좌표 — 가 0~6칸 · 나 7.7~17.7칸 · 다 19.4~25.4칸(공식 도면 26.6px/칸)
+     · 세로 — 17줄, 한 줄 간격 1.35칸(공식 도면 36px/줄, 좌석 칸이 세로로 긴 모양)
+     · 가는 짧은 줄을 오른쪽 7번째 칸에 맞추고(왼쪽 비움) · 다는 왼쪽부터 채운다(공식 도면과 같은 정렬)
+     · 구역 이름은 위 머리(가·나·다), 줄 번호 1~17은 가 블록 왼쪽에 작게(labelText) 보인다.
+   좌석 키는 33차와 100% 동일 (가-1…107 · 나-1…187 · 다-1…107). */
+const COT_P = 1.35;   /* 한 줄 간격 — 공식 도면 세로 36px / 가로 26.6px */
 const cottonSide = [[1, 6], [7, 13], [14, 20], [21, 27], [28, 32], [33, 38], [39, 44], [45, 51], [52, 58], [59, 65], [66, 70], [71, 75], [76, 81], [82, 87], [88, 94], [95, 101], [102, 107]];
+const cottonGaLead = [1, 0, 0, 0, 2, 1, 1, 0, 0, 0, 2, 2, 1, 1, 0, 0, 1];   /* 가 블록 짧은 줄의 왼쪽 빈 칸 수 */
 const dongdukCotton = {
   id: 'dongduk_cotton',
   name: '동덕여대공연예술센터 (코튼홀)',
@@ -1434,12 +1477,30 @@ const dongdukCotton = {
   matchRule: { include: ['동덕여'], includeAny: ['코튼홀'] },
   zoneNames: false,
   keyFmt: '{row}-{num}',
+  grid: {
+    seat: { w: 0.86, h: 1.16 },
+    rowPitch: COT_P,
+    fit: { seat: 0.86, px: 10.5 },
+    stage: { shape: 'rect', x: -0.4, y: -4.9, w: 26.3, h: 1.4 },
+    zones: [
+      { text: '가', x: 3, y: -1.85 },
+      { text: '나', x: 12.7, y: -1.85 },
+      { text: '다', x: 22.4, y: -1.85 },
+    ],
+    anchor: { x: 12.2, y: 8 * COT_P },
+  },
   floors: [{
     label: '1층',
     rows: [
-      ...cottonSide.map(([a, b]) => ({ label: '가', cells: seat(a, b) })),
-      ...Array.from({ length: 17 }, (_, i) => ({ label: '나', cells: seat(i * 11 + 1, i * 11 + 11) })),
-      ...cottonSide.map(([a, b]) => ({ label: '다', cells: seat(a, b) })),
+      /* 가열 1~107 — 왼쪽 블록(x 0~6), 짧은 줄은 왼쪽을 비워 오른쪽에 맞춤. 줄 번호 1~17을 왼쪽에 보인다 */
+      ...cottonSide.map(([a, b], i) => ({
+        label: '가', labelText: String(i + 1), x: 0, y: +(i * COT_P).toFixed(2), dx: 1, dy: 0,
+        cells: [...(cottonGaLead[i] ? blank(cottonGaLead[i]) : []), ...seat(a, b)],
+      })),
+      /* 나열 1~187 — 가운데 블록(x 7.7~17.7), 17줄 × 11석 */
+      ...Array.from({ length: 17 }, (_, i) => ({ label: '나', labelText: '', x: 7.7, y: +(i * COT_P).toFixed(2), dx: 1, dy: 0, cells: seat(i * 11 + 1, i * 11 + 11) })),
+      /* 다열 1~107 — 오른쪽 블록(x 19.4~25.4), 짧은 줄은 왼쪽부터 채움 */
+      ...cottonSide.map(([a, b], i) => ({ label: '다', labelText: '', x: 19.4, y: +(i * COT_P).toFixed(2), dx: 1, dy: 0, cells: seat(a, b) })),
     ],
   }],
 };
