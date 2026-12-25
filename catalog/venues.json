@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "app": "yeonmyu-board-v2",
   "kind": "venue-catalog",
-  "generatedAt": "2026-12-25T15:12:44.705Z",
+  "generatedAt": "2026-12-25T16:01:11.216Z",
   "sourceNote": "공연장의 공식 좌석배치도만 담았습니다. 좌석 수·구역·열 나눔은 극장 공식 좌석배치도를 그대로 옮겼고, 개인 예매·좌석·금액 정보는 없습니다.",
   "builtBy": "scripts/build-venues.mjs (js/seatmap.js 의 배치도에서 그대로 뽑음)",
   "venues": [
@@ -7317,6 +7317,79 @@
       "match": "스콘\\s*2\\s*관",
       "zoneNames": true,
       "keyFmt": "{zone}-{row}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.92,
+          "h": 0.8
+        },
+        "rowPitch": 0.94,
+        "fit": {
+          "seat": 0.92,
+          "px": 11.5
+        },
+        "stage": {
+          "shape": "rect",
+          "x": 4.38,
+          "y": -4.85,
+          "w": 12.85,
+          "h": 1.48
+        },
+        "zones": [
+          {
+            "text": "A구역",
+            "x": 1.5,
+            "y": -2
+          },
+          {
+            "text": "B구역",
+            "x": 10.8,
+            "y": -2
+          },
+          {
+            "text": "C구역",
+            "x": 20.1,
+            "y": -2
+          }
+        ],
+        "wheelchairs": [
+          {
+            "x": 0,
+            "y": -0.7
+          },
+          {
+            "x": 1,
+            "y": -0.7
+          },
+          {
+            "x": 2,
+            "y": -0.7
+          },
+          {
+            "x": 3,
+            "y": -0.7
+          },
+          {
+            "x": 18.6,
+            "y": -0.7
+          },
+          {
+            "x": 19.6,
+            "y": -0.7
+          },
+          {
+            "x": 20.6,
+            "y": -0.7
+          },
+          {
+            "x": 21.6,
+            "y": -0.7
+          }
+        ],
+        "anchor": {
+          "x": 10.8,
+          "y": 5
+        }
+      },
       "seatCount": 264,
       "note": "NOL 서경스퀘어 스콘2관 공식 좌석배치도 (A·C구역 4석씩 12줄 · B구역 13석씩 12줄 + 맨 앞줄 1~12)",
       "floors": [
@@ -7325,158 +7398,335 @@
           "rows": [
             {
               "label": "1",
+              "labelText": "1",
+              "x": 0,
+              "y": 0.94,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "2",
+              "labelText": "2",
+              "x": 0,
+              "y": 1.88,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "3",
+              "labelText": "3",
+              "x": 0,
+              "y": 2.82,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "4",
+              "labelText": "4",
+              "x": 0,
+              "y": 3.76,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "5",
+              "labelText": "5",
+              "x": 0,
+              "y": 4.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "6",
+              "labelText": "6",
+              "x": 0,
+              "y": 5.64,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "7",
+              "labelText": "7",
+              "x": 0,
+              "y": 6.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "8",
+              "labelText": "8",
+              "x": 0,
+              "y": 7.52,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "9",
+              "labelText": "9",
+              "x": 0,
+              "y": 8.46,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "10",
+              "labelText": "10",
+              "x": 0,
+              "y": 9.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "11",
+              "labelText": "11",
+              "x": 0,
+              "y": 10.34,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "12",
+              "labelText": "12",
+              "x": 0,
+              "y": 11.28,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
-              "gapRow": true,
-              "cells": []
-            },
-            {
               "label": "1",
+              "labelText": "",
+              "x": 4.8,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"}]
             },
             {
               "label": "2",
+              "labelText": "",
+              "x": 4.8,
+              "y": 0.94,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "3",
+              "labelText": "",
+              "x": 4.8,
+              "y": 1.88,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "4",
+              "labelText": "",
+              "x": 4.8,
+              "y": 2.82,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "5",
+              "labelText": "",
+              "x": 4.8,
+              "y": 3.76,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "6",
+              "labelText": "",
+              "x": 4.8,
+              "y": 4.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "7",
+              "labelText": "",
+              "x": 4.8,
+              "y": 5.64,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "8",
+              "labelText": "",
+              "x": 4.8,
+              "y": 6.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "9",
+              "labelText": "",
+              "x": 4.8,
+              "y": 7.52,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "10",
+              "labelText": "",
+              "x": 4.8,
+              "y": 8.46,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "11",
+              "labelText": "",
+              "x": 4.8,
+              "y": 9.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "12",
+              "labelText": "",
+              "x": 4.8,
+              "y": 10.34,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
               "label": "13",
+              "labelText": "",
+              "x": 4.8,
+              "y": 11.28,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"}]
             },
             {
-              "gapRow": true,
-              "cells": []
-            },
-            {
               "label": "1",
+              "labelText": "",
+              "x": 18.6,
+              "y": 0.94,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "2",
+              "labelText": "",
+              "x": 18.6,
+              "y": 1.88,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "3",
+              "labelText": "",
+              "x": 18.6,
+              "y": 2.82,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "4",
+              "labelText": "",
+              "x": 18.6,
+              "y": 3.76,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "5",
+              "labelText": "",
+              "x": 18.6,
+              "y": 4.7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "6",
+              "labelText": "",
+              "x": 18.6,
+              "y": 5.64,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "7",
+              "labelText": "",
+              "x": 18.6,
+              "y": 6.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "8",
+              "labelText": "",
+              "x": 18.6,
+              "y": 7.52,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "9",
+              "labelText": "",
+              "x": 18.6,
+              "y": 8.46,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "10",
+              "labelText": "",
+              "x": 18.6,
+              "y": 9.4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "11",
+              "labelText": "",
+              "x": 18.6,
+              "y": 10.34,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             },
             {
               "label": "12",
+              "labelText": "",
+              "x": 18.6,
+              "y": 11.28,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"}]
             }
           ]
@@ -7500,6 +7750,45 @@
       "match": "TOUCH\\s*FIVE",
       "zoneNames": true,
       "keyFmt": "{zone}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.96,
+          "h": 0.55
+        },
+        "rowPitch": 0.585,
+        "fit": {
+          "seat": 0.96,
+          "px": 12
+        },
+        "stage": {
+          "shape": "rect",
+          "x": 6.6,
+          "y": -2.03,
+          "w": 15.12,
+          "h": 8.12
+        },
+        "zones": [
+          {
+            "text": "A구역",
+            "x": 1.5,
+            "y": -1
+          },
+          {
+            "text": "B구역",
+            "x": 17,
+            "y": 6.4
+          },
+          {
+            "text": "C구역",
+            "x": 26.3,
+            "y": -1
+          }
+        ],
+        "anchor": {
+          "x": 17,
+          "y": 4
+        }
+      },
       "seatCount": 215,
       "note": "TOUCH FIVE 전용관 1층 공식 좌석배치도 (A구역 2~57 · B구역 1~78 · C구역 2~95 번호제 — 2층 SPECIAL ROOM·BALCONY STANDING은 번호 좌석이 아니라 제외)",
       "floors": [
@@ -7508,143 +7797,300 @@
           "rows": [
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":47,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 0.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":48,"zone":"A"},{"num":37,"zone":"A"},{"num":27,"zone":"A"},{"num":17,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 1.17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49,"zone":"A"},{"num":38,"zone":"A"},{"num":28,"zone":"A"},{"num":18,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 1.75,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":50,"zone":"A"},{"num":39,"zone":"A"},{"num":29,"zone":"A"},{"num":19,"zone":"A"},{"num":10,"zone":"A"},{"num":2,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 2.34,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":51,"zone":"A"},{"num":40,"zone":"A"},{"num":30,"zone":"A"},{"num":20,"zone":"A"},{"num":11,"zone":"A"},{"num":3,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 2.92,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":52,"zone":"A"},{"num":41,"zone":"A"},{"num":31,"zone":"A"},{"num":21,"zone":"A"},{"num":12,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 3.51,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":53,"zone":"A"},{"num":42,"zone":"A"},{"num":32,"zone":"A"},{"num":22,"zone":"A"},{"num":13,"zone":"A"},{"num":5,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 4.09,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":54,"zone":"A"},{"num":43,"zone":"A"},{"num":33,"zone":"A"},{"num":23,"zone":"A"},{"num":14,"zone":"A"},{"num":6,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 4.68,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":55,"zone":"A"},{"num":44,"zone":"A"},{"num":34,"zone":"A"},{"num":24,"zone":"A"},{"num":15,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 5.26,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":56,"zone":"A"},{"num":45,"zone":"A"},{"num":35,"zone":"A"},{"num":25,"zone":"A"},{"num":16,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 5.85,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57,"zone":"A"},{"num":46,"zone":"A"},{"num":36,"zone":"A"},{"num":26,"zone":"A"}]
             },
             {
-              "gapRow": true,
-              "cells": []
+              "label": "",
+              "labelText": "",
+              "x": 8.31,
+              "y": 7.49,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":2},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"gap":4}]
+              "labelText": "",
+              "x": 8.31,
+              "y": 8.07,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"gap":2}]
+              "labelText": "",
+              "x": 8.31,
+              "y": 8.66,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":26,"zone":"B"},{"num":27,"zone":"B"},{"num":28,"zone":"B"},{"num":29,"zone":"B"},{"num":30,"zone":"B"},{"num":31,"zone":"B"},{"num":32,"zone":"B"},{"num":33,"zone":"B"},{"num":34,"zone":"B"},{"num":35,"zone":"B"},{"num":36,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":3},{"num":26,"zone":"B"},{"num":27,"zone":"B"},{"num":28,"zone":"B"},{"num":29,"zone":"B"},{"num":30,"zone":"B"},{"num":31,"zone":"B"},{"num":32,"zone":"B"},{"num":33,"zone":"B"},{"num":34,"zone":"B"},{"num":35,"zone":"B"},{"num":36,"zone":"B"},{"gap":1}]
+              "labelText": "",
+              "x": 8.31,
+              "y": 9.25,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":40,"zone":"B"},{"num":41,"zone":"B"},{"num":42,"zone":"B"},{"num":43,"zone":"B"},{"num":44,"zone":"B"},{"num":45,"zone":"B"},{"num":46,"zone":"B"},{"num":47,"zone":"B"},{"num":48,"zone":"B"},{"num":49,"zone":"B"},{"num":50,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":3},{"num":40,"zone":"B"},{"num":41,"zone":"B"},{"num":42,"zone":"B"},{"num":43,"zone":"B"},{"num":44,"zone":"B"},{"num":45,"zone":"B"},{"num":46,"zone":"B"},{"num":47,"zone":"B"},{"num":48,"zone":"B"},{"num":49,"zone":"B"},{"num":50,"zone":"B"},{"gap":1}]
+              "labelText": "",
+              "x": 8.31,
+              "y": 9.83,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":52,"zone":"B"},{"num":53,"zone":"B"},{"num":54,"zone":"B"},{"num":55,"zone":"B"},{"num":56,"zone":"B"},{"num":57,"zone":"B"},{"num":58,"zone":"B"},{"num":59,"zone":"B"},{"num":60,"zone":"B"},{"num":61,"zone":"B"},{"num":62,"zone":"B"},{"num":63,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":2},{"num":52,"zone":"B"},{"num":53,"zone":"B"},{"num":54,"zone":"B"},{"num":55,"zone":"B"},{"num":56,"zone":"B"},{"num":57,"zone":"B"},{"num":58,"zone":"B"},{"num":59,"zone":"B"},{"num":60,"zone":"B"},{"num":61,"zone":"B"},{"num":62,"zone":"B"},{"num":63,"zone":"B"},{"gap":1}]
-            },
-            {
-              "label": "",
+              "labelText": "",
+              "x": 8.31,
+              "y": 10.41,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":2},{"num":66,"zone":"B"},{"num":67,"zone":"B"},{"num":68,"zone":"B"},{"num":69,"zone":"B"},{"num":70,"zone":"B"},{"num":71,"zone":"B"},{"num":72,"zone":"B"},{"num":73,"zone":"B"},{"num":74,"zone":"B"},{"num":75,"zone":"B"},{"num":76,"zone":"B"},{"num":77,"zone":"B"},{"num":78,"zone":"B"}]
             },
             {
-              "gapRow": true,
-              "cells": []
+              "label": "",
+              "labelText": "",
+              "x": 23.33,
+              "y": -0.11,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":7},{"num":78,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":4},{"num":54,"zone":"C"},{"num":70,"zone":"C"},{"num":86,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 0.47,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":7,"zone":"C"},{"gap":1},{"num":26,"zone":"C"},{"gap":3},{"num":79,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":3},{"num":39,"zone":"C"},{"num":53,"zone":"C"},{"num":69,"zone":"C"},{"num":85,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 1.06,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":1,"zone":"C"},{"num":8,"zone":"C"},{"gap":1},{"num":27,"zone":"C"},{"gap":3},{"num":80,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":2},{"num":26,"zone":"C"},{"num":38,"zone":"C"},{"num":52,"zone":"C"},{"num":68,"zone":"C"},{"num":84,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 1.64,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":2,"zone":"C"},{"num":9,"zone":"C"},{"num":15,"zone":"C"},{"num":28,"zone":"C"},{"num":39,"zone":"C"},{"num":52,"zone":"C"},{"num":65,"zone":"C"},{"num":81,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":2},{"num":25,"zone":"C"},{"num":37,"zone":"C"},{"num":51,"zone":"C"},{"num":67,"zone":"C"},{"num":83,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 2.23,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":3,"zone":"C"},{"num":10,"zone":"C"},{"num":16,"zone":"C"},{"num":29,"zone":"C"},{"num":40,"zone":"C"},{"num":53,"zone":"C"},{"num":66,"zone":"C"},{"num":82,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":7,"zone":"C"},{"num":15,"zone":"C"},{"num":24,"zone":"C"},{"num":36,"zone":"C"},{"num":50,"zone":"C"},{"num":66,"zone":"C"},{"num":82,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 2.81,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":4,"zone":"C"},{"num":11,"zone":"C"},{"num":17,"zone":"C"},{"num":30,"zone":"C"},{"num":41,"zone":"C"},{"num":54,"zone":"C"},{"num":67,"zone":"C"},{"num":83,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":6,"zone":"C"},{"num":14,"zone":"C"},{"num":23,"zone":"C"},{"num":35,"zone":"C"},{"num":49,"zone":"C"},{"num":65,"zone":"C"},{"num":81,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 3.4,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":5,"zone":"C"},{"num":12,"zone":"C"},{"num":18,"zone":"C"},{"num":31,"zone":"C"},{"num":42,"zone":"C"},{"num":55,"zone":"C"},{"num":68,"zone":"C"},{"num":84,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":5,"zone":"C"},{"num":13,"zone":"C"},{"num":22,"zone":"C"},{"num":34,"zone":"C"},{"num":48,"zone":"C"},{"num":64,"zone":"C"},{"num":80,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 3.98,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":6,"zone":"C"},{"num":13,"zone":"C"},{"num":19,"zone":"C"},{"num":32,"zone":"C"},{"num":43,"zone":"C"},{"num":56,"zone":"C"},{"num":69,"zone":"C"},{"num":85,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":4,"zone":"C"},{"num":12,"zone":"C"},{"num":21,"zone":"C"},{"num":33,"zone":"C"},{"num":47,"zone":"C"},{"num":63,"zone":"C"},{"num":79,"zone":"C"},{"num":93,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 4.57,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":14,"zone":"C"},{"num":20,"zone":"C"},{"num":33,"zone":"C"},{"num":44,"zone":"C"},{"num":57,"zone":"C"},{"num":70,"zone":"C"},{"num":86,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":3,"zone":"C"},{"num":11,"zone":"C"},{"num":20,"zone":"C"},{"num":32,"zone":"C"},{"num":46,"zone":"C"},{"num":62,"zone":"C"},{"num":78,"zone":"C"},{"num":92,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 5.15,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":21,"zone":"C"},{"num":34,"zone":"C"},{"num":45,"zone":"C"},{"num":58,"zone":"C"},{"num":71,"zone":"C"},{"num":87,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":2,"zone":"C"},{"num":10,"zone":"C"},{"num":19,"zone":"C"},{"num":31,"zone":"C"},{"num":45,"zone":"C"},{"num":61,"zone":"C"},{"num":77,"zone":"C"},{"num":91,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 5.74,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":22,"zone":"C"},{"num":35,"zone":"C"},{"num":46,"zone":"C"},{"num":59,"zone":"C"},{"num":72,"zone":"C"},{"num":88,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"num":1,"zone":"C"},{"num":9,"zone":"C"},{"num":18,"zone":"C"},{"num":30,"zone":"C"},{"num":44,"zone":"C"},{"num":60,"zone":"C"},{"num":76,"zone":"C"},{"num":90,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 6.32,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":23,"zone":"C"},{"num":36,"zone":"C"},{"num":47,"zone":"C"},{"num":60,"zone":"C"},{"num":73,"zone":"C"},{"num":89,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":1},{"num":8,"zone":"C"},{"num":17,"zone":"C"},{"num":29,"zone":"C"},{"num":43,"zone":"C"},{"num":59,"zone":"C"},{"num":75,"zone":"C"},{"num":89,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 6.91,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":24,"zone":"C"},{"num":37,"zone":"C"},{"num":48,"zone":"C"},{"num":61,"zone":"C"},{"num":74,"zone":"C"},{"num":90,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":2},{"num":16,"zone":"C"},{"num":28,"zone":"C"},{"num":42,"zone":"C"},{"num":58,"zone":"C"},{"num":74,"zone":"C"},{"num":88,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 7.49,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":25,"zone":"C"},{"num":38,"zone":"C"},{"num":49,"zone":"C"},{"num":62,"zone":"C"},{"num":75,"zone":"C"},{"num":91,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":3},{"num":27,"zone":"C"},{"num":41,"zone":"C"},{"num":57,"zone":"C"},{"num":73,"zone":"C"},{"num":87,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 8.08,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":4},{"num":50,"zone":"C"},{"num":63,"zone":"C"},{"num":76,"zone":"C"},{"num":92,"zone":"C"}]
             },
             {
               "label": "",
-              "cells": [{"gap":4},{"num":40,"zone":"C"},{"num":56,"zone":"C"},{"num":72,"zone":"C"}]
-            },
-            {
-              "label": "",
-              "cells": [{"gap":5},{"num":55,"zone":"C"},{"num":71,"zone":"C"}]
+              "labelText": "",
+              "x": 23.33,
+              "y": 8.66,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":4},{"num":51,"zone":"C"},{"num":64,"zone":"C"},{"num":77,"zone":"C"},{"num":93,"zone":"C"}]
             }
           ]
         }
@@ -7729,6 +8175,45 @@
       "match": "굿씨어터",
       "zoneNames": true,
       "keyFmt": "{zone}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.86,
+          "h": 0.62
+        },
+        "rowPitch": 0.7655,
+        "fit": {
+          "seat": 0.88,
+          "px": 11.5
+        },
+        "stage": {
+          "shape": "rect",
+          "x": 10.38,
+          "y": -0.65,
+          "w": 13.13,
+          "h": 7.96
+        },
+        "zones": [
+          {
+            "text": "A구역",
+            "x": 3.5,
+            "y": -1.5
+          },
+          {
+            "text": "B구역",
+            "x": 17.4,
+            "y": 9.7
+          },
+          {
+            "text": "C구역",
+            "x": 30.1,
+            "y": -1.5
+          }
+        ],
+        "anchor": {
+          "x": 17,
+          "y": 7
+        }
+      },
       "seatCount": 329,
       "note": "굿씨어터 공식 좌석배치도 (A구역 1~91 · B구역 1~145 · C구역 1~93 번호제 — 판매보류석·시야제한석 포함)",
       "floors": [
@@ -7737,162 +8222,344 @@
           "rows": [
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":3},{"num":54,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 0.77,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":3},{"num":53,"zone":"A"},{"num":39,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 1.53,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":82,"zone":"A"},{"num":68,"zone":"A"},{"num":52,"zone":"A"},{"num":38,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 2.3,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":81,"zone":"A"},{"num":67,"zone":"A"},{"num":51,"zone":"A"},{"num":37,"zone":"A"},{"num":26,"zone":"A"},{"num":16,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 3.06,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":80,"zone":"A"},{"num":66,"zone":"A"},{"num":50,"zone":"A"},{"num":36,"zone":"A"},{"num":25,"zone":"A"},{"num":15,"zone":"A"},{"num":7,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 3.83,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":79,"zone":"A"},{"num":65,"zone":"A"},{"num":49,"zone":"A"},{"num":35,"zone":"A"},{"num":24,"zone":"A"},{"num":14,"zone":"A"},{"num":6,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 4.59,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":91,"zone":"A"},{"num":78,"zone":"A"},{"num":64,"zone":"A"},{"num":48,"zone":"A"},{"num":34,"zone":"A"},{"num":23,"zone":"A"},{"num":13,"zone":"A"},{"num":5,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 5.36,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":90,"zone":"A"},{"num":77,"zone":"A"},{"num":63,"zone":"A"},{"num":47,"zone":"A"},{"num":33,"zone":"A"},{"num":22,"zone":"A"},{"num":12,"zone":"A"},{"num":4,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 6.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89,"zone":"A"},{"num":76,"zone":"A"},{"num":62,"zone":"A"},{"num":46,"zone":"A"},{"num":32,"zone":"A"},{"num":21,"zone":"A"},{"num":11,"zone":"A"},{"num":3,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 6.89,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":88,"zone":"A"},{"num":75,"zone":"A"},{"num":61,"zone":"A"},{"num":45,"zone":"A"},{"num":31,"zone":"A"},{"num":20,"zone":"A"},{"num":10,"zone":"A"},{"num":2,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 7.65,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":87,"zone":"A"},{"num":74,"zone":"A"},{"num":60,"zone":"A"},{"num":44,"zone":"A"},{"num":30,"zone":"A"},{"num":19,"zone":"A"},{"num":9,"zone":"A"},{"num":1,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 8.42,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":86,"zone":"A"},{"num":73,"zone":"A"},{"num":59,"zone":"A"},{"num":43,"zone":"A"},{"num":29,"zone":"A"},{"num":18,"zone":"A"},{"num":8,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 9.19,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":85,"zone":"A"},{"num":72,"zone":"A"},{"num":58,"zone":"A"},{"num":42,"zone":"A"},{"num":28,"zone":"A"},{"num":17,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 9.95,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":84,"zone":"A"},{"num":71,"zone":"A"},{"num":57,"zone":"A"},{"num":41,"zone":"A"},{"num":27,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 10.72,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":83,"zone":"A"},{"num":70,"zone":"A"},{"num":56,"zone":"A"},{"num":40,"zone":"A"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 0,
+              "y": 11.48,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":69,"zone":"A"},{"num":55,"zone":"A"}]
             },
             {
-              "gapRow": true,
-              "cells": []
+              "label": "",
+              "labelText": "",
+              "x": 3.38,
+              "y": 10.72,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":5},{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"},{"num":11,"zone":"B"},{"num":12,"zone":"B"},{"num":13,"zone":"B"},{"num":14,"zone":"B"},{"num":15,"zone":"B"},{"num":16,"zone":"B"},{"num":17,"zone":"B"},{"num":18,"zone":"B"},{"num":19,"zone":"B"},{"gap":4}]
+              "labelText": "",
+              "x": 3.38,
+              "y": 11.48,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":4},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"num":23,"zone":"B"},{"num":24,"zone":"B"},{"num":25,"zone":"B"},{"num":26,"zone":"B"},{"num":27,"zone":"B"},{"num":28,"zone":"B"},{"num":29,"zone":"B"},{"num":30,"zone":"B"},{"num":31,"zone":"B"},{"num":32,"zone":"B"},{"num":33,"zone":"B"},{"num":34,"zone":"B"},{"num":35,"zone":"B"},{"num":36,"zone":"B"},{"num":37,"zone":"B"},{"num":38,"zone":"B"},{"num":39,"zone":"B"},{"num":40,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":4},{"num":20,"zone":"B"},{"num":21,"zone":"B"},{"num":22,"zone":"B"},{"num":23,"zone":"B"},{"num":24,"zone":"B"},{"num":25,"zone":"B"},{"num":26,"zone":"B"},{"num":27,"zone":"B"},{"num":28,"zone":"B"},{"num":29,"zone":"B"},{"num":30,"zone":"B"},{"num":31,"zone":"B"},{"num":32,"zone":"B"},{"num":33,"zone":"B"},{"num":34,"zone":"B"},{"num":35,"zone":"B"},{"num":36,"zone":"B"},{"num":37,"zone":"B"},{"num":38,"zone":"B"},{"num":39,"zone":"B"},{"num":40,"zone":"B"},{"gap":3}]
+              "labelText": "",
+              "x": 3.38,
+              "y": 12.25,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":41,"zone":"B"},{"num":42,"zone":"B"},{"num":43,"zone":"B"},{"num":44,"zone":"B"},{"num":45,"zone":"B"},{"num":46,"zone":"B"},{"num":47,"zone":"B"},{"num":48,"zone":"B"},{"num":49,"zone":"B"},{"num":50,"zone":"B"},{"num":51,"zone":"B"},{"num":52,"zone":"B"},{"num":53,"zone":"B"},{"num":54,"zone":"B"},{"num":55,"zone":"B"},{"num":56,"zone":"B"},{"num":57,"zone":"B"},{"num":58,"zone":"B"},{"num":59,"zone":"B"},{"num":60,"zone":"B"},{"num":61,"zone":"B"},{"num":62,"zone":"B"},{"num":63,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":3},{"num":41,"zone":"B"},{"num":42,"zone":"B"},{"num":43,"zone":"B"},{"num":44,"zone":"B"},{"num":45,"zone":"B"},{"num":46,"zone":"B"},{"num":47,"zone":"B"},{"num":48,"zone":"B"},{"num":49,"zone":"B"},{"num":50,"zone":"B"},{"num":51,"zone":"B"},{"num":52,"zone":"B"},{"num":53,"zone":"B"},{"num":54,"zone":"B"},{"num":55,"zone":"B"},{"num":56,"zone":"B"},{"num":57,"zone":"B"},{"num":58,"zone":"B"},{"num":59,"zone":"B"},{"num":60,"zone":"B"},{"num":61,"zone":"B"},{"num":62,"zone":"B"},{"num":63,"zone":"B"},{"gap":2}]
+              "labelText": "",
+              "x": 3.38,
+              "y": 13.01,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":64,"zone":"B"},{"num":65,"zone":"B"},{"num":66,"zone":"B"},{"num":67,"zone":"B"},{"num":68,"zone":"B"},{"num":69,"zone":"B"},{"num":70,"zone":"B"},{"num":71,"zone":"B"},{"num":72,"zone":"B"},{"num":73,"zone":"B"},{"num":74,"zone":"B"},{"num":75,"zone":"B"},{"num":76,"zone":"B"},{"num":77,"zone":"B"},{"num":78,"zone":"B"},{"num":79,"zone":"B"},{"num":80,"zone":"B"},{"num":81,"zone":"B"},{"num":82,"zone":"B"},{"num":83,"zone":"B"},{"num":84,"zone":"B"},{"num":85,"zone":"B"},{"num":86,"zone":"B"},{"num":87,"zone":"B"},{"num":88,"zone":"B"},{"num":89,"zone":"B"}]
             },
             {
               "label": "",
-              "cells": [{"gap":1},{"num":64,"zone":"B"},{"num":65,"zone":"B"},{"num":66,"zone":"B"},{"num":67,"zone":"B"},{"num":68,"zone":"B"},{"num":69,"zone":"B"},{"num":70,"zone":"B"},{"num":71,"zone":"B"},{"num":72,"zone":"B"},{"num":73,"zone":"B"},{"num":74,"zone":"B"},{"num":75,"zone":"B"},{"num":76,"zone":"B"},{"num":77,"zone":"B"},{"num":78,"zone":"B"},{"num":79,"zone":"B"},{"num":80,"zone":"B"},{"num":81,"zone":"B"},{"num":82,"zone":"B"},{"num":83,"zone":"B"},{"num":84,"zone":"B"},{"num":85,"zone":"B"},{"num":86,"zone":"B"},{"num":87,"zone":"B"},{"num":88,"zone":"B"},{"num":89,"zone":"B"},{"gap":1}]
-            },
-            {
-              "label": "",
+              "labelText": "",
+              "x": 3.38,
+              "y": 13.78,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":90,"zone":"B"},{"num":91,"zone":"B"},{"num":92,"zone":"B"},{"num":93,"zone":"B"},{"num":94,"zone":"B"},{"num":95,"zone":"B"},{"num":96,"zone":"B"},{"num":97,"zone":"B"},{"num":98,"zone":"B"},{"num":99,"zone":"B"},{"num":100,"zone":"B"},{"num":101,"zone":"B"},{"num":102,"zone":"B"},{"num":103,"zone":"B"},{"num":104,"zone":"B"},{"num":105,"zone":"B"},{"num":106,"zone":"B"},{"num":107,"zone":"B"},{"num":108,"zone":"B"},{"num":109,"zone":"B"},{"num":110,"zone":"B"},{"num":111,"zone":"B"},{"num":112,"zone":"B"},{"num":113,"zone":"B"},{"num":114,"zone":"B"},{"num":115,"zone":"B"},{"num":116,"zone":"B"},{"num":117,"zone":"B"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 3.38,
+              "y": 14.54,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":118,"zone":"B"},{"num":119,"zone":"B"},{"num":120,"zone":"B"},{"num":121,"zone":"B"},{"num":122,"zone":"B"},{"num":123,"zone":"B"},{"num":124,"zone":"B"},{"num":125,"zone":"B"},{"num":126,"zone":"B"},{"num":127,"zone":"B"},{"num":128,"zone":"B"},{"num":129,"zone":"B"},{"num":130,"zone":"B"},{"num":131,"zone":"B"},{"num":132,"zone":"B"},{"num":133,"zone":"B"},{"num":134,"zone":"B"},{"num":135,"zone":"B"},{"num":136,"zone":"B"},{"num":137,"zone":"B"},{"num":138,"zone":"B"},{"num":139,"zone":"B"},{"num":140,"zone":"B"},{"num":141,"zone":"B"},{"num":142,"zone":"B"},{"num":143,"zone":"B"},{"num":144,"zone":"B"},{"num":145,"zone":"B"}]
             },
             {
-              "gapRow": true,
-              "cells": []
-            },
-            {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":4},{"num":54,"zone":"C"},{"num":70,"zone":"C"},{"num":86,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 0.77,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":3},{"num":39,"zone":"C"},{"num":53,"zone":"C"},{"num":69,"zone":"C"},{"num":85,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 1.53,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":2},{"num":26,"zone":"C"},{"num":38,"zone":"C"},{"num":52,"zone":"C"},{"num":68,"zone":"C"},{"num":84,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 2.3,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":2},{"num":25,"zone":"C"},{"num":37,"zone":"C"},{"num":51,"zone":"C"},{"num":67,"zone":"C"},{"num":83,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 3.06,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":7,"zone":"C"},{"num":15,"zone":"C"},{"num":24,"zone":"C"},{"num":36,"zone":"C"},{"num":50,"zone":"C"},{"num":66,"zone":"C"},{"num":82,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 3.83,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":6,"zone":"C"},{"num":14,"zone":"C"},{"num":23,"zone":"C"},{"num":35,"zone":"C"},{"num":49,"zone":"C"},{"num":65,"zone":"C"},{"num":81,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 4.59,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":5,"zone":"C"},{"num":13,"zone":"C"},{"num":22,"zone":"C"},{"num":34,"zone":"C"},{"num":48,"zone":"C"},{"num":64,"zone":"C"},{"num":80,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 5.36,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":4,"zone":"C"},{"num":12,"zone":"C"},{"num":21,"zone":"C"},{"num":33,"zone":"C"},{"num":47,"zone":"C"},{"num":63,"zone":"C"},{"num":79,"zone":"C"},{"num":93,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 6.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":3,"zone":"C"},{"num":11,"zone":"C"},{"num":20,"zone":"C"},{"num":32,"zone":"C"},{"num":46,"zone":"C"},{"num":62,"zone":"C"},{"num":78,"zone":"C"},{"num":92,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 6.89,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":2,"zone":"C"},{"num":10,"zone":"C"},{"num":19,"zone":"C"},{"num":31,"zone":"C"},{"num":45,"zone":"C"},{"num":61,"zone":"C"},{"num":77,"zone":"C"},{"num":91,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 7.65,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1,"zone":"C"},{"num":9,"zone":"C"},{"num":18,"zone":"C"},{"num":30,"zone":"C"},{"num":44,"zone":"C"},{"num":60,"zone":"C"},{"num":76,"zone":"C"},{"num":90,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 8.42,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":1},{"num":8,"zone":"C"},{"num":17,"zone":"C"},{"num":29,"zone":"C"},{"num":43,"zone":"C"},{"num":59,"zone":"C"},{"num":75,"zone":"C"},{"num":89,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 9.19,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":2},{"num":16,"zone":"C"},{"num":28,"zone":"C"},{"num":42,"zone":"C"},{"num":58,"zone":"C"},{"num":74,"zone":"C"},{"num":88,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 9.95,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":3},{"num":27,"zone":"C"},{"num":41,"zone":"C"},{"num":57,"zone":"C"},{"num":73,"zone":"C"},{"num":87,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 10.72,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":4},{"num":40,"zone":"C"},{"num":56,"zone":"C"},{"num":72,"zone":"C"}]
             },
             {
               "label": "",
+              "labelText": "",
+              "x": 26.6,
+              "y": 11.48,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"gap":5},{"num":55,"zone":"C"},{"num":71,"zone":"C"}]
             }
           ]
@@ -7916,6 +8583,45 @@
       "match": "극장\\s*PLOT",
       "zoneNames": true,
       "keyFmt": "{zone}-{row}-{num}",
+      "grid": {
+        "seat": {
+          "w": 0.85,
+          "h": 0.5
+        },
+        "rowPitch": 0.642,
+        "fit": {
+          "seat": 0.85,
+          "px": 13
+        },
+        "stage": {
+          "shape": "rect",
+          "x": 3.18,
+          "y": -1.62,
+          "w": 9.27,
+          "h": 5.85
+        },
+        "zones": [
+          {
+            "text": "A구역",
+            "x": 1,
+            "y": 4.75
+          },
+          {
+            "text": "B구역",
+            "x": 8.13,
+            "y": 8.85
+          },
+          {
+            "text": "C구역",
+            "x": 15.46,
+            "y": 4.75
+          }
+        ],
+        "anchor": {
+          "x": 8.1,
+          "y": 4.5
+        }
+      },
       "seatCount": 103,
       "note": "극장 PLOT 공식 좌석배치도 (A구역 3열 1~7 · B구역 5열 1~10 · C구역 5열 1~8)",
       "floors": [
@@ -7923,63 +8629,120 @@
           "label": "1층",
           "rows": [
             {
-              "label": "1",
-              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"}]
+              "label": "3",
+              "labelText": "",
+              "x": 0,
+              "y": 3.85,
+              "dx": 0,
+              "dy": -0.642,
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"}]
             },
             {
               "label": "2",
+              "labelText": "",
+              "x": 1,
+              "y": 3.85,
+              "dx": 0,
+              "dy": -0.642,
               "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"}]
-            },
-            {
-              "label": "3",
-              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"},{"num":7,"zone":"A"}]
-            },
-            {
-              "gapRow": true,
-              "cells": []
             },
             {
               "label": "1",
+              "labelText": "",
+              "x": 2,
+              "y": 3.21,
+              "dx": 0,
+              "dy": -0.642,
+              "cells": [{"num":1,"zone":"A"},{"num":2,"zone":"A"},{"num":3,"zone":"A"},{"num":4,"zone":"A"},{"num":5,"zone":"A"},{"num":6,"zone":"A"}]
+            },
+            {
+              "label": "1",
+              "labelText": "",
+              "x": 3.63,
+              "y": 5.51,
+              "dx": 0.924,
+              "dy": 0,
               "cells": [{"gap":1},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"}]
             },
             {
               "label": "2",
+              "labelText": "",
+              "x": 3.63,
+              "y": 6.12,
+              "dx": 0.924,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"}]
             },
             {
               "label": "3",
+              "labelText": "",
+              "x": 3.63,
+              "y": 6.72,
+              "dx": 0.924,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"}]
             },
             {
               "label": "4",
+              "labelText": "",
+              "x": 3.63,
+              "y": 7.32,
+              "dx": 0.924,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"}]
             },
             {
               "label": "5",
+              "labelText": "",
+              "x": 3.63,
+              "y": 7.93,
+              "dx": 0.924,
+              "dy": 0,
               "cells": [{"num":1,"zone":"B"},{"num":2,"zone":"B"},{"num":3,"zone":"B"},{"num":4,"zone":"B"},{"num":5,"zone":"B"},{"num":6,"zone":"B"},{"num":7,"zone":"B"},{"num":8,"zone":"B"},{"num":9,"zone":"B"},{"num":10,"zone":"B"}]
             },
             {
-              "gapRow": true,
-              "cells": []
-            },
-            {
               "label": "1",
+              "labelText": "",
+              "x": 13.46,
+              "y": 3.21,
+              "dx": 0,
+              "dy": -0.642,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"}]
             },
             {
               "label": "2",
+              "labelText": "",
+              "x": 14.46,
+              "y": 3.85,
+              "dx": 0,
+              "dy": -0.642,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"}]
             },
             {
               "label": "3",
+              "labelText": "",
+              "x": 15.46,
+              "y": 3.85,
+              "dx": 0,
+              "dy": -0.642,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"}]
             },
             {
               "label": "4",
+              "labelText": "",
+              "x": 16.46,
+              "y": 3.85,
+              "dx": 0,
+              "dy": -0.642,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"}]
             },
             {
               "label": "5",
+              "labelText": "",
+              "x": 17.46,
+              "y": 3.85,
+              "dx": 0,
+              "dy": -0.642,
               "cells": [{"num":1,"zone":"C"},{"num":2,"zone":"C"},{"num":3,"zone":"C"},{"num":4,"zone":"C"},{"num":5,"zone":"C"},{"num":6,"zone":"C"},{"num":7,"zone":"C"},{"num":8,"zone":"C"}]
             }
           ]
@@ -9655,6 +10418,140 @@
         "2층": "2F",
         "3층": "3F"
       },
+      "grid": {
+        "seat": {
+          "w": 0.92,
+          "h": 0.84
+        },
+        "rowPitch": 1.01,
+        "fit": {
+          "seat": 0.92,
+          "px": 11.5
+        },
+        "stage": {
+          "shape": "rect",
+          "x": 19.31,
+          "y": -7.31,
+          "w": 41.08,
+          "h": 3.62
+        },
+        "zones": [
+          {
+            "text": "A열",
+            "x": 12.81,
+            "y": -1.77
+          },
+          {
+            "text": "B열",
+            "x": 26.54,
+            "y": -1.77
+          },
+          {
+            "text": "C열",
+            "x": 39.81,
+            "y": -1.77
+          },
+          {
+            "text": "D열",
+            "x": 53.08,
+            "y": -1.77
+          },
+          {
+            "text": "E열",
+            "x": 66.85,
+            "y": -1.77
+          },
+          {
+            "text": "2층",
+            "x": 1.35,
+            "y": 21.92
+          },
+          {
+            "text": "A열",
+            "x": 4.96,
+            "y": 21.92
+          },
+          {
+            "text": "B열",
+            "x": 15.69,
+            "y": 21.92
+          },
+          {
+            "text": "C열",
+            "x": 24.5,
+            "y": 21.92
+          },
+          {
+            "text": "D열",
+            "x": 39.81,
+            "y": 21.92
+          },
+          {
+            "text": "E열",
+            "x": 55.04,
+            "y": 21.92
+          },
+          {
+            "text": "F열",
+            "x": 64.27,
+            "y": 21.92
+          },
+          {
+            "text": "G열",
+            "x": 74.5,
+            "y": 21.92
+          },
+          {
+            "text": "3층",
+            "x": 1.35,
+            "y": 46.77
+          },
+          {
+            "text": "A열",
+            "x": 4.96,
+            "y": 46.77
+          },
+          {
+            "text": "B열",
+            "x": 16.23,
+            "y": 46.77
+          },
+          {
+            "text": "C열",
+            "x": 25.42,
+            "y": 46.77
+          },
+          {
+            "text": "D열",
+            "x": 34.69,
+            "y": 46.77
+          },
+          {
+            "text": "E열",
+            "x": 44.92,
+            "y": 46.77
+          },
+          {
+            "text": "F열",
+            "x": 55.12,
+            "y": 46.77
+          },
+          {
+            "text": "G열",
+            "x": 64.27,
+            "y": 46.77
+          },
+          {
+            "text": "H열",
+            "x": 73.54,
+            "y": 46.77
+          }
+        ],
+        "anchor": {
+          "x": 39.85,
+          "y": 9
+        }
+      },
       "seatCount": 3022,
       "note": "세종문화회관 세종대극장 공식 좌석배치도 (베토벤 도면 — 층별 블록 A~E/G/H 번호제: 1층 A 198·B 219·C 192·D 221·E 200 / 2층 A·G 88·B·F 144·C·E 154·D 192 / 3층 A·H 119·B·G 136·C·F 96·D·E 163 — 합계 3,022석)",
       "floors": [
@@ -9663,367 +10560,822 @@
           "rows": [
             {
               "label": "A",
-              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":8},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5}]
             },
             {
               "label": "A",
-              "cells": [{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 1.01,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":7},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11}]
             },
             {
               "label": "A",
-              "cells": [{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 2.02,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
             },
             {
               "label": "A",
-              "cells": [{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 3.03,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26}]
             },
             {
               "label": "A",
-              "cells": [{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":4},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35}]
             },
             {
               "label": "A",
-              "cells": [{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 5.06,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45}]
             },
             {
               "label": "A",
-              "cells": [{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 6.07,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "A",
-              "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68}]
+              "labelText": "",
+              "x": 6.81,
+              "y": 7.08,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 8.09,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 9.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 10.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":95},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 11.13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 12.14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132},{"num":133}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 13.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 14.16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156},{"num":157},{"num":158},{"num":159}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 15.17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165},{"num":166},{"num":167},{"num":168},{"num":169},{"num":170},{"num":171},{"num":172}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 16.18,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":173},{"num":174},{"num":175},{"num":176},{"num":177},{"num":178},{"num":179},{"num":180},{"num":181},{"num":182},{"num":183},{"num":184},{"num":185}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 6.81,
+              "y": 17.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":186},{"num":187},{"num":188},{"num":189},{"num":190},{"num":191},{"num":192},{"num":193},{"num":194},{"num":195},{"num":196},{"num":197},{"num":198}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 1.01,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 2.02,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 3.03,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 5.06,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 6.07,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 7.08,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 8.09,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107},{"num":108}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 9.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 10.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 11.13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 12.14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 13.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":157},{"num":158},{"num":159},{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165},{"num":166},{"num":167},{"num":168}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 14.16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":169},{"num":170},{"num":171},{"num":172},{"num":173},{"num":174},{"num":175},{"num":176},{"num":177},{"num":178},{"num":179},{"num":180}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 15.17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":181},{"num":182},{"num":183},{"num":184},{"num":185},{"num":186},{"num":187},{"num":188},{"num":189},{"num":190},{"num":191},{"num":192}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 21,
+              "y": 16.18,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":193},{"num":194},{"num":195},{"num":196},{"num":197},{"num":198},{"num":199},{"num":200},{"num":201},{"num":202},{"num":203},{"num":204}]
             },
             {
               "label": "B",
-              "cells": [{"num":205},{"num":206},{"num":207},{"num":208},{"num":209},{"num":210},{"num":211},{"num":212},{"num":213},{"num":214}]
+              "labelText": "",
+              "x": 21,
+              "y": 17.2,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":205},{"gap":1},{"num":206},{"gap":1},{"num":207},{"num":208},{"num":209},{"num":210},{"num":211},{"num":212},{"num":213},{"num":214}]
             },
             {
               "label": "B",
-              "cells": [{"num":215},{"num":216},{"num":217},{"num":218},{"num":219}]
+              "labelText": "",
+              "x": 21,
+              "y": 18.21,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":4},{"num":215},{"gap":1},{"num":216},{"gap":1},{"num":217},{"gap":1},{"num":218},{"num":219}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 1.01,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 2.02,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 3.03,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 5.06,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 6.07,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 7.08,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 8.09,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107},{"num":108}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 9.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 10.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 11.13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 12.14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 13.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":157},{"num":158},{"num":159},{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165},{"num":166},{"num":167},{"num":168}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 14.16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":169},{"num":170},{"num":171},{"num":172},{"num":173},{"num":174},{"num":175},{"num":176},{"num":177},{"num":178},{"num":179},{"num":180}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 34.27,
+              "y": 15.17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":181},{"num":182},{"num":183},{"num":184},{"num":185},{"num":186},{"num":187},{"num":188},{"num":189},{"num":190},{"num":191},{"num":192}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 1.01,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 2.02,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 3.03,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 5.06,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 6.07,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 7.08,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 8.09,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107},{"num":108}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 9.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 10.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 11.13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 12.14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 13.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":157},{"num":158},{"num":159},{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165},{"num":166},{"num":167},{"num":168}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 14.16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":169},{"num":170},{"num":171},{"num":172},{"num":173},{"num":174},{"num":175},{"num":176},{"num":177},{"num":178},{"num":179},{"num":180}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 15.17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":181},{"num":182},{"num":183},{"num":184},{"num":185},{"num":186},{"num":187},{"num":188},{"num":189},{"num":190},{"num":191},{"num":192}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 16.18,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":193},{"num":194},{"num":195},{"num":196},{"num":197},{"num":198},{"num":199},{"num":200},{"num":201},{"num":202},{"num":203},{"num":204}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 47.54,
+              "y": 17.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":205},{"num":206},{"num":207},{"num":208},{"num":209},{"num":210},{"num":211},{"num":212},{"num":213},{"num":214},{"num":215},{"num":216}]
             },
             {
               "label": "D",
-              "cells": [{"num":217},{"num":218},{"num":219},{"num":220},{"num":221}]
+              "labelText": "",
+              "x": 47.54,
+              "y": 18.21,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":217},{"gap":1},{"num":218},{"gap":1},{"num":219},{"gap":1},{"num":220},{"gap":1},{"num":221}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 1.01,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 2.02,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 3.03,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 4.05,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 5.06,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 6.07,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 7.08,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 8.09,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 9.1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 10.12,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":95},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 11.13,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 12.14,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132},{"num":133}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 13.15,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 14.16,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156},{"num":157},{"num":158},{"num":159}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 15.17,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165},{"num":166},{"num":167},{"num":168},{"num":169},{"num":170},{"num":171},{"num":172}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 16.18,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":173},{"num":174},{"num":175},{"num":176},{"num":177},{"num":178},{"num":179},{"num":180},{"num":181},{"num":182},{"num":183},{"num":184},{"num":185}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 60.77,
+              "y": 17.2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":186},{"num":187},{"num":188},{"num":189},{"num":190},{"num":191},{"num":192},{"num":193},{"num":194},{"num":195},{"num":196},{"num":197},{"num":198}]
             },
             {
               "label": "E",
-              "cells": [{"num":199},{"num":200}]
+              "labelText": "",
+              "x": 60.77,
+              "y": 18.21,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":199},{"gap":1},{"num":200}]
             }
           ]
         },
@@ -10032,471 +11384,1056 @@
           "rows": [
             {
               "label": "A",
-              "cells": [{"num":1},{"num":2},{"num":3},{"num":4}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":1},{"num":2},{"num":3},{"num":4}]
             },
             {
               "label": "A",
-              "cells": [{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
             },
             {
               "label": "A",
-              "cells": [{"num":10},{"num":11},{"num":12},{"num":13}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":10},{"num":11},{"num":12},{"num":13}]
             },
             {
               "label": "A",
-              "cells": [{"num":14},{"num":15},{"num":16},{"num":17}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":14},{"num":15},{"num":16},{"num":17}]
             },
             {
               "label": "A",
-              "cells": [{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
             },
             {
               "label": "A",
-              "cells": [{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
             },
             {
               "label": "A",
-              "cells": [{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":4},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33}]
             },
             {
               "label": "A",
-              "cells": [{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "A",
-              "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "A",
-              "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "A",
-              "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65}]
             },
             {
               "label": "A",
-              "cells": [{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74}]
             },
             {
               "label": "A",
-              "cells": [{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 42.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
             },
             {
               "label": "A",
-              "cells": [{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
+              "labelText": "",
+              "x": 0.62,
+              "y": 43.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":84},{"gap":1},{"num":85},{"gap":1},{"num":86},{"gap":1},{"num":87},{"gap":1},{"num":88}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 32.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 33.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 34.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 35.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 36.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":129},{"num":130},{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 11.77,
+              "y": 42.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 32.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 33.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 34.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 35.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96},{"num":97},{"num":98}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 36.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21,
+              "y": 42.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154}]
             },
             {
               "label": "D",
-              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10}]
             },
             {
               "label": "D",
-              "cells": [{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20}]
             },
             {
               "label": "D",
-              "cells": [{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
             },
             {
               "label": "D",
-              "cells": [{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "D",
-              "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50}]
             },
             {
               "label": "D",
-              "cells": [{"num":51},{"num":52},{"num":53},{"gap":1,"aisle":true},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"gap":1,"aisle":true},{"num":64},{"num":65},{"num":66}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":51},{"num":52},{"num":53},{"gap":2},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"gap":2},{"num":64},{"num":65},{"num":66}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 30.23,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86}]
             },
             {
               "label": "D",
-              "cells": [{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"gap":1,"aisle":true},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 32.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"gap":2},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104}]
             },
             {
               "label": "D",
-              "cells": [{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"gap":1,"aisle":true},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 33.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"gap":2},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122}]
             },
             {
               "label": "D",
-              "cells": [{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"gap":1,"aisle":true},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 34.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"gap":2},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140}]
             },
             {
               "label": "D",
-              "cells": [{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"gap":1,"aisle":true},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156},{"num":157},{"num":158}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 35.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"gap":2},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154},{"num":155},{"num":156},{"num":157},{"num":158}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 30.23,
+              "y": 36.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":159},{"num":160},{"num":161},{"num":162},{"num":163},{"num":164},{"num":165},{"num":166},{"num":167},{"num":168},{"num":169},{"num":170},{"num":171},{"num":172},{"num":173},{"num":174},{"num":175},{"num":176},{"num":177},{"num":178}]
             },
             {
               "label": "D",
-              "cells": [{"num":179},{"num":180},{"gap":1,"aisle":true},{"num":181},{"num":182}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":179},{"num":180},{"gap":16},{"num":181},{"num":182}]
             },
             {
               "label": "D",
-              "cells": [{"num":183},{"num":184},{"gap":1,"aisle":true},{"num":185},{"num":186}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":183},{"num":184},{"gap":16},{"num":185},{"num":186}]
             },
             {
               "label": "D",
-              "cells": [{"num":187},{"gap":1,"aisle":true},{"num":188}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":187},{"gap":18},{"num":188}]
             },
             {
               "label": "D",
-              "cells": [{"num":189},{"gap":1,"aisle":true},{"num":190}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":189},{"gap":18},{"num":190}]
             },
             {
               "label": "D",
-              "cells": [{"num":191},{"gap":1,"aisle":true},{"num":192}]
+              "labelText": "",
+              "x": 30.23,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":191},{"gap":18},{"num":192}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 46.54,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 46.54,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26}]
             },
             {
               "label": "E",
-              "cells": [{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34}]
             },
             {
               "label": "E",
-              "cells": [{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42}]
             },
             {
               "label": "E",
-              "cells": [{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50}]
             },
             {
               "label": "E",
-              "cells": [{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "E",
-              "cells": [{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65},{"num":66}]
             },
             {
               "label": "E",
-              "cells": [{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 32.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74}]
             },
             {
               "label": "E",
-              "cells": [{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 33.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82}]
             },
             {
               "label": "E",
-              "cells": [{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 34.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90}]
             },
             {
               "label": "E",
-              "cells": [{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96},{"num":97},{"num":98}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 35.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96},{"num":97},{"num":98}]
             },
             {
               "label": "E",
-              "cells": [{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 36.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106}]
             },
             {
               "label": "E",
-              "cells": [{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113},{"num":114}]
             },
             {
               "label": "E",
-              "cells": [{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122}]
             },
             {
               "label": "E",
-              "cells": [{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130}]
             },
             {
               "label": "E",
-              "cells": [{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136},{"num":137},{"num":138}]
             },
             {
               "label": "E",
-              "cells": [{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144},{"num":145},{"num":146}]
             },
             {
               "label": "E",
-              "cells": [{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154}]
+              "labelText": "",
+              "x": 46.54,
+              "y": 42.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":5},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153},{"num":154}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 32.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 33.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 34.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 35.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 36.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":129},{"num":130},{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 60.73,
+              "y": 42.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143},{"num":144}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 23.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 24.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 26.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":10},{"num":11},{"num":12},{"num":13}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 27.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":15},{"num":16},{"num":17}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 28.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 29.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 30.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 37.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 38.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 39.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 40.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64},{"num":65}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 41.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 69.96,
+              "y": 42.58,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
             },
             {
               "label": "G",
-              "cells": [{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
+              "labelText": "",
+              "x": 69.96,
+              "y": 43.58,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"num":84},{"gap":1},{"num":85},{"gap":1},{"num":86},{"gap":1},{"num":87},{"gap":1},{"num":88}]
             }
           ]
         },
@@ -10505,546 +12442,1226 @@
           "rows": [
             {
               "label": "A",
-              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7}]
             },
             {
               "label": "A",
-              "cells": [{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":3},{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14}]
             },
             {
               "label": "A",
-              "cells": [{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
             },
             {
               "label": "A",
-              "cells": [{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":2},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
             },
             {
               "label": "A",
-              "cells": [{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39}]
             },
             {
               "label": "A",
-              "cells": [{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0.96,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "A",
-              "cells": [{"num":59},{"num":60},{"num":61}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":7},{"num":59},{"num":60},{"num":61}]
             },
             {
               "label": "A",
-              "cells": [{"num":62},{"num":63},{"num":64}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":7},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "A",
-              "cells": [{"num":65},{"num":66},{"num":67}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":7},{"num":65},{"num":66},{"num":67}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0.96,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0.96,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0.96,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96},{"num":97}]
             },
             {
               "label": "A",
+              "labelText": "",
+              "x": 0.96,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
             },
             {
               "label": "A",
-              "cells": [{"num":108},{"num":109},{"num":110},{"num":111}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":108},{"num":109},{"num":110},{"num":111}]
             },
             {
               "label": "A",
-              "cells": [{"num":112},{"num":113},{"num":114},{"num":115}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":112},{"num":113},{"num":114},{"num":115}]
             },
             {
               "label": "A",
-              "cells": [{"num":116},{"num":117},{"num":118},{"num":119}]
+              "labelText": "",
+              "x": 0.96,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":116},{"num":117},{"num":118},{"num":119}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 12.19,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":129},{"num":130},{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":61},{"num":62}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":91},{"num":92}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":93},{"num":94}]
             },
             {
               "label": "C",
+              "labelText": "",
+              "x": 21.42,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":95},{"num":96}]
             },
             {
               "label": "D",
-              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
             },
             {
               "label": "D",
-              "cells": [{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
             },
             {
               "label": "D",
-              "cells": [{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
             },
             {
               "label": "D",
-              "cells": [{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "D",
-              "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45}]
             },
             {
               "label": "D",
-              "cells": [{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54}]
             },
             {
               "label": "D",
-              "cells": [{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63}]
+              "labelText": "",
+              "x": 29.65,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":94},{"num":95},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":104},{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122},{"num":123}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132},{"num":133}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":144},{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153}]
             },
             {
               "label": "D",
+              "labelText": "",
+              "x": 29.65,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":154},{"num":155},{"num":156},{"num":157},{"num":158},{"num":159},{"num":160},{"num":161},{"num":162},{"num":163}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24},{"num":25},{"num":26},{"num":27}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":28},{"num":29},{"num":30},{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":37},{"num":38},{"num":39},{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":46},{"num":47},{"num":48},{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":55},{"num":56},{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":94},{"num":95},{"num":96},{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":104},{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112},{"num":113}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120},{"num":121},{"num":122},{"num":123}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":124},{"num":125},{"num":126},{"num":127},{"num":128},{"num":129},{"num":130},{"num":131},{"num":132},{"num":133}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":134},{"num":135},{"num":136},{"num":137},{"num":138},{"num":139},{"num":140},{"num":141},{"num":142},{"num":143}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":144},{"num":145},{"num":146},{"num":147},{"num":148},{"num":149},{"num":150},{"num":151},{"num":152},{"num":153}]
             },
             {
               "label": "E",
+              "labelText": "",
+              "x": 40.92,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":154},{"num":155},{"num":156},{"num":157},{"num":158},{"num":159},{"num":160},{"num":161},{"num":162},{"num":163}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "F",
+              "labelText": "",
+              "x": 51.15,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "F",
-              "cells": [{"num":57},{"num":58}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":57},{"num":58}]
             },
             {
               "label": "F",
-              "cells": [{"num":59},{"num":60}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":59},{"num":60}]
             },
             {
               "label": "F",
-              "cells": [{"num":61},{"num":62}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":61},{"num":62}]
             },
             {
               "label": "F",
-              "cells": [{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":63},{"num":64},{"num":65},{"num":66},{"num":67},{"num":68},{"num":69}]
             },
             {
               "label": "F",
-              "cells": [{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76}]
             },
             {
               "label": "F",
-              "cells": [{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":77},{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83}]
             },
             {
               "label": "F",
-              "cells": [{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":1},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88},{"num":89},{"num":90}]
             },
             {
               "label": "F",
-              "cells": [{"num":91},{"num":92}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":91},{"num":92}]
             },
             {
               "label": "F",
-              "cells": [{"num":93},{"num":94}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":93},{"num":94}]
             },
             {
               "label": "F",
-              "cells": [{"num":95},{"num":96}]
+              "labelText": "",
+              "x": 51.15,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
+              "cells": [{"gap":6},{"num":95},{"num":96}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22},{"num":23},{"num":24}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30},{"num":31},{"num":32}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39},{"num":40}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":57},{"num":58},{"num":59},{"num":60},{"num":61},{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":65},{"num":66},{"num":67},{"num":68},{"num":69},{"num":70},{"num":71},{"num":72}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":73},{"num":74},{"num":75},{"num":76},{"num":77},{"num":78},{"num":79},{"num":80}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87},{"num":88}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":97},{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":105},{"num":106},{"num":107},{"num":108},{"num":109},{"num":110},{"num":111},{"num":112}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":113},{"num":114},{"num":115},{"num":116},{"num":117},{"num":118},{"num":119},{"num":120}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":121},{"num":122},{"num":123},{"num":124},{"num":125},{"num":126},{"num":127},{"num":128}]
             },
             {
               "label": "G",
+              "labelText": "",
+              "x": 60.38,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":129},{"num":130},{"num":131},{"num":132},{"num":133},{"num":134},{"num":135},{"num":136}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 48.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 49.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":8},{"num":9},{"num":10},{"num":11},{"num":12},{"num":13},{"num":14}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 50.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":15},{"num":16},{"num":17},{"num":18},{"num":19},{"num":20},{"num":21},{"num":22}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 51.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":23},{"num":24},{"num":25},{"num":26},{"num":27},{"num":28},{"num":29},{"num":30}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 52.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":31},{"num":32},{"num":33},{"num":34},{"num":35},{"num":36},{"num":37},{"num":38},{"num":39}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 53.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":40},{"num":41},{"num":42},{"num":43},{"num":44},{"num":45},{"num":46},{"num":47},{"num":48}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 54.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":49},{"num":50},{"num":51},{"num":52},{"num":53},{"num":54},{"num":55},{"num":56},{"num":57},{"num":58}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 56.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":59},{"num":60},{"num":61}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 57.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":62},{"num":63},{"num":64}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 58.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":65},{"num":66},{"num":67}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 59.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":68},{"num":69},{"num":70},{"num":71},{"num":72},{"num":73},{"num":74},{"num":75},{"num":76},{"num":77}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 60.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":78},{"num":79},{"num":80},{"num":81},{"num":82},{"num":83},{"num":84},{"num":85},{"num":86},{"num":87}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 61.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":88},{"num":89},{"num":90},{"num":91},{"num":92},{"num":93},{"num":94},{"num":95},{"num":96},{"num":97}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 62.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":98},{"num":99},{"num":100},{"num":101},{"num":102},{"num":103},{"num":104},{"num":105},{"num":106},{"num":107}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 64.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":108},{"num":109},{"num":110},{"num":111}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 65.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":112},{"num":113},{"num":114},{"num":115}]
             },
             {
               "label": "H",
+              "labelText": "",
+              "x": 69.62,
+              "y": 66.73,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":116},{"num":117},{"num":118},{"num":119}]
             }
           ]
@@ -11463,6 +14080,50 @@
         "1층": "1F",
         "2층": "2F"
       },
+      "grid": {
+        "seat": {
+          "w": 0.9,
+          "h": 0.85
+        },
+        "rowPitch": 0.99,
+        "fit": {
+          "seat": 0.9,
+          "px": 13
+        },
+        "stage": {
+          "shape": "rect",
+          "x": 0.55,
+          "y": -3.65,
+          "w": 21.9,
+          "h": 1.48
+        },
+        "zones": [
+          {
+            "text": "2층",
+            "x": 11.5,
+            "y": 11.5
+          },
+          {
+            "text": "A열",
+            "x": -1.8,
+            "y": 17
+          },
+          {
+            "text": "B열",
+            "x": 11.2,
+            "y": 20.8
+          },
+          {
+            "text": "C열",
+            "x": 25.3,
+            "y": 16.4
+          }
+        ],
+        "anchor": {
+          "x": 11.5,
+          "y": 5
+        }
+      },
       "seatCount": 221,
       "note": "큐씨어터 공식 좌석배치도 (설강화 도면 — 1층 A~K열 오른쪽부터 18~13|12~1 등 + 무대 옆 2~1·3~1 · 2층 A열 1~10 · B열 10~1·20~11 · C열 1~9|11~19)",
       "floors": [
@@ -11471,46 +14132,90 @@
           "rows": [
             {
               "label": "A",
+              "x": 2,
+              "y": 0,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"gap":1,"aisle":true},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "B",
+              "x": 1.5,
+              "y": 1,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"gap":1,"aisle":true},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "C",
+              "x": 2,
+              "y": 2,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"gap":1,"aisle":true},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "D",
+              "x": 0.5,
+              "y": 3,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"gap":1,"aisle":true},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"gap":1,"aisle":true},{"num":2},{"num":1}]
             },
             {
               "label": "E",
+              "x": 0,
+              "y": 4,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":21},{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"gap":1,"aisle":true},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"gap":1,"aisle":true},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "F",
+              "x": 0,
+              "y": 5,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":21},{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"gap":1,"aisle":true},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"gap":1,"aisle":true},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "G",
+              "x": 4,
+              "y": 6,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"gap":1,"aisle":true},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "H",
+              "x": 5,
+              "y": 7,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"gap":1,"aisle":true},{"num":2},{"num":1}]
             },
             {
               "label": "I",
+              "x": 5,
+              "y": 8,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":12},{"num":11},{"num":10},{"num":9},{"gap":1},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"gap":1,"aisle":true},{"num":2},{"num":1}]
             },
             {
               "label": "J",
+              "x": 6.5,
+              "y": 9,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":12},{"num":11},{"num":10},{"num":9},{"gap":1},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3}]
             },
             {
               "label": "K",
+              "x": 6.5,
+              "y": 10,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":14},{"num":13},{"num":12},{"num":11},{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5}]
             }
           ]
@@ -11520,51 +14225,48 @@
           "rows": [
             {
               "label": "A",
+              "labelText": "",
+              "x": 0,
+              "y": 12.5,
+              "dx": 0,
+              "dy": 0.99,
               "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9},{"num":10}]
             },
             {
+              "label": "C",
+              "labelText": "",
+              "x": 22.52,
+              "y": 12.5,
+              "dx": 0,
+              "dy": 0.99,
+              "cells": [{"num":1},{"num":2},{"num":3},{"num":4},{"num":5},{"num":6},{"num":7},{"num":8},{"num":9}]
+            },
+            {
+              "label": "C",
+              "labelText": "",
+              "x": 23.52,
+              "y": 12.5,
+              "dx": 0,
+              "dy": 0.99,
+              "cells": [{"num":11},{"num":12},{"num":13},{"num":14},{"num":15},{"num":16},{"num":17},{"num":18},{"num":19}]
+            },
+            {
               "label": "B",
+              "labelText": "",
+              "x": 6.7,
+              "y": 21.94,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":10},{"num":9},{"num":8},{"num":7},{"num":6},{"num":5},{"num":4},{"num":3},{"num":2},{"num":1}]
             },
             {
               "label": "B",
+              "labelText": "",
+              "x": 6.7,
+              "y": 22.93,
+              "dx": 1,
+              "dy": 0,
               "cells": [{"num":20},{"num":19},{"num":18},{"num":17},{"num":16},{"num":15},{"num":14},{"num":13},{"num":12},{"num":11}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":1},{"num":11}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":2},{"num":12}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":3},{"num":13}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":4},{"num":14}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":5},{"num":15}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":6},{"num":16}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":7},{"num":17}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":8},{"num":18}]
-            },
-            {
-              "label": "C",
-              "cells": [{"num":9},{"num":19}]
             }
           ]
         }
