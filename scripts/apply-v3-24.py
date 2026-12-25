@@ -50,7 +50,7 @@ entries = {
            src='./catalog/seatmaps/osello-seatmap.jpg',
            sourceUrl='https://x.com/newpro_OI/status/2132347371325706275',
            sourceLabel='뮤지컬 오셀로와 이아고 공식 X · 1차 티켓 오픈 안내 (2026-12-14)',
-           note='NOL 씨어터 대학로 우리투자증권홀. 객석 1층 1~14열, 객석 2층 1~5열. NOL R석(빨강)·S석(분홍)·A석(베이지), 티켓링크 R석(청록)·S석(연두)·A석(파랑). 1층 1열 중앙(12~15번 자리)에 휠체어석 표시.'),
+           note='NOL 씨어터 대학로 우리투자증권홀. 객석 1층 1~14열, 객석 2층 1~5열. NOL R석(빨강)·S석(분홍)·A석(베이지), 티켓링크 R석(청록)·S석(연두)·A석(파랑). 1층 1열 11번과 21번 사이 중앙에 휠체어석 5석 표시(1층 2열 12~20번 앞).'),
     ],
     'show_cat_k-pf294747': [  # 소년의 초상 (티오엠씨어터 2관)
         mk(id='boysportrait-seatmap', label='좌석 배치도', kind='grade', vendor='공통',
@@ -58,7 +58,7 @@ entries = {
            src='./catalog/seatmaps/boysportrait-seatmap.jpg',
            sourceUrl='https://nol.yanolja.com/ticket/products/26008698',
            sourceLabel='NOL티켓 상품 상세 · 좌석 배치도',
-           note='티오엠씨어터 2관. B구역(좌측 사선)·C구역(중앙)·D구역(우측 사선) 3구역. B·D구역 1~7열(1~11번대), C구역 1~6열(1~25번대). R석(진청록)·S석(하늘색)·A석(보라).'),
+           note='티오엠씨어터 2관. B구역(좌측 사선)·C구역(중앙)·D구역(우측 사선) 3구역. B·D구역 1~7열(최대 11번), C구역 1~6열(최대 21번). R석(진청록)·S석(하늘색)·A석(보라).'),
     ],
     'show_cat_k-pf304931': [  # 산울림 편지콘서트 (산울림소극장)
         mk(id='sanletter-seatmap', label='소극장 산울림 좌석배치도', kind='vendor', vendor='NOL티켓 · 예스24티켓',
@@ -74,7 +74,7 @@ entries = {
            src='./catalog/seatmaps/galmaegi-dal-seatmap.png',
            sourceUrl='https://www.ntok.go.kr/ntok/cm/cntnts/cntntsView.do?mi=21235&cntntsId=2547',
            sourceLabel='국립극장 공식 홈페이지 · 달오름극장 좌석배치도',
-           note='국립극장 달오름극장. 1층 A~M열(A·B·C구역), 2층 A~F열. 1층 350석·2층 162석 총 512석(휠체어석 6석 포함). 좌석 등급 색상 구분은 없습니다.'),
+           note='국립극장 달오름극장. 1층 좌·중앙·우 3블록(가운데 A~M열, 좌우 A~L열), 2층 A~F열과 좌우 측면석(1~10). 1층 350석·2층 162석 총 512석(휠체어석 6석 포함). 좌석 등급 색상 구분은 없습니다.'),
     ],
 }
 
