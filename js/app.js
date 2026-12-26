@@ -18951,7 +18951,7 @@ async function openSettings(focusSection = null) {
         <div class="set-card">
           <div class="sr-main">
             <div class="sr-label">모든 데이터 삭제</div>
-            <div class="sr-desc">공연·일정·이미지·도장판·설정을 이 기기에서 지워요.</div>
+            <div class="sr-desc">일정·이미지·도장판·설정을 이 기기에서 지워요.</div>
           </div>
           <div class="set-actions">
             <button type="button" class="btn danger-soft sm" id="btnReset">초기화</button>
@@ -19186,7 +19186,7 @@ async function startImport(file) {
   const counts = db.countPayload(payload);
   const exported = payload.exportedAt ? fmtStamp(payload.exportedAt) : '날짜 정보 없음';
   const rows = [
-    ['일정', counts.records], ['공연', counts.shows], ['도장판', counts.stamps],
+    ['일정', counts.records], ['도장판', counts.stamps],
   ].map(([k, v]) => `<b>${k} ${v}</b>`).join(' · ');
 
   openModal({

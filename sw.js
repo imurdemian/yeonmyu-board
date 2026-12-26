@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 61차 — 🧹 설정 → 백업에 남은 `공연` 문구 제거: `모든 데이터 삭제` 설명문 `공연·일정·이미지·도장판·설정…` → `일정·이미지·도장판·설정…` · JSON 불러오기 다이얼로그 건수 요약 `일정 · 공연 · 도장판` → `일정 · 도장판`(공연 항목만 제거, 내보내기·불러오기·병합·덮어쓰기 로직·counts.shows 계산 무변경) · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v61
    v3 · 60차 — 🧹 설정 → 백업 상단 `저장 현황` 요약 카드(`.count-grid`)에서 `공연` 칸(`summary.counts.shows`) 제거 — `일정 · 도장판 · 이미지` 3칸으로만 표시 + `css/app.css` `.count-grid` `repeat(4, …)` → `repeat(3, …)` · 삭제 동작·공용 DB 자동 동기화·백업 불러오기 다이얼로그 무변경 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v60
    v3 · 59차 — 🧹 설정 → 모든 데이터 삭제(초기화) 확인 창 문구에서 `공연 N개 · ` 제거(일정·도장판·이미지 개수만 표시) · 설정 요약 카드(`.count-cell`)·`db.clearAll()` 삭제 동작 무변경 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v59
    v3 · 58차 — 📂 설정 → 백업 → JSON 불러오기 파일 선택기 `accept` 속성 제거(Android Chrome·삼성 인터넷·PWA WebView에서 `application/json` 이 카메라·미디어 선택기로 폴백되는 현상 완화) + `.json` 확장자(또는 MIME `application/json`)가 아닌 파일 선택 시 `JSON 백업 파일(.json)을 선택해 주세요.` 토스트로 중단(기존 덮어쓰기/병합 흐름 100% 유지) · 다른 `<input type="file">` 무변경 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v58
@@ -42,7 +43,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v60';
+const CACHE_VERSION = 'ymv3-v61';
 const CORE_ASSETS = [
   './',
   './index.html',
