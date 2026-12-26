@@ -18940,7 +18940,7 @@ async function openSettings(focusSection = null) {
             <button type="button" class="btn ghost sm" id="btnImport">JSON 불러오기</button>
             <button type="button" class="btn ghost sm" id="btnDedupe">🧹 중복 일정 정리</button>
           </div>
-          <input type="file" id="importFile" accept="application/json,.json">
+          <input type="file" id="importFile">
           <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(같은 예매번호·날짜·시간·좌석의 일정은 하나로 합치고 나머지는 유지)을 고를 수 있어요.</p>
           <p class="set-note"><b>🧹 중복 일정 정리</b>를 누르면 다른 기기와 병합하며 생긴 같은 일정을 미리 보고 하나로 합쳐요. 도장판 배정이 있는 쪽을 남겨요.</p>
           <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
@@ -19162,7 +19162,18 @@ function rerenderSettings(bodyEl) {
   });
 }
 
+function isJsonBackupFile(file) {
+  const name = (file && file.name) || '';
+  if (/\.json$/i.test(name)) return true;
+  const type = ((file && file.type) || '').toLowerCase();
+  return type === 'application/json';
+}
+
 async function startImport(file) {
+  if (!isJsonBackupFile(file)) {
+    toast('JSON 백업 파일(.json)을 선택해 주세요.', '⚠️');
+    return;
+  }
   let payload;
   try {
     const text = await file.text();

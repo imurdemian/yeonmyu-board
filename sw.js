@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 58차 — 📂 설정 → 백업 → JSON 불러오기 파일 선택기 `accept` 속성 제거(Android Chrome·삼성 인터넷·PWA WebView에서 `application/json` 이 카메라·미디어 선택기로 폴백되는 현상 완화) + `.json` 확장자(또는 MIME `application/json`)가 아닌 파일 선택 시 `JSON 백업 파일(.json)을 선택해 주세요.` 토스트로 중단(기존 덮어쓰기/병합 흐름 100% 유지) · 다른 `<input type="file">` 무변경 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v58
    v3 · 57차 — 🔗 관극 카드 상세의 `🔗 공연정보 연동` 버튼을 카드 최상단(공연명 .detail-hero 바로 위)으로 이동: 기존 버튼 마크업·이벤트 위임(data-act="showinfo")·스타일·접근성 그대로, 위치만 이동 · CSS 변경 없음 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v57
    v3 · 56차 — 🗓️ 월 달력 날짜 칸 첫·막·전 미니 마크: 공연 상세 `🎉 이벤트 · 회차 달력`의 날짜 칸(.ecell) 숫자 옆에 `첫`(첫공)·`막`(막공)·`전`(전관 계열 — 그래이공·피처링·슈가데이 등) 미니 배지를 직접 표시(기존 perfBoundaryKeys·perfBadgesOf 재사용, 겹치면 첫→막→전 순 중복 없이 · 일반 회차 날짜는 숫자만 그대로) + 달력 아래 범례 줄 `첫 첫공 · 막 막공 · 전 전관 (그래이공·피처링·슈가데이 등)` 추가 + aria-label 보조 텍스트 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v56
    v3 · 55차 — 🎭 배우칩 잔여분 11편·98장 병합: 소극장·펍 7편 78장(DRAG in 혜화 8·메리크리스마스, 스트레인저 20·굿바이, 네버랜드 17·V 에버 애프터 9·안녕, 피터팬 3·웨어 해드 잇 곤? 6·너의 나쁜 무리 15) + 미확인 재확인 〈써니텐〉 9장 + 부분 반영 추가 3편 11장(백 번째 리뷰 2·수상한 룸메이트 4·핫식스 5) · show-pf*.webp 98장·faces.json 98키, actorPhotos·updatedAt만 갱신(부분 3편은 기존 캐스트 서열 빈 번호에 넣어 기존 파일 보존 · 〈선교사들〉 구 캐스팅 불일치 보류 · 〈수상한 룸메이트〉 현 cast 일치 4명만) · 이벤트 5,109·회차 21,960건·좌석배치도 280장 유지 · sw ymv3-v55
@@ -39,7 +40,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v57';
+const CACHE_VERSION = 'ymv3-v58';
 const CORE_ASSETS = [
   './',
   './index.html',
