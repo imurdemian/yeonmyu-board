@@ -13417,6 +13417,11 @@ function spEventsHTML(show) {
   }
   const perfCount = Array.from(perfByDate.values()).reduce((s, l) => s + l.length, 0);
 
+  /* 56차 — 날짜 칸 첫·막·전 마크 (필터와 무관하게 그 날짜의 모든 회차 배지에서 뽑는다) */
+  const dateMarks = perfDateMarks(show);
+  const MARK_TEXT = { first: '첫', last: '막', group: '전' };
+  const MARK_ARIA = { first: '첫공', last: '막공', group: '전관' };
+
   const first = new Date(y, m, 1);
   const start = new Date(y, m, 1 - first.getDay());
   const today = todayISO();
@@ -13469,7 +13474,9 @@ function spEventsHTML(show) {
       const dayPerfs = perfByDate.get(iso) || [];
       if (dayPerfs.length) cls.push('has-perf');
       if (castSel.length && dayPerfs.length) cls.push('is-match');
-      const label = `${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${dayPerfs.length ? `, 회차 ${dayPerfs.length}개 ${dayPerfs.map((p) => `${normTime(p.time) || p.time} ${(p.cast || []).join(' ')}`).join(' / ')}` : ''}${my ? ', 내 관극 회차' : ''}`;
+      /* 56차 — 그 날짜의 첫·막·전 미니 마크. 없으면 기존 숫자만 그대로 둔다 */
+      const marks = dateMarks.get(iso) || [];
+      const label = `${d.getMonth() + 1}월 ${d.getDate()}일${evs.length ? `, 이벤트 ${evs.length}건` : ''}${dayPerfs.length ? `, 회차 ${dayPerfs.length}개 ${dayPerfs.map((p) => `${normTime(p.time) || p.time} ${(p.cast || []).join(' ')}`).join(' / ')}` : ''}${my ? ', 내 관극 회차' : ''}${marks.length ? `, ${marks.map((mk) => MARK_ARIA[mk]).join(' ')}` : ''}`;
       const perfHtml = dayPerfs.length ? `<span class="ec-perfs">${dayPerfs.map((p) => {
         const mineRec = recordForPerformance(show, p);
         /* 41차 — 이 회차에만 걸리는 이벤트는 띠 색 그대로 작은 색 점으로 찍는다 */
@@ -13483,8 +13490,11 @@ function spEventsHTML(show) {
           : `<i class="ep-cast">${esc(castNames.join(' ') || '출연진 미공개')}</i>`;
         return `<span class="ep${mineRec ? ' is-mine' : ''}"><b>${esc(normTime(p.time) || String(p.time || ''))}</b>${dots ? `<span class="ep-dots">${dots}</span>` : ''}${castHtml}</span>`;
       }).join('')}</span>` : '';
+      const enumHtml = marks.length
+        ? `<span class="enum-row"><span class="enum">${d.getDate()}</span>${marks.map((mk) => `<span class="ym-cm is-${mk}">${MARK_TEXT[mk]}</span>`).join('')}</span>`
+        : `<span class="enum">${d.getDate()}</span>`;
       return `<button type="button" class="${cls.join(' ')}" style="grid-column:${ci + 1}" data-date="${iso}" aria-label="${esc(label)}">
-      <span class="enum">${d.getDate()}</span>
+      ${enumHtml}
       ${my ? '<span class="estar" aria-hidden="true">★</span>' : ''}
       ${perfHtml}
     </button>`;
@@ -13544,6 +13554,8 @@ function spEventsHTML(show) {
     <div class="ecal" role="grid" aria-label="${esc(show.title)} 이벤트·회차 달력">${weeksHtml.join('')}</div>
     ${/* 127차 — 달력 아래 범례에서 `공식 이벤트`·`직접 등록` 표시를 뺐다(혜영 님 요청). */ ''}
     <p class="ecal-legend"><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
+    ${/* 56차 — 날짜 칸 첫·막·전 미니 마크 범례 */ ''}
+    <p class="ym-cm-legend"><span class="ym-cm is-first">첫</span> 첫공 · <span class="ym-cm is-last">막</span> 막공 · <span class="ym-cm is-group">전</span> 전관 (그래이공·피처링·슈가데이 등)</p>
     <p class="sp-hint">날짜 칸에 그날 회차 시간과 출연진이 적혀 있어요.${castText ? `<b>${esc(castText)}</b> 보는 중이에요.` : ''} 날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.</p>
     ${/* 19차 수정 — 등록된 이벤트 목록은 화면에서 뺐다(이벤트는 자동 수집·공지로 채우는 쪽이 안전).
          spEventListHTML() 함수와 data-event-edit 수정 핸들러는 지우지 않고 남겨 두었다.
@@ -13795,6 +13807,37 @@ function perfBadgesOf(show, p, boundary) {
   if (boundary && p && key === boundary.last && p.date === (show && show.periodEnd) && !hasBadge('막공')) {
     out.push({ text: '막공', kind: 'last' });
   }
+  return out;
+}
+
+/* v3 · 56차 — 월 달력 날짜 칸에 바로 띄우는 첫·막·전 미니 마크.
+   날짜 상세 시트의 회차 배지(perfBadgesOf)를 그대로 재사용해, 그 날짜의 모든 회차 배지 중
+   첫공 → 막공 → 전관 계열(그래이공·피처링·슈가데이·전관)이 있는 것만 겹침 없이 모은다.
+   날짜별로 ['first', 'last', 'group'] 순서의 배열을 Map 으로 돌려준다. */
+function perfDateMarks(show) {
+  const bounds = perfBoundaryKeys(show);
+  const found = new Map();
+  for (const p of (Array.isArray(show && show.performances) ? show.performances : [])) {
+    if (!p || !p.date) continue;
+    for (const bd of perfBadgesOf(show, p, bounds)) {
+      const text = String((bd && bd.text) || '');
+      const kind = String((bd && bd.kind) || '');
+      if (kind === 'first' || text.includes('첫공')) {
+        if (!found.has(p.date)) found.set(p.date, new Set());
+        found.get(p.date).add('first');
+      }
+      if (kind === 'last' || text.includes('막공')) {
+        if (!found.has(p.date)) found.set(p.date, new Set());
+        found.get(p.date).add('last');
+      }
+      if (kind === 'grae' || kind === 'feat' || kind === 'sugar' || kind === 'group') {
+        if (!found.has(p.date)) found.set(p.date, new Set());
+        found.get(p.date).add('group');
+      }
+    }
+  }
+  const out = new Map();
+  for (const [date, set] of found) out.set(date, ['first', 'last', 'group'].filter((k) => set.has(k)));
   return out;
 }
 
