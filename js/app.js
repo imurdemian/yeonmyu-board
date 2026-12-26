@@ -356,6 +356,16 @@ const REVIEW_MAX = 10000;
 /* 시야 후기 공유 게시판(중계 워커 `yeonmyu-notice` · D1 `sight_reviews`) 기본 주소 */
 const SIGHT_DEFAULT_SERVER = 'https://yeonmyu-notice.imurdemian.workers.dev';
 const SIGHT_TIMEOUT = 15000;
+/* v3 · 39차 — 시야 후기 사진 첨부(후기당 최대 3장 · 장당 150KB · 합계 400KB · 긴 변 960px WebP 자동 압축) */
+const SIGHT_PHOTO_MAX = 3;
+const SIGHT_PHOTO_MAX_BYTES = 150 * 1024;
+const SIGHT_PHOTO_TOTAL_MAX_BYTES = 400 * 1024;
+const SIGHT_PHOTO_MAX_EDGE = 960;
+const SIGHT_PHOTO_CACHE_TTL = 300000;
+const SIGHT_PHOTO_MIN_BUDGET = 20 * 1024;
+const sightPhotoCache = new Map();       /* reviewId → { ts, photos: [{ id, idx, mime, dataUrl, byteSize }] } */
+const sightBoardPhotoState = new Map();  /* reviewId → { open, loading, error, photos } */
+let sightWebpSupport = null;
 /* 관극 카드에서 펼쳐 둔 후기 패널의 기록 id (기본은 접힘) */
 let detailReviewOpenId = '';
 const DEFAULT_SLOTS = 7;
@@ -503,6 +513,8 @@ const els = {
   lightbox: $('#lightbox'),
   lightboxImg: $('#lightboxImg'),
   lightboxOps: $('#lightboxOps'),
+  lightboxPrev: $('#btnLightboxPrev'),
+  lightboxNext: $('#btnLightboxNext'),
   toastWrap: $('#toastWrap'),
   calGrid: $('#calGrid'),
   monthLabel: $('#btnThisMonth'),
@@ -2684,6 +2696,11 @@ function reviewSummaryText(rec) {
 
 function reviewDraftFromRec(rec) {
   const n = reviewNormalize(rec);
+  /* v3 · 39차 — 시야 사진 초안. 로컬(sightPhotos)이 있으면 그대로 쓰고,
+     공유 후기(sightReviewId)인데 로컬이 비어 있으면 패널을 펼칠 때 서버에서 불러온다. */
+  const hasLocal = Array.isArray(rec && rec.sightPhotos);
+  const localPhotos = hasLocal ? sightPhotoListClean(rec.sightPhotos) : [];
+  const hasShared = !!(rec && rec.sightReviewId);
   return {
     recId: rec && rec.id ? rec.id : null,
     mode: 'edit',
@@ -2692,7 +2709,30 @@ function reviewDraftFromRec(rec) {
       sight: n.starSight, seat: n.starSeat, sound: n.starSound,
       actor: n.starActor, acting: n.starActing, direction: n.starDirection,
     },
+    photos: localPhotos,
+    photosOrig: localPhotos.slice(),
+    photosFetched: hasLocal || !hasShared,
+    photosFetching: false,
+    photosTouched: false,
+    photosNeedsSync: !!rec.sightPhotoSyncPending,
   };
+}
+
+/* 접힘 요약 줄의 `📷 N` 배지·편집 영역의 사진 개수 — 초안이 아직 서버 사진을 안 불러왔으면 기록의 사진 수를 쓴다 */
+function reviewPhotoCountOf(rec) {
+  const d = state.review;
+  if (d && rec && d.recId === rec.id) {
+    if (d.photosTouched || d.photosFetched) return sightPhotoListClean(d.photos).length;
+  }
+  if (Array.isArray(rec && rec.sightPhotos)) return sightPhotoListClean(rec.sightPhotos).length;
+  return Math.max(0, Math.min(SIGHT_PHOTO_MAX, Number(rec && rec.sightPhotoCount) || 0));
+}
+
+/* 관극 카드 후기 패널의 사진 에디터가 지금 보여 줄 사진 목록 */
+function detailReviewDraftPhotos(rec) {
+  const d = state.review;
+  if (d && rec && d.recId === rec.id) return sightPhotoListClean(d.photos);
+  return sightPhotoListClean(rec && rec.sightPhotos);
 }
 
 function reviewStarRowHTML(ax, val) {
@@ -2718,12 +2758,15 @@ function detailReviewSectionHTML(rec) {
     : '';
   const sightLen = n.sightMemo.length;
   const generalLen = n.generalMemo.length;
+  const photoCount = reviewPhotoCountOf(rec);
+  const draftPhotos = detailReviewDraftPhotos(rec);
   return `<div class="card-sec review-sec" id="detailReviewSec">
         <div class="card-sec-head">
           <span class="card-sec-title">📖 후기</span>
         </div>
         <button type="button" class="rv-summary${open ? ' open' : ''}" data-rv-toggle aria-expanded="${open ? 'true' : 'false'}">
           <span class="rv-sum-text">${esc(reviewSummaryText(rec))}</span>
+          ${photoCount > 0 ? `<span class="rv-sum-photo" data-rv-sum-photo>📷 ${photoCount}</span>` : ''}
           <span class="rv-sum-arrow">${esc(detailReviewArrowText(rec, open))}</span>
         </button>
         <div class="rv-panel" data-rv-panel ${open ? '' : 'hidden'}>
@@ -2745,6 +2788,7 @@ function detailReviewSectionHTML(rec) {
               <textarea id="rvSightMemo" data-rv-memo="sightMemo" maxlength="${REVIEW_MAX}" placeholder="무대가 잘 보이는지, 시야 각도, 좌석 편안함…">${esc(n.sightMemo)}</textarea>
               <div class="rv-count" data-rv-count="sightMemo">${sightLen.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자</div>
             </div>
+            ${sightPhotoEditorHTML(draftPhotos)}
           </div>
           <div class="rv-group" data-rv-group="general">
             <div class="rv-group-head">
@@ -2804,6 +2848,276 @@ function sightNewEditKey() {
   return `ymv3-${Date.now().toString(36)}-${rand()}${rand()}`.slice(0, 64);
 }
 
+/* ── v3 · 39차 — 시야 후기 사진(최대 3장) 유틸 ───────────────────────────
+   서버 규격: `["data:image/webp;base64,…"]` 문자열 data URL 배열(0~3장 · 장당 150KB · 합계 400KB,
+   webp/jpeg/png). 브라우저에서 긴 변 960px 이하로 줄이고 WebP(품질 0.8→0.65→0.5→…)로 압축해 올린다. */
+function sightDataUrlMime(dataUrl) {
+  const m = /^data:(image\/(?:webp|jpeg|png));base64,[A-Za-z0-9+/]+={0,2}$/.exec(String(dataUrl || ''));
+  return m ? m[1].toLowerCase() : '';
+}
+
+function sightDataUrlBytes(dataUrl) {
+  const s = String(dataUrl || '');
+  const i = s.indexOf(',');
+  if (i < 0) return 0;
+  const b64 = s.slice(i + 1).replace(/\s+/g, '');
+  let pad = 0;
+  if (b64.endsWith('==')) pad = 2;
+  else if (b64.endsWith('=')) pad = 1;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+}
+
+/* 저장·표시용으로 배열을 정리 — data URL 문자열(또는 {dataUrl})만, 최대 3장 */
+function sightPhotoListClean(list) {
+  const out = [];
+  const arr = Array.isArray(list) ? list : [];
+  for (const p of arr) {
+    const url = typeof p === 'string' ? p : (p && p.dataUrl ? String(p.dataUrl) : '');
+    if (!sightDataUrlMime(url)) continue;
+    out.push(url);
+    if (out.length >= SIGHT_PHOTO_MAX) break;
+  }
+  return out;
+}
+
+function sightPhotosSame(a, b) {
+  const x = sightPhotoListClean(a);
+  const y = sightPhotoListClean(b);
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i += 1) if (x[i] !== y[i]) return false;
+  return true;
+}
+
+function sightDetectWebp() {
+  if (sightWebpSupport !== null) return Promise.resolve(sightWebpSupport);
+  return new Promise((resolve) => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 1; c.height = 1;
+      c.toBlob((b) => {
+        sightWebpSupport = !!(b && b.type === 'image/webp');
+        resolve(sightWebpSupport);
+      }, 'image/webp', 0.8);
+    } catch (_) {
+      sightWebpSupport = false;
+      resolve(false);
+    }
+  });
+}
+
+function sightCanvasToBlob(canvas, type, quality) {
+  return new Promise((resolve) => {
+    try { canvas.toBlob((b) => resolve(b || null), type, quality); } catch (_) { resolve(null); }
+  });
+}
+
+function sightBlobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    try {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('read'));
+      fr.readAsDataURL(blob);
+    } catch (err) { reject(err); }
+  });
+}
+
+function sightDecodeImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => {
+      try { URL.revokeObjectURL(url); } catch (_) { /* noop */ }
+      const err = new Error('decode');
+      err.code = 'decode';
+      reject(err);
+    };
+    img.src = url;
+  });
+}
+
+/* 이미지 파일 하나를 긴 변 960px 이하 · budgetBytes 이하로 압축해 data URL 로 돌려준다.
+   품질 0.8 → 0.65 → 0.5 → 0.35 → 0.25 순으로 내려가고, 그래도 크면 해상도를 0.8배씩 줄여 다시 시도.
+   WebP 인코딩을 지원하지 않는 브라우저는 JPEG 로 폴백한다. */
+async function sightCompressImageFile(file, budgetBytes) {
+  const { img, url } = await sightDecodeImageFile(file);
+  try {
+    const nw = Number(img.naturalWidth) || 0;
+    const nh = Number(img.naturalHeight) || 0;
+    if (!nw || !nh) { const err = new Error('decode'); err.code = 'decode'; throw err; }
+    const webpOk = await sightDetectWebp();
+    const types = webpOk ? ['image/webp', 'image/jpeg'] : ['image/jpeg'];
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas');
+    const limit = Math.min(SIGHT_PHOTO_MAX_BYTES, Number(budgetBytes) || SIGHT_PHOTO_MAX_BYTES);
+    let scale = Math.min(1, SIGHT_PHOTO_MAX_EDGE / Math.max(nw, nh));
+    for (let round = 0; round < 5; round += 1) {
+      const w = Math.max(1, Math.round(nw * scale));
+      const h = Math.max(1, Math.round(nh * scale));
+      canvas.width = w;
+      canvas.height = h;
+      for (const mime of types) {
+        for (const q of [0.8, 0.65, 0.5, 0.35, 0.25]) {
+          ctx.clearRect(0, 0, w, h);
+          if (mime === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
+          try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) { /* noop */ }
+          ctx.drawImage(img, 0, 0, w, h);
+          const blob = await sightCanvasToBlob(canvas, mime, q);
+          if (!blob) continue;
+          const outType = String(blob.type || '').toLowerCase();
+          if (mime === 'image/webp' && outType !== 'image/webp') break;   // WebP 미지원 → JPEG 로
+          if (outType !== 'image/webp' && outType !== 'image/jpeg') continue;
+          if (blob.size > limit) continue;
+          const dataUrl = await sightBlobToDataUrl(blob);
+          if (sightDataUrlMime(dataUrl) && sightDataUrlBytes(dataUrl) <= SIGHT_PHOTO_MAX_BYTES) return dataUrl;
+        }
+      }
+      scale *= 0.8;
+      if (Math.max(nw, nh) * scale < 240) break;
+    }
+    return null;
+  } finally {
+    try { URL.revokeObjectURL(url); } catch (_) { /* noop */ }
+  }
+}
+
+/* 파일 목록을 순서대로 압축해 기존 사진 뒤에 붙인다. 남은 합계 용량 안에서만 받는다. */
+async function sightAddPhotoFiles(fileList, currentPhotos) {
+  const files = Array.from(fileList || []);
+  let photos = sightPhotoListClean(currentPhotos);
+  let total = photos.reduce((n, p) => n + sightDataUrlBytes(p), 0);
+  const out = { photos, added: 0, skipped: 0, error: '' };
+  if (!files.length) return out;
+  const isImageFile = (f) => {
+    const t = String((f && f.type) || '').toLowerCase();
+    const name = String((f && f.name) || '');
+    if (/svg/i.test(t) || /\.svg$/i.test(name)) return false;
+    if (/^image\//.test(t)) return true;
+    return /\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(name);
+  };
+  for (const file of files) {
+    if (photos.length >= SIGHT_PHOTO_MAX) { out.skipped += 1; continue; }
+    if (!isImageFile(file)) { out.error = 'JPG · PNG · WebP 같은 이미지 파일만 올릴 수 있어요.'; continue; }
+    const budget = Math.min(SIGHT_PHOTO_MAX_BYTES, SIGHT_PHOTO_TOTAL_MAX_BYTES - total);
+    if (budget < SIGHT_PHOTO_MIN_BUDGET) {
+      out.error = '사진 용량이 가득 찼어요. 사진을 하나 지우고 다시 시도해 주세요.';
+      break;
+    }
+    try {
+      const dataUrl = await sightCompressImageFile(file, budget);
+      const bytes = sightDataUrlBytes(dataUrl);
+      if (!dataUrl || !sightDataUrlMime(dataUrl) || bytes > SIGHT_PHOTO_MAX_BYTES || total + bytes > SIGHT_PHOTO_TOTAL_MAX_BYTES) {
+        out.error = out.error || '사진을 압축하지 못했어요. 다른 사진으로 시도해 주세요.';
+        continue;
+      }
+      photos.push(dataUrl);
+      total += bytes;
+      out.added += 1;
+    } catch (err) {
+      if (err && err.code === 'decode') out.error = '이 사진은 읽을 수 없어요. JPG · PNG · WebP 사진을 올려 주세요.';
+      else out.error = out.error || '사진을 압축하지 못했어요. 다른 사진으로 시도해 주세요.';
+    }
+  }
+  if (out.skipped > 0) out.error = `사진은 최대 ${SIGHT_PHOTO_MAX}장까지 올릴 수 있어요.`;
+  out.photos = photos;
+  return out;
+}
+
+/* 사진 첨부 UI — 관극 카드 후기 패널과 시야 탭 단독 등록 폼이 같은 부품을 쓴다 */
+function sightPhotoEditorHTML(photos) {
+  const list = sightPhotoListClean(photos);
+  const n = list.length;
+  const full = n >= SIGHT_PHOTO_MAX;
+  const thumbs = list.map((src, i) => `<div class="sfp-thumb">
+        <button type="button" class="sfp-thumb-btn" data-sfp-preview="${i}" aria-label="시야 사진 ${i + 1} 크게 보기"><img src="${esc(src)}" alt="시야 사진 ${i + 1}"></button>
+        <button type="button" class="sfp-x" data-sfp-del="${i}" aria-label="시야 사진 ${i + 1} 삭제" title="삭제">✕</button>
+      </div>`).join('');
+  return `<div class="sfp" data-sfp>
+      <div class="sfp-head">
+        <span class="sfp-title">📷 시야 사진 <b data-sfp-count>${n}/${SIGHT_PHOTO_MAX}</b></span>
+        <span class="sfp-note">긴 변 960px · 장당 150KB 자동 압축</span>
+      </div>
+      ${n ? `<div class="sfp-strip" data-sfp-strip>${thumbs}</div>` : ''}
+      <button type="button" class="btn soft sm sfp-add" data-sfp-add ${full ? 'disabled hidden' : ''}>＋ 시야 사진 추가 (${n}/${SIGHT_PHOTO_MAX})</button>
+      <input type="file" accept="image/webp,image/jpeg,image/png,image/*" multiple hidden data-sfp-input>
+      <p class="sfp-msg" data-sfp-msg hidden></p>
+    </div>`;
+}
+
+function sightPhotoEditorReplace(editorEl, photos) {
+  if (!editorEl) return null;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = sightPhotoEditorHTML(photos);
+  const next = tmp.firstElementChild;
+  editorEl.replaceWith(next);
+  return next;
+}
+
+function sightPhotoMsg(editorEl, text, isErr = true) {
+  const el = editorEl && editorEl.querySelector('[data-sfp-msg]');
+  if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+  el.classList.toggle('err', !!text && !!isErr);
+  el.classList.toggle('ok', !!text && !isErr);
+}
+
+/* 사진 확대 보기 — 좌우 넘기기 가능한 라이트박스 갤러리 */
+function openSightPhotoGallery(photos, index = 0, label = '시야 사진') {
+  const urls = sightPhotoListClean(photos);
+  if (!urls.length) return;
+  const i = Math.max(0, Math.min(urls.length - 1, Number(index) || 0));
+  openLightbox(urls[i], { gallery: urls, index: i, galleryLabel: label });
+}
+
+/* ── 시야 후기 사진 서버 캐시(GET /sight/reviews/:id/photos) ─────────── */
+function sightPhotoCacheGet(reviewId) {
+  const id = String(reviewId || '');
+  const hit = sightPhotoCache.get(id);
+  if (!hit) return null;
+  if (Date.now() - Number(hit.ts || 0) > SIGHT_PHOTO_CACHE_TTL) { sightPhotoCache.delete(id); return null; }
+  return hit.photos;
+}
+
+function sightPhotoCacheSet(reviewId, list) {
+  const id = String(reviewId || '');
+  if (!id) return [];
+  const photos = (Array.isArray(list) ? list : []).map((p, i) => {
+    const dataUrl = typeof p === 'string' ? p : String((p && p.dataUrl) || '');
+    return {
+      id: (p && typeof p === 'object' && Number(p.id)) || 0,
+      idx: (p && typeof p === 'object' && Number.isFinite(Number(p.idx))) ? Number(p.idx) : i,
+      mime: (p && typeof p === 'object' && p.mime) || sightDataUrlMime(dataUrl),
+      dataUrl,
+      byteSize: (p && typeof p === 'object' && Number(p.byteSize)) || sightDataUrlBytes(dataUrl),
+    };
+  }).filter((p) => sightDataUrlMime(p.dataUrl)).slice(0, SIGHT_PHOTO_MAX);
+  sightPhotoCache.set(id, { ts: Date.now(), photos });
+  return photos;
+}
+
+async function sightFetchPhotos(reviewId, { force = false } = {}) {
+  const id = String(reviewId || '');
+  if (!id) return [];
+  if (!force) {
+    const hit = sightPhotoCacheGet(id);
+    if (hit) return hit;
+  }
+  let res;
+  try {
+    res = await sightFetch(`/sight/reviews/${encodeURIComponent(id)}/photos`);
+  } catch (err) {
+    throw new Error((err && err.message) || '사진을 불러오지 못했어요.');
+  }
+  if (!res.ok) {
+    if (res.status === 404) return sightPhotoCacheSet(id, []);
+    throw new Error((res.data && res.data.error) || `사진을 불러오지 못했어요 (HTTP ${res.status})`);
+  }
+  return sightPhotoCacheSet(id, Array.isArray(res.data.photos) ? res.data.photos : []);
+}
+
 /* 좌석 정보(내 좌석 기준 첫 자리) → seatLabel(표시) · seatKey(정규화 키) */
 function sightSeatInfoOf(rec) {
   if (!rec) return { seatLabel: '', seatKey: '' };
@@ -2840,11 +3154,11 @@ function sightWatchedBadgeOf(rec) {
   return `${yymmdd}${slot}`;
 }
 
-function sightReviewPayload(rec, rv, seatInfo) {
+function sightReviewPayload(rec, rv, seatInfo, photos = null) {
   const show = (typeof showFor === 'function' && showFor(rec)) || {};
   const showId = String(recordShowId(rec) || rec.showId || '').trim().slice(0, 80);
   const showTitle = String(rec.showTitle || show.title || '').trim().slice(0, 120);
-  return {
+  const payload = {
     showId,
     showTitle,
     venueId: String(show.venueId || '').trim().slice(0, 80),
@@ -2856,11 +3170,17 @@ function sightReviewPayload(rec, rv, seatInfo) {
     memo: String(rv.sightMemo || '').slice(0, REVIEW_MAX),
     watchedBadge: sightWatchedBadgeOf(rec),
   };
+  /* v3 · 39차 — photos 는 data URL 문자열 배열(0~3장). null 이면 아예 생략(PUT 에서 기존 사진 유지) */
+  if (photos !== null) payload.photos = sightPhotoListClean(photos);
+  return payload;
 }
 
-/* 공유 등록(POST) 또는 수정(PUT). 성공하면 rec 에 저장할 sync 필드를 돌려준다. */
-async function sightShareSave(rec, rv, seatInfo) {
+/* 공유 등록(POST) 또는 수정(PUT). 성공하면 rec 에 저장할 sync 필드를 돌려준다.
+   v3 · 39차 — photosTouched 가 true 일 때만 PUT 에 photos 를 실어 교체한다(`[]` 면 서버 사진 전체 삭제).
+   변경이 없으면 photos 를 생략해 서버의 기존 사진을 그대로 둔다. */
+async function sightShareSave(rec, rv, seatInfo, { photos = null, photosTouched = false } = {}) {
   const payload = sightReviewPayload(rec, rv, seatInfo);
+  const photoList = sightPhotoListClean(photos == null ? (rec.sightPhotos || []) : photos);
   if (!payload.showId || !payload.showTitle) {
     return { ok: false, reason: 'no-show', error: '공연 정보가 연결된 기록만 시야 후기를 공유할 수 있어요.' };
   }
@@ -2868,9 +3188,15 @@ async function sightShareSave(rec, rv, seatInfo) {
   let editKey = String(rec.sightEditKey || '').trim();
   if (editKey.length < 8 || editKey.length > 256) editKey = sightNewEditKey();
   if (rec.sightReviewId) {
-    const res = await sightFetch(`/sight/reviews/${encodeURIComponent(rec.sightReviewId)}`, { method: 'PUT', payload, editKey });
+    const putPayload = photosTouched ? { ...payload, photos: photoList } : payload;
+    const res = await sightFetch(`/sight/reviews/${encodeURIComponent(rec.sightReviewId)}`, { method: 'PUT', payload: putPayload, editKey });
     if (res.ok && res.data && res.data.ok) {
       sightCacheInvalidate(payload.showId);
+      const serverCount = Number(res.data.photoCount);
+      if (photosTouched) {
+        sightPhotoCacheSet(rec.sightReviewId, photoList);
+        sightBoardPhotoState.delete(String(rec.sightReviewId));
+      }
       return {
         ok: true, kind: 'updated',
         fields: {
@@ -2878,6 +3204,7 @@ async function sightShareSave(rec, rv, seatInfo) {
           sightAnonName: res.data.anonName || rec.sightAnonName || '',
           sightSeq: Number(res.data.seq) || rec.sightSeq || 0,
           sightSyncedAt: now,
+          sightPhotoCount: Number.isFinite(serverCount) ? serverCount : photoList.length,
         },
       };
     }
@@ -2886,9 +3213,12 @@ async function sightShareSave(rec, rv, seatInfo) {
     }
     /* 404 — 서버에서 이미 지워졌다. 새 후기로 다시 등록한다. */
   }
-  const created = await sightFetch('/sight/reviews', { method: 'POST', payload: { ...payload, editKey }, editKey });
+  const created = await sightFetch('/sight/reviews', { method: 'POST', payload: { ...payload, photos: photoList, editKey }, editKey });
   if (created.ok && created.data && created.data.ok) {
     sightCacheInvalidate(payload.showId);
+    sightPhotoCacheSet(created.data.id, photoList);
+    sightBoardPhotoState.delete(String(created.data.id));
+    const createdCount = Number(created.data.photoCount);
     return {
       ok: true, kind: 'created',
       fields: {
@@ -2897,6 +3227,7 @@ async function sightShareSave(rec, rv, seatInfo) {
         sightSeq: Number(created.data.seq) || 0,
         sightEditKey: editKey,
         sightSyncedAt: now,
+        sightPhotoCount: Number.isFinite(createdCount) ? createdCount : photoList.length,
       },
     };
   }
@@ -2941,6 +3272,9 @@ async function saveInlineReview(recId, bodyEl) {
   const sActing = reviewStarOf(stars.acting);
   const sDirection = reviewStarOf(stars.direction);
   const now = new Date().toISOString();
+  const photos = sightPhotoListClean(draft.photos);
+  /* 사진이 바뀌었거나 지난번에 서버 반영이 실패했을 때만 PUT 에 photos 를 싣는다 */
+  const sendPhotos = (!!draft.photosTouched && !sightPhotosSame(photos, draft.photosOrig)) || !!draft.photosNeedsSync;
   const review = {
     starSight: sSight, starSeat: sSeat, starSound: sSound,
     starActor: sActor, starActing: sActing, starDirection: sDirection,
@@ -2949,7 +3283,7 @@ async function saveInlineReview(recId, bodyEl) {
     acting: sActing, sight: sSight, sound: sSound, memo: generalMemo,
     updatedAt: now,
   };
-  let nextRec = { ...rec, review, sightShare: share, updatedAt: now };
+  let nextRec = { ...rec, review, sightShare: share, sightPhotos: photos, updatedAt: now };
   await db.put('records', nextRec);
   await loadAll();
 
@@ -2976,15 +3310,20 @@ async function saveInlineReview(recId, bodyEl) {
           nextRec.sightEditKey = sightNewEditKey();
           await db.put('records', nextRec);
         }
-        const saved = await sightShareSave(nextRec, reviewNormalize(review), seatInfo);
+        const saved = await sightShareSave(nextRec, reviewNormalize(review), seatInfo, { photos, photosTouched: sendPhotos });
         if (saved.ok) {
-          nextRec = { ...nextRec, ...saved.fields };
+          nextRec = { ...nextRec, ...saved.fields, sightPhotoSyncPending: false };
           await db.put('records', nextRec);
           await loadAll();
           const anon = nextRec.sightAnonName ? ` · ${nextRec.sightAnonName}` : '';
-          message = saved.kind === 'created' ? `시야 후기를 공유했어요${anon}` : `시야 후기 공유를 수정했어요${anon}`;
+          const photoNote = sendPhotos && photos.length ? ` · 사진 ${photos.length}장` : '';
+          message = saved.kind === 'created' ? `시야 후기를 공유했어요${anon}${photoNote}` : `시야 후기 공유를 수정했어요${anon}${photoNote}`;
           icon = '🔭';
         } else {
+          if (sendPhotos) {
+            nextRec = { ...nextRec, sightPhotoSyncPending: true };
+            await db.put('records', nextRec);
+          }
           message = `후기는 기기에 저장했어요. 시야 후기 공유${hadId ? ' 수정' : ''}은 잠시 뒤 다시 시도해 주세요.`;
           icon = '⚠️';
         }
@@ -2992,7 +3331,7 @@ async function saveInlineReview(recId, bodyEl) {
     } else if (nextRec.sightReviewId) {
       const del = await sightShareDelete(nextRec);
       if (del.ok) {
-        nextRec = { ...nextRec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '' };
+        nextRec = { ...nextRec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '', sightPhotoSyncPending: false };
         await db.put('records', nextRec);
         await loadAll();
         message = '후기를 저장하고 시야 후기 공유를 해제했어요.';
@@ -3004,12 +3343,17 @@ async function saveInlineReview(recId, bodyEl) {
     }
   } catch (err) {
     console.warn('[sight] share sync', err);
+    if (share && sendPhotos) {
+      nextRec = { ...nextRec, sightPhotoSyncPending: true };
+      try { await db.put('records', nextRec); } catch (_) { /* noop */ }
+    }
     message = '후기는 기기에 저장했어요. 공유 서버에 닿지 못해 잠시 뒤 다시 시도해 주세요.';
     icon = '⚠️';
   }
   await loadAll();
   const fresh = state.records.find((r) => r.id === recId) || nextRec;
   detailReviewOpenId = recId;
+  state.review = reviewDraftFromRec(fresh);
   refreshDetailReviewSection(bodyEl, fresh, { keepOpen: true });
   toast(message, icon);
 }
@@ -3826,6 +4170,8 @@ function openDetail(id) {
           sightMemo: memoVal('sightMemo'),
           generalMemo: memoVal('generalMemo'),
           share: shareEl ? !!shareEl.checked : d.share !== false,
+          photosTouched: !!d.photosTouched,
+          photosNeedsSync: !!d.photosNeedsSync,
         };
       };
       const sameReviewDraft = (a, b) => {
@@ -3835,7 +4181,8 @@ function openDetail(id) {
           const bv = Number(b.stars && b.stars[k]) || 0;
           if (av !== bv) return false;
         }
-        return a.sightMemo === b.sightMemo && a.generalMemo === b.generalMemo && !!a.share === !!b.share;
+        return a.sightMemo === b.sightMemo && a.generalMemo === b.generalMemo && !!a.share === !!b.share
+          && !!a.photosTouched === !!b.photosTouched && !!a.photosNeedsSync === !!b.photosNeedsSync;
       };
       let rvSnapshot = null;      /* 후기 칸을 펼친 시점(또는 마지막 저장·폐기 직후)의 값 */
       const captureReviewSnapshot = () => { rvSnapshot = readReviewDraft(); };
@@ -3864,6 +4211,101 @@ function openDetail(id) {
         if (arrow) arrow.textContent = detailReviewArrowText(freshRec(), true);
         captureReviewSnapshot();
         setFootMode(true);
+        /* v3 · 39차 — 공유 후기를 수정할 때 서버에 올라간 사진을 한 번 불러와 미리보기로 보여 준다 */
+        loadDetailServerPhotos();
+      };
+
+      /* ── v3 · 39차 — 관극 카드 후기 사진 편집 ─────────────────────────── */
+      const detailDraft = () => {
+        if (!state.review || state.review.recId !== rec.id) state.review = reviewDraftFromRec(freshRec());
+        return state.review;
+      };
+      /* 접힘 요약 줄의 `📷 N` 배지를 지금 사진 개수로 맞춘다 */
+      const syncDetailPhotoSummary = () => {
+        const d = detailDraft();
+        const toggle = bodyEl.querySelector('#detailReviewSec [data-rv-toggle]');
+        if (!toggle) return;
+        const n = sightPhotoListClean(d.photos).length;
+        let el = toggle.querySelector('[data-rv-sum-photo]');
+        if (!n) { if (el) el.remove(); return; }
+        if (!el) {
+          el = document.createElement('span');
+          el.className = 'rv-sum-photo';
+          el.setAttribute('data-rv-sum-photo', '');
+          const arrow = toggle.querySelector('.rv-sum-arrow');
+          toggle.insertBefore(el, arrow || null);
+        }
+        el.textContent = `📷 ${n}`;
+      };
+      const markDetailPhotosChanged = () => {
+        const d = detailDraft();
+        d.photos = sightPhotoListClean(d.photos);
+        d.photosTouched = !sightPhotosSame(d.photos, d.photosOrig);
+        d.photosNeedsSync = false;
+        syncDetailPhotoSummary();
+      };
+      const renderDetailPhotoEditor = (msgText = '', isErr = true) => {
+        const d = detailDraft();
+        const cur = bodyEl.querySelector('#detailReviewSec [data-sfp]');
+        const fresh = sightPhotoEditorReplace(cur, d.photos);
+        if (fresh && msgText) sightPhotoMsg(fresh, msgText, isErr);
+        return fresh;
+      };
+      const handleDetailPhotoFiles = async (fileList) => {
+        const d = detailDraft();
+        const cur = bodyEl.querySelector('#detailReviewSec [data-sfp]');
+        if (cur) {
+          const b = cur.querySelector('[data-sfp-add]');
+          if (b) b.disabled = true;
+          sightPhotoMsg(cur, '사진을 압축하는 중…', false);
+        }
+        let out;
+        try { out = await sightAddPhotoFiles(fileList, d.photos); }
+        catch (_) { out = { photos: sightPhotoListClean(d.photos), added: 0, skipped: 0, error: '사진을 압축하지 못했어요. 다른 사진으로 시도해 주세요.' }; }
+        if (out.added > 0) {
+          d.photos = sightPhotoListClean(out.photos);
+          markDetailPhotosChanged();
+        }
+        if (out.error) {
+          renderDetailPhotoEditor(out.error, true);
+          toast(out.error, '⚠️');
+        } else if (out.added > 0) {
+          renderDetailPhotoEditor(`사진 ${out.added}장을 첨부했어요. 저장하면 후기에 반영돼요.`, false);
+        } else {
+          renderDetailPhotoEditor();
+        }
+      };
+      const loadDetailServerPhotos = async () => {
+        const r = freshRec();
+        if (!r || !r.sightReviewId) return;
+        const d = detailDraft();
+        if (d.photosFetched || d.photosFetching) return;
+        d.photosFetching = true;
+        const cur = bodyEl.querySelector('#detailReviewSec [data-sfp]');
+        if (cur) sightPhotoMsg(cur, '서버에 올라간 사진을 불러오는 중…', false);
+        try {
+          const list = await sightFetchPhotos(r.sightReviewId);
+          const urls = sightPhotoListClean(list.map((p) => p.dataUrl));
+          d.photosFetching = false;
+          d.photosFetched = true;
+          if (!d.photosTouched) {
+            d.photos = urls;
+            d.photosOrig = urls.slice();
+          }
+          /* 서버 사진을 기기에도 남겨 둔다 — 다음부터는 로컬(sightPhotos)만으로 미리보기 */
+          const idx = state.records.findIndex((x) => x.id === r.id);
+          if (idx >= 0) {
+            const nextRec = { ...state.records[idx], sightPhotos: urls, sightPhotoCount: urls.length };
+            state.records[idx] = nextRec;
+            try { await db.put('records', nextRec); } catch (_) { /* noop */ }
+          }
+          renderDetailPhotoEditor();
+          syncDetailPhotoSummary();
+        } catch (err) {
+          d.photosFetching = false;
+          const ed = bodyEl.querySelector('#detailReviewSec [data-sfp]');
+          if (ed) sightPhotoMsg(ed, '사진을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요.', true);
+        }
       };
 
       /* 버리기 — 저장된 값으로 후기 패널을 되돌린다 */
@@ -4012,6 +4454,29 @@ function openDetail(id) {
       const onReviewClick = (ev) => {
         const t = ev.target;
         if (!t || !t.closest) return;
+        const sfpAdd = t.closest('[data-sfp-add]');
+        if (sfpAdd) {
+          ev.preventDefault();
+          const inp = bodyEl.querySelector('#detailReviewSec [data-sfp-input]');
+          if (inp) { inp.value = ''; inp.click(); }
+          return;
+        }
+        const sfpDel = t.closest('[data-sfp-del]');
+        if (sfpDel) {
+          ev.preventDefault();
+          const d = detailDraft();
+          const i = Number(sfpDel.dataset.sfpDel) || 0;
+          d.photos = sightPhotoListClean(d.photos).filter((_, idx) => idx !== i);
+          markDetailPhotosChanged();
+          renderDetailPhotoEditor();
+          return;
+        }
+        const sfpPrev = t.closest('[data-sfp-preview]');
+        if (sfpPrev) {
+          ev.preventDefault();
+          openSightPhotoGallery(detailDraft().photos, Number(sfpPrev.dataset.sfpPreview) || 0, '시야 사진');
+          return;
+        }
         const toggle = t.closest('[data-rv-toggle]');
         if (toggle) {
           ev.preventDefault();
@@ -4064,7 +4529,13 @@ function openDetail(id) {
       };
       const onReviewChange = (ev) => {
         const t = ev.target;
-        if (!t || !t.dataset || t.dataset.rvShare === undefined) return;
+        if (!t) return;
+        if (t.matches && t.matches('#detailReviewSec [data-sfp-input]')) {
+          const files = t.files ? Array.from(t.files) : [];
+          if (files.length) handleDetailPhotoFiles(files);
+          return;
+        }
+        if (!t.dataset || t.dataset.rvShare === undefined) return;
         if (!state.review || state.review.recId !== rec.id) state.review = reviewDraftFromRec(freshRec());
         state.review.share = !!t.checked;
         if (t.checked) {
@@ -16659,12 +17130,36 @@ function bindShowPage() {
 }
 
 /* ── 이미지 크게 보기 ─────────────────────────────────────────────── */
-/* 이미지 크게 보기. `변경`/`지우기`를 넘기면 사진을 보면서 바로 바꾸거나 지울 수 있다. */
-function openLightbox(url, { label = '', onChange = null, onDelete = null } = {}) {
+/* 이미지 크게 보기. `변경`/`지우기`를 넘기면 사진을 보면서 바로 바꾸거나 지울 수 있다.
+   v3 · 39차 — gallery(사진 여러 장)를 넘기면 좌우 넘기기 버튼으로 갤러리를 돌아볼 수 있다. */
+let lightboxGallery = null;
+function openLightbox(url, { label = '', onChange = null, onDelete = null, gallery = null, index = 0, galleryLabel = '' } = {}) {
+  const urls = Array.isArray(gallery) ? gallery.filter((u) => !!u) : [];
+  if (urls.length > 1) {
+    lightboxGallery = {
+      urls,
+      idx: Math.max(0, Math.min(urls.length - 1, Number(index) || 0)),
+      baseLabel: galleryLabel || label || '사진',
+    };
+  } else {
+    lightboxGallery = null;
+  }
+  if (lightboxGallery) {
+    paintLightbox(
+      lightboxGallery.urls[lightboxGallery.idx],
+      `${lightboxGallery.baseLabel} ${lightboxGallery.idx + 1}/${lightboxGallery.urls.length}`,
+      null, null,
+    );
+  } else {
+    paintLightbox(url, label || (urls.length === 1 ? galleryLabel : ''), onChange, onDelete);
+  }
+  els.lightbox.hidden = false;
+  lockScroll();
+}
+function paintLightbox(url, label, onChange, onDelete) {
   if (!url) return;
   els.lightboxImg.src = url;
   els.lightboxImg.alt = label ? `${label} 크게 보기` : '첨부 이미지 크게 보기';
-
   const ops = els.lightboxOps;
   ops.innerHTML = '';
   if (label) {
@@ -16687,13 +17182,27 @@ function openLightbox(url, { label = '', onChange = null, onDelete = null } = {}
   if (typeof onChange === 'function') addOp('🔄 변경', '', onChange);
   if (typeof onDelete === 'function') addOp('🗑️ 지우기', 'del', onDelete);
   ops.hidden = !ops.children.length;
-
-  els.lightbox.hidden = false;
-  lockScroll();
+  const multi = !!(lightboxGallery && lightboxGallery.urls.length > 1);
+  if (els.lightboxPrev) els.lightboxPrev.hidden = !multi;
+  if (els.lightboxNext) els.lightboxNext.hidden = !multi;
+}
+function lightboxStep(delta) {
+  if (!lightboxGallery) return;
+  const n = lightboxGallery.urls.length;
+  if (n < 2) return;
+  lightboxGallery.idx = (lightboxGallery.idx + delta + n) % n;
+  paintLightbox(
+    lightboxGallery.urls[lightboxGallery.idx],
+    `${lightboxGallery.baseLabel} ${lightboxGallery.idx + 1}/${n}`,
+    null, null,
+  );
 }
 function closeLightbox() {
   els.lightbox.hidden = true;
   els.lightboxImg.removeAttribute('src');
+  lightboxGallery = null;
+  if (els.lightboxPrev) els.lightboxPrev.hidden = true;
+  if (els.lightboxNext) els.lightboxNext.hidden = true;
   if (els.lightboxOps) {
     els.lightboxOps.innerHTML = '';
     els.lightboxOps.hidden = true;
@@ -19022,11 +19531,71 @@ function sightReviewCardHTML(rv) {
       <div class="src-seat">💺 ${esc(rv.seatLabel || rv.seatKey || '좌석 미상')}</div>
       <div class="src-stars"><b>★${avg.toFixed(1)}</b> · 시야 ${Number(rv.starSight) || 0} · 좌석 ${Number(rv.starSeat) || 0} · 음향 ${Number(rv.starSound) || 0}</div>
       ${memo ? `<div class="src-memo-wrap"><div class="src-memo is-clamped" data-sight-memo>${esc(memo)}</div><button type="button" class="src-more" data-sight-more aria-expanded="false" hidden>더보기</button></div>` : ''}
+      ${sightCardPhotosHTML(rv)}
       ${mine ? `<div class="src-actions">
           <button type="button" class="btn soft sm" data-sight-edit="${esc(rv.id)}">수정</button>
           <button type="button" class="btn ghost sm" data-sight-del="${esc(rv.id)}">삭제</button>
         </div>` : ''}
     </article>`;
+}
+
+/* v3 · 39차 — 게시판 후기 카드의 사진 영역.
+   목록 응답에는 photoCount 만 오므로, `📷 사진 N장 보기`를 눌렀을 때만 GET /sight/reviews/:id/photos 로 불러온다. */
+function sightCardPhotosHTML(rv) {
+  const id = String((rv && rv.id) || '');
+  const count = Number(rv && rv.photoCount) || 0;
+  if (!id || count <= 0) return '';
+  const stt = sightBoardPhotoState.get(id) || {};
+  if (!stt.open) {
+    return `<div class="src-photos" data-src-photos="${esc(id)}"><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" aria-expanded="false">📷 사진 ${count}장 보기</button></div>`;
+  }
+  if (stt.loading) {
+    return `<div class="src-photos is-open" data-src-photos="${esc(id)}"><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" aria-expanded="true" disabled>📷 사진 불러오는 중…</button></div>`;
+  }
+  if (stt.error) {
+    return `<div class="src-photos is-open" data-src-photos="${esc(id)}"><p class="src-photo-err">${esc(stt.error)}</p><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" data-sight-photos-retry="1">🔄 다시 불러오기</button></div>`;
+  }
+  const photos = Array.isArray(stt.photos) ? stt.photos : [];
+  if (!photos.length) {
+    return `<div class="src-photos is-open" data-src-photos="${esc(id)}"><p class="src-photo-err">올라온 사진이 없어요.</p><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" aria-expanded="true">📷 사진 ${count}장 보기</button></div>`;
+  }
+  return `<div class="src-photos is-open" data-src-photos="${esc(id)}">
+      <div class="src-photo-strip">
+        ${photos.map((p, i) => `<button type="button" class="src-photo-thumb" data-sight-photo-open="${esc(id)}" data-sight-photo-idx="${i}" aria-label="시야 사진 ${i + 1} 크게 보기"><img src="${esc(p.dataUrl)}" alt="시야 사진 ${i + 1}" loading="lazy"></button>`).join('')}
+      </div>
+      <button type="button" class="src-photo-close" data-sight-photos-close="${esc(id)}">사진 접기</button>
+    </div>`;
+}
+
+function sightPatchBoardPhotos(id) {
+  const listEl = $('#sightReviews');
+  const rv = (state.sight.reviews || []).find((x) => x && x.id === id);
+  if (!listEl || !rv) return;
+  const cur = Array.from(listEl.querySelectorAll('[data-src-photos]')).find((el) => el.dataset.srcPhotos === id);
+  if (!cur) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = sightCardPhotosHTML(rv);
+  if (tmp.firstElementChild) cur.replaceWith(tmp.firstElementChild);
+}
+
+async function sightToggleBoardPhotos(id, { force = false } = {}) {
+  const rv = (state.sight.reviews || []).find((x) => x && x.id === id);
+  if (!rv) return;
+  const cur = sightBoardPhotoState.get(id) || {};
+  if (cur.open && !force) {
+    sightBoardPhotoState.set(id, { ...cur, open: false });
+    sightPatchBoardPhotos(id);
+    return;
+  }
+  sightBoardPhotoState.set(id, { ...cur, open: true, loading: true, error: '' });
+  sightPatchBoardPhotos(id);
+  try {
+    const photos = await sightFetchPhotos(id, { force: !!force });
+    sightBoardPhotoState.set(id, { open: true, loading: false, error: '', photos });
+  } catch (err) {
+    sightBoardPhotoState.set(id, { open: true, loading: false, error: (err && err.message) || '사진을 불러오지 못했어요.', photos: [] });
+  }
+  sightPatchBoardPhotos(id);
 }
 
 /* 메모가 실제로 3줄을 넘으면 `더보기` 버튼을 드러낸다 */
@@ -19408,6 +19977,11 @@ function openSightStandaloneModal({ review = null } = {}) {
       sound: editing ? reviewStarOf(review.starSound) : 0,
     },
     memo: editing ? String(review.memo || '').slice(0, REVIEW_MAX) : '',
+    /* v3 · 39차 — 시야 사진(최대 3장). 수정이면 열 때 서버 사진을 불러와 채운다 */
+    photos: [],
+    photosOrig: [],
+    photosFetched: !editing,
+    photosTouched: false,
   };
   const body = `<div class="sight-form" data-sight-form>
       <div class="sf-show"><span class="sf-show-label">작품</span><b data-sf-show-title>${esc(draft.showTitle)}</b>${show.venue ? `<small>${esc(show.venue)}</small>` : ''}</div>
@@ -19425,6 +19999,7 @@ function openSightStandaloneModal({ review = null } = {}) {
         <textarea id="sfMemo" data-sf-memo maxlength="${REVIEW_MAX}" placeholder="무대가 잘 보이는지, 시야 각도, 좌석 편안함…">${esc(draft.memo)}</textarea>
         <div class="rv-count" data-sf-count>${draft.memo.length.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자</div>
       </div>
+      ${sightPhotoEditorHTML(draft.photos)}
       <p class="ocr-status err" data-sf-error hidden></p>
     </div>`;
   const foot = `<button type="button" class="btn ghost" data-sf-cancel>취소</button><button type="button" class="btn primary" data-sf-save>${editing ? '수정' : '등록'}</button>`;
@@ -19435,7 +20010,68 @@ function openSightStandaloneModal({ review = null } = {}) {
     onMount: ({ bodyEl, footEl }) => {
       const errorEl = bodyEl.querySelector('[data-sf-error]');
       const showErr = (msg) => { errorEl.textContent = msg || ''; errorEl.hidden = !msg; };
+      const photoEditorEl = () => bodyEl.querySelector('[data-sfp]');
+      const renderPhotos = (msgText = '', isErr = true) => {
+        const fresh = sightPhotoEditorReplace(photoEditorEl(), draft.photos);
+        if (fresh && msgText) sightPhotoMsg(fresh, msgText, isErr);
+        return fresh;
+      };
+      const loadPhotos = async () => {
+        const cur = photoEditorEl();
+        if (cur) sightPhotoMsg(cur, '사진 불러오는 중…', false);
+        try {
+          const list = await sightFetchPhotos(review.id);
+          const urls = sightPhotoListClean(list.map((p) => p.dataUrl));
+          draft.photos = urls;
+          draft.photosOrig = urls.slice();
+          draft.photosFetched = true;
+          renderPhotos();
+        } catch (_) {
+          renderPhotos('사진을 불러오지 못했어요. 사진은 그대로 두고 수정할 수 있어요.', true);
+        }
+      };
+      if (editing) loadPhotos();
+      const handlePick = async (files) => {
+        const cur = photoEditorEl();
+        if (cur) {
+          const b = cur.querySelector('[data-sfp-add]');
+          if (b) b.disabled = true;
+          sightPhotoMsg(cur, '사진을 압축하는 중…', false);
+        }
+        let out;
+        try { out = await sightAddPhotoFiles(files, draft.photos); }
+        catch (_) { out = { photos: sightPhotoListClean(draft.photos), added: 0, skipped: 0, error: '사진을 압축하지 못했어요. 다른 사진으로 시도해 주세요.' }; }
+        if (out.added > 0) {
+          draft.photos = sightPhotoListClean(out.photos);
+          draft.photosTouched = !sightPhotosSame(draft.photos, draft.photosOrig);
+        }
+        if (out.error) { renderPhotos(out.error, true); toast(out.error, '⚠️'); }
+        else if (out.added > 0) renderPhotos(`사진 ${out.added}장을 첨부했어요.`, false);
+        else renderPhotos();
+      };
       bodyEl.addEventListener('click', (ev) => {
+        const sfpAdd = ev.target.closest('[data-sfp-add]');
+        if (sfpAdd) {
+          ev.preventDefault();
+          const inp = bodyEl.querySelector('[data-sfp-input]');
+          if (inp) { inp.value = ''; inp.click(); }
+          return;
+        }
+        const sfpDel = ev.target.closest('[data-sfp-del]');
+        if (sfpDel) {
+          ev.preventDefault();
+          const i = Number(sfpDel.dataset.sfpDel) || 0;
+          draft.photos = sightPhotoListClean(draft.photos).filter((_, idx) => idx !== i);
+          draft.photosTouched = !sightPhotosSame(draft.photos, draft.photosOrig);
+          renderPhotos();
+          return;
+        }
+        const sfpPrev = ev.target.closest('[data-sfp-preview]');
+        if (sfpPrev) {
+          ev.preventDefault();
+          openSightPhotoGallery(draft.photos, Number(sfpPrev.dataset.sfpPreview) || 0, '시야 사진');
+          return;
+        }
         const star = ev.target.closest('[data-sf-star]');
         if (!star) return;
         const parts = String(star.dataset.sfStar || '').split(':');
@@ -19449,6 +20085,12 @@ function openSightStandaloneModal({ review = null } = {}) {
           b.setAttribute('aria-pressed', v <= n ? 'true' : 'false');
         });
         showErr('');
+      });
+      bodyEl.addEventListener('change', (ev) => {
+        const t = ev.target;
+        if (!t || !t.matches || !t.matches('[data-sfp-input]')) return;
+        const files = t.files ? Array.from(t.files) : [];
+        if (files.length) handlePick(files);
       });
       const memoEl = bodyEl.querySelector('[data-sf-memo]');
       const countEl = bodyEl.querySelector('[data-sf-count]');
@@ -19472,9 +20114,16 @@ function openSightStandaloneModal({ review = null } = {}) {
         showErr('');
         try {
           if (editing) {
-            await sightStandaloneUpdate(review, { seatKey, seatLabel, starSight: sSight, starSeat: sSeat, starSound: sSound, memo });
+            await sightStandaloneUpdate(review, {
+              seatKey, seatLabel, starSight: sSight, starSeat: sSeat, starSound: sSound, memo,
+              photos: draft.photos, photosTouched: draft.photosTouched, photosFetched: draft.photosFetched,
+            });
           } else {
-            await sightStandaloneCreate({ showId: draft.showId, showTitle: draft.showTitle, venueId: draft.venueId, seatKey, seatLabel, starSight: sSight, starSeat: sSeat, starSound: sSound, memo });
+            await sightStandaloneCreate({
+              showId: draft.showId, showTitle: draft.showTitle, venueId: draft.venueId,
+              seatKey, seatLabel, starSight: sSight, starSeat: sSeat, starSound: sSound, memo,
+              photos: draft.photos,
+            });
           }
           closeModal();
         } catch (err) {
@@ -19487,11 +20136,13 @@ function openSightStandaloneModal({ review = null } = {}) {
   });
 }
 
-async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seatLabel, starSight, starSeat, starSound, memo }) {
+async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seatLabel, starSight, starSeat, starSound, memo, photos = [] }) {
   const editKey = sightNewEditKey();
+  const photoList = sightPhotoListClean(photos);
   const payload = {
     showId, showTitle, venueId: venueId || '', seatKey, seatLabel,
     starSight, starSeat, starSound, memo, watchedBadge: null, editKey,
+    photos: photoList,
   };
   let res;
   try {
@@ -19506,12 +20157,15 @@ async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seat
   const entry = {
     id, editKey, showId, showTitle, seatKey, seatLabel,
     anonName: String(res.data.anonName || ''), seq: Number(res.data.seq) || 0,
+    photoCount: Number(res.data.photoCount) || photoList.length,
     createdAt: String(res.data.createdAt || new Date().toISOString()),
     updatedAt: new Date().toISOString(),
   };
   const map = sightStandaloneMap();
   map[id] = entry;
   await sightStandaloneSet(map);
+  sightPhotoCacheSet(id, photoList);
+  sightBoardPhotoState.delete(id);
   sightCacheInvalidate(showId);
   toast(`시야 후기를 등록했어요${entry.anonName ? ` · ${entry.anonName}` : ''}`, '🔭');
   if (state.sight.showId !== showId) {
@@ -19522,11 +20176,14 @@ async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seat
   return entry;
 }
 
-async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, starSeat, starSound, memo }) {
+async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, starSeat, starSound, memo, photos = [], photosTouched = false, photosFetched = false }) {
   const mine = sightMineInfoFor(review);
   if (!mine || !mine.editKey) throw new Error('이 후기의 수정 키를 찾지 못했어요.');
   const id = String(review.id);
+  const photoList = sightPhotoListClean(photos);
   const payload = { starSight, starSeat, starSound, memo, seatKey, seatLabel };
+  /* v3 · 39차 — 사진을 바꿨을 때만 photos 를 실어 교체(`[]`면 서버 사진 전체 삭제). 생략이면 기존 사진 유지 */
+  if (photosTouched) payload.photos = photoList;
   let res;
   try {
     res = await sightFetch(`/sight/reviews/${encodeURIComponent(id)}`, { method: 'PUT', payload, editKey: mine.editKey });
@@ -19538,10 +20195,16 @@ async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, st
     throw new Error((res.data && res.data.error) || `수정하지 못했어요 (HTTP ${res.status})`);
   }
   sightCacheInvalidate(review.showId || state.sight.showId);
+  if (photosTouched || photosFetched) sightPhotoCacheSet(id, photoList);
+  if (photosTouched) sightBoardPhotoState.delete(id);
   if (mine.kind === 'standalone') {
     const map = sightStandaloneMap();
     if (map[id]) {
-      map[id] = { ...map[id], seatKey, seatLabel, updatedAt: new Date().toISOString() };
+      map[id] = {
+        ...map[id], seatKey, seatLabel,
+        photoCount: Number(res.data.photoCount) || (photosTouched ? photoList.length : (Number(map[id].photoCount) || 0)),
+        updatedAt: new Date().toISOString(),
+      };
       await sightStandaloneSet(map);
     }
   } else if (mine.kind === 'record' && mine.record) {
@@ -19554,7 +20217,12 @@ async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, st
         acting: n.starActing, sight: starSight, sound: starSound, memo: n.generalMemo,
         updatedAt: now,
       };
-      await db.put('records', { ...rec, review: nextReview, sightSyncedAt: now, updatedAt: now });
+      const patch = { ...rec, review: nextReview, sightSyncedAt: now, updatedAt: now, sightPhotoSyncPending: false };
+      if (photosTouched || photosFetched) {
+        patch.sightPhotos = photoList;
+        patch.sightPhotoCount = Number(res.data.photoCount) || photoList.length;
+      }
+      await db.put('records', patch);
       await loadAll();
     }
   }
@@ -19577,6 +20245,8 @@ async function sightStandaloneDelete(review, mineArg = null) {
     throw new Error((res.data && res.data.error) || `삭제하지 못했어요 (HTTP ${res.status})`);
   }
   sightCacheInvalidate(review.showId || state.sight.showId);
+  sightPhotoCache.delete(id);
+  sightBoardPhotoState.delete(id);
   if (mine.kind === 'standalone') {
     const map = sightStandaloneMap();
     if (map[id]) { delete map[id]; await sightStandaloneSet(map); }
@@ -19584,7 +20254,7 @@ async function sightStandaloneDelete(review, mineArg = null) {
     const rec = state.records.find((r) => r.id === mine.record.id);
     if (rec) {
       const now = new Date().toISOString();
-      await db.put('records', { ...rec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '', updatedAt: now });
+      await db.put('records', { ...rec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '', sightPhotoSyncPending: false, updatedAt: now });
       await loadAll();
     }
   }
@@ -19666,6 +20336,24 @@ function bindSightEvents() {
     if (ev.target.closest('[data-sight-retry]')) { sightLoadShow({ force: true }); return; }
     if (ev.target.closest('[data-sight-retry-reviews]')) { sightLoadReviews({ keepPage: true, force: true }); return; }
     if (ev.target.closest('#btnSightRefresh')) { sightEnterTab({ force: true }); return; }
+    /* v3 · 39차 — 게시판 카드 시야 사진: 보기/접기 · 다시 불러오기 · 썸네일 → 라이트박스 */
+    const photoBtn = ev.target.closest('[data-sight-photos]');
+    if (photoBtn) { sightToggleBoardPhotos(photoBtn.dataset.sightPhotos, { force: photoBtn.dataset.sightPhotosRetry === '1' }); return; }
+    const photoClose = ev.target.closest('[data-sight-photos-close]');
+    if (photoClose) {
+      sightBoardPhotoState.set(photoClose.dataset.sightPhotosClose, { open: false });
+      sightPatchBoardPhotos(photoClose.dataset.sightPhotosClose);
+      return;
+    }
+    const photoOpen = ev.target.closest('[data-sight-photo-open]');
+    if (photoOpen) {
+      const rid = photoOpen.dataset.sightPhotoOpen;
+      const idx = Number(photoOpen.dataset.sightPhotoIdx) || 0;
+      const stt = sightBoardPhotoState.get(rid);
+      const photos = (stt && Array.isArray(stt.photos) && stt.photos.length) ? stt.photos : (sightPhotoCacheGet(rid) || []);
+      openSightPhotoGallery(photos.map((p) => p.dataUrl), idx, '시야 사진');
+      return;
+    }
     const seat = ev.target.closest('[data-sight-seat-key]');
     if (seat) { sightSelectSeat(seat.dataset.sightSeatKey, seat.dataset.sightSeatLabel || ''); return; }
     if (ev.target.closest('#btnSightAll')) {
@@ -19893,6 +20581,8 @@ function bindEvents() {
     }
   });
   $('#btnLightboxClose').addEventListener('click', closeLightbox);
+  if ($('#btnLightboxPrev')) $('#btnLightboxPrev').addEventListener('click', (ev) => { ev.stopPropagation(); lightboxStep(-1); });
+  if ($('#btnLightboxNext')) $('#btnLightboxNext').addEventListener('click', (ev) => { ev.stopPropagation(); lightboxStep(1); });
   els.lightbox.addEventListener('click', (ev) => {
     if (ev.target === els.lightbox) closeLightbox();
   });
@@ -20106,6 +20796,13 @@ function bindEvents() {
         first.focus();
       }
       return;
+    }
+    if (ev.key !== 'Escape') {
+      if (!els.lightbox.hidden && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+        ev.preventDefault();
+        lightboxStep(ev.key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
     }
     if (ev.key !== 'Escape') return;
     if (!els.lightbox.hidden) { closeLightbox(); return; }

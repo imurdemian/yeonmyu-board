@@ -1455,6 +1455,29 @@ span.detail-poster {
   font-size: 16px;
   cursor: pointer;
 }
+/* v3 · 39차 — 사진 갤러리(시야 사진) 좌우 넘기기 */
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 42px; height: 42px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0 0 3px;
+}
+.lightbox-nav.prev { left: 8px; }
+.lightbox-nav.next { right: 8px; }
+.lightbox-nav[hidden] { display: none; }
+.lightbox-nav:hover { background: rgba(255, 255, 255, 0.3); }
 /* 라이트박스 안에서 바로 사진 바꾸기·지우기 */
 .lightbox-ops {
   position: absolute;
@@ -5207,6 +5230,68 @@ button.seat-arc.heat::after { content: ''; position: absolute; inset: -4px; bord
 .sf-show b { font-size: 13px; font-weight: 850; overflow-wrap: anywhere; }
 .sf-show small { font-size: 10.5px; color: var(--text-sub); }
 .sf-stars { display: flex; flex-direction: column; gap: 7px; }
+
+/* ── v3 · 39차 — 시야 후기 사진 첨부(최대 3장) ─────────────────────── */
+.rv-sum-photo {
+  flex: 0 0 auto; font-size: 10px; font-weight: 800; line-height: 1.4;
+  color: var(--accent-ink); background: var(--accent-soft);
+  border-radius: 999px; padding: 2px 7px; white-space: nowrap;
+}
+.sfp {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 9px 10px; border-radius: 11px;
+  border: 1px dashed var(--border-strong); background: var(--surface);
+}
+.sfp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
+.sfp-title { font-size: 11.5px; font-weight: 800; color: var(--text-sub); }
+.sfp-title b { font-weight: 850; color: var(--accent-ink); }
+.sfp-note { font-size: 9.5px; color: var(--text-muted); }
+.sfp-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.sfp-thumb {
+  position: relative; aspect-ratio: 1 / 1; min-width: 0;
+  border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.sfp-thumb-btn { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.sfp-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sfp-x {
+  position: absolute; top: 4px; right: 4px;
+  width: 22px; height: 22px; padding: 0; border-radius: 999px; border: 0;
+  background: rgba(18, 17, 14, 0.74); color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 1;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.sfp-add { align-self: flex-start; max-width: 100%; }
+.sfp-add[hidden] { display: none; }
+.sfp-msg { margin: 0; font-size: 10.5px; line-height: 1.45; color: var(--text-sub); overflow-wrap: anywhere; }
+.sfp-msg.err { color: #c0392b; font-weight: 700; }
+.sfp-msg.ok { color: var(--accent-ink); font-weight: 700; }
+.sfp-msg[hidden] { display: none; }
+
+/* 게시판 후기 카드 사진 영역 */
+.src-photos { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.src-photo-btn {
+  appearance: none; align-self: flex-start; cursor: pointer; font-family: inherit;
+  max-width: 100%; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 11px; font-weight: 800; line-height: 1.25; text-align: left;
+}
+.src-photo-btn[disabled] { opacity: 0.65; cursor: default; }
+.src-photo-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.src-photo-thumb {
+  aspect-ratio: 1 / 1; min-width: 0; padding: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); cursor: zoom-in;
+}
+.src-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.src-photo-close {
+  appearance: none; align-self: flex-start; border: 0; background: none;
+  padding: 2px 0; font-family: inherit; font-size: 10.5px; font-weight: 800;
+  color: var(--text-sub); cursor: pointer;
+}
+.src-photo-err { margin: 0; font-size: 10.5px; line-height: 1.45; color: #c0392b; font-weight: 700; overflow-wrap: anywhere; }
 
 /* 좁은 화면(360px 이하) 5탭 한 줄 유지 */
 @media (max-width: 359px) {
