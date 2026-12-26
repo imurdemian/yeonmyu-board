@@ -26,7 +26,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const STATUS = {
   planned: { label: '관람 예정', emoji: '🗓️', cls: 'planned', desc: '티켓 없이 일정만' },
   booked: { label: '실예매', emoji: '🎫', cls: 'booked', desc: '예매 완료 · 내역서 있음' },
-  transfer: { label: '양도·양수·나눔', emoji: '🔄', cls: 'transfer', desc: '주고받은 티켓' },
+  transfer: { label: '양도·양수·나눔', emoji: '🤝', cls: 'transfer', desc: '주고받은 티켓' },
 };
 /* 112차 — 일정 종류 선택에서는 `양도·양수·나눔`을 뺐다(관람 예정 · 실예매만).
    좌석별 `[내 자리 | 양도 | 나눔]` 토글이 그 역할을 한다. 예전에 저장한 `status: 'transfer'`
@@ -19084,7 +19084,7 @@ function renderSeatPanel() {
   if (state.tab === 'seats') renderSettlePNG();
 }
 
-/* ── 🔄 양도·양수·나눔 탭 ────────────────────────────────────────── */
+/* ── 🤝 양도·양수·나눔 탭 ────────────────────────────────────────── */
 /* 103차 — 기존 `status: 'transfer'` 기록 뿐 아니라 실예매(booked) 안에서 좌석별로
    양도(out)·나눔(share) 체크된 좌석도 자동으로 집계한다. source:'seat' 항목은
    원본 관극 카드(rec.id)로 바로 열린다. */

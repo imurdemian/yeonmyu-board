@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv3-v41">
+<link rel="stylesheet" href="./css/app.css?v=ymv3-v42">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -67,7 +67,7 @@
       <span class="tab-ico" aria-hidden="true">🔭</span><span class="tab-label">시야</span>
     </button>
     <button type="button" class="tab" role="tab" id="tab-transfer" aria-selected="false" aria-controls="panel-transfer" data-tab="transfer">
-      <span class="tab-ico" aria-hidden="true">🔄</span><span class="tab-label">양도·양수</span>
+      <span class="tab-ico" aria-hidden="true">🤝</span><span class="tab-label">양도·양수</span>
     </button>
   </nav>
 
@@ -282,14 +282,14 @@
     <!-- ── 양도·양수 ────────────────────────────────────────────── -->
     <section class="panel" id="panel-transfer" role="tabpanel" aria-labelledby="tab-transfer" hidden>
       <div class="section-head">
-        <h2>🔄 양도·양수·나눔</h2>
+        <h2>🤝 양도·양수·나눔</h2>
         <span class="pill">양도는 지출에서 빼고, 나눔 양도만 넣어요</span>
       </div>
       <div class="stats-grid" id="transferSummary"></div>
       <div class="filter-row" id="transferFilters" role="tablist" aria-label="양도·양수·나눔 필터"></div>
       <div id="transferList" class="record-list"></div>
       <div class="soon-card" id="transferEmpty">
-        <div class="soon-emoji" aria-hidden="true">🔄</div>
+        <div class="soon-emoji" aria-hidden="true">🤝</div>
         <h3>주고받은 티켓을 따로 모아요</h3>
         <p><b>＋ 일정 추가</b>로 <b>실예매</b>를 넣고 좌석 옆 <b>[내 자리 | 양도 | 나눔]</b>을 고르면 그 좌석이 이곳에 모여요. 예전에 <b>양도·양수·나눔</b>으로 저장해 둔 기록도 그대로 남아 있어요. 객석 위치까지 잡으려면 양도·양수·나눔 좌석도 <b>실예매</b> 일정의 좌석 칸에 적어 주세요.</p>
         <ul class="feature-list">
@@ -302,7 +302,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 41차 수정</span>
+    <span>연뮤 정산판 v3 · 42차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -421,7 +421,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv3-v41"></script>
+<script type="module" src="./js/app.js?v=ymv3-v42"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).
