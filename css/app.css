@@ -4875,6 +4875,25 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
 .rvb-card.on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .rvb-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .rvb-sum { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-sub); white-space: pre-line; overflow-wrap: anywhere; }
+/* v3 · 40차 — 재관람 혜택 팝업: 공지 카드가 있으면 `🖼️ 직접 올린 이미지` 는 접어 둔다(기본 닫힘) */
+.rvb-fold {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+  padding: 0 10px; min-width: 0;
+}
+.rvb-fold-sum {
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 2px; cursor: pointer; user-select: none;
+  font-size: 12px; font-weight: 800; color: var(--text-sub); overflow-wrap: anywhere;
+}
+.rvb-fold-sum::-webkit-details-marker { display: none; }
+.rvb-fold-sum::after {
+  content: '▾'; flex: 0 0 auto; font-size: 11px; color: var(--text-muted);
+  transition: transform .15s ease;
+}
+.rvb-fold[open] > .rvb-fold-sum { border-bottom: 1px dashed var(--border); }
+.rvb-fold[open] > .rvb-fold-sum::after { transform: rotate(180deg); }
+.rvb-fold-body { padding: 10px 0; }
+.rvb-fold-body:empty { display: none; }
 .notice-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
 .nl-item {
   display: flex; gap: 9px; align-items: flex-start; padding: 9px; border: 1px solid var(--border);

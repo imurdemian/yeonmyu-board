@@ -1052,6 +1052,11 @@ export function pickRevisitNotice(notices) {
     || String(a.id || '').localeCompare(String(b.id || '')))[0];
 }
 
+/* v3 · 40차 — 도장판 제목이 공용 재관람 공지 제목과 조금 달라도 같은 작품으로 잇는다.
+   · `브로큰 넘버스` ↔ `브로큰 넘버스 (BROKEN NUMBERS)` (괄호 부제만 다름)
+   · `브로큰 넘버스 (26)` ↔ `브로큰 넘버스 (BROKEN NUMBERS)`
+   · `뮤지컬 〈브로큰 넘버스〉` · `브로큰넘버스` (장르 말머리·띄어쓰기만 다름)
+   · 작품 항목에 `aliases`(예: `브넘`)가 있으면 제목·별칭 모두 비교한다. */
 export function revisitShowFor(data, showId, titleHint = '') {
   const shows = asArray(data && data.shows ? data.shows : data);
   const want = String(showId || '').trim();
@@ -1062,7 +1067,30 @@ export function revisitShowFor(data, showId, titleHint = '') {
   const t = String(titleHint || '').trim();
   if (!t) return null;
   const norm = normalizeTitle(t);
-  const hit = shows.find((s) => s && normalizeTitle(s.title || '') === norm);
+  if (!norm) return null;
+  const namesOf = (s) => [s && s.title, ...asArray(s && s.aliases)].map((x) => String(x || '').trim()).filter(Boolean);
+  /* ① 제목·별칭이 정규화까지 같음 (기존) */
+  let hit = shows.find((s) => namesOf(s).some((n) => normalizeTitle(n) === norm));
+  if (hit) return hit;
+  /* ② 괄호 부제만 다른 제목 */
+  const bareT = bareTitle(t);
+  const looseT = looseTitle(t);
+  const noSpace = (x) => String(x || '').replace(/\s+/g, '');
+  hit = shows.find((s) => namesOf(s).some((n) => {
+    const bn = bareTitle(n);
+    if (bareT && (bn === bareT || normalizeTitle(n) === bareT)) return true;
+    if (bn && bn === norm) return true;
+    return false;
+  }));
+  if (hit) return hit;
+  /* ③ 장르 말머리·띄어쓰기만 다른 제목 */
+  hit = shows.find((s) => namesOf(s).some((n) => {
+    const ln = looseTitle(n);
+    if (ln && (ln === looseT || noSpace(ln) === noSpace(looseT))) return true;
+    const bn = bareTitle(n);
+    if (bn && (noSpace(bn) === noSpace(looseT) || (bareT && noSpace(bn) === noSpace(bareT)))) return true;
+    return false;
+  }));
   return hit || null;
 }
 

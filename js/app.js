@@ -8531,13 +8531,22 @@ function compareStampRecent(a, b) {
 function revisitShowOfBoard(board) {
   if (!board) return null;
   const key = boardShowKey(board);
-  const ids = [key, board.showId].filter(Boolean);
+  const ref = showRefOf(board.showId, board.showTitle || board.title || '');
+  const ids = [key, ref && ref.id, board.showId].filter(Boolean);
   for (const id of ids) {
     if (id.startsWith('id:') || id.startsWith('title:')) continue;
     const hit = (state.revisits || []).find((s) => s && s.showId === id);
     if (hit) return hit;
   }
-  return cat.revisitShowFor(state.revisits || [], '', board.showTitle || board.title || '');
+  /* v3 · 40차 — 도장판에 적힌 작품명이 별칭(`브넘`)·괄호 부제(`브로큰 넘버스 (26)`·`브로큰 넘버스`)
+     ·장르 말머리만 달라도 같은 작품의 재관람 공지로 잇는다. */
+  const hints = [board.showTitle, ref && ref.title, board.title]
+    .map((x) => String(x || '').trim()).filter(Boolean);
+  for (const hint of hints) {
+    const hit = cat.revisitShowFor(state.revisits || [], '', hint);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function noticeImageList(notice) {
@@ -8614,8 +8623,9 @@ function boardNoticeHTML(board) {
 function openRevisitBenefitSheet(groupKey) {
   const boards = state.stamps.filter((b) => (boardShowKey(b) || `title:${b.showTitle || ''}`) === groupKey);
   const first = boards[0] || null;
-  const showTitle = (first && first.showTitle) || '';
-  const showId = (first && first.showId) || '';
+  const resolvedShow = showById(groupKey) || null;
+  const showTitle = (resolvedShow && resolvedShow.title) || (first && first.showTitle) || '';
+  const showId = (resolvedShow && resolvedShow.id) || (first && first.showId) || '';
   const rshow = (first && revisitShowOfBoard(first)) || cat.revisitShowFor(state.revisits || [], showId, showTitle);
   const notices = (rshow && Array.isArray(rshow.notices)) ? rshow.notices.slice() : [];
   const currentIds = new Set();
@@ -8669,21 +8679,32 @@ function openRevisitBenefitSheet(groupKey) {
 
   const imageCardHTML = ({ board, url }) => `<div class="rvb-card">
     <div class="rvb-card-top">
-      <span class="sb-notice-tag">🖼️ 도장판 이미지</span>
+      <span class="sb-notice-tag">🖼️ 직접 올린 이미지</span>
       <span class="sb-notice-date">${esc(labels.get(board.id) || board.title || '도장판')}</span>
     </div>
-    <button type="button" class="sb-notice-img" data-zoom="${esc(url)}" data-zoom-label="${esc(labels.get(board.id) || board.title || '도장판')} 이미지" aria-label="도장판 이미지 크게 보기"><img src="${esc(url)}" alt="도장판 이미지" loading="lazy" decoding="async"></button>
+    <button type="button" class="sb-notice-img" data-zoom="${esc(url)}" data-zoom-label="${esc(labels.get(board.id) || board.title || '도장판')} 이미지" aria-label="직접 올린 이미지 크게 보기"><img src="${esc(url)}" alt="직접 올린 이미지" loading="lazy" decoding="async"></button>
   </div>`;
 
-  const cards = [
-    ...notices.map(noticeCardHTML),
-    ...customViews.map(customCardHTML),
-    ...imageViews.map(imageCardHTML),
-  ];
+  /* v3 · 40차 — 재관람 혜택 팝업 표시 정리:
+     · `board.image` 는 `🖼️ 직접 올린 이미지` 로 부른다(실제 도장판 사진일 수도, 혜택 공지 이미지를 다시 올린 것일 수도 있다).
+     · 공지 카드(공용 공지·직접 적은 공지 메모)가 하나라도 있으면 직접 올린 이미지는
+       `<details class="rvb-fold">` 안에 접어 둔다(기본 닫힘 — 필요할 때만 펼쳐 본다).
+     · 공지 카드가 없을 때는 빈 화면이 되지 않도록 기존처럼 바로 펼쳐 보여 준다. */
+  const noticeCards = [...notices.map(noticeCardHTML), ...customViews.map(customCardHTML)];
+  const imageCards = imageViews.map(imageCardHTML);
+  const hasNoticeCards = noticeCards.length > 0;
+  let listHTML = '';
+  if (hasNoticeCards) {
+    listHTML = `${noticeCards.length ? `<div class="rvb-list">${noticeCards.join('')}</div>` : ''}${imageCards.length
+      ? `<details class="rvb-fold"><summary class="rvb-fold-sum">🖼️ 직접 올린 이미지 (${imageViews.length}장) 보기</summary><div class="rvb-list rvb-fold-body">${imageCards.join('')}</div></details>`
+      : ''}`;
+  } else if (imageCards.length) {
+    listHTML = `<div class="rvb-list">${imageCards.join('')}</div>`;
+  }
   const body = `<div class="rvb-wrap">
     ${showTitle ? `<p class="set-note" style="margin-top:0"><b>${esc(showTitle)}</b>의 재관람·다관람 혜택 공지예요. 이미지를 누르면 크게 볼 수 있어요.</p>` : ''}
-    ${cards.length
-      ? `<div class="rvb-list">${cards.join('')}</div>`
+    ${listHTML
+      ? listHTML
       : '<p class="field-hint" style="margin:0">이 작품에 보관된 재관람 혜택 공지가 없어요.<br>도장판 <b>수정</b>에서 도장판 이미지나 공지 문구를 직접 넣을 수 있어요.</p>'}
   </div>`;
   openModal({
@@ -9008,7 +9029,8 @@ function renderStampsPanel() {
       ${exOverflowNote}
       ${exListHTML}
       ${msList ? `<div class="sb-ms">${msList}</div>` : ''}
-      ${boardNoticeHTML(board)}
+      ${/* v3 · 41차 — 도장판 카드 안의 `📌 재관람 공지` 박스는 작품 헤더의 `재관람 혜택` 팝업과 중복이라 도장판 카드에서는 그리지 않는다.
+           (board.noticeId · boardNoticeView · openRevisitBenefitSheet · 혜택 자동 추출 로직은 그대로 유지) */ ''}
       <div class="sb-actions">
         <button type="button" class="btn soft sm" data-ex-add="${esc(board.id)}">＋ 교환 도장</button>
         <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
