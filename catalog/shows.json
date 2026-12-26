@@ -45875,12 +45875,29 @@
           "dateStart": "2026-12-08",
           "dateEnd": "2027-01-03",
           "claimable": false
+        },
+        {
+          "id": "ev-fz-lastopen",
+          "title": "마지막 티켓오픈 (2/2~3/1)",
+          "place": "클립서비스·샤롯데씨어터·NOL",
+          "timeText": "선예매 12/22(화) 11:00 샤롯데씨어터 회원 · 12/22(화) 12:00~12/23(수) 09:00 MON 뉴스레터 · 일반 12/23(수) 14:00",
+          "desc": "굿바이 서울 마지막 티켓오픈 · 오픈 회차 2027-02-02(화)~03-01(월) · 샤롯데씨어터 회원 선예매 12/22(화) 11:00 (샤롯데씨어터 공식 카카오톡 채널) · 공식 홈페이지 MON 뉴스레터 선예매 12/22(화) 12:00~12/23(수) 09:00 (1인 2매 · VIP/R석 일부 · 무통장 입금 불가) · 일반 예매 12/23(수) 14:00 (회차당 1인 4매 · 일부 좌석 사전 마감 · 캐스팅·상세 할인은 오픈 당일 예매처 상세페이지 안내) · 클립서비스 공지에는 오픈 회차가 '2027년 2월 1일(화)~3월 1일(월)'로 적혀 있으나 2/1은 월 공연일이 없어 공식 홈페이지·샤롯데씨어터 공식 채널 표기(2027/2/2(화)~3/1(월))를 따름",
+          "url": "https://ticket.clipservice.co.kr/Clipservice/CustomerCenter/Newsdetail?num=1122461",
+          "sourceUrl": "https://ticket.clipservice.co.kr/Clipservice/CustomerCenter/Newsdetail?num=1122461",
+          "openUrl": "https://ticket.clipservice.co.kr/Clipservice/CustomerCenter/Newsdetail?num=1122461",
+          "dates": [
+            "2026-12-22",
+            "2026-12-23"
+          ],
+          "dateStart": "2026-12-22",
+          "dateEnd": "2026-12-23",
+          "claimable": false
         }
       ],
       "kopisId": "PF292160",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-01T10:10:27+09:00",
-      "updatedAt": "2026-12-25T02:58:59.000Z",
+      "updatedAt": "2026-12-26T07:45:00.000Z",
       "castRoles": {
         "엘사": [
           "정선아",
