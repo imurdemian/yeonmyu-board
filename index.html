@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv3-v49">
+<link rel="stylesheet" href="./css/app.css?v=ymv3-v50">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -291,7 +291,48 @@
       </div>
       <div class="stats-grid" id="transferSummary"></div>
       <div class="filter-row" id="transferFilters" role="tablist" aria-label="양도·양수·나눔 필터"></div>
-      <div id="transferList" class="record-list"></div>
+      <div class="tx-search-wrap" id="transferSearchWrap" hidden>
+        <input type="text" class="tx-search-input" id="transferSearch" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="공연명 검색 (예: 수레바퀴)" aria-label="양도·양수 공연명 검색">
+        <button type="button" class="tx-search-clear" id="transferSearchClear" aria-label="검색어 지우기" hidden>×</button>
+      </div>
+
+      <!-- ① 메인: 예정 목록(주간 아코디언 → 같은 회차 묶음 → 1줄 행) + 지난 목록 보기 버튼 1개 -->
+      <div class="transfer-view" id="transferViewMain" hidden>
+        <div id="transferList" class="record-list"></div>
+        <button type="button" class="tx-past-btn" id="transferPastBtn">지난 목록 보기<span class="tx-past-count" id="transferPastCount"></span></button>
+      </div>
+
+      <!-- 검색 결과: 예정·지난 전체에서 일치하는 항목을 시안 A 형태로 -->
+      <div class="transfer-view" id="transferViewSearch" hidden>
+        <div id="transferSearchList" class="record-list"></div>
+      </div>
+
+      <!-- ② 지난 목록: 연도 전환(‹ YYYY년 ▾ ›) + 1분기(3개월)×4줄 12개월 박스 -->
+      <div class="transfer-view" id="transferViewPast" hidden>
+        <div class="tp-head">
+          <button type="button" class="tp-back" data-tview="main">‹ 메인</button>
+          <h3 class="tp-title">지난 양도·양수 월별 보기</h3>
+        </div>
+        <div class="tp-yearbar">
+          <button type="button" class="tp-year-arrow" id="tpYearPrev" aria-label="이전 연도">‹</button>
+          <button type="button" class="tp-year-center" id="tpYearCenter" aria-haspopup="listbox" aria-expanded="false">2026년 ▾</button>
+          <button type="button" class="tp-year-arrow" id="tpYearNext" aria-label="다음 연도">›</button>
+          <div class="tp-years" id="tpYears" role="listbox" aria-label="연도 선택" hidden></div>
+        </div>
+        <div class="tp-grid" id="tpGrid"></div>
+      </div>
+
+      <!-- ③ 월별 상세: 공연일자순(최신순 ↔ 오래된순) + 같은 회차 자동 묶음 -->
+      <div class="transfer-view" id="transferViewMonth" hidden>
+        <div class="tp-head">
+          <button type="button" class="tp-back" data-tview="past">‹ 월 선택</button>
+          <h3 class="tp-title" id="tpMonthTitle"></h3>
+          <button type="button" class="tp-sort" id="tpSortBtn" aria-label="정렬 바꾸기">최신순 ↓</button>
+        </div>
+        <div class="tp-month-sum" id="tpMonthSum"></div>
+        <div id="tpMonthList" class="record-list"></div>
+      </div>
+
       <div class="soon-card" id="transferEmpty">
         <div class="soon-emoji" aria-hidden="true">🤝</div>
         <h3>주고받은 티켓을 따로 모아요</h3>
@@ -306,7 +347,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 49차 수정</span>
+    <span>연뮤 정산판 v3 · 50차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -425,7 +466,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv3-v49"></script>
+<script type="module" src="./js/app.js?v=ymv3-v50"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).

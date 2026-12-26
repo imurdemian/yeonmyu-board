@@ -447,6 +447,9 @@ const state = {
   editingId: null,
   pickStatus: 'booked',
   transferFilter: 'all',
+  /* v3 · 50차 — 양도·양수 탭 v4: 검색어 · 보기/연도/정렬/열림 상태 */
+  transferQuery: '',
+  transferUi: { view: 'main', year: null, month: null, sort: 'desc', weekOpen: {}, groupOpen: {}, groupFull: {}, yearOpen: false },
   /* 4단계 — 지출·좌석표·정산 이미지 */
   expPeriod: 'all',
   expShow: 'all',
@@ -551,6 +554,26 @@ const els = {
   transferList: $('#transferList'),
   transferFilters: $('#transferFilters'),
   transferEmpty: $('#transferEmpty'),
+  /* v3 · 50차 — 양도·양수 탭 v4 (검색 · 지난 목록 연도/월 그리드 · 월별 상세) */
+  transferSearchWrap: $('#transferSearchWrap'),
+  transferSearch: $('#transferSearch'),
+  transferSearchClear: $('#transferSearchClear'),
+  transferViewMain: $('#transferViewMain'),
+  transferViewSearch: $('#transferViewSearch'),
+  transferViewPast: $('#transferViewPast'),
+  transferViewMonth: $('#transferViewMonth'),
+  transferSearchList: $('#transferSearchList'),
+  transferPastBtn: $('#transferPastBtn'),
+  transferPastCount: $('#transferPastCount'),
+  tpYearPrev: $('#tpYearPrev'),
+  tpYearNext: $('#tpYearNext'),
+  tpYearCenter: $('#tpYearCenter'),
+  tpYears: $('#tpYears'),
+  tpGrid: $('#tpGrid'),
+  tpMonthTitle: $('#tpMonthTitle'),
+  tpSortBtn: $('#tpSortBtn'),
+  tpMonthSum: $('#tpMonthSum'),
+  tpMonthList: $('#tpMonthList'),
   expenseList: $('#expenseList'),
   showPage: $('#showPage'),
   showPageBody: $('#showPageBody'),
@@ -19698,36 +19721,483 @@ function transferEntryMatches(entry, filter) {
   return entry.keys.includes(filter);
 }
 
-function transferEntryCardHTML(entry) {
-  const rec = entry.rec;
-  if (entry.source === 'transfer') return recordCardHTML(rec, { note: transferExpenseNote(rec), showDate: true });
-  const isOut = entry.dir === 'out';
-  const isIn = entry.dir === 'in';
-  let badgeText = '나눔';
-  let note = `좌석별 나눔 · ${moneyText(entry.amount)} 지출 포함`;
-  if (isOut) {
-    badgeText = entry.share ? '양도 · 나눔' : '양도';
-    note = entry.share
-      ? `좌석별 나눔 양도 · ${moneyText(entry.amount)} 지출 포함`
-      : `좌석별 양도 · ${moneyText(entry.amount)} 지출 제외`;
-  } else if (isIn) {
-    badgeText = entry.share ? '양수 · 나눔' : '양수';
-    note = entry.share
-      ? '좌석별 나눔 양수 · 0원'
-      : `좌석별 양수 · ${moneyText(entry.amount)} 지출 포함`;
+/* ── 🤝 양도·양수 탭 v4 (v3 · 50차) ────────────────────────────────
+   · 메인: 공연명 검색(120ms 디바운스) + 예정 목록(주간 아코디언 → 같은 회차 자동 묶음 → 1줄 행)
+   · 지난 목록: 연도 전환(‹ YYYY년 ▾ ›) + 1분기(3개월)×4줄 12개월 박스 → 월별 공연일자순 상세
+   · 모두 state.records 메모리에서만 O(N)(<1ms)으로 처리한다 — 서버 호출 0회.
+   · 열림/접힘·연도·정렬·보기 상태는 state.transferUi 에 남겨 필터·정렬 전환에도 유지한다. */
+const TRANSFER_GROUP_PREVIEW_ROWS = 3;
+const TRANSFER_EVENT_TITLE_PRIORITY = /폴라|적립|스탬프|도장|증정|포토카드|포카|엽서|굿즈|할인권|쿠폰|무대인사|커튼콜|시야|포토타임|싸인|사인|MD|프로그램북/;
+let transferSearchTimer = 0;
+let transferSearchComposing = false;
+
+function transferUiState() {
+  if (!state.transferUi || typeof state.transferUi !== 'object') {
+    state.transferUi = { view: 'main', year: null, month: null, sort: 'desc', weekOpen: {}, groupOpen: {}, groupFull: {}, yearOpen: false };
   }
-  return recordCardHTML(rec, {
-    note, showDate: true,
-    badgeText,
-    badgeCls: 'transfer',
-    seatHTMLOverride: esc(entry.seat),
-    /* 좌석 카드 금액은 이 좌석의 몫 — 나눔 양수(0원)는 금액을 숨긴다 */
-    priceOverride: isIn && entry.share ? 0 : entry.amount,
+  const ui = state.transferUi;
+  if (!ui.weekOpen || typeof ui.weekOpen !== 'object') ui.weekOpen = {};
+  if (!ui.groupOpen || typeof ui.groupOpen !== 'object') ui.groupOpen = {};
+  if (!ui.groupFull || typeof ui.groupFull !== 'object') ui.groupFull = {};
+  if (ui.view !== 'past' && ui.view !== 'month') ui.view = 'main';
+  if (ui.sort !== 'asc') ui.sort = 'desc';
+  if (typeof state.transferQuery !== 'string') state.transferQuery = '';
+  return ui;
+}
+
+function transferTimeText(time) {
+  const t = String(time || '').trim();
+  return /^\d{2}:\d{2}/.test(t) ? t.slice(0, 5) : t;
+}
+
+function transferDateWeekText(iso) {
+  const d = parseISO(iso);
+  if (!d) return String(iso || '');
+  return `${d.getMonth() + 1}/${pad2(d.getDate())}(${WEEKDAYS[d.getDay()]})`;
+}
+
+/* 주간 월요일 키(YYYY-MM-DD) — date 문자열 사전순 비교만으로 O(N) 버킷팅 */
+function transferWeekKeyOf(iso) {
+  const d = parseISO(iso);
+  if (!d) return '';
+  const back = (d.getDay() + 6) % 7;   /* 월요일 = 0 */
+  return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back));
+}
+
+function transferWeekRangeText(weekKey) {
+  const mon = parseISO(weekKey);
+  if (!mon) return '';
+  const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+  const f = (d) => `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS[d.getDay()]})`;
+  return `${f(mon)}~${f(sun)}`;
+}
+
+function transferWeekTitleText(weekKey, today) {
+  const cur = transferWeekKeyOf(today);
+  const range = transferWeekRangeText(weekKey);
+  if (!cur) return range;
+  if (weekKey === cur) return `이번 주 · ${range}`;
+  const d = parseISO(weekKey);
+  const c = parseISO(cur);
+  if (d && c) {
+    const diff = Math.round((d - c) / 86400000);
+    if (diff === 7) return `다음 주 · ${range}`;
+    if (diff === -7) return `지난 주 · ${range}`;
+  }
+  return range;
+}
+
+function transferShowKeyOf(entry) {
+  const rec = entry.rec || {};
+  const id = recordShowId(rec);
+  if (id) return `id:${id}`;
+  return `t:${cat.normalizeTitle(rec.showTitle || '')}`;
+}
+
+function transferGroupKeyOf(entry) {
+  return `${transferShowKeyOf(entry)}|${entry.date}|${String(entry.time || '')}`;
+}
+
+function transferEntryBadgeOf(entry) {
+  if (entry.dir === 'out' || entry.dir === 'in') {
+    const base = entry.dir === 'out' ? '양도' : '양수';
+    return { text: entry.share ? `${base} · 나눔` : base, kind: entry.dir };
+  }
+  return { text: '나눔', kind: 'share' };
+}
+
+function transferEntryAmountInfo(entry) {
+  const amount = Number(entry.amount) || 0;
+  const money = moneyText(amount);
+  if (entry.dir === 'in') {
+    if (entry.share) return { text: '0원', cls: 'is-zero', title: '나눔 양수 · 지출 0원' };
+    return { text: `+${amount.toLocaleString('ko-KR')}`, cls: 'is-in', title: `양수 · ${money} 지출 포함` };
+  }
+  if (entry.dir === 'out') {
+    if (entry.share) return { text: money, cls: 'is-mid', title: `나눔 양도 · ${money} 지출 포함` };
+    return { text: '제외', cls: 'is-out', title: `양도 · ${money} 지출 제외` };
+  }
+  return { text: '제외', cls: 'is-zero', title: '나눔 · 지출 제외' };
+}
+
+/* 회차 묶음·월 요약의 `지출 반영` 합계 — 상단 요약 카드 공식과 같은 값을 만든다 */
+function transferEntryExpenseOf(entry) {
+  const amount = Number(entry.amount) || 0;
+  if (entry.keys.includes('in')) return entry.share ? 0 : amount;
+  if (entry.keys.includes('out')) return entry.share ? amount : 0;
+  if (entry.source === 'seat' && entry.dir === 'share') return amount;
+  return 0;
+}
+
+function transferCountsOf(entries) {
+  let out = 0; let inC = 0; let share = 0;
+  for (const e of entries) {
+    if (e.keys.includes('out')) out += 1;
+    if (e.keys.includes('in')) inC += 1;
+    if (e.keys.includes('share')) share += 1;
+  }
+  return { out, in: inC, share };
+}
+
+/* 해당 날짜 카탈로그 이벤트를 가벼운 배지 글자로 — 폴라데이/더블적립/트리플적립 우선 */
+function transferEventShortLabel(ev) {
+  const title = String((ev && ev.title) || '').replace(/\s+/g, ' ').trim();
+  if (!title) return '';
+  if (/트리플\s*적립|적립\s*트리플|3배\s*적립/.test(title)) return '트리플적립';
+  if (/더블\s*적립|적립\s*더블|2배\s*적립/.test(title)) return '더블적립';
+  if (/폴라데이/.test(title)) return '폴라데이';
+  if (/폴라로이드|폴라/.test(title)) return '폴라로이드';
+  const cleaned = title
+    .replace(/^[\s\[\]〈〉<>{}()·•\-–—'"“”]+/, '')
+    .replace(/\s*(이벤트|EVENT)\s*$/i, '')
+    .replace(/\s*[-–—:]\s*$/, '')
+    .trim();
+  if (!cleaned) return '';
+  return cleaned.length > 10 ? `${cleaned.slice(0, 10)}…` : cleaned;
+}
+
+function transferEventsFor(rec) {
+  const list = eventsForRecordOnDate(rec, showFor(rec));
+  if (!list.length) return [];
+  const picked = list.map((ev, i) => {
+    const title = String((ev && ev.title) || '');
+    const label = transferEventShortLabel(ev);
+    let score = 0;
+    if (/폴라|적립/.test(title)) score += 6;
+    if (TRANSFER_EVENT_TITLE_PRIORITY.test(title)) score += 3;
+    if (isBenefitClaimEvent(ev)) score += 2;
+    if (/티켓\s*오픈|오픈\s*공지|예매\s*오픈|타임\s*세일|타임세일|특가/.test(title)) score -= 4;
+    return { ev, label, score, i };
+  }).filter((x) => x.label);
+  picked.sort((a, b) => b.score - a.score || a.i - b.i);
+  const seen = new Set();
+  const out = [];
+  for (const p of picked) {
+    if (seen.has(p.label)) continue;
+    seen.add(p.label);
+    out.push({ ...p.ev, _short: p.label });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function transferEventChipsHTML(events, max = 3) {
+  if (!events || !events.length) return '';
+  return events.slice(0, max).map((ev) => {
+    const label = ev._short || transferEventShortLabel(ev);
+    if (!label) return '';
+    return `<span class="tx-ev" title="${esc(ev.title || label)}">${esc(label)}</span>`;
+  }).join('');
+}
+
+function transferRowsSorted(entries, dir = 'asc') {
+  const sign = dir === 'desc' ? -1 : 1;
+  return entries.slice().sort((a, b) => {
+    const ka = `${a.date} ${String(a.time || '')}`;
+    const kb = `${b.date} ${String(b.time || '')}`;
+    if (ka === kb) return 0;
+    return ka < kb ? -sign : sign;
   });
+}
+
+/* 한 회차 묶음 안의 순서 — 양도 → 양수 → 나눔 (같은 방향이면 원래 좌석 순서) */
+function transferEntriesForGroup(entries) {
+  const rank = (e) => (e.dir === 'out' ? 0 : e.dir === 'in' ? 1 : 2);
+  return entries.slice().sort((a, b) => rank(a) - rank(b) || (a.idx - b.idx));
+}
+
+/* 회차 키(공연명/showId + 날짜 + 시간)로 묶음 — 2건 이상이면 묶음 카드 */
+function transferGroupModel(entries, dir = 'asc') {
+  const groups = new Map();
+  for (const e of transferRowsSorted(entries, dir)) {
+    const key = transferGroupKeyOf(e);
+    if (!groups.has(key)) groups.set(key, { key, entries: [], sortKey: `${e.date} ${String(e.time || '')}` });
+    groups.get(key).entries.push(e);
+  }
+  const list = Array.from(groups.values());
+  const sign = dir === 'desc' ? -1 : 1;
+  list.sort((a, b) => (a.sortKey === b.sortKey ? 0 : (a.sortKey < b.sortKey ? -1 : 1) * sign));
+  for (const g of list) g.entries = transferEntriesForGroup(g.entries);
+  return list;
+}
+
+function transferWeeksOf(entries) {
+  const map = new Map();
+  for (const e of entries) {
+    const wk = transferWeekKeyOf(e.date);
+    if (!wk) continue;
+    if (!map.has(wk)) map.set(wk, []);
+    map.get(wk).push(e);
+  }
+  return map;
+}
+
+function transferSingleRowHTML(entry) {
+  const rec = entry.rec || {};
+  const badge = transferEntryBadgeOf(entry);
+  const amt = transferEntryAmountInfo(entry);
+  const time = transferTimeText(entry.time);
+  const seat = entry.seat || seatTextOf(rec) || ticketTypeOf(rec) || '';
+  const dt = `${entry.date ? transferDateWeekText(entry.date) : '날짜 미정'}${time ? ` ${time}` : ''}`;
+  const evs = transferEventsFor(rec).slice(0, 1);
+  return `<div class="tx-row" role="button" tabindex="0" data-open-rec="${esc(rec.id)}" aria-label="${esc(`${dt} ${rec.showTitle || ''} ${seat} ${badge.text} ${amt.text}`)}">
+      <span class="tx-badge is-${badge.kind}">${esc(badge.text)}</span>
+      <span class="tx-row-main"><span class="tx-row-dt">${esc(dt)}</span> · <span class="tx-row-show">${esc(rec.showTitle || '제목 없음')}</span>${seat ? ` · <span class="tx-row-seat">${esc(seat)}</span>` : ''}</span>
+      ${transferEventChipsHTML(evs, 1)}
+      <span class="tx-amt ${amt.cls}" title="${esc(amt.title)}">${esc(amt.text)}</span>
+    </div>`;
+}
+
+function transferGroupRowHTML(entry) {
+  const rec = entry.rec || {};
+  const badge = transferEntryBadgeOf(entry);
+  const amt = transferEntryAmountInfo(entry);
+  const seat = entry.seat || seatTextOf(rec) || ticketTypeOf(rec) || '좌석 미정';
+  return `<div class="tx-grow" role="button" tabindex="0" data-open-rec="${esc(rec.id)}" aria-label="${esc(`${seat} ${badge.text} ${amt.text}`)}">
+      <span class="tx-badge is-${badge.kind}">${esc(badge.text)}</span>
+      <span class="tx-grow-seat">${esc(seat)}</span>
+      <span class="tx-amt ${amt.cls}" title="${esc(amt.title)}">${esc(amt.text)}</span>
+    </div>`;
+}
+
+function transferGroupCardHTML(group) {
+  const ui = transferUiState();
+  const entries = group.entries;
+  const first = entries[0];
+  const rec0 = first.rec || {};
+  const key = group.key;
+  const open = ui.groupOpen[key] !== false;
+  const full = ui.groupFull[key] === true;
+  const time = transferTimeText(first.time);
+  const dt = `${transferDateWeekText(first.date)}${time ? ` ${time}` : ''}`;
+  const c = transferCountsOf(entries);
+  const expense = entries.reduce((s, e) => s + transferEntryExpenseOf(e), 0);
+  const evs = transferEventsFor(rec0);
+  const countParts = [];
+  if (c.out) countParts.push(`양도 ${c.out}`);
+  if (c.in) countParts.push(`양수 ${c.in}`);
+  if (c.share) countParts.push(`나눔 ${c.share}`);
+  const head = `<button type="button" class="tx-group-head" data-tg-toggle="${esc(key)}" aria-expanded="${open ? 'true' : 'false'}">
+      <span class="tx-caret" aria-hidden="true">${open ? '▼' : '▶'}</span>
+      <span class="tx-group-title">${esc(dt)} · <b>${esc(rec0.showTitle || '제목 없음')}</b></span>
+      <span class="tx-count">${entries.length}건</span>
+      ${transferEventChipsHTML(evs, 3)}
+    </button>`;
+  if (!open) {
+    return `<div class="tx-group is-collapsed" data-tg="${esc(key)}">${head}</div>`;
+  }
+  const shown = full ? entries : entries.slice(0, TRANSFER_GROUP_PREVIEW_ROWS);
+  const moreN = entries.length - shown.length;
+  const rows = shown.map(transferGroupRowHTML).join('');
+  const more = moreN > 0
+    ? `<button type="button" class="tx-more" data-tg-more="${esc(key)}">… 외 ${moreN}건 더 <span>(탭해서 펼치기)</span></button>`
+    : (full && entries.length > TRANSFER_GROUP_PREVIEW_ROWS
+      ? `<button type="button" class="tx-more" data-tg-more="${esc(key)}">접기 <span>▲</span></button>` : '');
+  return `<div class="tx-group" data-tg="${esc(key)}">
+      ${head}
+      <div class="tx-group-body">
+        <div class="tx-group-sum">${esc(countParts.join(' · '))} <span class="tx-sum-sep" aria-hidden="true">|</span> 지출 반영 ${expense.toLocaleString('ko-KR')}원</div>
+        <div class="tx-group-rows">${rows}${more}</div>
+      </div>
+    </div>`;
+}
+
+function transferGroupListHTML(groups) {
+  return groups.map((g) => (g.entries.length >= 2 ? transferGroupCardHTML(g) : transferSingleRowHTML(g.entries[0]))).join('');
+}
+
+function transferWeekHTML(weekKey, entries, { today, scope, defOpen, pastTag = false }) {
+  const ui = transferUiState();
+  const stateKey = `${scope}:${weekKey}`;
+  const open = ui.weekOpen[stateKey] !== undefined ? ui.weekOpen[stateKey] === true : defOpen;
+  const groups = transferGroupModel(entries, 'asc');
+  const title = transferWeekTitleText(weekKey, today);
+  const head = `<button type="button" class="tx-week-head" data-tw-toggle="${esc(stateKey)}" aria-expanded="${open ? 'true' : 'false'}">
+      <span class="tx-caret" aria-hidden="true">${open ? '▼' : '▶'}</span>
+      <span class="tx-week-title">${esc(title)}</span>
+      ${pastTag ? '<span class="tx-week-tag">지난</span>' : ''}
+      <span class="tx-week-meta">${entries.length}건${open ? '' : ' · 접힘'}</span>
+    </button>`;
+  return `<div class="tx-week${open ? ' is-open' : ''}" data-tw="${esc(stateKey)}">
+      ${head}
+      ${open ? `<div class="tx-week-body">${transferGroupListHTML(groups)}</div>` : ''}
+    </div>`;
+}
+
+function transferSearchMatches(entries, rawQuery) {
+  const needle = String(rawQuery || '').replace(/\s+/g, '').toLowerCase();
+  if (!needle) return [];
+  return entries.filter((e) => {
+    const rec = e.rec || {};
+    const show = showFor(rec);
+    const hay = `${rec.showTitle || ''} ${(show && show.title) || ''} ${rec.venue || ''}`.replace(/\s+/g, '').toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+function transferSearchHTML(filtered, rawQuery) {
+  const today = todayISO();
+  const q = String(rawQuery || '').trim();
+  const matched = transferSearchMatches(filtered, q);
+  const upN = matched.filter((e) => e.date && e.date >= today).length;
+  const pastN = matched.length - upN;
+  const meta = `<div class="tx-search-meta">‘${esc(q)}’ 검색 결과 <b>${matched.length}건</b>${matched.length ? ` · 예정 ${upN} · 지난 ${pastN}` : ''}</div>`;
+  if (!matched.length) {
+    return `${meta}<div class="empty-inline">‘${esc(q)}’와 일치하는 양도·양수 기록이 없어요.<br>공연명을 다시 확인하거나 <b>×</b>를 눌러 기본 화면으로 돌아가세요.</div>`;
+  }
+  const weeks = transferWeeksOf(matched);
+  const keys = Array.from(weeks.keys()).sort().reverse();   /* 최근 주부터 */
+  const curWeek = transferWeekKeyOf(today);
+  const html = keys.map((wk) => transferWeekHTML(wk, transferRowsSorted(weeks.get(wk), 'asc'), {
+    today, scope: 'search', defOpen: true, pastTag: wk < curWeek,
+  })).join('');
+  return `${meta}${html}`;
+}
+
+/* 지난 기록만 연도·월로 묶는다(공연일 < today) */
+function transferPastModel(filtered) {
+  const today = todayISO();
+  const past = filtered.filter((e) => e.date && e.date < today);
+  const byYear = new Map();
+  const byMonth = new Map();
+  for (const e of past) {
+    const y = e.date.slice(0, 4);
+    if (!/^\d{4}$/.test(y)) continue;
+    byYear.set(y, (byYear.get(y) || 0) + 1);
+    const mk = e.date.slice(0, 7);
+    if (!byMonth.has(mk)) byMonth.set(mk, []);
+    byMonth.get(mk).push(e);
+  }
+  const curYear = String(new Date().getFullYear());
+  const years = new Set(byYear.keys());
+  years.add(curYear);
+  const sortedYears = Array.from(years).sort((a, b) => b.localeCompare(a));
+  return { past, byYear, byMonth, curYear, sortedYears };
+}
+
+function transferPastModelNow() {
+  const filtered = transferEntries().filter((e) => transferEntryMatches(e, state.transferFilter));
+  return transferPastModel(filtered);
+}
+
+function transferPastVisibleYear(model, ui) {
+  let year = ui.year != null ? String(ui.year) : '';
+  if (!model.sortedYears.includes(year)) {
+    year = model.byYear.has(model.curYear)
+      ? model.curYear
+      : (model.sortedYears.find((y) => model.byYear.has(y)) || model.curYear);
+    ui.year = Number(year);
+  }
+  return year;
+}
+
+function renderTransferPastView(model, ui) {
+  const year = transferPastVisibleYear(model, ui);
+  const idx = model.sortedYears.indexOf(year);
+  /* sortedYears 는 내림차순 — 앞쪽(idx-1)이 더 최근 연도, 뒤쪽(idx+1)이 더 오래된 연도 */
+  const newer = idx > 0 ? model.sortedYears[idx - 1] : '';
+  const older = idx >= 0 && idx < model.sortedYears.length - 1 ? model.sortedYears[idx + 1] : '';
+  if (els.tpYearCenter) {
+    els.tpYearCenter.innerHTML = `${esc(year)}년 <span class="tp-yc-caret" aria-hidden="true">▾</span>`;
+    els.tpYearCenter.setAttribute('aria-expanded', ui.yearOpen ? 'true' : 'false');
+  }
+  if (els.tpYearPrev) els.tpYearPrev.disabled = !older;
+  if (els.tpYearNext) els.tpYearNext.disabled = !newer;
+  if (els.tpYears) {
+    els.tpYears.hidden = !ui.yearOpen;
+    els.tpYears.innerHTML = ui.yearOpen ? model.sortedYears.map((y) => {
+      const n = model.byYear.get(y) || 0;
+      const on = y === year;
+      return `<button type="button" class="tp-year-opt${on ? ' is-on' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-tp-year="${esc(y)}">
+          <span class="tp-yo-year">${esc(y)}년</span><span class="tp-yo-cnt">${n}건</span>
+        </button>`;
+    }).join('') : '';
+  }
+  /* 12개월 박스 — 한 줄에 1분기(3개월)씩 총 4줄 */
+  const now = new Date();
+  const nowYear = String(now.getFullYear());
+  const nowMonth = now.getMonth() + 1;
+  const quarters = ['1분기', '2분기', '3분기', '4분기'];
+  let html = '';
+  for (let q = 0; q < 4; q += 1) {
+    const cells = [];
+    for (let k = 0; k < 3; k += 1) {
+      const m = q * 3 + k + 1;
+      const mk = `${year}-${pad2(m)}`;
+      const n = (model.byMonth.get(mk) || []).length;
+      const isCur = year === nowYear && m === nowMonth;
+      cells.push(`<button type="button" class="tp-month${n ? ' has-rec' : ''}${isCur ? ' is-current' : ''}" data-tp-month="${m}"${n ? '' : ' disabled'} aria-label="${Number(m)}월 ${n ? `${n}건` : '기록 없음'}">
+          <span class="tp-month-label">${Number(m)}월</span>
+          <span class="tp-month-count">${n ? `${n}건` : '기록 없음'}</span>
+        </button>`);
+    }
+    html += `<div class="tp-quarter">
+        <div class="tp-quarter-label">${quarters[q]}</div>
+        <div class="tp-quarter-row">${cells.join('')}</div>
+      </div>`;
+  }
+  if (els.tpGrid) els.tpGrid.innerHTML = html;
+}
+
+function renderTransferMonthView(model, ui) {
+  const year = transferPastVisibleYear(model, ui);
+  const month = Number(ui.month);
+  const mk = `${year}-${pad2(month)}`;
+  const list = model.byMonth.get(mk) || [];
+  const dir = ui.sort === 'asc' ? 'asc' : 'desc';
+  if (els.tpMonthTitle) els.tpMonthTitle.textContent = `${year}년 ${month}월 (${list.length}건)`;
+  if (els.tpSortBtn) {
+    els.tpSortBtn.textContent = dir === 'desc' ? '최신순 ↓' : '오래된순 ↑';
+    els.tpSortBtn.setAttribute('aria-label', dir === 'desc' ? '현재 최신순 — 눌러서 오래된순으로 바꾸기' : '현재 오래된순 — 눌러서 최신순으로 바꾸기');
+  }
+  if (els.tpMonthSum) {
+    const c = transferCountsOf(list);
+    const expense = list.reduce((s, e) => s + transferEntryExpenseOf(e), 0);
+    const parts = [];
+    if (c.out) parts.push(`양도 ${c.out}`);
+    if (c.in) parts.push(`양수 ${c.in}`);
+    if (c.share) parts.push(`나눔 ${c.share}`);
+    els.tpMonthSum.innerHTML = `${esc(parts.join(' · ') || '기록 없음')} <span class="tx-sum-sep" aria-hidden="true">|</span> 지출 반영 ${expense.toLocaleString('ko-KR')}원`;
+  }
+  if (els.tpMonthList) {
+    els.tpMonthList.innerHTML = list.length
+      ? transferGroupListHTML(transferGroupModel(list, dir))
+      : '<div class="empty-inline">이 달에는 조건에 맞는 양도·양수 기록이 없어요.</div>';
+  }
+}
+
+function renderTransferMainView(filtered, allPastTotal) {
+  const today = todayISO();
+  const undated = filtered.filter((e) => !e.date);
+  const upcoming = filtered.filter((e) => e.date && e.date >= today);
+  if (els.transferList) {
+    if (!upcoming.length && !undated.length) {
+      const cond = state.transferFilter !== 'all'
+        ? '이 조건에 맞는 예정 기록이 없어요.<br>위에서 <b>전체</b>를 눌러 보거나 아래에서 지난 기록을 확인해 보세요.'
+        : '예정된 양도·양수 기록이 없어요.<br>아래 <b>지난 목록 보기</b>에서 지난 기록을 볼 수 있어요.';
+      els.transferList.innerHTML = `<div class="empty-inline">${cond}</div>`;
+    } else {
+      const weeks = transferWeeksOf(upcoming);
+      const keys = Array.from(weeks.keys()).sort();
+      const curWeek = transferWeekKeyOf(today);
+      const hasCur = weeks.has(curWeek);
+      const weekHTML = keys.map((wk) => {
+        const list = transferRowsSorted(weeks.get(wk), 'asc');
+        const defOpen = (wk === curWeek) || (!hasCur && wk === keys[0]);
+        return transferWeekHTML(wk, list, { today, scope: 'main', defOpen });
+      }).join('');
+      els.transferList.innerHTML = `${undated.map(transferSingleRowHTML).join('')}${weekHTML}`;
+    }
+  }
+  if (els.transferPastBtn) els.transferPastBtn.disabled = allPastTotal <= 0;
+  if (els.transferPastCount) {
+    els.transferPastCount.textContent = allPastTotal > 0 ? `지난 기록 ${allPastTotal}건` : '지난 기록 없음';
+  }
 }
 
 function renderTransferPanel() {
   const entries = transferEntries();
+  const ui = transferUiState();
   const counts = { all: entries.length };
   for (const [key] of TRANSFER_FILTERS) if (key !== 'all') counts[key] = entries.filter((e) => transferEntryMatches(e, key)).length;
   const sum = (list) => list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -19754,15 +20224,217 @@ function renderTransferPanel() {
       return `<button type="button" class="filter-chip" role="tab" data-tf="${key}" aria-selected="${on ? 'true' : 'false'}" aria-pressed="${on ? 'true' : 'false'}">${label} <b>${counts[key] || 0}</b></button>`;
     }).join('');
   }
-  const list = entries.filter((e) => transferEntryMatches(e, state.transferFilter));
-  if (list.length) {
-    els.transferList.innerHTML = list.map(transferEntryCardHTML).join('');
-  } else if (entries.length) {
-    els.transferList.innerHTML = '<div class="empty-inline">이 조건에 맞는 기록이 없어요.<br>위에서 <b>전체</b>를 눌러 보세요.</div>';
-  } else {
-    els.transferList.innerHTML = '';
+
+  const hasEntries = entries.length > 0;
+  if (els.transferEmpty) els.transferEmpty.hidden = hasEntries;
+  if (!hasEntries) {
+    if (els.transferSearchWrap) els.transferSearchWrap.hidden = true;
+    if (els.transferViewMain) els.transferViewMain.hidden = true;
+    if (els.transferViewSearch) els.transferViewSearch.hidden = true;
+    if (els.transferViewPast) els.transferViewPast.hidden = true;
+    if (els.transferViewMonth) els.transferViewMonth.hidden = true;
+    if (els.transferList) els.transferList.innerHTML = '';
+    if (els.transferSearchList) els.transferSearchList.innerHTML = '';
+    if (els.tpMonthList) els.tpMonthList.innerHTML = '';
+    return;
   }
-  els.transferEmpty.hidden = entries.length > 0;
+
+  const today = todayISO();
+  const allPastTotal = entries.filter((e) => e.date && e.date < today).length;
+  const filtered = entries.filter((e) => transferEntryMatches(e, state.transferFilter));
+  const query = String(state.transferQuery || '').trim();
+  if (query) ui.view = 'main';
+  if (ui.view === 'month') {
+    const m = Number(ui.month);
+    if (!Number.isInteger(m) || m < 1 || m > 12) { ui.view = 'past'; ui.month = null; }
+  }
+
+  if (els.transferSearchWrap) els.transferSearchWrap.hidden = ui.view !== 'main';
+  if (els.transferViewMain) els.transferViewMain.hidden = !(ui.view === 'main' && !query);
+  if (els.transferViewSearch) els.transferViewSearch.hidden = !(ui.view === 'main' && !!query);
+  if (els.transferViewPast) els.transferViewPast.hidden = !(ui.view === 'past' && !query);
+  if (els.transferViewMonth) els.transferViewMonth.hidden = !(ui.view === 'month' && !query);
+
+  if (query) {
+    if (els.transferSearchList) els.transferSearchList.innerHTML = transferSearchHTML(filtered, query);
+    return;
+  }
+  if (ui.view === 'past') {
+    renderTransferPastView(transferPastModel(filtered), ui);
+    return;
+  }
+  if (ui.view === 'month') {
+    renderTransferMonthView(transferPastModel(filtered), ui);
+    return;
+  }
+  renderTransferMainView(filtered, allPastTotal);
+}
+
+/* ── 양도·양수 탭 v4 조작 (탭 root 에 한 번만 위임) ─────────────────── */
+function transferQueueSearch(input) {
+  const clearBtn = $('#transferSearchClear');
+  if (clearBtn) clearBtn.hidden = !String(input.value || '').trim();
+  if (transferSearchTimer) clearTimeout(transferSearchTimer);
+  transferSearchTimer = setTimeout(() => {
+    transferSearchTimer = 0;
+    state.transferQuery = input.value || '';
+    renderTransferPanel();
+  }, 120);
+}
+
+function clearTransferSearch() {
+  if (transferSearchTimer) { clearTimeout(transferSearchTimer); transferSearchTimer = 0; }
+  state.transferQuery = '';
+  const ui = transferUiState();
+  ui.view = 'main';
+  ui.yearOpen = false;
+  const input = els.transferSearch || $('#transferSearch');
+  if (input) input.value = '';
+  const clearBtn = $('#transferSearchClear');
+  if (clearBtn) clearBtn.hidden = true;
+  renderTransferPanel();
+}
+
+function scrollTransferViewIntoView(sel) {
+  const target = $(sel);
+  if (!target || target.hidden) return;
+  const head = target.querySelector('.tp-head') || target;
+  if (head && head.scrollIntoView) head.scrollIntoView({ block: 'nearest' });
+}
+
+function goTransferView(view) {
+  const ui = transferUiState();
+  if (view === 'past') {
+    ui.view = 'past';
+    ui.yearOpen = false;
+  } else {
+    ui.view = 'main';
+    ui.yearOpen = false;
+    ui.month = null;
+  }
+  renderTransferPanel();
+  scrollTransferViewIntoView(view === 'past' ? '#transferViewPast' : '#transferViewMain');
+}
+
+function toggleTransferWeek(stateKey, wasOpen) {
+  const ui = transferUiState();
+  ui.weekOpen[stateKey] = !wasOpen;
+  renderTransferPanel();
+}
+
+function toggleTransferGroup(key, wasOpen) {
+  const ui = transferUiState();
+  ui.groupOpen[key] = !wasOpen;
+  renderTransferPanel();
+}
+
+function toggleTransferGroupFull(key) {
+  const ui = transferUiState();
+  ui.groupFull[key] = ui.groupFull[key] !== true;
+  renderTransferPanel();
+}
+
+function toggleTransferYearList() {
+  const ui = transferUiState();
+  ui.yearOpen = !ui.yearOpen;
+  renderTransferPanel();
+}
+
+function selectTransferPastYear(year) {
+  const y = Number(year);
+  if (!Number.isInteger(y)) return;
+  const ui = transferUiState();
+  ui.year = y;
+  ui.yearOpen = false;
+  renderTransferPanel();
+}
+
+function stepTransferPastYear(dir) {
+  const ui = transferUiState();
+  const model = transferPastModelNow();
+  const year = transferPastVisibleYear(model, ui);
+  const idx = model.sortedYears.indexOf(year);
+  /* 내림차순 목록 — 왼쪽(‹, dir<0)=더 오래된 연도, 오른쪽(›, dir>0)=더 최근 연도 */
+  const nextIdx = idx + (dir < 0 ? 1 : -1);
+  if (nextIdx < 0 || nextIdx >= model.sortedYears.length) return;
+  ui.year = Number(model.sortedYears[nextIdx]);
+  ui.yearOpen = false;
+  renderTransferPanel();
+}
+
+function openTransferMonthView(month) {
+  const m = Number(month);
+  if (!Number.isInteger(m) || m < 1 || m > 12) return;
+  const ui = transferUiState();
+  ui.month = m;
+  ui.view = 'month';
+  ui.yearOpen = false;
+  renderTransferPanel();
+  scrollTransferViewIntoView('#transferViewMonth');
+}
+
+function toggleTransferSort() {
+  const ui = transferUiState();
+  ui.sort = ui.sort === 'desc' ? 'asc' : 'desc';
+  renderTransferPanel();
+}
+
+function bindTransferV4() {
+  const panel = $('#panel-transfer');
+  if (!panel || panel.dataset.txv4Wired) return;
+  panel.dataset.txv4Wired = '1';
+  panel.addEventListener('click', (ev) => {
+    const clearBtn = ev.target.closest('#transferSearchClear');
+    if (clearBtn) { clearTransferSearch(); return; }
+    const tw = ev.target.closest('[data-tw-toggle]');
+    if (tw) { toggleTransferWeek(tw.dataset.twToggle, tw.getAttribute('aria-expanded') === 'true'); return; }
+    const more = ev.target.closest('[data-tg-more]');
+    if (more) { toggleTransferGroupFull(more.dataset.tgMore); return; }
+    const tg = ev.target.closest('[data-tg-toggle]');
+    if (tg) { toggleTransferGroup(tg.dataset.tgToggle, tg.getAttribute('aria-expanded') === 'true'); return; }
+    const yOpt = ev.target.closest('[data-tp-year]');
+    if (yOpt) { selectTransferPastYear(yOpt.dataset.tpYear); return; }
+    const mBtn = ev.target.closest('[data-tp-month]');
+    if (mBtn) { if (!mBtn.disabled) openTransferMonthView(mBtn.dataset.tpMonth); return; }
+    const arrow = ev.target.closest('#tpYearPrev, #tpYearNext');
+    if (arrow) { if (!arrow.disabled) stepTransferPastYear(arrow.id === 'tpYearPrev' ? -1 : 1); return; }
+    if (ev.target.closest('#tpYearCenter')) { toggleTransferYearList(); return; }
+    if (ev.target.closest('#tpSortBtn')) { toggleTransferSort(); return; }
+    const back = ev.target.closest('[data-tview]');
+    if (back) { goTransferView(back.dataset.tview === 'past' ? 'past' : 'main'); return; }
+    if (ev.target.closest('#transferPastBtn')) { goTransferView('past'); return; }
+    const rec = ev.target.closest('[data-open-rec]');
+    if (rec) { openDetail(rec.dataset.openRec); return; }
+  });
+  panel.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const rec = ev.target.closest('[data-open-rec]');
+    if (!rec) return;
+    ev.preventDefault();
+    openDetail(rec.dataset.openRec);
+  });
+  const input = els.transferSearch || $('#transferSearch');
+  if (input) {
+    input.addEventListener('compositionstart', () => { transferSearchComposing = true; });
+    input.addEventListener('compositionend', () => {
+      transferSearchComposing = false;
+      transferQueueSearch(input);
+    });
+    input.addEventListener('input', () => {
+      if (transferSearchComposing) {
+        const clearBtn = $('#transferSearchClear');
+        if (clearBtn) clearBtn.hidden = !String(input.value || '').trim();
+        return;
+      }
+      transferQueueSearch(input);
+    });
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && input.value) {
+        ev.preventDefault();
+        clearTransferSearch();
+      }
+    });
+  }
 }
 
 /* 양도·양수 카드 아래에 붙는 지출 안내 */
@@ -21749,6 +22421,8 @@ function bindEvents() {
   };
   els.dayList.addEventListener('keydown', onRecordKey);
   els.transferList.addEventListener('keydown', onRecordKey);
+  /* v3 · 50차 — 양도·양수 탭 v4 조작 위임(검색·주간/회차 아코디언·연도 전환·월 상세) */
+  bindTransferV4();
   /* 48차 — 지출 정산: 작품별 상세보기 접기/펼치기 + 행 클릭 → 관극 카드 */
   if (els.expenseList) {
     els.expenseList.addEventListener('click', (ev) => {
