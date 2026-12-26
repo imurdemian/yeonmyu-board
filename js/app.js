@@ -6780,7 +6780,13 @@ function stampSlotDateLabel(date, dn = '') {
 /* ── 188차 — 도장·혜택 ‘교환’ — 도장판 전용 exchangeStamps ───────────
    실제 관극 기록(state.records)·결제 금액·지출 통계·좌석표에는 절대 섞지 않고
    도장판에만 `교환` 도장으로 따로 쌓는다. 백업(db.exportPayload)에도 boards 안에 포함된다.
-     board.exchangeStamps = [{ id, date, slot: ''|'D'|'N'|'MD', note, createdAt }] */
+     board.exchangeStamps = [{ id, date, slot: ''|'D'|'N'|'MD', note, createdAt,
+       direction: 'in'|'out', targetType: 'stamp'|'board', tradeId, counterBoardId, counterShowTitle, giveCount, takeCount }]
+   v3 · 43차 — 도장판 ↔ 도장 비대칭(N↔M) 맞교환.
+     · direction 'out'(보냄) 기록은 내 도장판 빈 칸을 차지하지 않는다(슬롯은 'in' 만 채움).
+     · 판 통째를 넘긴 도장판에는 board.tradedOut = { tradeId, date, note, toShowTitle, toBoardId, giveCount, takeCount, createdAt } 를 붙여
+       카드에 `⇄ 교환으로 넘김` 배지를 띄운다(판 자체·관극 기록은 삭제하지 않음).
+     · 같은 tradeId 로 보낸 쪽/받은 쪽 기록을 묶어 `거래 전체 삭제` 로 한꺼번에 정리한다. */
 const EXCHANGE_SLOTS = ['', 'D', 'N', 'MD'];
 
 function exchangeStampsOf(board) {
@@ -6791,20 +6797,54 @@ function exchangeStampsOf(board) {
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || '')) ? String(it.date) : '';
     const slotRaw = String(it.slot || '');
     const slot = EXCHANGE_SLOTS.includes(slotRaw) ? slotRaw : '';
-    out.push({
+    const item = {
       id: String(it.id || '').trim() || `ex-${out.length + 1}`,
       date,
       slot,
       note: String(it.note || '').trim().slice(0, 80),
       createdAt: String(it.createdAt || ''),
-    });
+      direction: it.direction === 'out' ? 'out' : 'in',
+      targetType: it.targetType === 'board' ? 'board' : 'stamp',
+    };
+    const tradeId = String(it.tradeId || '').trim().slice(0, 60);
+    if (tradeId) item.tradeId = tradeId;
+    const counterBoardId = String(it.counterBoardId || '').trim().slice(0, 60);
+    if (counterBoardId) item.counterBoardId = counterBoardId;
+    const counterShowTitle = String(it.counterShowTitle || '').trim().slice(0, 80);
+    if (counterShowTitle) item.counterShowTitle = counterShowTitle;
+    if (it.giveCount != null && it.giveCount !== '' && Number.isFinite(Number(it.giveCount))) item.giveCount = clamp(it.giveCount, 0, 99);
+    if (it.takeCount != null && it.takeCount !== '' && Number.isFinite(Number(it.takeCount))) item.takeCount = clamp(it.takeCount, 0, 99);
+    out.push(item);
   }
   return out;
 }
 
+/* 받은(적립) 교환 도장만 — 보낸(out) 기록은 빈 칸을 차지하지 않는다 */
+function exchangeInStampsOf(board) {
+  return exchangeStampsOf(board).filter((x) => x.direction !== 'out');
+}
+
+function boardTradedOutOf(board) {
+  const t = board && board.tradedOut;
+  if (!t || typeof t !== 'object') return null;
+  const tradeId = String(t.tradeId || '').trim().slice(0, 60);
+  if (!tradeId) return null;
+  return {
+    tradeId,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(t.date || '')) ? String(t.date) : '',
+    note: String(t.note || '').trim().slice(0, 80),
+    toShowTitle: String(t.toShowTitle || '').trim().slice(0, 80),
+    toBoardId: String(t.toBoardId || '').trim().slice(0, 60),
+    giveCount: clamp(t.giveCount, 0, 99),
+    takeCount: clamp(t.takeCount, 0, 99),
+    createdAt: String(t.createdAt || ''),
+  };
+}
+
 function exchangeStampSort(a, b) {
   return String(a.date || '9999-99-99').localeCompare(String(b.date || '9999-99-99'))
-    || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    || String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    || String(a.id || '').localeCompare(String(b.id || ''));
 }
 
 async function saveExchangeStamps(boardId, list) {
@@ -6823,22 +6863,34 @@ function slotFilled(slot) {
   return !!(slot && (slot.rec || slot.exchange));
 }
 
-/* ⇄ 교환 도장 추가·수정 모달 — 날짜 + 회차 구분(없음/D/N/MD) + 교환 메모 */
+/* ⇄ 교환 도장 추가·수정 모달 — 방향(받음/보냄) + 날짜 + 회차 구분(없음/D/N/MD) + 교환 메모 */
 function openExchangeSheet(boardId, exId = '') {
   const board = state.stamps.find((b) => b.id === boardId);
   if (!board) return;
   const list = exchangeStampsOf(board);
   const cur = exId ? list.find((x) => x.id === exId) : null;
   if (exId && !cur) { toast('교환 도장을 찾지 못했어요.', '⚠️'); return; }
+  /* v3 · 42차 — tradeId 로 묶인 맞교환 거래는 단건 편집 대신 거래 상세(전체 삭제)로 */
+  if (cur && cur.tradeId) { openTradeDetailSheet(cur.tradeId); return; }
   let slotVal = cur ? cur.slot : '';
+  let dirVal = cur ? cur.direction : 'in';
   const label = boardDisplayLabels(stampBoardsForShow(board.showId, board.showTitle || '')).get(board.id) || board.title || '도장판';
+  const dateLbl = () => (dirVal === 'out' ? '도장 보낸 날짜' : '도장 받은 날짜');
   openModal({
     title: cur ? '⇄ 교환 도장 수정' : '⇄ 교환 도장 추가',
     body: `
       <p class="set-note"><b>${esc(label)}</b>에 <b>교환</b> 도장으로 따로 쌓아요. 실제 관극 기록·결제 금액·지출 통계·좌석표에는 들어가지 않아요.</p>
       <div class="form ex-form">
         <div class="field">
-          <label for="exDate">도장 받은 날짜</label>
+          <label>방향</label>
+          <div class="ex-slot-chips" role="group" aria-label="교환 방향">
+            <button type="button" class="ex-chip${dirVal === 'in' ? ' is-on' : ''}" data-ex-dir="in" aria-pressed="${dirVal === 'in' ? 'true' : 'false'}">⇄ 받음</button>
+            <button type="button" class="ex-chip${dirVal === 'out' ? ' is-on' : ''}" data-ex-dir="out" aria-pressed="${dirVal === 'out' ? 'true' : 'false'}">⇄ 보냄</button>
+          </div>
+          <p class="field-hint" id="exDirHint">${dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 넘김`으로 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.'}</p>
+        </div>
+        <div class="field">
+          <label for="exDate" id="exDateLbl">${dateLbl()}</label>
           <input type="date" id="exDate" value="${esc(cur && cur.date ? cur.date : todayISO())}">
         </div>
         <div class="field">
@@ -6866,6 +6918,20 @@ function openExchangeSheet(boardId, exId = '') {
           });
         });
       });
+      bodyEl.querySelectorAll('[data-ex-dir]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          dirVal = btn.dataset.exDir === 'out' ? 'out' : 'in';
+          bodyEl.querySelectorAll('[data-ex-dir]').forEach((x) => {
+            const on = x === btn;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          const lbl = $('#exDateLbl', bodyEl);
+          if (lbl) lbl.textContent = dateLbl();
+          const hint = $('#exDirHint', bodyEl);
+          if (hint) hint.textContent = dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 넘김`으로 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.';
+        });
+      });
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       const delBtn = footEl.querySelector('[data-act="exdel"]');
       if (delBtn) delBtn.addEventListener('click', async () => {
@@ -6891,17 +6957,378 @@ function openExchangeSheet(boardId, exId = '') {
         }
         const now = new Date().toISOString();
         const next = cur
-          ? list.map((x) => (x.id === cur.id ? { ...x, date, slot: slotVal, note } : x))
-          : [...list, { id: newId('ex'), date, slot: slotVal, note, createdAt: now }];
+          ? list.map((x) => (x.id === cur.id ? { ...x, date, slot: slotVal, note, direction: dirVal } : x))
+          : [...list, { id: newId('ex'), date, slot: slotVal, note, createdAt: now, direction: dirVal, targetType: 'stamp' }];
         btn.disabled = true;
         try {
           await saveExchangeStamps(boardId, next);
           closeModal();
           renderAll();
-          toast(cur ? '교환 도장을 수정했어요.' : '교환 도장을 추가했어요.', '⇄');
+          toast(cur ? '교환 도장을 수정했어요.' : (dirVal === 'out' ? '보낸 도장을 기록했어요.' : '교환 도장을 추가했어요.'), '⇄');
         } catch (err) {
           console.error(err);
           toast('교환 도장을 저장하지 못했어요.', '⚠️');
+          btn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* ── v3 · 43차 — 도장판 ↔ 도장 비대칭(N↔M) 맞교환 ───────────────────
+   보낸 수 N 과 받은 수 M 은 서로 독립(3 ↔ 1 · 1 ↔ 2 · 판 1장 ↔ 도장 2개 …).
+   저장 한 번으로 보내는 판에 out 기록(+통째면 tradedOut), 받는 판에 M개의 in 교환 도장을
+   같은 tradeId 로 묶어 남긴다. 실제 관극 기록·지출·좌석표는 절대 바꾸지 않는다. */
+function exchangeTradeRatioText(ex) {
+  if (!ex || ex.giveCount == null || ex.takeCount == null) return '';
+  return `보냄 ${ex.giveCount} ↔ 받음 ${ex.takeCount}${ex.counterShowTitle ? ` (${ex.counterShowTitle})` : ''}`;
+}
+
+function exchangeTradeInfo(tradeId) {
+  const info = { tradeId, outList: [], inList: [], outBoard: null, inBoard: null };
+  if (!tradeId) return info;
+  for (const b of state.stamps) {
+    for (const ex of exchangeStampsOf(b)) {
+      if (ex.tradeId !== tradeId) continue;
+      if (ex.direction === 'out') {
+        info.outList.push({ board: b, ex });
+        if (!info.outBoard) info.outBoard = b;
+      } else {
+        info.inList.push({ board: b, ex });
+        if (!info.inBoard) info.inBoard = b;
+      }
+    }
+  }
+  return info;
+}
+
+function exchangeTradeBoardLabel(board, fallbackTitle = '') {
+  if (!board) return fallbackTitle || '도장판';
+  const label = boardDisplayLabels(stampBoardsForShow(board.showId, board.showTitle || '')).get(board.id) || board.title || '도장판';
+  return board.showTitle ? `${board.showTitle} · ${label}` : label;
+}
+
+/* 거래 전체 삭제 — 같은 tradeId 의 exchangeStamps(양쪽) + tradedOut 을 한꺼번에 정리 */
+async function deleteExchangeTrade(tradeId) {
+  const tid = String(tradeId || '').trim();
+  if (!tid) return 0;
+  let changed = 0;
+  for (const b of state.stamps.slice()) {
+    const before = exchangeStampsOf(b);
+    const after = before.filter((x) => x.tradeId !== tid);
+    const hasTraded = !!(b.tradedOut && String(b.tradedOut.tradeId || '') === tid);
+    if (after.length === before.length && !hasTraded) continue;
+    const next = { ...b, exchangeStamps: after, updatedAt: new Date().toISOString() };
+    if (hasTraded) delete next.tradedOut;
+    await db.put('stamps', next);
+    changed += 1;
+  }
+  if (changed) {
+    stampPlanCache = null;
+    await loadAll();
+  }
+  return changed;
+}
+
+/* 맞교환 거래 상세 — 양쪽(보낸 판·받은 판)과 비율, `거래 전체 삭제` 버튼 */
+function openTradeDetailSheet(tradeId) {
+  const tid = String(tradeId || '').trim();
+  if (!tid) return;
+  const info = exchangeTradeInfo(tid);
+  const outEntry = info.outList[0] ? info.outList[0].ex : null;
+  const inEntry = info.inList[0] ? info.inList[0].ex : null;
+  const ref = outEntry || inEntry;
+  if (!ref) { toast('맞교환 거래를 찾지 못했어요.', '⚠️'); return; }
+  const giveCount = ref.giveCount != null ? ref.giveCount : (outEntry ? 1 : 0);
+  const takeCount = ref.takeCount != null ? ref.takeCount : info.inList.length;
+  const isBoardGive = !!(outEntry && outEntry.targetType === 'board');
+  const outBoard = info.outBoard;
+  const inBoard = info.inBoard
+    || (outEntry && outEntry.counterBoardId ? state.stamps.find((b) => b.id === outEntry.counterBoardId) : null);
+  const fromLabel = outBoard
+    ? exchangeTradeBoardLabel(outBoard)
+    : (inEntry && inEntry.counterShowTitle ? inEntry.counterShowTitle : '보낸 도장판');
+  const toLabel = inBoard
+    ? exchangeTradeBoardLabel(inBoard)
+    : (outEntry && outEntry.counterShowTitle ? outEntry.counterShowTitle : '받은 도장판');
+  const dateTxt = stampSlotDateLabel(ref.date, ref.slot) || '날짜 미정';
+  openModal({
+    title: '⇄ 맞교환 거래',
+    body: `
+      <div class="tw-preview">⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount}</div>
+      <div class="tw-detail tw-form ex-form">
+        <div class="tw-detail-row"><span class="k">보낸 쪽 (나)</span><span class="v"><b>${esc(fromLabel)}</b> · ${isBoardGive ? '도장판 통째 1장' : `도장 ${giveCount}개`}</span></div>
+        <div class="tw-detail-row"><span class="k">받은 쪽 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
+        <div class="tw-detail-row"><span class="k">날짜</span><span class="v">${esc(dateTxt)}</span></div>
+        ${ref.note ? `<div class="tw-detail-row"><span class="k">메모</span><span class="v">${esc(ref.note)}</span></div>` : ''}
+      </div>
+      <p class="set-note" style="margin-top:10px">이 거래로 바뀌는 것은 도장판의 교환 표시뿐이에요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>`,
+    foot: '<button type="button" class="btn danger-soft" data-act="tdel">거래 전체 삭제</button>'
+      + '<button type="button" class="btn ghost" data-act="cancel">닫기</button>',
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="tdel"]').addEventListener('click', () => {
+        confirmDialog({
+          title: '맞교환 거래를 전체 취소할까요?',
+          message: `보낸 쪽의 <b>${isBoardGive ? '⇄ 교환으로 넘김 표시와 ' : ''}넘김 기록</b>과 받는 쪽에 적립된 교환 도장 <b>${takeCount}개</b>가 함께 지워져요.`
+            + '<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 그대로 남아요.',
+          confirmLabel: '전체 삭제',
+          danger: true,
+          onConfirm: async () => {
+            try {
+              await deleteExchangeTrade(tid);
+              closeModal();
+              renderAll();
+              toast('맞교환 거래를 전체 취소했어요.', '🗑️');
+            } catch (err) {
+              console.error(err);
+              toast('맞교환 거래를 지우지 못했어요.', '⚠️');
+            }
+          },
+        });
+      });
+    },
+  });
+}
+
+/* ⇄ 도장판 ↔ 도장 맞교환 만들기 모달 (보내는 판 boardId 에서 시작) */
+function openExchangeTradeSheet(boardId) {
+  const sendBoard = state.stamps.find((b) => b.id === boardId);
+  if (!sendBoard) return;
+  const sendLabel = boardDisplayLabels(stampBoardsForShow(sendBoard.showId, sendBoard.showTitle || '')).get(sendBoard.id) || sendBoard.title || '도장판';
+  const slotsMap = allBoardSlots();
+  const sendSlots = slotsMap.get(sendBoard.id) || [];
+  const sendFilled = sendSlots.filter(slotFilled).length;
+  const sendTraded = boardTradedOutOf(sendBoard);
+  /* 받을 후보 — 보내는 판을 뺀 모든 도장판 */
+  const others = state.stamps.filter((b) => b.id !== sendBoard.id).slice()
+    .sort((a, b) => String(a.showTitle || '').localeCompare(String(b.showTitle || ''), 'ko')
+      || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const labelByShow = new Map();
+  for (const b of others) {
+    const key = boardShowKey(b) || '';
+    if (!labelByShow.has(key)) {
+      labelByShow.set(key, boardDisplayLabels(others.filter((x) => (boardShowKey(x) || '') === key)));
+    }
+  }
+  const optionsHtml = others.map((b) => {
+    const lbl = (labelByShow.get(boardShowKey(b) || '') || new Map()).get(b.id) || b.title || '도장판';
+    const os = slotsMap.get(b.id) || [];
+    const f = os.filter(slotFilled).length;
+    const t = os.length || Math.max(1, Number(b.slots) || DEFAULT_SLOTS);
+    return `<option value="${esc(b.id)}">${esc(b.showTitle || '작품')} · ${esc(lbl)} (${f}/${t})</option>`;
+  }).join('');
+  const defGive = sendFilled > 0 ? sendFilled : 1;
+  let giveType = 'stamp';
+  let slotVal = '';
+  let giveN = defGive;
+  let takeM = 1;
+  openModal({
+    title: '⇄ 도장판 ↔ 도장 맞교환',
+    body: `
+      <p class="set-note">도장판과 도장을 서로 맞바꾼 기록이에요. 보낸 수와 받은 수가 달라도(예: 3 ↔ 1 · 판 1장 ↔ 도장 2개) 그대로 기록할 수 있어요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>
+      <div class="form ex-form tw-form">
+        <div class="field">
+          <label>보낼 쪽 (나) · <b>${esc(sendLabel)}</b></label>
+          <div class="tw-seg" role="group" aria-label="보낼 방식">
+            <button type="button" class="ex-chip is-on" data-tw-give="stamp" aria-pressed="true">도장 N개</button>
+            <button type="button" class="ex-chip" data-tw-give="board" aria-pressed="false">도장판 통째(1장)</button>
+          </div>
+          <div class="tw-row" id="twGiveRow">
+            <label for="twGiveN" class="tw-inline-lbl">보낼 도장</label>
+            <input type="number" id="twGiveN" min="0" max="30" inputmode="numeric" value="${defGive}" aria-label="보낼 도장 개수">
+            <span class="tw-unit">개</span>
+            <span class="tw-hint" id="twGiveHint">현재 적립 ${sendFilled}개</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="twToBoard">받을 쪽 (상대)</label>
+          <select id="twToBoard" class="field-select">
+            <option value="">도장판을 골라 주세요</option>
+            ${optionsHtml}
+            <option value="__new__">＋ 새 도장판 만들어 받기</option>
+          </select>
+          <div class="tw-newbox" id="twNewBox" hidden>
+            <div class="field-row">
+              <div class="field">
+                <label for="twNewShow">새 작품명</label>
+                <input type="text" id="twNewShow" autocomplete="off" spellcheck="false" maxlength="60" placeholder="작품명을 적어 주세요">
+              </div>
+              <div class="field">
+                <label for="twNewSlots">도장 칸 수</label>
+                <input type="number" id="twNewSlots" min="1" max="30" inputmode="numeric" value="${DEFAULT_SLOTS}">
+              </div>
+            </div>
+          </div>
+          <div class="tw-row">
+            <label for="twTakeM" class="tw-inline-lbl">받을 도장</label>
+            <input type="number" id="twTakeM" min="0" max="30" inputmode="numeric" value="1" aria-label="받을 도장 개수">
+            <span class="tw-unit">개</span>
+            <span class="tw-hint" id="twTakeHint"></span>
+          </div>
+        </div>
+        <div class="tw-preview" id="twPreview" role="status" aria-live="polite">⇄ 보냄 ${defGive} ↔ 받음 1</div>
+        <div class="field">
+          <label for="twDate">교환 날짜</label>
+          <input type="date" id="twDate" value="${todayISO()}">
+        </div>
+        <div class="field">
+          <label>회차 구분</label>
+          <div class="ex-slot-chips" role="group" aria-label="회차 구분">
+            ${EXCHANGE_SLOTS.map((v) => `<button type="button" class="ex-chip${slotVal === v ? ' is-on' : ''}" data-tw-slot="${v}" aria-pressed="${slotVal === v ? 'true' : 'false'}">${v || '없음'}</button>`).join('')}
+          </div>
+        </div>
+        <div class="field">
+          <label for="twNote">메모</label>
+          <input type="text" id="twNote" maxlength="80" placeholder="예: 윌삼 3개 ↔ 브넘 1개 · 엽서 교환">
+        </div>
+      </div>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + '<button type="button" class="btn primary" data-act="save">맞교환 기록</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const toSel = $('#twToBoard', bodyEl);
+      const newBox = $('#twNewBox', bodyEl);
+      const giveRow = $('#twGiveRow', bodyEl);
+      const giveInput = $('#twGiveN', bodyEl);
+      const takeInput = $('#twTakeM', bodyEl);
+      const giveHint = $('#twGiveHint', bodyEl);
+      const takeHint = $('#twTakeHint', bodyEl);
+      const preview = $('#twPreview', bodyEl);
+      if (!others.length) {
+        toSel.value = '__new__';
+      }
+      const readNums = () => {
+        if (giveType === 'board') return { g: 1, m: clamp(takeInput ? takeInput.value : 1, 0, 30) };
+        return { g: clamp(giveInput ? giveInput.value : 0, 0, 30), m: clamp(takeInput ? takeInput.value : 0, 0, 30) };
+      };
+      const toTitleNow = () => {
+        const v = toSel ? toSel.value : '';
+        if (v === '__new__') return (($('#twNewShow', bodyEl) || {}).value || '').trim();
+        const b = state.stamps.find((x) => x.id === v);
+        return b ? (b.showTitle || b.title || '도장판') : '';
+      };
+      const toEmptyNow = () => {
+        const v = toSel ? toSel.value : '';
+        if (v === '__new__') return clamp(($('#twNewSlots', bodyEl) || {}).value, 1, 30);
+        const b = state.stamps.find((x) => x.id === v);
+        if (!b) return null;
+        const os = allBoardSlots().get(b.id) || [];
+        return Math.max(0, (os.length || Math.max(1, Number(b.slots) || DEFAULT_SLOTS)) - os.filter(slotFilled).length);
+      };
+      const paint = () => {
+        const v = toSel ? toSel.value : '';
+        if (newBox) newBox.hidden = v !== '__new__';
+        if (giveRow) giveRow.hidden = giveType === 'board';
+        if (giveHint) giveHint.textContent = giveType === 'board' ? '도장판 통째 1장' : `현재 적립 ${sendFilled}개`;
+        const nums = readNums();
+        const title = toTitleNow();
+        if (takeHint) {
+          const empty = toEmptyNow();
+          takeHint.textContent = empty == null ? '' : (v === '__new__' ? `새 도장판 ${empty}칸` : `빈 칸 ${empty}개`);
+        }
+        if (preview) {
+          const ratio = `⇄ 보냄 ${nums.g} ↔ 받음 ${nums.m}${title ? ` (${title})` : ''}`;
+          preview.textContent = giveType === 'board' ? `${ratio} · 도장판 통째` : ratio;
+        }
+      };
+      bodyEl.querySelectorAll('[data-tw-give]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.twGive === 'board' ? 'board' : 'stamp';
+          if (next === 'board' && sendTraded) {
+            toast('이미 `⇄ 교환으로 넘김`으로 표시된 도장판이에요. 먼저 기존 거래를 취소해 주세요.', '⚠️');
+            return;
+          }
+          if (giveType === 'stamp' && giveInput) giveN = clamp(giveInput.value, 0, 30);
+          giveType = next;
+          bodyEl.querySelectorAll('[data-tw-give]').forEach((x) => {
+            const on = x === btn;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          if (giveInput && giveType === 'stamp') giveInput.value = String(giveN);
+          paint();
+        });
+      });
+      bodyEl.querySelectorAll('[data-tw-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          slotVal = btn.dataset.twSlot || '';
+          bodyEl.querySelectorAll('[data-tw-slot]').forEach((x) => {
+            const on = x === btn;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        });
+      });
+      [toSel, giveInput, takeInput, $('#twNewShow', bodyEl), $('#twNewSlots', bodyEl)].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('input', paint);
+        el.addEventListener('change', paint);
+      });
+      paint();
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        const date = String(($('#twDate', bodyEl) || {}).value || '').trim();
+        const note = String(($('#twNote', bodyEl) || {}).value || '').trim().slice(0, 80);
+        const toVal = toSel ? toSel.value : '';
+        const nums = readNums();
+        const giveCount = giveType === 'board' ? 1 : nums.g;
+        const takeCount = nums.m;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('교환 날짜를 골라 주세요.', '📅'); return; }
+        if (!toVal) { toast('받을 도장판을 골라 주세요.', '🎟️'); return; }
+        if (giveType === 'board' && sendTraded) { toast('이미 `⇄ 교환으로 넘김`으로 표시된 도장판이에요.', '⚠️'); return; }
+        if (giveCount <= 0 && takeCount <= 0) { toast('보내거나 받을 도장을 1개 이상 정해 주세요.', '⇄'); return; }
+        let newShowTitle = '';
+        let newSlots = clamp(($('#twNewSlots', bodyEl) || {}).value, 1, 30);
+        if (toVal === '__new__') {
+          newShowTitle = String(($('#twNewShow', bodyEl) || {}).value || '').trim();
+          if (!newShowTitle) { toast('새 도장판의 작품명을 적어 주세요.', '🎭'); return; }
+          if (takeCount <= 0 && giveType !== 'board') { /* 도장 0개여도 새 판은 만들 수 있음 */ }
+        }
+        btn.disabled = true;
+        try {
+          const now = new Date().toISOString();
+          const tradeId = `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          const freshSend = state.stamps.find((b) => b.id === sendBoard.id) || sendBoard;
+          let toBoardRow = null;
+          if (toVal === '__new__') {
+            const show = await ensureShowForTitle(newShowTitle, {});
+            toBoardRow = {
+              id: newId('stamp'), showId: show.id, showTitle: show.title, title: `${show.title} 도장판`,
+              slots: newSlots, slotRule: 'show', milestones: [], benefitUses: {}, used: [], usedCount: {},
+              skip: [], assigned: [], image: null, exchangeStamps: [], createdAt: now, updatedAt: now,
+            };
+          } else {
+            toBoardRow = state.stamps.find((b) => b.id === toVal);
+            if (!toBoardRow) { toast('받을 도장판을 찾지 못했어요.', '⚠️'); btn.disabled = false; return; }
+          }
+          const toShowTitle = toBoardRow.showTitle || toBoardRow.title || '도장판';
+          const sendShowTitle = freshSend.showTitle || freshSend.title || '도장판';
+          const outEntry = {
+            id: newId('ex'), date, slot: slotVal, note, createdAt: now,
+            direction: 'out', targetType: giveType === 'board' ? 'board' : 'stamp', tradeId,
+            counterBoardId: toBoardRow.id, counterShowTitle: toShowTitle, giveCount, takeCount,
+          };
+          const sendNext = { ...freshSend, exchangeStamps: [...exchangeStampsOf(freshSend), outEntry], updatedAt: now };
+          if (giveType === 'board') {
+            sendNext.tradedOut = { tradeId, date, note, toShowTitle, toBoardId: toBoardRow.id, giveCount, takeCount, createdAt: now };
+          }
+          const inEntries = Array.from({ length: takeCount }, () => ({
+            id: newId('ex'), date, slot: slotVal, note, createdAt: now,
+            direction: 'in', targetType: 'stamp', tradeId,
+            counterBoardId: freshSend.id, counterShowTitle: sendShowTitle, giveCount, takeCount,
+          }));
+          const toNext = { ...toBoardRow, exchangeStamps: [...exchangeStampsOf(toBoardRow), ...inEntries], updatedAt: now };
+          await db.put('stamps', toNext);
+          await db.put('stamps', sendNext);
+          stampPlanCache = null;
+          await loadAll();
+          closeModal();
+          renderAll();
+          toast(`⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount} 맞교환을 기록했어요.`, '⇄');
+        } catch (err) {
+          console.error(err);
+          toast('맞교환을 저장하지 못했어요.', '⚠️');
           btn.disabled = false;
         }
       });
@@ -7373,8 +7800,9 @@ function computeStampPlan() {
         slots[i] = { n: i + 1, rec: u.rec, seatIdx: u.seatIdx, seat: u.seat, part: u.part, partTotal: u.partTotal };
       });
       /* 188차 — 실제 도장 뒤 남은 빈 칸에 `교환` 도장(board.exchangeStamps)을 날짜 순으로 채운다.
-         관극 기록(state.records)과는 별개라 여기서만 합쳐 보여 준다. */
-      const exList = exchangeStampsOf(b).slice().sort(exchangeStampSort);
+         관극 기록(state.records)과는 별개라 여기서만 합쳐 보여 준다.
+         v3 · 42차 — 보낸(out) 기록은 내 도장판 빈 칸을 차지하지 않는다('in' 만 채움). */
+      const exList = exchangeInStampsOf(b).slice().sort(exchangeStampSort);
       let exIdx = 0;
       for (let i = 0; i < slots.length && exIdx < exList.length; i += 1) {
         if (slots[i].rec) continue;
@@ -8928,8 +9356,10 @@ function renderStampsPanel() {
     const total = slots.length;
     const rule = stampRuleOf(board);
     const exList = exchangeStampsOf(board).slice().sort(exchangeStampSort);
+    const exInList = exList.filter((x) => x.direction !== 'out');
+    const tradedOut = boardTradedOutOf(board);
     const exShown = slots.filter((s) => s.exchange).length;
-    const exOverflow = exList.length - exShown;
+    const exOverflow = exInList.length - exShown;
     /* 112차 — 이 도장판에 더블·트리플 적립 이벤트로 자동 2·3개 찍힌 회차가 있으면 짧은 안내를 붙인다 */
     const autoLabels = [];
     for (const st of plan.statusByRec.values()) {
@@ -8965,8 +9395,28 @@ function renderStampsPanel() {
       }
       return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
     }).join('');
-    const exListHTML = exList.length
-      ? `<div class="sb-ex-list" aria-label="교환 도장 목록">${exList.map((ex) => `<button type="button" class="sb-ex-item" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"><b>⇄ ${esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정')}</b>${ex.note ? ` ${esc(ex.note)}` : ''}</button>`).join('')}</div>`
+    /* v3 · 42차 — 교환 목록: 받음은 기존 금색, 보냄(out)·맞교환 거래는 차분한 점선 회색 + 비율 */
+    const exItems = [];
+    const seenTradeIn = new Set();
+    for (const ex of exList) {
+      const exDateTxt = esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정');
+      const ratio = exchangeTradeRatioText(ex);
+      if (ex.direction === 'out') {
+        const boardWhole = ex.targetType === 'board';
+        exItems.push(`<button type="button" class="sb-ex-item out" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>⇄ 넘김 ${exDateTxt}${boardWhole ? ' · 도장판 통째' : ''}</b>${ratio ? ` <span class="sb-ex-ratio">${esc(ratio)}</span>` : ''}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
+        continue;
+      }
+      if (ex.tradeId) {
+        if (seenTradeIn.has(ex.tradeId)) continue;
+        seenTradeIn.add(ex.tradeId);
+        const cnt = exInList.filter((x) => x.tradeId === ex.tradeId).length;
+        exItems.push(`<button type="button" class="sb-ex-item trade" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" data-trade-id="${esc(ex.tradeId)}"><b>⇄ ${exDateTxt}${cnt > 1 ? ` ×${cnt}` : ''}</b>${ratio ? ` <span class="sb-ex-ratio">${esc(ratio)}</span>` : ''}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
+        continue;
+      }
+      exItems.push(`<button type="button" class="sb-ex-item" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"><b>⇄ ${exDateTxt}</b>${ex.note ? ` ${esc(ex.note)}` : ''}</button>`);
+    }
+    const exListHTML = exItems.length
+      ? `<div class="sb-ex-list" aria-label="교환 도장 목록">${exItems.join('')}</div>`
       : '';
     const exOverflowNote = exOverflow > 0
       ? `<div class="sb-ex-note">⇄ 교환 도장 ${exOverflow}개는 빈 칸이 없어 아직 표시되지 않아요 — 새 도장판을 발급하거나 수정에서 칸 수를 늘려 주세요.</div>`
@@ -9015,12 +9465,19 @@ function renderStampsPanel() {
       }).join('');
 
     const label = labels.get(board.id) || board.title || '도장판';
+    const tradedBadge = tradedOut
+      ? `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환으로 넘김</button>`
+      : '';
+    const tradedLine = tradedOut
+      ? `<div class="sb-traded-line">⇄ ${esc(tradedOut.toShowTitle || '상대 도장판')}에 넘김 · 보냄 ${tradedOut.giveCount} ↔ 받음 ${tradedOut.takeCount}${tradedOut.date ? ` · ${esc(stampSlotDateLabel(tradedOut.date, ''))}` : ''}</div>`
+      : '';
 
-    return `<div class="stamp-board-part" data-board="${esc(board.id)}">
+    return `<div class="stamp-board-part${tradedOut ? ' is-traded' : ''}" data-board="${esc(board.id)}">
       <div class="sb-head">
         <div>
-          <div class="sb-title">🎟️ ${esc(label)}</div>
+          <div class="sb-title">🎟️ ${esc(label)}${tradedBadge}</div>
           <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''} · ${esc(stampRuleLabel(rule))}</div>
+          ${tradedLine}
         </div>
         <span class="sb-count">${filled} / ${total}</span>
       </div>
@@ -9033,6 +9490,7 @@ function renderStampsPanel() {
            (board.noticeId · boardNoticeView · openRevisitBenefitSheet · 혜택 자동 추출 로직은 그대로 유지) */ ''}
       <div class="sb-actions">
         <button type="button" class="btn soft sm" data-ex-add="${esc(board.id)}">＋ 교환 도장</button>
+        <button type="button" class="btn soft sm" data-ex-trade="${esc(board.id)}">⇄ 판↔도장 교환</button>
         <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
         <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
         <button type="button" class="btn danger-soft sm" data-board-del="${esc(board.id)}">삭제</button>
@@ -20530,8 +20988,24 @@ function bindPanelActions() {
       /* 188차 — 교환 도장: 추가 버튼 · 채워진 [교환] 칸/목록 탭 → 메모 확인·수정·삭제 */
       const exAdd = ev.target.closest('[data-ex-add]');
       if (exAdd) { openExchangeSheet(exAdd.dataset.exAdd); return; }
+      /* v3 · 43차 — 도장판 ↔ 도장 비대칭 맞교환: 시작 버튼 · 넘김 배지 · 거래 항목은 거래 상세로 */
+      const exTrade = ev.target.closest('[data-ex-trade]');
+      if (exTrade) { openExchangeTradeSheet(exTrade.dataset.exTrade); return; }
+      const tradedBadge = ev.target.closest('[data-traded-badge]');
+      if (tradedBadge) {
+        const tb = state.stamps.find((b) => b.id === tradedBadge.dataset.tradedBadge);
+        const t = boardTradedOutOf(tb);
+        if (t) openTradeDetailSheet(t.tradeId);
+        return;
+      }
       const exSlot = ev.target.closest('[data-ex-stamp]');
-      if (exSlot) { openExchangeSheet(exSlot.dataset.exBoard, exSlot.dataset.exStamp); return; }
+      if (exSlot) {
+        const eb = state.stamps.find((b) => b.id === exSlot.dataset.exBoard);
+        const ee = eb ? exchangeStampsOf(eb).find((x) => x.id === exSlot.dataset.exStamp) : null;
+        if (ee && ee.tradeId) openTradeDetailSheet(ee.tradeId);
+        else openExchangeSheet(exSlot.dataset.exBoard, exSlot.dataset.exStamp);
+        return;
+      }
       const slot = ev.target.closest('[data-rec]');
       if (slot && slot.dataset.rec) { openDetail(slot.dataset.rec); return; }
       const card = ev.target.closest('[data-board-card]');
@@ -21089,8 +21563,14 @@ window.YMB = {
   benefitSummaryFor,
   seatShortLabel,
   exchangeStampsOf,
+  exchangeInStampsOf,
+  boardTradedOutOf,
   saveExchangeStamps,
   openExchangeSheet,
+  openExchangeTradeSheet,
+  openTradeDetailSheet,
+  deleteExchangeTrade,
+  exchangeTradeInfo,
   stampSessionDnLabel,
   stampSlotDateLabel,
   /* 194차 — 재관람 혜택 할인권 1매 단위 수령·사용·유효기간 (검증용 손잡이) */

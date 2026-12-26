@@ -5003,6 +5003,46 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
 }
 .ex-chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .ex-form { margin-top: 10px; }
+/* v3 · 43차 — 도장판 ↔ 도장 비대칭(N↔M) 맞교환 */
+.sb-ex-item.out {
+  background: var(--surface-2); border-style: dashed; border-color: var(--border-strong);
+  color: var(--text-sub);
+}
+.sb-ex-item.out b { color: var(--text-sub); }
+.sb-ex-item.trade { border-style: dashed; }
+.sb-ex-ratio { font-weight: 700; font-size: 10.5px; color: var(--text-muted); }
+.sb-traded-badge {
+  appearance: none; display: inline-flex; align-items: center; gap: 2px;
+  margin-left: 6px; padding: 2px 7px 2.5px; border-radius: 999px;
+  border: 1px dashed var(--border-strong); background: var(--surface-2); color: var(--text-sub);
+  font-family: inherit; font-size: 9.5px; font-weight: 800; line-height: 1.3; vertical-align: middle;
+  cursor: pointer; white-space: nowrap;
+}
+.sb-traded-line { font-size: 10.5px; font-weight: 700; color: var(--text-muted); line-height: 1.45; overflow-wrap: anywhere; }
+.tw-form .tw-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.tw-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tw-row[hidden] { display: none; }
+.tw-inline-lbl { font-size: 11.5px; font-weight: 800; color: var(--text-sub); }
+.tw-row input[type="number"] {
+  width: 68px; height: 38px; padding: 6px 8px; font-size: 13px; font-weight: 800;
+  border-radius: 10px; text-align: center;
+}
+.tw-unit { font-size: 11.5px; font-weight: 700; color: var(--text-sub); }
+.tw-hint { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+.tw-preview {
+  margin-top: 2px; padding: 7px 10px; border-radius: 10px;
+  background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  color: var(--gold); font-size: 12px; font-weight: 800; text-align: center; overflow-wrap: anywhere;
+}
+.tw-newbox { margin-top: 6px; }
+.tw-newbox[hidden] { display: none; }
+.tw-detail { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.tw-detail-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 6px 9px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+}
+.tw-detail-row .k { font-size: 10.5px; font-weight: 800; color: var(--text-muted); flex: 0 0 auto; }
+.tw-detail-row .v { font-size: 12px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 
 /* 좌석별 혜택 수령 체크 ○ / ✓ / ⇄ */
 .bc-checks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
