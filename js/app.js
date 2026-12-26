@@ -4156,6 +4156,13 @@ function openDetail(id) {
     title: '관극 카드',
     wide: true,
     body: `
+      <button type="button" class="detail-link" data-act="showinfo">
+        <span>🔗 공연정보 연동
+          <span class="dl-sub">공식 이벤트·회차·출연진을 보고 관람 예정으로 담아요</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+
       <div class="detail-hero">
         ${posterUrl
           ? `<img class="detail-poster${rec.status === 'planned' ? ' is-planned' : ''}" src="${posterUrl}" alt="${esc(rec.showTitle)} 포스터">`
@@ -4187,13 +4194,6 @@ function openDetail(id) {
           ? '<button type="button" class="btn ghost sm" data-act="seatimg">💺 좌석표 보기</button>'
           : '<button type="button" class="btn soft sm" data-photo-add="seat">💺 좌석표 등록</button>'}
       </div>
-
-      <button type="button" class="detail-link" data-act="showinfo">
-        <span>🔗 공연정보 연동
-          <span class="dl-sub">공식 이벤트·회차·출연진을 보고 관람 예정으로 담아요</span>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
 
       <div class="card-sec">
         <div class="card-sec-head">
