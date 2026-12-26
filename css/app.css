@@ -3565,22 +3565,6 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .seat-dot.v4 { background: var(--visit4-bg); }
 .seat-dot.soon-ring { background: var(--surface); box-shadow: inset 0 0 0 2px var(--seat-soon-ring); }
 .seat-dot.empty { background: var(--surface-2); border: 1px solid var(--border-strong); }
-/* v3 · 47차 — 같은 좌석 2회 이상 관람: 좌석 우상단 미니 숫자 배지(클릭을 막지 않는다) */
-.seat-cnt {
-  position: absolute; top: -4px; right: -4px; z-index: 4;
-  min-width: 11px; height: 11px; padding: 0 2px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 999px; background: #1e2d78; color: #fff;
-  border: 1.5px solid var(--surface);
-  font-size: 7px; font-weight: 900; font-style: normal; line-height: 1; letter-spacing: 0;
-  pointer-events: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-}
-.seat-arc > .seat-cnt { transform: rotate(calc(-1 * var(--seat-rot, 0deg))); }
-/* 작은 좌석(직사각 13px·곡선 15px)은 배지도 한 단계 작게 해 좌석 번호를 덜 가릴게 한다 */
-.seat-box > .seat-cnt, .seat-arc > .seat-cnt {
-  min-width: 8px; height: 8px; padding: 0 1px; top: -4px; right: -4px;
-  border-width: 1px; font-size: 5.6px;
-}
 .seatmap-hint { font-size: 10px; color: var(--text-muted); line-height: 1.5; margin: 2px 2px 0; padding: 0 2px; }
 .seatmap-body.generic { padding: 2px; }
 .seat-key-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }

@@ -18801,7 +18801,9 @@ function renderSeatMap(recs) {
 
 /* v3 · 47차 — 좌석 하나에 몇 회 앉았는지(1~4단계 색)와 관람 예정이 섞였는지.
    marks 의 한 항목은 { kind, recs, hasSoon } 이다. hasSoon 이 없는 옛 형태도
-   recs 의 날짜(또는 kind)로 같은 뜻을 읽는다. */
+   recs 의 날짜(또는 kind)로 같은 뜻을 읽는다.
+   v3 · 48차 — 좌석 우상단 숫자 배지(`seat-cnt`)는 해나님 지시로 뺐다(4단계 색 +
+   예정 금색 테두리 + `data-cnt`·aria·title 의 횟수만 남긴다). */
 function seatVisitInfo(mark, label) {
   if (!mark) return null;
   const recs = Array.isArray(mark.recs) ? mark.recs : [];
@@ -18810,9 +18812,8 @@ function seatVisitInfo(mark, label) {
     ? !!mark.hasSoon
     : (recs.length ? recs.some((r) => String((r && r.date) || '') >= todayISO()) : mark.kind === 'soon');
   const cls = `v${Math.min(4, count)}${soon ? ' has-soon' : ''}`;
-  const badge = count >= 2 ? `<em class="seat-cnt" aria-hidden="true">${count}</em>` : '';
   const aria = `${label} · ${count}회${soon ? ' · 예정 포함' : ''}`;
-  return { count, soon, cls, badge, aria };
+  return { count, soon, cls, aria };
 }
 
 /* 45차 — 배치도 HTML 만들기 (좌석표 탭·극장 배치도 모달이 함께 쓴다)
@@ -18846,7 +18847,7 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
       }
       if (!mark) return `<span class="seat-g" style="${style}" aria-hidden="true">${inner}</span>`;
       const info = seatVisitInfo(mark, label);
-      return `<button type="button" class="seat-g ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${style}">${inner}${info.badge}</button>`;
+      return `<button type="button" class="seat-g ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${style}">${inner}</button>`;
     }).join('');
     /* v3 · 33차 — 구역 이름이 한 글자(A·B·C)일 때만 뒤에 '구역'을 붙인다(1F A·테이블석·2층처럼 이미 이름인 구역은 그대로) */
     const zoneTexts = grid.zoneLabels.map((z) => z.text.replace(/구역$/, ''));
@@ -18885,7 +18886,7 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
         return `<span class="seat-arc" style="${pos}" aria-hidden="true">${inner}</span>`;
       }
       const info = seatVisitInfo(mark, label);
-      return `<button type="button" class="seat-arc ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${posRot}">${inner}${info.badge}</button>`;
+      return `<button type="button" class="seat-arc ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${posRot}">${inner}</button>`;
     }).join('');
     return `
       <div class="seatmap-floor">
@@ -18921,7 +18922,7 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
         return `<span class="seat-box" aria-hidden="true">${cell.num}</span>`;
       }
       const info = seatVisitInfo(mark, label);
-      return `<button type="button" class="seat-box ${info.cls}" data-seat="${esc(key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}">${cell.num}${info.badge}</button>`;
+      return `<button type="button" class="seat-box ${info.cls}" data-seat="${esc(key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}">${cell.num}</button>`;
     }).join('');
     return `<div class="seat-row"><span class="seat-row-label">${esc(rowText(row.label))}</span>${cells}<span class="seat-row-label">${esc(rowText(row.label))}</span></div>`;
   }).join('')}
@@ -22009,7 +22010,7 @@ window.YMB = {
   /* 4단계 — 지출·좌석표·정산 이미지 */
   settleModel: seatSettleModel,
   seatSettleModel,
-  /* v3 · 47차 — 좌석표 관람 횟수 4단계 색·배지·예정 테두리 (검증용 손잡이) */
+  /* v3 · 47차 — 좌석표 관람 횟수 4단계 색·예정 테두리 (48차에 숫자 배지 제거 · 검증용 손잡이) */
   seatMapHTML,
   seatVisitInfo,
   renderSettlePNG,
