@@ -3538,7 +3538,7 @@ function openDetail(id) {
 
       <div class="card-sec">
         <div class="card-sec-head">
-          <span class="card-sec-title">🎟️ 도장판 적립</span>
+          <span class="card-sec-title">💮 도장판 적립</span>
           <button type="button" class="btn ghost sm" data-act="board">${board ? '도장판 보기' : '도장판 만들기'}</button>
         </div>
         <div id="detailBoardBox">${detailBoardBoxHTML(rec, showRefId)}</div>
@@ -8750,7 +8750,7 @@ function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labe
       ${boardPick ? `<label class="sm-field"><span class="sm-flabel">도장판</span>${boardPick}</label>` : ''}
     </div>
     ${showPending ? `<div class="sm-pending">
-      <span class="sm-pending-note">🎟️ 남은 도장 <b>${pendingCount}개</b></span>
+      <span class="sm-pending-note">💮 남은 도장 <b>${pendingCount}개</b></span>
       <div class="sm-pending-acts">
         <button type="button" class="btn soft sm" data-sm-carry-new>🆕 새 도장판 발급해서 이어 적립</button>
         ${otherBoards.length ? `<select class="sm-carry-pick" data-sm-carry-pick aria-label="기존 다른 도장판에 이어 적립">
@@ -8781,7 +8781,7 @@ function stampRecordBlockHTML(rec, { boards, labels, plan, withHeader = false })
     : '';
   return `<div class="sm-rec" data-sm-rec="${esc(rec.id)}">
     ${header}
-    ${pendingTotal > 0 ? `<div class="sm-pending-badge">🎟️ 남은 도장 ${pendingTotal}개</div>` : ''}
+    ${pendingTotal > 0 ? `<div class="sm-pending-badge">💮 남은 도장 ${pendingTotal}개</div>` : ''}
     <div class="sm-seats">${rows}</div>
   </div>`;
 }
@@ -9536,7 +9536,7 @@ function renderStampsPanel() {
     return `<div class="stamp-board-part${tradedOut ? ' is-traded' : ''}" data-board="${esc(board.id)}">
       <div class="sb-head">
         <div>
-          <div class="sb-title">🎟️ ${esc(label)}${tradedBadge}</div>
+          <div class="sb-title">💮 ${esc(label)}${tradedBadge}</div>
           <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''} · ${esc(stampRuleLabel(rule))}</div>
           ${tradedLine}
         </div>
@@ -9627,7 +9627,7 @@ function focusBoard(boardId) {
   });
 }
 
-/* ── 관극 카드의 `🎟️ 도장판 적립` 칸 ─────────────────────────────────
+/* ── 관극 카드의 `💮 도장판 적립` 칸 ─────────────────────────────────
    75차 — 도장판 진행 막대. 94차 — 좌석별로 적립/제외·적립 수·도장판을 바로 바꾼다. */
 function detailBoardBoxHTML(rec, showId) {
   const boards = stampBoardsForShow(showId, (rec && rec.showTitle) || '');
@@ -9953,7 +9953,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           <label>도장판 이미지 (선택)</label>
           <div class="poster-row">
             <label class="poster-pick" for="boardFile" aria-label="도장판 이미지 ${imageUrl ? '바꾸기' : '등록'}">
-              ${imageUrl ? `<img src="${imageUrl}" alt="도장판 미리보기">` : '<span aria-hidden="true">🎟️</span><span>이미지<br>등록</span>'}
+              ${imageUrl ? `<img src="${imageUrl}" alt="도장판 미리보기">` : '<span aria-hidden="true">💮</span><span>이미지<br>등록</span>'}
             </label>
             <div class="poster-side">
               <p class="field-hint" style="margin:0">공식 도장판·혜택 안내 이미지를 올려 두면 카드에서 크게 볼 수 있어요.</p>
@@ -10252,7 +10252,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         const src = picked ? (noticeImageList(picked)[0] || '') : '';
         tile.innerHTML = src
           ? `<img src="${esc(src)}" alt="재관람 공지 이미지 미리보기"><span class="poster-auto-tag">📌 자동</span>`
-          : '<span aria-hidden="true">🎟️</span><span>이미지<br>등록</span>';
+          : '<span aria-hidden="true">💮</span><span>이미지<br>등록</span>';
       }
       function renderNoticeEditor() {
         if (!nbSlot) return;
@@ -13193,6 +13193,8 @@ function refreshFavoriteUI() {
     }
   }
   if (state.showPage && !els.showPage.hidden) updateShowPageFavButton();
+  /* v3 · 46차 — 🎟️ 티켓팅 스케줄러 시트가 열려 있으면 별표·필터 숫자도 바로 맞춘다 */
+  if (!els.overlay.hidden && $('#tkDays')) renderTicketingList();
   /* 186차 — 달력 아래 일정 요약 카드 · 관극 카드의 별도 즉시 맞춘다(양방향 동기화) */
   document.querySelectorAll('button[data-fav-show]').forEach(syncFavStarButton);
 }
@@ -20986,6 +20988,419 @@ function bindSightEvents() {
   });
 }
 
+/* ══ v3 · 46차 — 🎟️ 2주 티켓팅 스케줄러 ══════════════════════════════
+   공용 DB(catalog/shows.json)의 이벤트 중 **실제 티켓오픈 일정만** 골라
+   오늘부터 14일(today ~ today+13)을 날짜별로 보여 준다.
+   · 제외: 할인·타임세일·조기예매 할인·수험생·패키지·후기/리뷰 이벤트 등(오픈 자체가 아닌 것),
+     대상 공연 기간만 잡힌 15~30일짜리 이벤트(오픈일은 timeText 에서 따로 읽는다 → 오탐 0).
+   · 시각은 `timeText` 의 실제 오픈 날짜·시각을 파싱(선예매·사전인증·일반예매 분리).
+   · 같은 작품·같은 날짜의 오픈 공지 + 캐스팅 스케줄 동반 공지는 한 카드로 합친다. */
+const TICKETING_DAYS = 14;
+const TICKETING_POS_RE = /(티켓\s*오픈|티켓오픈|ticket\s*open|선\s*예매|사전\s*인증|일반\s*예매|추가\s*좌석|추가좌석|예매\s*오픈|추가\s*티켓\s*오픈)/i;
+const TICKETING_NEG_RE = /(할인|타임\s*세일|타임세일|특가|얼리버드|수험생|패키지|포토타임|굿즈|후기|리뷰|개막\s*기념|개막기념|오픈\s*기념|변경\s*안내|연기|추후\s*공지|오픈\s*리허설|오픈\s*스테이지|무대인사|증정|커튼콜)/i;
+const TICKETING_SCHEDULE_RE = /(캐스팅\s*스케줄|캐스트\s*스케줄|스케줄\s*(?:포함|첨부|안내|공개))/;
+const TICKETING_SKIP_SEG_RE = /^\s*(?:대상|오픈\s*회차|오픈\s*기간|공연\s*기간|적용|무통장)/;
+const ticketingState = { filter: 'all', hideEmpty: false, expanded: new Set(), items: [], today: '' };
+
+function ticketingISO(year, month, day, baseIso) {
+  const base = parseISO(baseIso) || new Date();
+  let y = Number(year);
+  if (!y) {
+    y = base.getFullYear();
+    const bm = base.getMonth() + 1;
+    if (month < bm - 6) y += 1;
+    else if (month > bm + 6) y -= 1;
+  }
+  if (!(month >= 1 && month <= 12 && day >= 1 && day <= 31)) return '';
+  const dt = new Date(y, month - 1, day);
+  if (dt.getFullYear() !== y || dt.getMonth() !== month - 1 || dt.getDate() !== day) return '';
+  return `${y}-${pad2(month)}-${pad2(day)}`;
+}
+
+/* 날짜 뒤에 붙은 시각/HH:MM → 'HH:MM' (오전·오후·시·분) */
+function ticketingClock(text) {
+  const m = String(text || '').match(/(오전|오후)?\s*(\d{1,2})\s*(?::|시)\s*(\d{1,2})?/);
+  if (!m) return '';
+  let h = Number(m[2]);
+  const mi = Number(m[3] || 0);
+  const ap = m[1] || '';
+  if (!Number.isFinite(h) || mi > 59 || h > 23) return '';
+  if (ap === '오후' && h < 12) h += 12;
+  if (ap === '오전' && h === 12) h = 0;
+  if (h > 23) return '';
+  return `${pad2(h)}:${pad2(mi)}`;
+}
+
+/* 문맥/구간에서 오픈 구분 배지 읽기 — 없으면 '' */
+function ticketingLabelOf(ctx) {
+  const t = String(ctx || '');
+  if (/사전\s*인증/.test(t)) return '사전인증';
+  if (/선\s*예매/.test(t)) return '선예매';
+  if (/일반\s*예매|일반예매/.test(t)) return '일반예매';
+  if (/추가\s*좌석|추가\s*오픈/.test(t)) return '추가좌석';
+  return '';
+}
+
+/* 이벤트 timeText → [{ date, time, label }] — 선예매·일반예매·사전인증을 날짜별로 나눈다
+   예: "12/29(화) 선예매 12:00~14:00 (예스24 단독) · 일반예매 16:00"
+   → 날짜 없는 뒤 구간은 바로 앞 날짜(또는 dateStart)를 이어받아 16:00 일반예매로 분리 */
+function ticketingParseTimes(ev) {
+  const text = String((ev && ev.timeText) || '').trim();
+  if (!text) return [];
+  const baseIso = String((ev && (ev.dateStart || (Array.isArray(ev.dates) && ev.dates[0]))) || '');
+  const out = [];
+  let lastIso = '';
+  for (const rawSeg of text.split(/[·•\n]/)) {
+    const seg = rawSeg.trim();
+    if (!seg || TICKETING_SKIP_SEG_RE.test(seg)) continue;
+    const re = /(20\d{2})[-./](\d{1,2})[-./](\d{1,2})|(?<!\d)(\d{1,2})[/.](\d{1,2})(?!\d)/g;
+    let m;
+    let foundDate = false;
+    while ((m = re.exec(seg))) {
+      const iso = m[1]
+        ? ticketingISO(m[1], Number(m[2]), Number(m[3]), baseIso)
+        : ticketingISO(0, Number(m[4]), Number(m[5]), baseIso);
+      if (!iso) continue;
+      foundDate = true;
+      lastIso = iso;
+      const tail = seg.slice(m.index + m[0].length, m.index + m[0].length + 24);
+      const time = ticketingClock(tail);
+      if (!time) continue;
+      const ctx = seg.slice(Math.max(0, m.index - 12), m.index + m[0].length + 14);
+      out.push({ date: iso, time, label: ticketingLabelOf(ctx) || '오픈' });
+    }
+    if (!foundDate) {
+      const time = ticketingClock(seg);
+      const label = ticketingLabelOf(seg);
+      const date = lastIso || (/^\d{4}-\d{2}-\d{2}$/.test(baseIso) ? baseIso : '');
+      if (time && label && date) out.push({ date, time, label });
+    }
+  }
+  return out;
+}
+
+/* 이벤트 하나 → 티켓오픈 일정 목록(아니면 빈 배열) */
+function ticketingEventEntries(ev) {
+  const title = String((ev && ev.title) || '');
+  if (!title || !TICKETING_POS_RE.test(title) || TICKETING_NEG_RE.test(title)) return [];
+  const dates = (Array.isArray(ev.dates) ? ev.dates : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  let entries = ticketingParseTimes(ev);
+  if (!entries.length) {
+    const start = ev.dateStart || dates[0] || '';
+    const end = ev.dateEnd || dates[dates.length - 1] || '';
+    const a = parseISO(start);
+    const b = parseISO(end);
+    const spanDays = (a && b) ? Math.round((b - a) / 86400000) : 0;
+    /* 오픈 날짜를 못 찾았으면 1~2일짜리 이벤트만 그 날짜로 인정한다(기간만 잡힌 긴 이벤트 오탐 방지) */
+    if (spanDays > 1) return [];
+    entries = (dates.length ? dates : [start]).filter(Boolean).map((d) => ({ date: d, time: '', label: '오픈' }));
+  }
+  return entries;
+}
+
+function ticketingRangeISO(nowIso = todayISO(), days = TICKETING_DAYS) {
+  const base = parseISO(nowIso) || new Date();
+  const out = [];
+  for (let i = 0; i < days; i += 1) {
+    out.push(isoOf(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
+  }
+  return out;
+}
+
+function ticketingRoundLabels(text) {
+  const t = String(text || '');
+  const out = [];
+  const round = t.match(/(\d{1,2})\s*차/);
+  if (round) out.push(`${round[1]}차`);
+  else if (/프리뷰|preview/i.test(t)) out.push('프리뷰');
+  if (/추가\s*좌석|추가좌석|추가\s*오픈|추가\s*티켓\s*오픈/.test(t)) out.push('추가좌석');
+  if (/마지막|LAST\s*TICKET|final\s*open/i.test(t)) out.push('마지막');
+  return out;
+}
+
+/* 대상 공연 기간 — 제목 괄호(1/19~2/7) 우선, 없으면 timeText/desc 의 대상·오픈 회차·공연 기간 */
+function ticketingPeriodOf(ev) {
+  const title = String((ev && ev.title) || '');
+  const paren = title.match(/[(（]([^()（）]*?(?:\d{1,2}[\/.]\d{1,2}|\d{4}[.\-]\d{1,2})[^()（）]*?)[)）]/);
+  if (paren) return paren[1].replace(/\s+/g, ' ').trim();
+  const txt = [ev.timeText, ev.desc].filter(Boolean).join(' · ');
+  const r = txt.match(/(?:대상|오픈\s*회차|오픈\s*기간|공연\s*기간)\s*[:]?\s*(20\d{2}[-./]\d{1,2}[-./]\d{1,2}(?:\([일월화수목금토]\))?\s*[~\-–]\s*(?:20\d{2}[-./])?\d{1,2}[-./]\d{1,2}(?:\([일월화수목금토]\))?)/);
+  return r ? r[1].trim() : '';
+}
+
+function ticketingNoteText(ev) {
+  const time = String((ev && ev.timeText) || '').trim();
+  const desc = String((ev && ev.desc) || '')
+    .replace(/\s*·?\s*게시물\s*이미지:\s*\S+/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/(?:\s*[,·]){2,}\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s,·]+$/g, '')
+    .trim();
+  return [time, desc].filter(Boolean).join(' — ');
+}
+
+function ticketingEventRank(ev) {
+  const t = String((ev && ev.title) || '');
+  if (/캐스팅\s*스케줄|캐스트\s*스케줄|스케줄/.test(t)) return 2;
+  return 1;
+}
+
+function ticketingCardFromGroup(g) {
+  const pairs = g.pairs.slice().sort((a, b) => ticketingEventRank(a.ev) - ticketingEventRank(b.ev));
+  const time = g.entries.map((e) => e.time).filter(Boolean).sort()[0] || '';
+  const labels = [];
+  g.entries.forEach((ent) => { if (ent.label && ent.label !== '오픈' && !labels.includes(ent.label)) labels.push(ent.label); });
+  /* 사전인증과 선예매가 같은 카드에 들어오는 경우 이 카드의 구분 배지는 첫 항목 것만 쓴다 */
+  if (labels.length > 1) labels.length = 1;
+  const roundLabels = [];
+  pairs.forEach(({ ev }) => ticketingRoundLabels(ev.title).forEach((b) => { if (!roundLabels.includes(b)) roundLabels.push(b); }));
+  const places = [];
+  const periods = [];
+  const notes = [];
+  let openUrl = '';
+  let scheduleUrl = '';
+  let scheduleInline = false;
+  pairs.forEach(({ ev }) => {
+    const p = String(ev.place || '').trim();
+    if (p && !places.includes(p)) places.push(p);
+    const period = ticketingPeriodOf(ev);
+    if (period && !periods.includes(period)) periods.push(period);
+    const note = ticketingNoteText(ev);
+    if (note && !notes.includes(note)) notes.push(note);
+    const tagText = `${ev.title || ''} ${ev.desc || ''}`;
+    if (TICKETING_SCHEDULE_RE.test(tagText)) scheduleInline = true;
+    const u = String(ev.openUrl || ev.sourceUrl || ev.url || '').trim();
+    if (!openUrl && u) openUrl = u;
+    const su = String(ev.scheduleUrl || '').trim();
+    if (!scheduleUrl && su) scheduleUrl = su;
+  });
+  /* 오픈 공지와 별개인 캐스팅·티켓팅 스케줄 공지 → 스케줄 링크로 */
+  pairs.forEach(({ ev }) => {
+    const u = String(ev.scheduleUrl || ev.url || ev.sourceUrl || '').trim();
+    if (!u || u === openUrl || u === scheduleUrl) return;
+    const tagText = `${ev.title || ''} ${ev.desc || ''}`;
+    if (ticketingEventRank(ev) === 2 || TICKETING_SCHEDULE_RE.test(tagText)) scheduleUrl = u;
+  });
+  if (!openUrl && scheduleUrl) openUrl = scheduleUrl;
+  return {
+    key: g.key,
+    date: g.date,
+    time,
+    showId: g.showId,
+    showTitle: String(g.show.title || ''),
+    roundLabels,
+    labels,
+    places,
+    periodText: periods.join(' · '),
+    notes,
+    openUrl,
+    scheduleUrl: (scheduleUrl && scheduleUrl !== openUrl) ? scheduleUrl : '',
+    scheduleCombined: scheduleInline || (!!scheduleUrl && scheduleUrl === openUrl),
+    eventCount: pairs.length,
+    eventIds: pairs.map(({ ev }) => ev.id || ''),
+  };
+}
+
+function buildTicketingItems(nowIso = todayISO(), days = TICKETING_DAYS) {
+  const range = ticketingRangeISO(nowIso, days);
+  const lo = range[0];
+  const hi = range[range.length - 1];
+  const groups = new Map();
+  for (const show of (state.shows || [])) {
+    const evs = Array.isArray(show.events) ? show.events : [];
+    for (const ev of evs) {
+      if (!ev || typeof ev !== 'object') continue;
+      const entries = ticketingEventEntries(ev);
+      if (!entries.length) continue;
+      entries.forEach((ent) => {
+        if (!ent.date || ent.date < lo || ent.date > hi) return;
+        /* 같은 작품·같은 날짜·같은 구분(선예매/일반예매/사전인증/오픈)만 한 카드로 — 선예매·일반예매는
+           시각이 달라 따로 보여 줘야 한다(〈앨런 튜링〉 12/29 12:00 선예매 · 16:00 일반예매) */
+        const key = `${show.id}|${ent.date}|${ent.label || '오픈'}`;
+        let g = groups.get(key);
+        if (!g) { g = { key, date: ent.date, showId: show.id, show, entries: [], pairs: [] }; groups.set(key, g); }
+        g.entries.push(ent);
+        if (!g.pairs.some((x) => x.ev === ev)) g.pairs.push({ ev, entry: ent });
+      });
+    }
+  }
+  const items = [];
+  groups.forEach((g) => items.push(ticketingCardFromGroup(g)));
+  items.sort((a, b) => a.date.localeCompare(b.date)
+    || (a.time || '99:99').localeCompare(b.time || '99:99')
+    || String(a.showTitle).localeCompare(String(b.showTitle), 'ko'));
+  return items;
+}
+
+function ticketingDayHeadHTML(iso, count) {
+  const d = parseISO(iso);
+  if (!d) return '';
+  const dow = d.getDay();
+  const cls = dow === 0 ? ' is-sun' : (dow === 6 ? ' is-sat' : '');
+  const t0 = parseISO(ticketingState.today);
+  const diff = t0 ? Math.round((d - t0) / 86400000) : -1;
+  const flag = diff === 0 ? '<span class="tk-day-flag">오늘</span>'
+    : (diff === 1 ? '<span class="tk-day-flag is-tomorrow">내일</span>' : '');
+  return `<div class="tk-day-head"><span class="tk-day-date">${d.getMonth() + 1}월 ${d.getDate()}일</span><span class="tk-day-dow${cls}">${WEEKDAYS[dow]}</span>${flag}${count ? `<span class="tk-day-note">${count}건</span>` : ''}</div>`;
+}
+
+function ticketingDetailHTML(it) {
+  const d = parseISO(it.date);
+  const when = d ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})${it.time ? ` ${it.time}` : ''}` : it.date;
+  const rows = [
+    `<dt>오픈 시각</dt><dd>${esc(when)}</dd>`,
+    it.periodText ? `<dt>대상 공연 기간</dt><dd>${esc(it.periodText)}</dd>` : '',
+    it.places.length ? `<dt>예매처</dt><dd>${esc(it.places.join(' · '))}</dd>` : '',
+  ].filter(Boolean).join('');
+  const notes = (it.notes || []).map((n) => `<p class="tk-detail-note">${esc(n)}</p>`).join('');
+  const links = [];
+  const combined = it.scheduleCombined && !it.scheduleUrl;
+  if (it.openUrl) {
+    links.push(`<a class="btn soft sm" data-tk-link="open" href="${esc(it.openUrl)}" target="_blank" rel="noopener noreferrer">${combined ? '📄 오픈·스케줄 공지' : '📄 오픈 정보 공지'}</a>`);
+  }
+  if (it.scheduleUrl) {
+    links.push(`<a class="btn soft sm" data-tk-link="schedule" href="${esc(it.scheduleUrl)}" target="_blank" rel="noopener noreferrer">🗓️ 스케줄 공지</a>`);
+  }
+  links.push(`<button type="button" class="btn ghost sm" data-tk-show="${esc(it.showId)}">🎭 작품 상세</button>`);
+  const note = combined ? '<p class="tk-detail-note">📌 오픈 정보와 캐스팅 스케줄이 한 공지에 함께 안내돼 있어요.</p>' : '';
+  return `<div class="tk-detail" data-tk-detail="${esc(it.key)}">
+      <dl class="tk-detail-grid">${rows}</dl>
+      ${notes}
+      <div class="tk-links">${links.join('')}</div>
+      ${note}
+    </div>`;
+}
+
+function ticketingItemHTML(it) {
+  const fav = isFavoriteShow(it.showId);
+  const open = ticketingState.expanded.has(it.key);
+  const badges = [];
+  it.roundLabels.forEach((r) => badges.push(`<span class="tk-badge is-round">${esc(r)}</span>`));
+  it.labels.forEach((l) => badges.push(`<span class="tk-badge is-label">${esc(l)}</span>`));
+  if (it.places.length) badges.push(`<span class="tk-place">${esc(it.places.join(' · '))}</span>`);
+  const timeHtml = it.time ? `<span class="tk-time">${esc(it.time)}</span>` : '<span class="tk-time is-none">시간?</span>';
+  return `<li class="tk-item${open ? ' is-open' : ''}${fav ? ' is-fav' : ''}" data-tk-item="${esc(it.key)}">
+      <button type="button" class="tk-item-head" data-tk-toggle="${esc(it.key)}" aria-expanded="${open ? 'true' : 'false'}">
+        ${timeHtml}
+        <span class="tk-main">
+          <span class="tk-show">${fav ? '<span class="tk-star" aria-hidden="true">★</span>' : ''}${esc(it.showTitle)}</span>
+          <span class="tk-meta-row">${badges.join('')}</span>
+        </span>
+        <span class="tk-chev" aria-hidden="true">▾</span>
+      </button>
+      ${open ? ticketingDetailHTML(it) : ''}
+    </li>`;
+}
+
+function ticketingDaysHTML() {
+  const range = ticketingRangeISO(ticketingState.today, TICKETING_DAYS);
+  const visible = (ticketingState.items || []).filter((it) => ticketingState.filter !== 'fav' || isFavoriteShow(it.showId));
+  if (!visible.length) {
+    return `<div class="tk-empty">이 ${TICKETING_DAYS}일 동안 ${ticketingState.filter === 'fav' ? '즐겨찾기한 작품의 ' : ''}티켓오픈 일정이 없어요.</div>`;
+  }
+  const byDate = new Map();
+  visible.forEach((it) => { const arr = byDate.get(it.date) || []; arr.push(it); byDate.set(it.date, arr); });
+  const out = [];
+  range.forEach((iso) => {
+    const list = byDate.get(iso) || [];
+    if (!list.length) {
+      if (ticketingState.hideEmpty) return;
+      out.push(`<section class="tk-day is-empty" data-tk-day="${iso}">${ticketingDayHeadHTML(iso, 0)}<div class="tk-day-empty">일정 없음</div></section>`);
+      return;
+    }
+    out.push(`<section class="tk-day" data-tk-day="${iso}">${ticketingDayHeadHTML(iso, list.length)}<ul class="tk-items">${list.map(ticketingItemHTML).join('')}</ul></section>`);
+  });
+  return out.join('');
+}
+
+function renderTicketingList() {
+  const box = $('#tkDays');
+  if (!box) return;
+  const scroller = box.closest('.modal-body');
+  const sc = scroller ? scroller.scrollTop : 0;
+  box.innerHTML = ticketingDaysHTML();
+  if (scroller) scroller.scrollTop = sc;
+  const shell = box.closest('.tk-shell');
+  if (shell) {
+    const favCount = ticketingState.items.filter((it) => isFavoriteShow(it.showId)).length;
+    shell.querySelectorAll('[data-tk-filter]').forEach((b) => {
+      b.setAttribute('aria-selected', b.dataset.tkFilter === ticketingState.filter ? 'true' : 'false');
+      const bEl = b.querySelector('b');
+      if (bEl) bEl.textContent = String(b.dataset.tkFilter === 'fav' ? favCount : ticketingState.items.length);
+    });
+  }
+}
+
+function openTicketingScheduler() {
+  ticketingState.filter = 'all';
+  ticketingState.hideEmpty = false;
+  ticketingState.expanded = new Set();
+  ticketingState.today = todayISO();
+  ticketingState.items = buildTicketingItems(ticketingState.today, TICKETING_DAYS);
+  const range = ticketingRangeISO(ticketingState.today, TICKETING_DAYS);
+  const rangeText = `${fmtMonthDay(range[0])} ~ ${fmtMonthDay(range[range.length - 1])}`;
+  const favCount = ticketingState.items.filter((it) => isFavoriteShow(it.showId)).length;
+  const body = `
+    <div class="tk-shell">
+      <div class="tk-summary">
+        <span class="tk-sum-main"><span aria-hidden="true">🎟️</span><span>${TICKETING_DAYS}일 동안 오픈 <span class="tk-num" id="tkCountAll">${ticketingState.items.length}</span>건</span></span>
+        <span class="tk-sum-range">${esc(rangeText)}</span>
+      </div>
+      <div class="tk-controls">
+        <div class="filter-row tk-filters" role="tablist" aria-label="티켓팅 목록 필터">
+          <button type="button" class="filter-chip" role="tab" data-tk-filter="all" aria-selected="true">전체 <b>${ticketingState.items.length}</b></button>
+          <button type="button" class="filter-chip" role="tab" data-tk-filter="fav" aria-selected="false">★ 즐겨찾기만 <b>${favCount}</b></button>
+        </div>
+        <label class="tk-hide-toggle"><input type="checkbox" id="tkHideEmpty"><span>일정 없는 날 숨기기</span></label>
+      </div>
+      <div class="tk-days" id="tkDays"></div>
+    </div>`;
+  openModal({
+    title: '🎟️ 티켓팅 스케줄러',
+    body,
+    foot: '<button type="button" class="btn ghost" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+      const onClick = (ev) => {
+        const filterBtn = ev.target.closest('[data-tk-filter]');
+        if (filterBtn) {
+          ticketingState.filter = filterBtn.dataset.tkFilter === 'fav' ? 'fav' : 'all';
+          renderTicketingList();
+          return;
+        }
+        const toggle = ev.target.closest('[data-tk-toggle]');
+        if (toggle) {
+          const key = toggle.dataset.tkToggle || '';
+          if (ticketingState.expanded.has(key)) ticketingState.expanded.delete(key);
+          else ticketingState.expanded.add(key);
+          renderTicketingList();
+          return;
+        }
+        const showBtn = ev.target.closest('[data-tk-show]');
+        if (showBtn) {
+          const id = showBtn.dataset.tkShow || '';
+          closeModal();
+          if (id) openShowPage(id);
+        }
+      };
+      const onChange = (ev) => {
+        if (ev.target && ev.target.id === 'tkHideEmpty') {
+          ticketingState.hideEmpty = !!ev.target.checked;
+          renderTicketingList();
+        }
+      };
+      bodyEl.addEventListener('click', onClick);
+      bodyEl.addEventListener('change', onChange);
+      modalCleanup = () => {
+        bodyEl.removeEventListener('click', onClick);
+        bodyEl.removeEventListener('change', onChange);
+      };
+      renderTicketingList();
+    },
+  });
+}
+
 function switchTab(tab) {
   state.tab = tab;
   $$('.tab').forEach((btn) => {
@@ -21145,6 +21560,9 @@ function bindEvents() {
   }
   $('#btnShows').addEventListener('click', openShowList);
   $('#btnShowsCal').addEventListener('click', openShowList);
+  /* v3 · 46차 — 🎟️ 티켓팅: 오늘부터 14일 티켓오픈 스케줄러 시트 */
+  const ticketingBtn = $('#btnTicketing');
+  if (ticketingBtn) ticketingBtn.addEventListener('click', openTicketingScheduler);
   /* v3 · 9차 — 메인 화면(달력)의 `🔄 최신 정보 동기화` 버튼. 작품 상세의 같은 버튼과
      같은 핸들러(refreshLatest)를 쓴다 — 진행 상태·토스트도 함께 움직인다. */
   const syncMainBtn = $('#btnSyncMain');
@@ -21676,6 +22094,14 @@ window.YMB = {
   SIGHT_PAGE_LIMIT,
   /* v3 · 15차 — 탭 단일 렌더 · 시야 캐시 (검증용 손잡이) */
   switchTab,
+  /* v3 · 46차 — 🎟️ 2주 티켓팅 스케줄러 (검증용 손잡이) */
+  TICKETING_DAYS,
+  ticketingRangeISO,
+  ticketingParseTimes,
+  ticketingEventEntries,
+  ticketingEventEntriesOfEvent: ticketingEventEntries,
+  buildTicketingItems,
+  openTicketingScheduler,
   SIGHT_CACHE_TTL,
   sightCache,
   sightCacheInvalidate,

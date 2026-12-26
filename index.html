@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv3-v45">
+<link rel="stylesheet" href="./css/app.css?v=ymv3-v46">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -58,7 +58,7 @@
       <span class="tab-ico" aria-hidden="true">📅</span><span class="tab-label">달력</span>
     </button>
     <button type="button" class="tab" role="tab" id="tab-stamps" aria-selected="false" aria-controls="panel-stamps" data-tab="stamps">
-      <span class="tab-ico" aria-hidden="true">🎟️</span><span class="tab-label">도장판</span>
+      <span class="tab-ico" aria-hidden="true">💮</span><span class="tab-label">도장판</span>
     </button>
     <button type="button" class="tab" role="tab" id="tab-seats" aria-selected="false" aria-controls="panel-seats" data-tab="seats">
       <span class="tab-ico" aria-hidden="true">💺</span><span class="tab-label">좌석표·지출</span>
@@ -74,9 +74,9 @@
   <main class="main">
     <!-- ── 달력 ─────────────────────────────────────────────────── -->
     <section class="panel" id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
-      <!-- v3 · 21차 — 달력 상단을 2줄로 정리한다.
-           1줄: ‹ 2026년 12월 ›  +  ＋ 일정 추가(오른쪽)
-           2줄: 🎭 공연정보 · 🔄 새로고침 · 📋 요청함(관리자 모드에서만) -->
+      <!-- v3 · 46차 — 달력 상단 2줄 정리
+           1줄: ‹ 2026년 12월 ›  +  ＋ 일정 추가 · 🔄(새로고침 배지, 아이콘만)
+           2줄: 🎭 공연정보 · 🎟️ 티켓팅 · 📋 요청함(관리자 모드에서만) -->
       <div class="cal-toolbar">
         <div class="cal-top">
           <div class="month-nav">
@@ -84,12 +84,16 @@
             <button type="button" class="month-label" id="btnThisMonth" title="이번 달로">2026년 12월</button>
             <button type="button" class="icon-btn sm" id="btnNextMonth" aria-label="다음 달">›</button>
           </div>
-          <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
+          <div class="cal-top-actions">
+            <button type="button" class="btn primary" id="btnAdd">＋ 일정 추가</button>
+            <!-- v3 · 9차 — 메인 화면에서도 바로 최신 정보를 받도록 추가. 작품 상세의 🔄 새로고침 버튼과 같은 핸들러(refreshLatest)를 쓴다.
+                 v3 · 46차 — 2줄 텍스트 버튼 → 1줄 아이콘 배지(🔄)로 이동 -->
+            <button type="button" class="btn soft sm sp-refresh cal-refresh-badge" id="btnSyncMain" aria-label="새로고침" title="새로고침"><span class="sp-refresh-icon" aria-hidden="true">🔄</span></button>
+          </div>
         </div>
         <div class="cal-actions">
           <button type="button" class="btn soft sm" id="btnShowsCal">🎭 공연정보</button>
-          <!-- v3 · 9차 — 메인 화면에서도 바로 최신 정보를 받도록 추가. 작품 상세의 🔄 새로고침 버튼과 같은 핸들러(refreshLatest)를 쓴다. -->
-          <button type="button" class="btn soft sm sp-refresh" id="btnSyncMain" aria-label="새로고침" title="공용 DB의 최신 공연 정보로 새로 고치기"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">새로고침</span></button>
+          <button type="button" class="btn soft sm" id="btnTicketing">🎟️ 티켓팅</button>
           <!-- 66차 — 달력 위 `📮 업데이트 요청` 은 없앴다. 요청 창구는 공연정보 화면으로 모았다
                (사용자 모드: 목록의 `📮 공연 등록 요청` · 작품 상세의 `📮 업데이트 요청`).
                📋 요청함은 관리자 모드에서만 보인다. -->
@@ -124,14 +128,14 @@
     <!-- ── 도장판 ───────────────────────────────────────────────── -->
     <section class="panel" id="panel-stamps" role="tabpanel" aria-labelledby="tab-stamps" hidden>
       <div class="section-head">
-        <h2>🎟️ 도장판</h2>
+        <h2>💮 도장판</h2>
         <button type="button" class="btn primary sm" id="btnNewBoard">＋ 도장판</button>
       </div>
       <div class="stamp-summary" id="stampSummary"></div>
       <div class="stamp-filter-bar" id="stampFilterBar" role="tablist" aria-label="도장판 공연별 필터" hidden></div>
       <div id="stampsList" class="stamp-list"></div>
       <div class="soon-card" id="stampsEmpty" hidden>
-        <div class="soon-emoji" aria-hidden="true">🎟️</div>
+        <div class="soon-emoji" aria-hidden="true">💮</div>
         <h3>재관람 도장을 모으는 곳</h3>
         <p>작품별 도장판을 만들면 <b>관람이 끝난 실예매 일정</b>이 회차 순서대로 자동으로 찍혀요. 관극 카드에서도 같은 적립 현황을 볼 수 있어요.</p>
         <ul class="feature-list">
@@ -302,7 +306,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 45차 수정</span>
+    <span>연뮤 정산판 v3 · 46차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -421,7 +425,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv3-v45"></script>
+<script type="module" src="./js/app.js?v=ymv3-v46"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).

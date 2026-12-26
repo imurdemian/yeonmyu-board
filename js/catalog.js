@@ -209,6 +209,9 @@ function catalogEvent(e) {
     timeText: e.timeText || '',
     desc: e.desc || '',
     url: e.url || '',
+    /* v3 · 46차 — 티켓팅 스케줄러용 링크: 오픈 공지와 별도인 캐스팅·티켓팅 스케줄 공지 */
+    ...(/^https?:\/\//i.test(String(e.openUrl || '')) ? { openUrl: String(e.openUrl).trim() } : {}),
+    ...(/^https?:\/\//i.test(String(e.scheduleUrl || '')) ? { scheduleUrl: String(e.scheduleUrl).trim() } : {}),
     dates,
     dateStart: e.dateStart || dates[0] || '',
     dateEnd: e.dateEnd || dates[dates.length - 1] || '',
