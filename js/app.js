@@ -18853,7 +18853,6 @@ async function openSettings(focusSection = null) {
         <h3>저장 현황</h3>
         <div class="set-card">
           <div class="count-grid">
-            <div class="count-cell"><div class="cn">${summary.counts.shows}</div><div class="ck">공연</div></div>
             <div class="count-cell"><div class="cn">${summary.counts.records}</div><div class="ck">일정</div></div>
             <div class="count-cell"><div class="cn">${summary.counts.stamps}</div><div class="ck">도장판</div></div>
             <div class="count-cell"><div class="cn">${imageCount}</div><div class="ck">이미지</div></div>

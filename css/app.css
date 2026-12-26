@@ -1403,7 +1403,7 @@ span.detail-poster {
 .set-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .set-actions .btn { flex: 1 1 130px; }
 
-.count-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.count-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .count-cell {
   background: var(--surface-2);
   border: 1px solid var(--border);

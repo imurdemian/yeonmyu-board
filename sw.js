@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 60차 — 🧹 설정 → 백업 상단 `저장 현황` 요약 카드(`.count-grid`)에서 `공연` 칸(`summary.counts.shows`) 제거 — `일정 · 도장판 · 이미지` 3칸으로만 표시 + `css/app.css` `.count-grid` `repeat(4, …)` → `repeat(3, …)` · 삭제 동작·공용 DB 자동 동기화·백업 불러오기 다이얼로그 무변경 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v60
    v3 · 59차 — 🧹 설정 → 모든 데이터 삭제(초기화) 확인 창 문구에서 `공연 N개 · ` 제거(일정·도장판·이미지 개수만 표시) · 설정 요약 카드(`.count-cell`)·`db.clearAll()` 삭제 동작 무변경 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v59
    v3 · 58차 — 📂 설정 → 백업 → JSON 불러오기 파일 선택기 `accept` 속성 제거(Android Chrome·삼성 인터넷·PWA WebView에서 `application/json` 이 카메라·미디어 선택기로 폴백되는 현상 완화) + `.json` 확장자(또는 MIME `application/json`)가 아닌 파일 선택 시 `JSON 백업 파일(.json)을 선택해 주세요.` 토스트로 중단(기존 덮어쓰기/병합 흐름 100% 유지) · 다른 `<input type="file">` 무변경 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v58
    v3 · 57차 — 🔗 관극 카드 상세의 `🔗 공연정보 연동` 버튼을 카드 최상단(공연명 .detail-hero 바로 위)으로 이동: 기존 버튼 마크업·이벤트 위임(data-act="showinfo")·스타일·접근성 그대로, 위치만 이동 · CSS 변경 없음 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v57
@@ -41,7 +42,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v59';
+const CACHE_VERSION = 'ymv3-v60';
 const CORE_ASSETS = [
   './',
   './index.html',
