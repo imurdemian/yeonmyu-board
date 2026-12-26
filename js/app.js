@@ -2486,6 +2486,11 @@ async function saveRecord(formEl) {
   /* v3 · 1차 — 좌석이 바뀌어도 혜택 수령 슬롯을 새 좌석 수·좌석명에 맞춘다 */
   const remappedBenefits = remapBenefitClaimsForSeats(existing, record);
   if (remappedBenefits !== undefined) record.benefitClaims = remappedBenefits;
+  /* v3 · 52차 — 좌석별 시야 후기: 양도·좌석 변경으로 내 좌석에서 빠진 자리의 공유 글은 함께 지운다 */
+  const sightCleanup = seatReviewSaveCleanup(existing, record);
+  Object.assign(record, sightCleanup.rec);
+  if (!Object.prototype.hasOwnProperty.call(sightCleanup.rec, 'sightReviewsBySeat')) delete record.sightReviewsBySeat;
+  const removedSharedSight = sightCleanup.removedShared || [];
 
   try {
     const show = await ensureShowForTitle(title, { venue: record.venue });
@@ -2493,6 +2498,10 @@ async function saveRecord(formEl) {
     delete record.discount; // 예전 `할인` 한 칸 데이터는 ticketType 으로 옮겼다
     await db.put('records', record);
     await loadAll();
+    if (removedSharedSight.length) {
+      const sightDelOk = await sightDeleteRemovedShared(record, removedSharedSight);
+      if (!sightDelOk) toast('일정은 저장했지만 양도·제외한 좌석의 공유 시야 후기는 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+    }
     const d = parseISO(record.date);
     if (d) {
       state.view = { y: d.getFullYear(), m: d.getMonth() };
@@ -2646,8 +2655,16 @@ function openConvertSheet(rec) {
             updatedAt: new Date().toISOString(),
           };
           delete next.discount; // 예전 `할인` 한 칸 데이터는 ticketType 으로 옮겼다
+          /* v3 · 52차 — 좌석별 시야 후기: 양도·좌석 변경으로 내 좌석에서 빠진 자리의 공유 글은 함께 지운다 */
+          const convSight = seatReviewSaveCleanup(rec, next);
+          Object.assign(next, convSight.rec);
+          if (!Object.prototype.hasOwnProperty.call(convSight.rec, 'sightReviewsBySeat')) delete next.sightReviewsBySeat;
           await db.put('records', next);
           await loadAll();
+          if (convSight.removedShared && convSight.removedShared.length) {
+            const convDelOk = await sightDeleteRemovedShared(next, convSight.removedShared);
+            if (!convDelOk) toast('일정은 저장했지만 양도·제외한 좌석의 공유 시야 후기는 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+          }
           renderAll();
           closeModal();
           const notice = stampConvertNotice(next.id);
@@ -2706,19 +2723,68 @@ function reviewAvgOf(values) {
   return Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
 }
 
-/* 접힘 한 줄 요약 — 예: `🔭 시야 ★4.7 · 🎭 일반 ★4.7` */
+function reviewHasAnyContent(rec) {
+  if (!rec) return false;
+  const seats = reviewOwnSeatsOf(rec);
+  if (seats.length >= 2) {
+    for (const s of seats) {
+      if (sightSeatEntryHasContent(sightSeatEntryOf(rec, s.seatKey, s.seatLabel))) return true;
+    }
+  }
+  return reviewHasContent(rec.review);
+}
+
+/* 접힘 한 줄 요약 — 예: `🔭 시야 ★4.7 · 🎭 일반 ★4.7`
+   v3 · 52차 — 내 좌석 2석 이상이면 `🔭 시야 M/N석 ★4.5 · 🎭 일반 ★4.7` */
 function reviewSummaryText(rec) {
-  if (!reviewHasContent(rec && rec.review)) return '후기 미작성';
+  if (!reviewHasAnyContent(rec)) return '후기 미작성';
   const n = reviewNormalize(rec);
-  const sAvg = reviewAvgOf([n.starSight, n.starSeat, n.starSound]);
   const gAvg = reviewAvgOf([n.starActor, n.starActing, n.starDirection]);
-  const sTxt = sAvg ? `★${sAvg.toFixed(1)}` : '★—';
   const gTxt = gAvg ? `★${gAvg.toFixed(1)}` : '★—';
+  const seats = reviewOwnSeatsOf(rec);
+  if (seats.length >= 2) {
+    const entries = seats.map((s) => sightSeatEntryOf(rec, s.seatKey, s.seatLabel));
+    const done = entries.filter(sightSeatEntryHasContent).length;
+    const vals = [];
+    for (const e of entries) vals.push(e.starSight, e.starSeat, e.starSound);
+    const sAvg = reviewAvgOf(vals);
+    return `🔭 시야 ${done}/${seats.length}석 ${sAvg ? `★${sAvg.toFixed(1)}` : '★—'} · 🎭 일반 ${gTxt}`;
+  }
+  const sAvg = reviewAvgOf([n.starSight, n.starSeat, n.starSound]);
+  const sTxt = sAvg ? `★${sAvg.toFixed(1)}` : '★—';
   return `🔭 시야 ${sTxt} · 🎭 일반 ${gTxt}`;
 }
 
 function reviewDraftFromRec(rec) {
   const n = reviewNormalize(rec);
+  const seats = reviewOwnSeatsOf(rec);
+  if (seats.length >= 2) {
+    /* v3 · 52차 — 다좌석: 좌석별 시야 후기 초안 */
+    const seatState = {};
+    for (const s of seats) seatState[s.seatKey] = sightSeatDraftFromEntry(sightSeatEntryOf(rec, s.seatKey, s.seatLabel));
+    const first = seats[0].seatKey;
+    const sd = seatState[first];
+    return {
+      recId: rec && rec.id ? rec.id : null,
+      mode: 'edit',
+      multi: true,
+      seats: seats.map((s) => ({ seatKey: s.seatKey, seatLabel: s.seatLabel })),
+      activeSeatKey: first,
+      seatState,
+      memo: sd.memo,
+      share: sd.share,
+      stars: {
+        sight: sd.stars.sight, seat: sd.stars.seat, sound: sd.stars.sound,
+        actor: n.starActor, acting: n.starActing, direction: n.starDirection,
+      },
+      photos: sd.photos.slice(),
+      photosOrig: sd.photosOrig.slice(),
+      photosFetched: !!sd.photosFetched,
+      photosFetching: false,
+      photosTouched: !!sd.photosTouched,
+      photosNeedsSync: !!sd.photosNeedsSync,
+    };
+  }
   /* v3 · 39차 — 시야 사진 초안. 로컬(sightPhotos)이 있으면 그대로 쓰고,
      공유 후기(sightReviewId)인데 로컬이 비어 있으면 패널을 펼칠 때 서버에서 불러온다. */
   const hasLocal = Array.isArray(rec && rec.sightPhotos);
@@ -2727,6 +2793,8 @@ function reviewDraftFromRec(rec) {
   return {
     recId: rec && rec.id ? rec.id : null,
     mode: 'edit',
+    multi: false,
+    activeSeatKey: seats[0] ? seats[0].seatKey : '',
     share: !(rec && rec.sightShare === false),
     stars: {
       sight: n.starSight, seat: n.starSeat, sound: n.starSound,
@@ -2743,6 +2811,28 @@ function reviewDraftFromRec(rec) {
 
 /* 접힘 요약 줄의 `📷 N` 배지·편집 영역의 사진 개수 — 초안이 아직 서버 사진을 안 불러왔으면 기록의 사진 수를 쓴다 */
 function reviewPhotoCountOf(rec) {
+  const seats = reviewOwnSeatsOf(rec);
+  if (seats.length >= 2) {
+    /* v3 · 52차 — 다좌석: 좌석별 사진 개수의 합계 */
+    const d = state.review;
+    if (d && rec && d.recId === rec.id && d.multi) {
+      reviewFlushActiveSeat(d);
+      let n = 0;
+      for (const s of d.seats) {
+        const sd = d.seatState[s.seatKey];
+        if (!sd) continue;
+        if (sd.photosFetched || sd.photosTouched) n += sightPhotoListClean(sd.photos).length;
+        else n += Math.max(0, Math.min(SIGHT_PHOTO_MAX, Number(sd.sightPhotoCount) || 0));
+      }
+      return Math.min(SIGHT_PHOTO_MAX * seats.length, n);
+    }
+    let n = 0;
+    for (const s of seats) {
+      const e = sightSeatEntryOf(rec, s.seatKey, s.seatLabel);
+      n += (e.photosKnown || !e.sightReviewId) ? sightPhotoListClean(e.sightPhotos).length : Math.max(0, Math.min(SIGHT_PHOTO_MAX, Number(e.sightPhotoCount) || 0));
+    }
+    return Math.min(SIGHT_PHOTO_MAX * seats.length, n);
+  }
   const d = state.review;
   if (d && rec && d.recId === rec.id) {
     if (d.photosTouched || d.photosFetched) return sightPhotoListClean(d.photos).length;
@@ -2766,41 +2856,101 @@ function reviewStarRowHTML(ax, val) {
 
 function detailReviewArrowText(rec, open) {
   if (open) return '[접기 ▴]';
-  return reviewHasContent(rec && rec.review) ? '[펼쳐 보기 ▾]' : '[작성하기 ▾]';
+  return reviewHasAnyContent(rec) ? '[펼쳐 보기 ▾]' : '[작성하기 ▾]';
+}
+
+/* v3 · 52차 — 다좌석 시야 후기 폴더 바인더(시야 그룹 전체 HTML).
+   탭 줄은 활성 좌석과 한 장의 종이로 이어지고(first-active → 왼쪽 위 모서리 0), 작성 완료 탭은
+   초록 점 + 평균 별점, 미작성 탭은 회색 점 + `미작성`을 보여 준다. */
+function sightBinderGroupHTML(rec, draft) {
+  const d = draft;
+  reviewFlushActiveSeat(d);
+  const seats = (d && Array.isArray(d.seats)) ? d.seats : [];
+  const activeKey = d.activeSeatKey || (seats[0] && seats[0].seatKey) || '';
+  const states = seats.map((s) => d.seatState[s.seatKey] || sightSeatDraftFromEntry(sightSeatEntryEmpty(s.seatLabel)));
+  const activeIdx = Math.max(0, seats.findIndex((s) => s.seatKey === activeKey));
+  const activeSeat = seats[activeIdx] || seats[0] || { seatKey: '', seatLabel: '' };
+  const active = states[activeIdx] || sightSeatDraftFromEntry(sightSeatEntryEmpty(activeSeat.seatLabel));
+  const doneCount = states.filter(sightSeatDraftHasContent).length;
+  const shortMode = reviewUseShortSeatLabels(seats);
+  const tabsHTML = seats.map((s, i) => {
+    const sd = states[i];
+    const done = sightSeatDraftHasContent(sd);
+    const avg = sightSeatDraftStarAvg(sd);
+    const label = reviewTabSeatLabel(s.seatLabel, shortMode);
+    const meta = done ? (avg ? `★${avg.toFixed(1)}` : '★—') : '미작성';
+    const on = s.seatKey === activeKey;
+    return `<button type="button" class="rv-binder-tab${on ? ' active' : ''}${done ? ' done' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-rv-tab="${esc(s.seatKey)}"><span class="dot" aria-hidden="true"></span>${esc(label)} <span class="meta">${esc(meta)}</span></button>`;
+  }).join('');
+  const firstActive = seats.length > 0 && seats[0].seatKey === activeKey;
+  const shareChecked = active.share !== false;
+  const memo = String(active.memo || '');
+  return `<div class="rv-group" data-rv-group="sight">
+        <div class="rv-group-head">
+          <span class="rv-group-title">🔭 시야 후기</span>
+          <span data-rv-share-head>${sightSeatShareStatusHTML(active)}</span>
+        </div>
+        <div class="rv-seat-count-pill">
+          <span data-rv-seat-count>내 좌석 ${seats.length}석 · 작성 완료 ${doneCount}/${seats.length}</span>
+          <span class="rv-scroll-hint" data-rv-scroll-hint hidden></span>
+        </div>
+        <div class="rv-binder">
+          <div class="rv-binder-tabs-wrap${seats.length >= 3 ? ' fade-right' : ''}">
+            <div class="rv-binder-tabs" role="tablist" aria-label="좌석별 시야 후기">${tabsHTML}</div>
+          </div>
+          <div class="rv-binder-body${firstActive ? ' first-active' : ''}">
+            <label class="rv-share-row">
+              <input type="checkbox" data-rv-share ${shareChecked ? 'checked' : ''}>
+              <span class="rv-share-text">
+                <span class="rv-share-label">🔭 이 좌석 시야 후기 공유</span>
+                <span class="rv-share-sub">이 자리 별점·메모·사진만 익명 게시판에 올려요</span>
+              </span>
+            </label>
+            <div class="rv-rows">${REVIEW_SIGHT_AXES.map((ax) => reviewStarRowHTML(ax, active.stars[ax.key])).join('')}</div>
+            <div class="field rv-memo-field">
+              <label for="rvSightMemo">시야 메모 (${esc(activeSeat.seatLabel)})</label>
+              <textarea id="rvSightMemo" data-rv-memo="sightMemo" maxlength="${REVIEW_MAX}" placeholder="무대가 잘 보이는지, 시야 각도, 좌석 편안함…">${esc(memo)}</textarea>
+              <div class="rv-count" data-rv-count="sightMemo">${memo.length.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자</div>
+            </div>
+            ${sightPhotoEditorHTML(active.photos)}
+            <div class="rv-binder-foot">
+              <button type="button" class="rv-seat-del" data-rv-seat-del${sightSeatDraftHasContent(active) ? '' : ' hidden'}>이 좌석 삭제</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
 }
 
 /* 관극 카드의 후기 섹션 — 기본 접힘 한 줄 요약 + 펼치면 6종 별점·2묶음 메모 */
 function detailReviewSectionHTML(rec) {
   const n = reviewNormalize(rec);
   const open = !!(rec && detailReviewOpenId && detailReviewOpenId === rec.id);
-  const share = !(rec && rec.sightShare === false);
-  const shared = !!(rec && rec.sightReviewId);
-  const anon = rec && rec.sightAnonName ? String(rec.sightAnonName) : '';
-  const sharedHTML = shared
-    ? `<span class="rv-share-status" data-rv-shared-name>공유 중${anon ? ` · ${esc(anon)}` : ''}</span>`
-    : '';
+  const seats = reviewOwnSeatsOf(rec);
+  const multi = seats.length >= 2;
   const sightLen = n.sightMemo.length;
   const generalLen = n.generalMemo.length;
   const photoCount = reviewPhotoCountOf(rec);
   const draftPhotos = detailReviewDraftPhotos(rec);
-  return `<div class="card-sec review-sec" id="detailReviewSec">
-        <div class="card-sec-head">
-          <span class="card-sec-title">📖 후기</span>
-        </div>
-        <button type="button" class="rv-summary${open ? ' open' : ''}" data-rv-toggle aria-expanded="${open ? 'true' : 'false'}">
-          <span class="rv-sum-text">${esc(reviewSummaryText(rec))}</span>
-          ${photoCount > 0 ? `<span class="rv-sum-photo" data-rv-sum-photo>📷 ${photoCount}</span>` : ''}
-          <span class="rv-sum-arrow">${esc(detailReviewArrowText(rec, open))}</span>
-        </button>
-        <div class="rv-panel" data-rv-panel ${open ? '' : 'hidden'}>
-          <label class="rv-share-row">
+  let shareRowHTML = '';
+  let sightHTML = '';
+  if (multi) {
+    const d = (state.review && rec && state.review.recId === rec.id && state.review.multi) ? state.review : reviewDraftFromRec(rec);
+    sightHTML = sightBinderGroupHTML(rec, d);
+  } else {
+    const share = !(rec && rec.sightShare === false);
+    const shared = !!(rec && rec.sightReviewId);
+    const anon = rec && rec.sightAnonName ? String(rec.sightAnonName) : '';
+    const sharedHTML = shared
+      ? `<span class="rv-share-status" data-rv-shared-name>공유 중${anon ? ` · ${esc(anon)}` : ''}</span>`
+      : '';
+    shareRowHTML = `<label class="rv-share-row">
             <input type="checkbox" data-rv-share ${share ? 'checked' : ''}>
             <span class="rv-share-text">
               <span class="rv-share-label">🔭 시야 후기 공유</span>
               <span class="rv-share-sub">시야·좌석·음향 별점과 시야 메모를 익명 게시판에 올려요</span>
             </span>
-          </label>
-          <div class="rv-group" data-rv-group="sight">
+          </label>`;
+    sightHTML = `<div class="rv-group" data-rv-group="sight">
             <div class="rv-group-head">
               <span class="rv-group-title">🔭 시야 후기</span>
               ${sharedHTML}
@@ -2812,7 +2962,20 @@ function detailReviewSectionHTML(rec) {
               <div class="rv-count" data-rv-count="sightMemo">${sightLen.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자</div>
             </div>
             ${sightPhotoEditorHTML(draftPhotos)}
-          </div>
+          </div>`;
+  }
+  return `<div class="card-sec review-sec" id="detailReviewSec">
+        <div class="card-sec-head">
+          <span class="card-sec-title">📖 후기</span>
+        </div>
+        <button type="button" class="rv-summary${open ? ' open' : ''}" data-rv-toggle aria-expanded="${open ? 'true' : 'false'}">
+          <span class="rv-sum-text">${esc(reviewSummaryText(rec))}</span>
+          ${photoCount > 0 ? `<span class="rv-sum-photo" data-rv-sum-photo>📷 ${photoCount}</span>` : ''}
+          <span class="rv-sum-arrow">${esc(detailReviewArrowText(rec, open))}</span>
+        </button>
+        <div class="rv-panel" data-rv-panel ${open ? '' : 'hidden'}>
+          ${shareRowHTML}
+          ${sightHTML}
           <div class="rv-group" data-rv-group="general">
             <div class="rv-group-head">
               <span class="rv-group-title">🎭 일반 후기</span>
@@ -3159,6 +3322,354 @@ function sightSeatInfoOf(rec) {
   return { seatLabel: seat, seatKey: db.normSeatKey(seat).slice(0, 160) };
 }
 
+/* ══ v3 · 52차 — 다좌석 시야 후기 + 폴더 바인더 UI ──────────────────────
+   내 좌석이 2석 이상이면 시야 후기를 좌석별(`sightReviewsBySeat`)로 나눠
+   폴더 바인더 탭으로 보여 준다. 일반 후기(배우·연기·연출·일반 메모)는
+   기록당 1개 공통 그대로다. 맵이 없는 기존 기록은 읽을 때 첫 내 좌석에
+   옛 top-level 시야 필드를 매핑해 그대로 보여 주고, 저장할 때는 첫 내
+   좌석 값을 옛 top-level 필드에도 함께 남겨 백업·병합·과거 버전과 100%
+   호환을 유지한다. */
+function sightSeatKeyOf(label) {
+  return db.normSeatKey(String(label || '')).slice(0, 160);
+}
+
+/* 내 좌석 목록(양도해 보낸 자리 제외) — normSeatKey 기준 중복 제거 */
+function reviewOwnSeatsOf(rec) {
+  const out = [];
+  const seen = new Set();
+  const push = (raw) => {
+    const label = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!label) return;
+    const key = sightSeatKeyOf(label);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push({ seatLabel: label, seatKey: key });
+  };
+  let own = [];
+  try { own = ownSeatItemsOf(rec) || []; } catch (_) { own = []; }
+  for (const it of own) {
+    const raw = String((it && it.seat) || '').trim();
+    if (!raw) continue;
+    for (const chunk of raw.split(/[·、,/]/).map((s) => s.trim()).filter(Boolean)) push(chunk);
+  }
+  if (!out.length) {
+    const raw = String((rec && rec.seat) || '').trim();
+    for (const chunk of raw.split(/[·、,/]/).map((s) => s.trim()).filter(Boolean)) push(chunk);
+  }
+  return out;
+}
+
+/* 좌석 표기에서 층 토큰(1층·2층·지하1층·2F·B1층 …)을 뽑는다 */
+const SIGHT_FLOOR_RE = /^((?:지하\s*)?\d+\s*층|[1-9]\d?\s*F|B\d+\s*(?:층|F))/i;
+function seatFloorTokenOf(label) {
+  const s = String(label || '').replace(/\s+/g, ' ').trim();
+  const m = s.match(SIGHT_FLOOR_RE);
+  return m ? m[1].replace(/\s+/g, '').toUpperCase() : '';
+}
+function seatLabelNoFloor(label) {
+  const s = String(label || '').replace(/\s+/g, ' ').trim();
+  const m = s.match(SIGHT_FLOOR_RE);
+  if (!m) return s;
+  const rest = s.slice(m[0].length).trim();
+  return rest || s;
+}
+/* 모든 내 좌석의 층이 같으면 탭에선 짧게(A열 5번), 섞여 있으면 전체 표기(1층 A열 5번) */
+function reviewUseShortSeatLabels(seats) {
+  const list = Array.isArray(seats) ? seats : [];
+  if (list.length < 2) return false;
+  const tokens = list.map((s) => seatFloorTokenOf(s.seatLabel));
+  return tokens.every((t) => !!t) && tokens.every((t) => t === tokens[0]);
+}
+function reviewTabSeatLabel(seatLabel, shortMode) {
+  return shortMode ? seatLabelNoFloor(seatLabel) : String(seatLabel || '');
+}
+
+function sightSeatEntryEmpty(seatLabel = '') {
+  return {
+    seatLabel: String(seatLabel || ''),
+    starSight: 0, starSeat: 0, starSound: 0,
+    sightMemo: '',
+    sightPhotos: [],
+    photosKnown: true,
+    sightShare: true,
+    sightReviewId: '', sightEditKey: '', sightAnonName: '', sightSeq: 0,
+    sightSyncedAt: '', sightPhotoCount: 0, sightPhotoSyncPending: false,
+    updatedAt: '',
+  };
+}
+
+function sightSeatEntryClean(raw, seatLabel = '') {
+  const e = raw && typeof raw === 'object' ? raw : {};
+  const hasPhotos = Array.isArray(e.sightPhotos);
+  const photos = hasPhotos ? sightPhotoListClean(e.sightPhotos) : [];
+  return {
+    seatLabel: String(e.seatLabel || seatLabel || ''),
+    starSight: reviewStarOf(e.starSight),
+    starSeat: reviewStarOf(e.starSeat),
+    starSound: reviewStarOf(e.starSound),
+    sightMemo: String(e.sightMemo == null ? '' : e.sightMemo).slice(0, REVIEW_MAX),
+    sightPhotos: photos,
+    photosKnown: hasPhotos,
+    sightShare: e.sightShare !== false,
+    sightReviewId: String(e.sightReviewId || '').trim(),
+    sightEditKey: String(e.sightEditKey || '').trim(),
+    sightAnonName: String(e.sightAnonName || ''),
+    sightSeq: Number(e.sightSeq) || 0,
+    sightSyncedAt: String(e.sightSyncedAt || ''),
+    sightPhotoCount: Math.max(0, Math.min(SIGHT_PHOTO_MAX, Number.isFinite(Number(e.sightPhotoCount)) && Number(e.sightPhotoCount) > 0 ? Number(e.sightPhotoCount) : photos.length)),
+    sightPhotoSyncPending: !!e.sightPhotoSyncPending,
+    updatedAt: String(e.updatedAt || ''),
+  };
+}
+
+/* 옛 top-level 시야 필드 → 좌석 항목 모양 */
+function sightSeatEntryFromLegacy(rec, seatLabel = '') {
+  const n = reviewNormalize(rec);
+  const hasPhotos = Array.isArray(rec && rec.sightPhotos);
+  const photos = hasPhotos ? sightPhotoListClean(rec.sightPhotos) : [];
+  return {
+    seatLabel: String(seatLabel || ''),
+    starSight: n.starSight, starSeat: n.starSeat, starSound: n.starSound,
+    sightMemo: n.sightMemo,
+    sightPhotos: photos,
+    photosKnown: hasPhotos,
+    sightShare: !(rec && rec.sightShare === false),
+    sightReviewId: String((rec && rec.sightReviewId) || '').trim(),
+    sightEditKey: String((rec && rec.sightEditKey) || '').trim(),
+    sightAnonName: String((rec && rec.sightAnonName) || ''),
+    sightSeq: Number(rec && rec.sightSeq) || 0,
+    sightSyncedAt: String((rec && rec.sightSyncedAt) || ''),
+    sightPhotoCount: Math.max(0, Math.min(SIGHT_PHOTO_MAX, Number(rec && rec.sightPhotoCount) || photos.length)),
+    sightPhotoSyncPending: !!(rec && rec.sightPhotoSyncPending),
+    updatedAt: String((rec && rec.review && rec.review.updatedAt) || (rec && rec.updatedAt) || ''),
+  };
+}
+
+function sightHasSeatMap(rec) {
+  return !!(rec && rec.sightReviewsBySeat && typeof rec.sightReviewsBySeat === 'object' && !Array.isArray(rec.sightReviewsBySeat));
+}
+
+/* 좌석 하나의 시야 후기 항목(읽기). 맵이 없는 기존 기록은 첫 내 좌석에 옛 필드를 매핑한다. */
+function sightSeatEntryOf(rec, seatKey, seatLabel = '') {
+  if (!rec) return sightSeatEntryEmpty(seatLabel);
+  if (sightHasSeatMap(rec)) {
+    const raw = rec.sightReviewsBySeat[seatKey];
+    if (raw && typeof raw === 'object') return sightSeatEntryClean(raw, seatLabel);
+    return sightSeatEntryEmpty(seatLabel);
+  }
+  const first = reviewOwnSeatsOf(rec)[0];
+  if (first && first.seatKey === seatKey) return sightSeatEntryFromLegacy(rec, seatLabel || first.seatLabel);
+  return sightSeatEntryEmpty(seatLabel);
+}
+
+function sightSeatEntryHasContent(e) {
+  if (!e) return false;
+  if (reviewStarOf(e.starSight) || reviewStarOf(e.starSeat) || reviewStarOf(e.starSound)) return true;
+  if (String(e.sightMemo || '').trim()) return true;
+  if (sightPhotoListClean(e.sightPhotos).length) return true;
+  if (!e.photosKnown && Number(e.sightPhotoCount) > 0) return true;
+  return false;
+}
+function sightSeatEntryStarAvg(e) {
+  if (!e) return 0;
+  return reviewAvgOf([e.starSight, e.starSeat, e.starSound]);
+}
+
+/* 좌석별 초안 상태 */
+function sightSeatDraftFromEntry(e) {
+  const photos = sightPhotoListClean(e.sightPhotos || []);
+  return {
+    seatLabel: String(e.seatLabel || ''),
+    stars: { sight: reviewStarOf(e.starSight), seat: reviewStarOf(e.starSeat), sound: reviewStarOf(e.starSound) },
+    memo: String(e.sightMemo || '').slice(0, REVIEW_MAX),
+    photos, photosOrig: photos.slice(),
+    photosFetched: !!(e.photosKnown || !e.sightReviewId),
+    photosFetching: false, photosTouched: false, photosNeedsSync: !!e.sightPhotoSyncPending,
+    share: e.sightShare !== false,
+    sightReviewId: String(e.sightReviewId || ''),
+    sightEditKey: String(e.sightEditKey || ''),
+    sightAnonName: String(e.sightAnonName || ''),
+    sightSeq: Number(e.sightSeq) || 0,
+    sightSyncedAt: String(e.sightSyncedAt || ''),
+    sightPhotoCount: Number(e.sightPhotoCount) || photos.length,
+  };
+}
+function sightSeatDraftHasContent(sd) {
+  if (!sd) return false;
+  if (sd.stars && (sd.stars.sight || sd.stars.seat || sd.stars.sound)) return true;
+  if (String(sd.memo || '').trim()) return true;
+  if (sightPhotoListClean(sd.photos).length) return true;
+  if (!sd.photosFetched && Number(sd.sightPhotoCount) > 0) return true;
+  return false;
+}
+function sightSeatDraftStarAvg(sd) {
+  if (!sd || !sd.stars) return 0;
+  return reviewAvgOf([sd.stars.sight, sd.stars.seat, sd.stars.sound]);
+}
+function sightSeatShareStatusHTML(e) {
+  const id = String((e && e.sightReviewId) || '').trim();
+  if (id) {
+    const anon = e && e.sightAnonName ? String(e.sightAnonName) : '';
+    return `<span class="rv-share-status" data-rv-shared-name>공유 중${anon ? ` · ${esc(anon)}` : ''}</span>`;
+  }
+  return '<span class="rv-share-status off" data-rv-share-off>미공유</span>';
+}
+
+/* 바인더 초안: 활성 좌석의 값은 기존 평면 필드(stars.sight/seat/sound · photos · share · memo)에,
+   다른 좌석 값은 seatState[seatKey]에 들어 있다. 탭을 바꿀 때 평면 ↔ seatState 를 옮긴다. */
+function reviewFlushActiveSeat(d) {
+  if (!d || !d.multi || !d.seatState) return;
+  const sd = d.seatState[d.activeSeatKey];
+  if (!sd) return;
+  const st = d.stars || {};
+  sd.stars = { sight: reviewStarOf(st.sight), seat: reviewStarOf(st.seat), sound: reviewStarOf(st.sound) };
+  sd.memo = String(d.memo == null ? sd.memo : d.memo).slice(0, REVIEW_MAX);
+  sd.photos = sightPhotoListClean(d.photos);
+  sd.photosOrig = sightPhotoListClean(d.photosOrig);
+  sd.photosFetched = !!d.photosFetched;
+  sd.photosTouched = !!d.photosTouched;
+  sd.photosNeedsSync = !!d.photosNeedsSync;
+  sd.share = d.share !== false;
+}
+function reviewLoadSeatDraft(d, key) {
+  if (!d || !d.multi || !d.seatState) return false;
+  const sd = d.seatState[key];
+  if (!sd) return false;
+  d.activeSeatKey = key;
+  d.stars.sight = sd.stars.sight; d.stars.seat = sd.stars.seat; d.stars.sound = sd.stars.sound;
+  d.memo = sd.memo;
+  d.photos = sd.photos.slice(); d.photosOrig = sd.photosOrig.slice();
+  d.photosFetched = !!sd.photosFetched; d.photosFetching = false;
+  d.photosTouched = !!sd.photosTouched; d.photosNeedsSync = !!sd.photosNeedsSync;
+  d.share = sd.share !== false;
+  return true;
+}
+
+/* 첫 내 좌석 값을 옛 top-level 필드(rec.review·rec.sightPhotos·rec.sightShare·rec.sightReviewId…)에 함께 동기화 */
+function syncTopLevelSightFromSeats(rec) {
+  if (!rec) return rec;
+  const seats = reviewOwnSeatsOf(rec);
+  const first = seats[0] || null;
+  const map = sightHasSeatMap(rec) ? rec.sightReviewsBySeat : {};
+  const e = first ? (map[first.seatKey] && typeof map[first.seatKey] === 'object' ? sightSeatEntryClean(map[first.seatKey], first.seatLabel) : null) : null;
+  const rv = reviewNormalize(rec);
+  const starSight = e ? reviewStarOf(e.starSight) : 0;
+  const starSeat = e ? reviewStarOf(e.starSeat) : 0;
+  const starSound = e ? reviewStarOf(e.starSound) : 0;
+  const sightMemo = e ? e.sightMemo : '';
+  const review = {
+    starSight, starSeat, starSound,
+    starActor: rv.starActor, starActing: rv.starActing, starDirection: rv.starDirection,
+    sightMemo, generalMemo: rv.generalMemo,
+    acting: rv.starActing, sight: starSight, sound: starSound, memo: rv.generalMemo,
+    updatedAt: (rec.review && rec.review.updatedAt) || rec.updatedAt || '',
+  };
+  const photos = e ? sightPhotoListClean(e.sightPhotos) : [];
+  return {
+    ...rec,
+    review,
+    sightPhotos: photos,
+    sightShare: e ? e.sightShare !== false : true,
+    sightReviewId: e ? String(e.sightReviewId || '') : '',
+    sightEditKey: e ? String(e.sightEditKey || '') : '',
+    sightAnonName: e ? String(e.sightAnonName || '') : '',
+    sightSeq: e ? (Number(e.sightSeq) || 0) : 0,
+    sightSyncedAt: e ? String(e.sightSyncedAt || '') : '',
+    sightPhotoCount: e ? (Number.isFinite(Number(e.sightPhotoCount)) ? Number(e.sightPhotoCount) : photos.length) : 0,
+    sightPhotoSyncPending: e ? !!e.sightPhotoSyncPending : false,
+  };
+}
+
+/* 기록에서 내 좌석 순서대로 좌석 항목을 뽑는다(저장 전 정리용) */
+function sightOwnSeatEntriesOf(rec) {
+  const seats = reviewOwnSeatsOf(rec);
+  return seats.map((s) => ({ ...s, entry: sightSeatEntryOf(rec, s.seatKey, s.seatLabel) }));
+}
+
+/* 저장(수정·양도)으로 좌석 구성이 바뀔 때 좌석별 시야 후기를 새 좌석에 맞춘다.
+   - 같은 seatKey 는 그대로, 좌석이 같은 수일 때는 자리 순서대로 이어 준다(좌석명 오타 수정 등).
+   - 내 좌석에서 빠진(양도·삭제) 자리의 항목은 removed 로 돌려주고, 공유된 글이 있으면 서버에서도 지운다.
+   - 내 좌석이 1석 이하가 되면 맵을 걷어 내고 top-level(옛 단일 좌석 형식)만 남긴다. */
+function remapSeatReviewsForRecordSave(existing, nextRec) {
+  if (!existing) return null;
+  const hadMap = sightHasSeatMap(existing);
+  const oldSeats = reviewOwnSeatsOf(existing);
+  const newSeats = reviewOwnSeatsOf(nextRec);
+  const oldMap = hadMap ? existing.sightReviewsBySeat : {};
+  const oldEntries = [];
+  const seen = new Set();
+  for (const s of oldSeats) {
+    let e = null;
+    if (hadMap && oldMap[s.seatKey] && typeof oldMap[s.seatKey] === 'object') e = sightSeatEntryClean(oldMap[s.seatKey], s.seatLabel);
+    else if (!hadMap && oldSeats.length && s.seatKey === oldSeats[0].seatKey) {
+      const legacy = sightSeatEntryFromLegacy(existing, s.seatLabel);
+      const hasLegacy = !!(legacy.starSight || legacy.starSeat || legacy.starSound || legacy.sightMemo.trim()
+        || sightPhotoListClean(legacy.sightPhotos).length || legacy.sightReviewId || (!legacy.photosKnown && legacy.sightPhotoCount > 0));
+      if (hasLegacy) e = legacy;
+    }
+    if (e) { oldEntries.push({ seatKey: s.seatKey, seatLabel: s.seatLabel, entry: e }); seen.add(s.seatKey); }
+  }
+  if (hadMap) {
+    for (const [k, raw] of Object.entries(oldMap)) {
+      if (seen.has(k) || !raw || typeof raw !== 'object') continue;
+      oldEntries.push({ seatKey: k, seatLabel: String(raw.seatLabel || k), entry: sightSeatEntryClean(raw, raw.seatLabel || k) });
+      seen.add(k);
+    }
+  }
+  const used = new Set();
+  const nextMap = {};
+  const removed = [];
+  const sameCount = oldEntries.length === newSeats.length;
+  newSeats.forEach((ns, i) => {
+    let idx = oldEntries.findIndex((o, k) => !used.has(k) && o.seatKey === ns.seatKey);
+    if (idx < 0 && sameCount && i < oldEntries.length && !used.has(i)) idx = i;
+    if (idx >= 0) {
+      used.add(idx);
+      nextMap[ns.seatKey] = { ...oldEntries[idx].entry, seatLabel: ns.seatLabel };
+    }
+  });
+  oldEntries.forEach((o, k) => { if (!used.has(k)) removed.push(o); });
+  if (!hadMap && !oldEntries.length) return null;
+  if (!hadMap && newSeats.length <= 1 && removed.length === 0) return null;   // 옛 단일 좌석 기록은 손대지 않는다
+  return { map: nextMap, removed, hadMap, newSeats: newSeats.length };
+}
+
+/* 저장 후처리 — 새 레코드에 맵·top-level 동기화를 적용하고 서버에서 지울 좌석 목록을 돌려준다 */
+function seatReviewSaveCleanup(existing, nextRec) {
+  let rec = nextRec;
+  let removedShared = [];
+  try {
+    const info = remapSeatReviewsForRecordSave(existing, nextRec);
+    if (info) {
+      if (info.newSeats >= 2) {
+        rec = { ...rec, sightReviewsBySeat: info.map };
+        rec = syncTopLevelSightFromSeats(rec);
+      } else {
+        /* 단일 좌석(또는 0석) — 맵을 걷어 내고 top-level 만 남긴다 */
+        const tmp = { ...rec, sightReviewsBySeat: info.map };
+        const synced = syncTopLevelSightFromSeats(tmp);
+        const { sightReviewsBySeat: _drop, ...rest } = synced;
+        rec = rest;
+      }
+      removedShared = info.removed
+        .map((o) => ({ sightReviewId: String((o.entry && o.entry.sightReviewId) || '').trim(), sightEditKey: String((o.entry && o.entry.sightEditKey) || '').trim(), seatLabel: o.seatLabel }))
+        .filter((x) => x.sightReviewId);
+    }
+  } catch (err) { console.warn('[sight] seat remap on save', err); }
+  return { rec, removedShared };
+}
+
+async function sightDeleteRemovedShared(rec, removedShared) {
+  let allOk = true;
+  for (const t of (Array.isArray(removedShared) ? removedShared : [])) {
+    try {
+      const del = await sightShareDelete({ ...rec, sightReviewId: t.sightReviewId, sightEditKey: t.sightEditKey });
+      if (!del.ok) allOk = false;
+    } catch (err) { console.warn('[sight] delete on seat remove', err); allOk = false; }
+  }
+  return allOk;
+}
+
 /* 관극 표식 watchedBadge — `YYMMDD` + `D`/`N`/`MD`.
    같은 날 2회차 이상이면 188차 stampSessionDnLabel 규칙을 그대로 쓰고,
    하루 1회차면 시각 기준(17시 전 D · 22시 이후 MD · 그 밖 N), 시각을 모르면 null. */
@@ -3265,6 +3776,8 @@ async function sightShareDelete(rec) {
   const res = await sightFetch(`/sight/reviews/${encodeURIComponent(id)}`, { method: 'DELETE', editKey, payload: { editKey } });
   if (res.ok || res.status === 404) {
     sightCacheInvalidate(recordShowId(rec) || rec.showId);
+    sightPhotoCache.delete(id);
+    sightBoardPhotoState.delete(id);
     return { ok: true };
   }
   return { ok: false, status: res.status, error: (res.data && res.data.error) || `HTTP ${res.status}` };
@@ -3283,6 +3796,7 @@ async function saveInlineReview(recId, bodyEl) {
   const rec = state.records.find((r) => r.id === recId);
   if (!rec) return;
   const draft = (state.review && state.review.recId === recId) ? state.review : reviewDraftFromRec(rec);
+  if (draft.multi) { await saveInlineReviewMulti(rec, draft, bodyEl); return; }
   const stars = draft.stars || {};
   const memoEl = (k) => (bodyEl ? bodyEl.querySelector(`[data-rv-memo="${k}"]`) : null);
   const sightMemo = String((memoEl('sightMemo') || {}).value || '').slice(0, REVIEW_MAX);
@@ -3376,6 +3890,145 @@ async function saveInlineReview(recId, bodyEl) {
   await loadAll();
   const fresh = state.records.find((r) => r.id === recId) || nextRec;
   detailReviewOpenId = recId;
+  state.review = reviewDraftFromRec(fresh);
+  refreshDetailReviewSection(bodyEl, fresh, { keepOpen: true });
+  toast(message, icon);
+}
+
+/* v3 · 52차 — 다좌석 시야 후기 저장: 좌석마다 따로 공유/수정/해제하고, 첫 좌석 값은 옛 top-level 필드에도
+   같이 남긴다. 일반 후기(배우·연기·연출·일반 메모)는 기록당 1개 공통으로 저장한다. */
+async function saveInlineReviewMulti(rec, draft, bodyEl) {
+  const memoEl = (k) => (bodyEl ? bodyEl.querySelector(`[data-rv-memo="${k}"]`) : null);
+  const sightInput = memoEl('sightMemo');
+  if (sightInput) draft.memo = String(sightInput.value || '').slice(0, REVIEW_MAX);
+  reviewFlushActiveSeat(draft);
+  const generalMemo = String((memoEl('generalMemo') || {}).value || '').slice(0, REVIEW_MAX);
+  const now = new Date().toISOString();
+  const g = draft.stars || {};
+  const sActor = reviewStarOf(g.actor);
+  const sActing = reviewStarOf(g.acting);
+  const sDirection = reviewStarOf(g.direction);
+  const seats = (Array.isArray(draft.seats) ? draft.seats : []).map((s) => ({ seatKey: s.seatKey, seatLabel: s.seatLabel }));
+  const hasShow = !!(recordShowId(rec) || rec.showId) && !!String(rec.showTitle || '').trim();
+  const nextMap = {};
+  let created = 0;
+  let updated = 0;
+  let deleted = 0;
+  let failed = 0;
+  let warnStars = 0;
+  let warnNoShow = false;
+  let photoAdded = 0;
+  for (const seat of seats) {
+    const sd = draft.seatState[seat.seatKey];
+    if (!sd) continue;
+    const photos = sightPhotoListClean(sd.photos);
+    const sendPhotos = (!!sd.photosTouched && !sightPhotosSame(photos, sd.photosOrig)) || !!sd.photosNeedsSync;
+    const starsOk = sd.stars.sight >= 1 && sd.stars.seat >= 1 && sd.stars.sound >= 1;
+    const seatCtx = {
+      ...rec,
+      sightReviewId: sd.sightReviewId || '',
+      sightEditKey: sd.sightEditKey || '',
+      sightAnonName: sd.sightAnonName || '',
+      sightSeq: sd.sightSeq || 0,
+      sightPhotos: photos,
+      sightPhotoCount: sd.sightPhotoCount || 0,
+    };
+    try {
+      if (sd.share !== false) {
+        if (!hasShow) {
+          warnNoShow = true;
+          if (sendPhotos) sd.sightPhotoSyncPending = true;
+        } else if (!seat.seatLabel) {
+          warnNoShow = true;
+          if (sendPhotos) sd.sightPhotoSyncPending = true;
+        } else if (!starsOk) {
+          warnStars += 1;
+          if (sendPhotos) sd.sightPhotoSyncPending = true;
+        } else {
+          if (!String(seatCtx.sightEditKey || '').trim()) seatCtx.sightEditKey = sightNewEditKey();
+          if (!String(sd.sightEditKey || '').trim()) sd.sightEditKey = seatCtx.sightEditKey;
+          const rv = { starSight: sd.stars.sight, starSeat: sd.stars.seat, starSound: sd.stars.sound, sightMemo: sd.memo };
+          const saved = await sightShareSave(seatCtx, reviewNormalize(rv), { seatKey: seat.seatKey, seatLabel: seat.seatLabel }, { photos, photosTouched: sendPhotos });
+          if (saved.ok) {
+            if (saved.fields.sightReviewId) sd.sightReviewId = saved.fields.sightReviewId;
+            if (saved.fields.sightEditKey) sd.sightEditKey = saved.fields.sightEditKey;
+            if (saved.fields.sightAnonName) sd.sightAnonName = saved.fields.sightAnonName;
+            if (saved.fields.sightSeq) sd.sightSeq = saved.fields.sightSeq;
+            sd.sightSyncedAt = saved.fields.sightSyncedAt || now;
+            if (Number.isFinite(Number(saved.fields.sightPhotoCount))) sd.sightPhotoCount = Number(saved.fields.sightPhotoCount);
+            sd.sightPhotoSyncPending = false;
+            if (saved.kind === 'created') created += 1; else updated += 1;
+            if (sendPhotos && photos.length) photoAdded += photos.length;
+          } else {
+            if (sendPhotos) sd.sightPhotoSyncPending = true;
+            failed += 1;
+          }
+        }
+      } else if (sd.sightReviewId) {
+        const del = await sightShareDelete(seatCtx);
+        if (del.ok) {
+          sd.sightReviewId = '';
+          sd.sightAnonName = '';
+          sd.sightSeq = 0;
+          sd.sightSyncedAt = '';
+          sd.sightPhotoSyncPending = false;
+          deleted += 1;
+        } else failed += 1;
+      }
+    } catch (err) {
+      console.warn('[sight] share sync (seat)', seat.seatKey, err);
+      if (sd.share !== false && sendPhotos) sd.sightPhotoSyncPending = true;
+      failed += 1;
+    }
+    nextMap[seat.seatKey] = {
+      seatLabel: seat.seatLabel,
+      starSight: sd.stars.sight, starSeat: sd.stars.seat, starSound: sd.stars.sound,
+      sightMemo: String(sd.memo || '').slice(0, REVIEW_MAX),
+      sightPhotos: photos,
+      sightShare: sd.share !== false,
+      sightReviewId: sd.sightReviewId || '',
+      sightEditKey: sd.sightEditKey || '',
+      sightAnonName: sd.sightAnonName || '',
+      sightSeq: Number(sd.sightSeq) || 0,
+      sightSyncedAt: sd.sightSyncedAt || '',
+      sightPhotoCount: Number.isFinite(Number(sd.sightPhotoCount)) ? Number(sd.sightPhotoCount) : photos.length,
+      sightPhotoSyncPending: !!sd.sightPhotoSyncPending,
+      updatedAt: now,
+    };
+  }
+  const review = {
+    starActor: sActor, starActing: sActing, starDirection: sDirection,
+    generalMemo,
+    acting: sActing, memo: generalMemo,
+    updatedAt: now,
+  };
+  let nextRec = { ...rec, review, sightReviewsBySeat: nextMap, updatedAt: now };
+  nextRec = syncTopLevelSightFromSeats(nextRec);
+  nextRec.review = { ...nextRec.review, updatedAt: now };
+  await db.put('records', nextRec);
+  await loadAll();
+
+  let message = '후기를 저장했어요.';
+  let icon = '📖';
+  if (failed > 0) {
+    message = '후기는 기기에 저장했어요. 일부 시야 후기 공유는 잠시 뒤 다시 시도해 주세요.';
+    icon = '⚠️';
+  } else if (warnNoShow) {
+    message = '공연·좌석 정보가 있어야 시야 후기를 공유할 수 있어요. 후기는 기기에 저장했어요.';
+    icon = '⚠️';
+  } else if (warnStars > 0) {
+    message = `시야 후기 ${warnStars}석은 시야·좌석·음향 별점을 모두 채워야 공유돼요. 후기는 기기에 저장했어요.`;
+    icon = '🔭';
+  } else if (created + updated > 0 || deleted > 0) {
+    const parts = [];
+    if (created + updated > 0) parts.push(`${created + updated}석 공유`);
+    if (deleted > 0) parts.push(`${deleted}석 해제`);
+    const photoNote = photoAdded ? ` · 사진 ${photoAdded}장` : '';
+    message = `후기를 저장하고 시야 후기 ${parts.join(' · ')}했어요${photoNote}.`;
+    icon = (created + updated > 0) ? '🔭' : '🔓';
+  }
+  const fresh = state.records.find((r) => r.id === rec.id) || nextRec;
+  detailReviewOpenId = rec.id;
   state.review = reviewDraftFromRec(fresh);
   refreshDetailReviewSection(bodyEl, fresh, { keepOpen: true });
   toast(message, icon);
@@ -4109,6 +4762,7 @@ function openDetail(id) {
         bodyEl.removeEventListener('click', onBodyClick);
         bodyEl.removeEventListener('click', onReviewClick);
         bodyEl.removeEventListener('input', onReviewInput);
+        bodyEl.removeEventListener('scroll', onReviewScroll, true);
         bodyEl.removeEventListener('change', onReviewChange);
         bodyEl.removeEventListener('click', onBenefitClick);
         bodyEl.removeEventListener('change', onBenefitChange);
@@ -4185,20 +4839,67 @@ function openDetail(id) {
           return el ? String(el.value || '').slice(0, REVIEW_MAX) : '';
         };
         const shareEl = bodyEl.querySelector('[data-rv-share]');
+        const shareNow = shareEl ? !!shareEl.checked : d.share !== false;
+        if (d.multi) {
+          reviewFlushActiveSeat(d);
+          const seatsSnap = {};
+          for (const s of (d.seats || [])) {
+            const sd = d.seatState[s.seatKey];
+            if (!sd) continue;
+            const isActive = s.seatKey === d.activeSeatKey;
+            seatsSnap[s.seatKey] = {
+              stars: { sight: reviewStarOf(sd.stars.sight), seat: reviewStarOf(sd.stars.seat), sound: reviewStarOf(sd.stars.sound) },
+              memo: String(sd.memo || ''),
+              photosTouched: !!sd.photosTouched,
+              photosNeedsSync: !!sd.photosNeedsSync,
+              share: isActive ? shareNow : (sd.share !== false),
+            };
+          }
+          return {
+            multi: true,
+            seats: seatsSnap,
+            stars: {
+              actor: reviewStarOf(st.actor), acting: reviewStarOf(st.acting), direction: reviewStarOf(st.direction),
+            },
+            generalMemo: memoVal('generalMemo'),
+          };
+        }
         return {
+          multi: false,
           stars: {
             sight: reviewStarOf(st.sight), seat: reviewStarOf(st.seat), sound: reviewStarOf(st.sound),
             actor: reviewStarOf(st.actor), acting: reviewStarOf(st.acting), direction: reviewStarOf(st.direction),
           },
           sightMemo: memoVal('sightMemo'),
           generalMemo: memoVal('generalMemo'),
-          share: shareEl ? !!shareEl.checked : d.share !== false,
+          share: shareNow,
           photosTouched: !!d.photosTouched,
           photosNeedsSync: !!d.photosNeedsSync,
         };
       };
       const sameReviewDraft = (a, b) => {
         if (!a || !b) return false;
+        if (!!a.multi !== !!b.multi) return false;
+        if (a.multi) {
+          for (const k of ['actor', 'acting', 'direction']) {
+            if ((Number(a.stars && a.stars[k]) || 0) !== (Number(b.stars && b.stars[k]) || 0)) return false;
+          }
+          if (a.generalMemo !== b.generalMemo) return false;
+          const keysA = Object.keys(a.seats || {});
+          const keysB = Object.keys(b.seats || {});
+          if (keysA.length !== keysB.length) return false;
+          for (const k of keysA) {
+            const x = a.seats[k];
+            const y = b.seats[k];
+            if (!x || !y) return false;
+            for (const kk of ['sight', 'seat', 'sound']) {
+              if ((Number(x.stars && x.stars[kk]) || 0) !== (Number(y.stars && y.stars[kk]) || 0)) return false;
+            }
+            if (x.memo !== y.memo) return false;
+            if (!!x.photosTouched !== !!y.photosTouched || !!x.photosNeedsSync !== !!y.photosNeedsSync || !!x.share !== !!y.share) return false;
+          }
+          return true;
+        }
         for (const k of ['sight', 'seat', 'sound', 'actor', 'acting', 'direction']) {
           const av = Number(a.stars && a.stars[k]) || 0;
           const bv = Number(b.stars && b.stars[k]) || 0;
@@ -4236,6 +4937,8 @@ function openDetail(id) {
         setFootMode(true);
         /* v3 · 39차 — 공유 후기를 수정할 때 서버에 올라간 사진을 한 번 불러와 미리보기로 보여 준다 */
         loadDetailServerPhotos();
+        /* v3 · 52차 — 바인더 탭 가로 넘침·페이드 힌트는 패널이 보인 뒤 계산한다 */
+        updateBinderScrollUI();
       };
 
       /* ── v3 · 39차 — 관극 카드 후기 사진 편집 ─────────────────────────── */
@@ -4248,7 +4951,19 @@ function openDetail(id) {
         const d = detailDraft();
         const toggle = bodyEl.querySelector('#detailReviewSec [data-rv-toggle]');
         if (!toggle) return;
-        const n = sightPhotoListClean(d.photos).length;
+        let n = 0;
+        if (d.multi) {
+          reviewFlushActiveSeat(d);
+          for (const s of (d.seats || [])) {
+            const sd = d.seatState[s.seatKey];
+            if (!sd) continue;
+            if (sd.photosFetched || sd.photosTouched) n += sightPhotoListClean(sd.photos).length;
+            else n += Math.max(0, Math.min(SIGHT_PHOTO_MAX, Number(sd.sightPhotoCount) || 0));
+          }
+          n = Math.min(SIGHT_PHOTO_MAX * (d.seats ? d.seats.length : 1), n);
+        } else {
+          n = sightPhotoListClean(d.photos).length;
+        }
         let el = toggle.querySelector('[data-rv-sum-photo]');
         if (!n) { if (el) el.remove(); return; }
         if (!el) {
@@ -4266,6 +4981,7 @@ function openDetail(id) {
         d.photosTouched = !sightPhotosSame(d.photos, d.photosOrig);
         d.photosNeedsSync = false;
         syncDetailPhotoSummary();
+        if (d.multi) refreshBinderUI();
       };
       const renderDetailPhotoEditor = (msgText = '', isErr = true) => {
         const d = detailDraft();
@@ -4300,8 +5016,61 @@ function openDetail(id) {
       };
       const loadDetailServerPhotos = async () => {
         const r = freshRec();
-        if (!r || !r.sightReviewId) return;
         const d = detailDraft();
+        if (d.multi) {
+          /* v3 · 52차 — 좌석별로 공유 후기 사진을 한 번씩 내려받는다 */
+          const jobs = (d.seats || []).filter((s) => {
+            const sd = d.seatState[s.seatKey];
+            return sd && sd.sightReviewId && !sd.photosFetched && !sd.photosFetching;
+          });
+          for (const seat of jobs) {
+            const sd = d.seatState[seat.seatKey];
+            sd.photosFetching = true;
+            const isActive = seat.seatKey === d.activeSeatKey;
+            if (isActive) {
+              const cur = bodyEl.querySelector('#detailReviewSec [data-sfp]');
+              if (cur) sightPhotoMsg(cur, '서버에 올라간 사진을 불러오는 중…', false);
+            }
+            try {
+              const list = await sightFetchPhotos(sd.sightReviewId);
+              const urls = sightPhotoListClean(list.map((p) => p.dataUrl));
+              sd.photosFetching = false;
+              sd.photosFetched = true;
+              if (!sd.photosTouched) { sd.photos = urls.slice(); sd.photosOrig = urls.slice(); }
+              if (seat.seatKey === d.activeSeatKey && !d.photosTouched) {
+                d.photos = urls.slice();
+                d.photosOrig = urls.slice();
+                d.photosFetched = true;
+                d.photosFetching = false;
+              }
+              /* 서버 사진을 기기에도 남겨 둔다 — 다음부터는 로컬(sightPhotos)만으로 미리보기 */
+              const idx = state.records.findIndex((x) => x.id === r.id);
+              if (idx >= 0) {
+                const curRec = state.records[idx];
+                const map = { ...(sightHasSeatMap(curRec) ? curRec.sightReviewsBySeat : {}) };
+                const prev = (map[seat.seatKey] && typeof map[seat.seatKey] === 'object') ? map[seat.seatKey] : {};
+                map[seat.seatKey] = { ...prev, seatLabel: seat.seatLabel, sightPhotos: urls.slice(), sightPhotoCount: urls.length };
+                let nextRec = { ...curRec, sightReviewsBySeat: map };
+                nextRec = syncTopLevelSightFromSeats(nextRec);
+                state.records[idx] = nextRec;
+                try { await db.put('records', nextRec); } catch (_) { /* noop */ }
+              }
+              if (isActive) {
+                renderDetailPhotoEditor();
+                syncDetailPhotoSummary();
+              }
+              refreshBinderUI();
+            } catch (err) {
+              sd.photosFetching = false;
+              if (isActive) {
+                const ed = bodyEl.querySelector('#detailReviewSec [data-sfp]');
+                if (ed) sightPhotoMsg(ed, '사진을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요.', true);
+              }
+            }
+          }
+          return;
+        }
+        if (!r || !r.sightReviewId) return;
         if (d.photosFetched || d.photosFetching) return;
         d.photosFetching = true;
         const cur = bodyEl.querySelector('#detailReviewSec [data-sfp]');
@@ -4330,6 +5099,198 @@ function openDetail(id) {
           if (ed) sightPhotoMsg(ed, '사진을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요.', true);
         }
       };
+
+      /* ── v3 · 52차 — 다좌석 폴더 바인더: 탭 전환 · 실시간 탭 상태 · 좌석 삭제 ── */
+      const updateBinderScrollUI = () => {
+        const wrap = bodyEl.querySelector('#detailReviewSec .rv-binder-tabs-wrap');
+        const tabs = wrap ? wrap.querySelector('.rv-binder-tabs') : null;
+        if (!wrap || !tabs) return;
+        const overflow = tabs.scrollWidth > tabs.clientWidth + 1;
+        const max = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+        const left = tabs.scrollLeft > 1;
+        const right = overflow && tabs.scrollLeft < max - 1;
+        wrap.classList.toggle('fade-right', overflow && !left && right);
+        wrap.classList.toggle('fade-left', overflow && left && !right);
+        wrap.classList.toggle('fade-both', overflow && left && right);
+        const hint = bodyEl.querySelector('#detailReviewSec [data-rv-scroll-hint]');
+        if (hint) {
+          if (!overflow) { hint.textContent = ''; hint.hidden = true; }
+          else {
+            hint.hidden = false;
+            hint.textContent = left && right ? '‹ 좌우로 밀어 보기 ›' : (left ? '‹ 좌우로 밀어 보기' : '좌우로 밀어 보기 ›');
+          }
+        }
+      };
+      const refreshBinderUI = () => {
+        const sec = bodyEl.querySelector('#detailReviewSec');
+        if (!sec) return;
+        const d = detailDraft();
+        if (!d.multi) return;
+        reviewFlushActiveSeat(d);
+        const tabsEl = sec.querySelector('.rv-binder-tabs');
+        const seats = d.seats || [];
+        if (tabsEl) {
+          tabsEl.querySelectorAll('.rv-binder-tab').forEach((btn) => {
+            const key = btn.dataset.rvTab || '';
+            const sd = d.seatState[key];
+            if (!sd) return;
+            const done = sightSeatDraftHasContent(sd);
+            const on = key === d.activeSeatKey;
+            btn.classList.toggle('active', on);
+            btn.classList.toggle('done', done);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            const avg = sightSeatDraftStarAvg(sd);
+            const meta = btn.querySelector('.meta');
+            if (meta) meta.textContent = done ? (avg ? `★${avg.toFixed(1)}` : '★—') : '미작성';
+          });
+        }
+        const pill = sec.querySelector('[data-rv-seat-count]');
+        if (pill) {
+          const done = seats.filter((s) => sightSeatDraftHasContent(d.seatState[s.seatKey])).length;
+          pill.textContent = `내 좌석 ${seats.length}석 · 작성 완료 ${done}/${seats.length}`;
+        }
+        const headBox = sec.querySelector('[data-rv-share-head]');
+        const act = d.seatState[d.activeSeatKey];
+        if (headBox && act) headBox.innerHTML = sightSeatShareStatusHTML(act);
+        const del = sec.querySelector('[data-rv-seat-del]');
+        if (del && act) del.hidden = !sightSeatDraftHasContent(act);
+        const bEl = sec.querySelector('.rv-binder-body');
+        if (bEl && tabsEl) {
+          const firstBtn = tabsEl.querySelector('.rv-binder-tab');
+          const onBtn = tabsEl.querySelector('.rv-binder-tab.active');
+          bEl.classList.toggle('first-active', !!firstBtn && firstBtn === onBtn);
+        }
+        updateBinderScrollUI();
+      };
+      const switchBinderSeat = (seatKey) => {
+        const d = detailDraft();
+        if (!d.multi || !d.seatState || !d.seatState[seatKey] || seatKey === d.activeSeatKey) return;
+        const memoEl = bodyEl.querySelector('#detailReviewSec [data-rv-memo="sightMemo"]');
+        if (memoEl) d.memo = String(memoEl.value || '').slice(0, REVIEW_MAX);
+        reviewFlushActiveSeat(d);
+        reviewLoadSeatDraft(d, seatKey);
+        const group = bodyEl.querySelector('#detailReviewSec [data-rv-group="sight"]');
+        if (group) group.outerHTML = sightBinderGroupHTML(freshRec(), d);
+        refreshBinderUI();
+        loadDetailServerPhotos();
+        const activeBtn = bodyEl.querySelector('#detailReviewSec .rv-binder-tab.active');
+        if (activeBtn && activeBtn.scrollIntoView) {
+          try { activeBtn.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (_) { /* noop */ }
+        }
+        updateBinderScrollUI();
+      };
+      /* 이 좌석만 지우기 — 상세 모달을 덮지 않는 확인 팝업(미저장 이탈 팝업과 같은 오버레이)을 띄운다.
+         확인하면 그 좌석의 별점·메모·사진과 연결된 서버 글(사진 포함)만 지운다. */
+      const performSeatDelete = async (seatKey, seat, sd) => {
+        const cur = state.records.find((r) => r.id === rec.id) || rec;
+        const persisted = sightHasSeatMap(cur) && cur.sightReviewsBySeat[seatKey] && typeof cur.sightReviewsBySeat[seatKey] === 'object'
+          ? cur.sightReviewsBySeat[seatKey] : null;
+        const reviewId = String((sd && sd.sightReviewId) || (persisted && persisted.sightReviewId) || '').trim();
+        const editKey = String((sd && sd.sightEditKey) || (persisted && persisted.sightEditKey) || '').trim();
+        if (reviewId) {
+          if (!editKey) { toast('수정 키가 없어 공유 글을 지우지 못했어요.', '⚠️'); return false; }
+          try {
+            const del = await sightShareDelete({ ...cur, sightReviewId: reviewId, sightEditKey: editKey });
+            if (!del.ok) { toast('익명 게시판 글을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️'); return false; }
+          } catch (err) {
+            console.warn('[sight] seat delete', err);
+            toast('익명 게시판 글을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
+            return false;
+          }
+        }
+        /* 이 좌석 항목만 기록에서 빼고, 첫 좌석 값은 top-level 에 다시 동기화한다 */
+        const map = { ...(sightHasSeatMap(cur) ? cur.sightReviewsBySeat : {}) };
+        delete map[seatKey];
+        let nextRec = { ...cur, sightReviewsBySeat: map, updatedAt: new Date().toISOString() };
+        nextRec = syncTopLevelSightFromSeats(nextRec);
+        await db.put('records', nextRec);
+        await loadAll();
+        /* 초안의 이 좌석만 비운다 — 다른 좌석·일반 후기의 편집 중 내용은 그대로 둔다 */
+        const d = detailDraft();
+        const keepShare = !(sd && sd.share === false);
+        const empty = sightSeatDraftFromEntry(sightSeatEntryEmpty(seat.seatLabel));
+        empty.share = keepShare;
+        d.seatState[seatKey] = empty;
+        if (d.activeSeatKey === seatKey) {
+          d.memo = '';
+          d.stars.sight = 0; d.stars.seat = 0; d.stars.sound = 0;
+          d.photos = []; d.photosOrig = [];
+          d.photosFetched = true; d.photosFetching = false;
+          d.photosTouched = false; d.photosNeedsSync = false;
+          d.share = keepShare;
+        }
+        /* 스냅샷에도 이 좌석을 빈 상태로 반영 — 다른 좌석의 미저장 편집은 dirty 로 남는다 */
+        if (typeof rvSnapshot !== 'undefined' && rvSnapshot && rvSnapshot.multi && rvSnapshot.seats && rvSnapshot.seats[seatKey]) {
+          rvSnapshot.seats[seatKey] = {
+            stars: { sight: 0, seat: 0, sound: 0 }, memo: '',
+            photosTouched: false, photosNeedsSync: false, share: keepShare,
+          };
+        }
+        const fresh = state.records.find((r) => r.id === rec.id) || nextRec;
+        const group = bodyEl.querySelector('#detailReviewSec [data-rv-group="sight"]');
+        if (group) group.outerHTML = sightBinderGroupHTML(fresh, d);
+        refreshBinderUI();
+        syncDetailPhotoSummary();
+        toast('이 좌석 시야 후기를 지웠어요.', '🗑️');
+        return true;
+      };
+      const requestSeatDelete = () => {
+        const d = detailDraft();
+        if (!d.multi) return;
+        const seatKey = d.activeSeatKey;
+        const seat = (d.seats || []).find((s) => s.seatKey === seatKey);
+        const sd = d.seatState && d.seatState[seatKey];
+        if (!seat || !sd) return;
+        if (rvExitGuard) return;
+        const prevFocus = document.activeElement;
+        const el = document.createElement('div');
+        el.className = 'rv-guard-overlay';
+        el.innerHTML = `
+          <div class="rv-guard" role="alertdialog" aria-modal="true" aria-labelledby="rvSeatDelTitle" aria-describedby="rvSeatDelMsg" tabindex="-1" data-rv-seat-guard>
+            <div class="rv-guard-ico" aria-hidden="true">🗑️</div>
+            <p class="rv-guard-title" id="rvSeatDelTitle">이 좌석 시야 후기 삭제</p>
+            <p class="rv-guard-msg" id="rvSeatDelMsg"><b>${esc(seat.seatLabel)}</b> 시야 후기를 지울까요?<br>익명 게시판에 공유된 글도 함께 삭제돼요.</p>
+            <div class="rv-guard-actions">
+              <button type="button" class="btn danger" data-rv-seat-confirm>삭제</button>
+              <button type="button" class="btn ghost" data-rv-seat-cancel>취소</button>
+            </div>
+          </div>`;
+        const dismiss = () => {
+          if (!el.isConnected) return;
+          el.remove();
+          if (rvExitGuard && rvExitGuard.el === el) rvExitGuard = null;
+          try {
+            if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+              prevFocus.focus({ preventScroll: true });
+            }
+          } catch (_) { /* noop */ }
+        };
+        rvExitGuard = { el, dismiss };
+        el.addEventListener('click', async (ev) => {
+          if (ev.target === el) { dismiss(); return; }
+          const cancel = ev.target.closest('[data-rv-seat-cancel]');
+          if (cancel) { ev.preventDefault(); dismiss(); return; }
+          const okBtn = ev.target.closest('[data-rv-seat-confirm]');
+          if (!okBtn || okBtn.disabled) return;
+          ev.preventDefault();
+          el.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          try {
+            await performSeatDelete(seatKey, seat, sd);
+          } finally {
+            dismiss();
+          }
+        });
+        document.body.appendChild(el);
+        requestAnimationFrame(() => {
+          const target = el.querySelector('.rv-guard');
+          if (target && target.focus) target.focus({ preventScroll: true });
+        });
+      };
+      const onReviewScroll = (ev) => {
+        const t = ev.target;
+        if (t && t.classList && t.classList.contains('rv-binder-tabs')) updateBinderScrollUI();
+      };
+      bodyEl.addEventListener('scroll', onReviewScroll, true);
 
       /* 버리기 — 저장된 값으로 후기 패널을 되돌린다 */
       const restoreReviewFromRecord = () => {
@@ -4477,6 +5438,19 @@ function openDetail(id) {
       const onReviewClick = (ev) => {
         const t = ev.target;
         if (!t || !t.closest) return;
+        const tabBtn = t.closest('[data-rv-tab]');
+        if (tabBtn) {
+          ev.preventDefault();
+          switchBinderSeat(tabBtn.dataset.rvTab || '');
+          return;
+        }
+        const seatDelBtn = t.closest('[data-rv-seat-del]');
+        if (seatDelBtn) {
+          ev.preventDefault();
+          if (seatDelBtn.hidden) return;
+          requestSeatDelete();
+          return;
+        }
         const sfpAdd = t.closest('[data-sfp-add]');
         if (sfpAdd) {
           ev.preventDefault();
@@ -4526,6 +5500,7 @@ function openDetail(id) {
           });
           const hint = bodyEl.querySelector('[data-rv-hint]');
           if (hint) hint.hidden = true;
+          if (state.review && state.review.multi) refreshBinderUI();
           return;
         }
         if (t.closest('[data-rv-cancel]')) {
@@ -4549,6 +5524,10 @@ function openDetail(id) {
           const len = String(t.value || '').length;
           count.textContent = `${len.toLocaleString('ko-KR')} / ${REVIEW_MAX.toLocaleString('ko-KR')}자`;
         }
+        if (key === 'sightMemo' && state.review && state.review.recId === rec.id && state.review.multi) {
+          state.review.memo = String(t.value || '').slice(0, REVIEW_MAX);
+          refreshBinderUI();
+        }
       };
       const onReviewChange = (ev) => {
         const t = ev.target;
@@ -4562,9 +5541,15 @@ function openDetail(id) {
         if (!state.review || state.review.recId !== rec.id) state.review = reviewDraftFromRec(freshRec());
         state.review.share = !!t.checked;
         if (t.checked) {
-          const seatInfo = sightSeatInfoOf(freshRec());
-          if (!seatInfo.seatLabel) toast('좌석 정보를 입력해야 시야 후기를 공유할 수 있어요.', '💺');
+          if (state.review.multi) {
+            const sd = state.review.seatState && state.review.seatState[state.review.activeSeatKey];
+            if (!sd || !sd.seatLabel) toast('좌석 정보를 입력해야 시야 후기를 공유할 수 있어요.', '💺');
+          } else {
+            const seatInfo = sightSeatInfoOf(freshRec());
+            if (!seatInfo.seatLabel) toast('좌석 정보를 입력해야 시야 후기를 공유할 수 있어요.', '💺');
+          }
         }
+        if (state.review.multi) refreshBinderUI();
       };
       bodyEl.addEventListener('click', onReviewClick);
       bodyEl.addEventListener('input', onReviewInput);
@@ -11033,19 +12018,44 @@ async function deleteRecordWithStampSuccession(rec) {
   }
 
   await db.remove('records', rec.id);
-  /* v3 · 11차 — 공유한 시야 후기가 있으면 서버 행도 지우려 시도한다(실패해도 로컬 삭제는 막지 않는다) */
-  let sightShareId = String(rec.sightReviewId || '').trim();
+  /* v3 · 11차 — 공유한 시야 후기가 있으면 서버 행도 지우려 시도한다(실패해도 로컬 삭제는 막지 않는다)
+     v3 · 52차 — sightReviewsBySeat 안의 공유된 모든 좌석 후기(+남아 있는 top-level sightReviewId)를
+     중복 없이 모두 지운다. */
+  const sightShareIds = [];
   let sightDeleteOk = true;
-  if (sightShareId) {
-    try {
-      const del = await sightShareDelete(rec);
-      sightDeleteOk = !!del.ok;
-    } catch (err) {
-      console.warn('[sight] delete on record remove', err);
-      sightDeleteOk = false;
+  try {
+    const seenIds = new Set();
+    const targets = [];
+    if (sightHasSeatMap(rec)) {
+      for (const raw of Object.values(rec.sightReviewsBySeat)) {
+        if (!raw || typeof raw !== 'object') continue;
+        const id = String(raw.sightReviewId || '').trim();
+        if (!id || seenIds.has(id)) continue;
+        seenIds.add(id);
+        targets.push({ sightReviewId: id, sightEditKey: String(raw.sightEditKey || '').trim() });
+      }
     }
+    const topId = String(rec.sightReviewId || '').trim();
+    if (topId && !seenIds.has(topId)) {
+      seenIds.add(topId);
+      targets.push({ sightReviewId: topId, sightEditKey: String(rec.sightEditKey || '').trim() });
+    }
+    for (const target of targets) {
+      try {
+        const del = await sightShareDelete({ ...rec, sightReviewId: target.sightReviewId, sightEditKey: target.sightEditKey });
+        if (del.ok) sightShareIds.push(target.sightReviewId);
+        else sightDeleteOk = false;
+      } catch (err) {
+        console.warn('[sight] delete on record remove', err);
+        sightDeleteOk = false;
+      }
+    }
+  } catch (err) {
+    console.warn('[sight] delete on record remove', err);
+    sightDeleteOk = false;
   }
-  return { successor, moved: !!successor, sightShareId, sightDeleteOk };
+  const sightShareId = sightShareIds.join(',');
+  return { successor, moved: !!successor, sightShareId, sightShareIds, sightDeleteOk };
 }
 
 /* ══ 3단계: 공연정보 페이지 · 공용 카탈로그 ═════════════════════════ */
@@ -20766,7 +21776,14 @@ function sightMineInfoFor(rv) {
   const own = map[rv.id];
   if (own && own.editKey) return { kind: 'standalone', entry: own, editKey: String(own.editKey) };
   const rec = (state.records || []).find((r) => r && r.sightReviewId === rv.id && String(r.sightEditKey || '').trim());
-  if (rec) return { kind: 'record', record: rec, editKey: String(rec.sightEditKey).trim() };
+  if (rec) return { kind: 'record', record: rec, editKey: String(rec.sightEditKey).trim(), seatKey: '' };
+  /* v3 · 52차 — 다좌석 기록의 좌석별 공유 후기(sightReviewsBySeat)도 내 후기로 찾는다 */
+  const recSeat = (state.records || []).find((r) => r && sightHasSeatMap(r)
+    && Object.values(r.sightReviewsBySeat).some((e) => e && String(e.sightReviewId || '') === rv.id && String(e.sightEditKey || '').trim()));
+  if (recSeat) {
+    const hit = Object.entries(recSeat.sightReviewsBySeat).find(([, e]) => e && String(e.sightReviewId || '') === rv.id && String(e.sightEditKey || '').trim());
+    if (hit) return { kind: 'record', record: recSeat, editKey: String(hit[1].sightEditKey).trim(), seatKey: hit[0] };
+  }
   return null;
 }
 
@@ -21526,18 +22543,40 @@ async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, st
     if (rec) {
       const n = reviewNormalize(rec.review);
       const now = new Date().toISOString();
-      const nextReview = {
-        ...n, starSight, starSeat, starSound, sightMemo: memo,
-        acting: n.starActing, sight: starSight, sound: starSound, memo: n.generalMemo,
-        updatedAt: now,
-      };
-      const patch = { ...rec, review: nextReview, sightSyncedAt: now, updatedAt: now, sightPhotoSyncPending: false };
-      if (photosTouched || photosFetched) {
-        patch.sightPhotos = photoList;
-        patch.sightPhotoCount = Number(res.data.photoCount) || photoList.length;
+      if (mine.seatKey && sightHasSeatMap(rec) && rec.sightReviewsBySeat[mine.seatKey] && typeof rec.sightReviewsBySeat[mine.seatKey] === 'object') {
+        /* v3 · 52차 — 다좌석 기록: 그 좌석 항목만 바꾸고 첫 좌석이면 top-level 도 맞춘다 */
+        const map = { ...rec.sightReviewsBySeat };
+        const prev = map[mine.seatKey];
+        const nextEntry = {
+          ...prev,
+          starSight, starSeat, starSound, sightMemo: memo,
+          seatLabel: String(seatLabel || prev.seatLabel || ''),
+          sightSyncedAt: now, sightPhotoSyncPending: false,
+          updatedAt: now,
+        };
+        if (photosTouched || photosFetched) {
+          nextEntry.sightPhotos = photoList;
+          nextEntry.sightPhotoCount = Number(res.data.photoCount) || photoList.length;
+        }
+        map[mine.seatKey] = nextEntry;
+        let patch = { ...rec, sightReviewsBySeat: map, updatedAt: now };
+        patch = syncTopLevelSightFromSeats(patch);
+        await db.put('records', patch);
+        await loadAll();
+      } else {
+        const nextReview = {
+          ...n, starSight, starSeat, starSound, sightMemo: memo,
+          acting: n.starActing, sight: starSight, sound: starSound, memo: n.generalMemo,
+          updatedAt: now,
+        };
+        const patch = { ...rec, review: nextReview, sightSyncedAt: now, updatedAt: now, sightPhotoSyncPending: false };
+        if (photosTouched || photosFetched) {
+          patch.sightPhotos = photoList;
+          patch.sightPhotoCount = Number(res.data.photoCount) || photoList.length;
+        }
+        await db.put('records', patch);
+        await loadAll();
       }
-      await db.put('records', patch);
-      await loadAll();
     }
   }
   toast('시야 후기를 수정했어요.', '🔭');
@@ -21568,8 +22607,20 @@ async function sightStandaloneDelete(review, mineArg = null) {
     const rec = state.records.find((r) => r.id === mine.record.id);
     if (rec) {
       const now = new Date().toISOString();
-      await db.put('records', { ...rec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '', sightPhotoSyncPending: false, updatedAt: now });
-      await loadAll();
+      if (mine.seatKey && sightHasSeatMap(rec) && rec.sightReviewsBySeat[mine.seatKey] && typeof rec.sightReviewsBySeat[mine.seatKey] === 'object') {
+        const map = { ...rec.sightReviewsBySeat };
+        map[mine.seatKey] = {
+          ...map[mine.seatKey],
+          sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '', sightPhotoSyncPending: false, updatedAt: now,
+        };
+        let patch = { ...rec, sightReviewsBySeat: map, updatedAt: now };
+        patch = syncTopLevelSightFromSeats(patch);
+        await db.put('records', patch);
+        await loadAll();
+      } else {
+        await db.put('records', { ...rec, sightReviewId: '', sightAnonName: '', sightSeq: 0, sightSyncedAt: '', sightPhotoSyncPending: false, updatedAt: now });
+        await loadAll();
+      }
     }
   }
   toast('시야 후기를 삭제했어요.', '🗑️');
@@ -22788,6 +23839,7 @@ window.YMB = {
   /* v3 · 11차 — 관극 카드 후기 6종 · 시야 후기 공유 (검증용 손잡이) */
   reviewNormalize,
   reviewHasContent,
+  reviewHasAnyContent,
   reviewSummaryText,
   detailReviewSectionHTML,
   sightSeatInfoOf,
@@ -22797,6 +23849,20 @@ window.YMB = {
   sightShareDelete,
   saveInlineReview,
   SIGHT_DEFAULT_SERVER,
+  /* v3 · 52차 — 다좌석 시야 후기 폴더 바인더 (검증용 손잡이) */
+  reviewOwnSeatsOf,
+  reviewDraftFromRec,
+  sightSeatEntryOf,
+  sightSeatEntryHasContent,
+  sightBinderGroupHTML,
+  syncTopLevelSightFromSeats,
+  seatReviewSaveCleanup,
+  seatFloorTokenOf,
+  seatLabelNoFloor,
+  reviewUseShortSeatLabels,
+  reviewTabSeatLabel,
+  saveInlineReviewMulti,
+  sightMineInfoFor,
   /* v3 · 12차 — 시야 탭 (검증용 손잡이) */
   sightHeatClass,
   sightHeatMarksFor,
