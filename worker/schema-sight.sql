@@ -44,3 +44,31 @@ CREATE TABLE IF NOT EXISTS sight_reviews (
 
 CREATE INDEX IF NOT EXISTS idx_sight_show_seat ON sight_reviews (show_id, seat_key, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sight_show ON sight_reviews (show_id);
+
+-- ───────────────────────────────────────────────────────────────────────
+-- v3 · 38차 — 시야 후기 사진 첨부(최대 3장 · 장당 150KB · 합계 400KB)
+--   후기 본 표(sight_reviews)에 큰 data URL 을 섞지 않고 별도 표로 둔다.
+--   `GET /sight/reviews` 목록은 `photoCount` 만 읽고(data URL 없음),
+--   사진은 `GET /sight/reviews/:id/photos` 또는 `GET /sight/reviews?includePhotos=1` 로 받는다.
+--   한 줄 = 사진 한 장
+--     id          INTEGER PRIMARY KEY AUTOINCREMENT
+--     review_id   sight_reviews.id
+--     idx         사진 순서 0, 1, 2
+--     mime        image/webp · image/jpeg · image/png
+--     data_url    `data:<mime>;base64,…` (클라이언트가 보낸 data URL 그대로)
+--     byte_size   base64 디코딩 바이트 수 (<= 153,600)
+--     created_at  ISO 8601 UTC
+--   UNIQUE(review_id, idx) 색인이 review_id 조회와 idx 순서를 함께 받쳐 준다.
+--   후기 삭제(DELETE /sight/reviews/:id) 시 같은 트랜잭션(batch)으로 이 표의 행도 지운다.
+-- ───────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS sight_review_photos (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  review_id  TEXT NOT NULL,
+  idx        INTEGER NOT NULL,
+  mime       TEXT NOT NULL,
+  data_url   TEXT NOT NULL,
+  byte_size  INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (review_id, idx)
+);

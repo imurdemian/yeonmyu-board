@@ -26,7 +26,7 @@ npx wrangler@latest deploy
 
 ## 엔드포인트
 
-- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, hasRequestsDb, hasGithub, version }`
+- `GET /health` → `{ ok: true, hasVision, model, hasFriendsDb, hasRequestsDb, hasSightDb, hasSightPhotos, hasGithub, version }`
 - `POST /analyze` — 입력 `{ showTitle, officialLinks[], noticeUrl?, imageBase64?, imageUrl?, text?, periodStart?, periodEnd?, castNames[]? }`
   → 출력 `{ ok, sourceUrl, rawText, visionText, images[], events[], performances[], deduped, visionAvailable, visionUsed, notes[], warnings[] }`
 - `POST /analyze` · `mode: "stamp-board"` (55차) — 입력 `{ showTitle?, noticeUrl? | noticeText? | imageBase64? }`
@@ -47,19 +47,30 @@ npx wrangler@latest deploy
   · 오리진 확인 · `kind`(vendor/grade/vendor-grade) · `mimeType`(JPEG/PNG/WebP) · 이미지 2MB(base64)/1.5MB(원본) 상한 · 출처 링크는 http(s)만 · 작품명 필수.
 - `POST /admin/catalog-patch` (68차) — 관리자 모드 편집 내용을 공용 DB 패치 파일로 커밋
 - 그 밖의 경로는 404. 허용 주소(CORS)는 `https://imurdemian.github.io` · `http://localhost:*` · `http://127.0.0.1:*` 이고, `ALLOWED_ORIGINS` 환경변수로 더할 수 있어요(`GET, POST, PUT, DELETE, OPTIONS`).
-- **시야 후기 공유 게시판 (v3 · 10차 · 2.11.0 · D1 `REQ_DB` 의 `sight_reviews` 표 · `schema-sight.sql`)**
+- **시야 후기 공유 게시판 (v3 · 10차 · 2.11.0 · D1 `REQ_DB` 의 `sight_reviews` 표 · `schema-sight.sql` · v3 · 38차 `2.12.0` 사진 `sight_review_photos`)**
   - `GET /sight/summary?showId=…` → `{ ok, showId, seats:[{ seatKey, seatLabel, avg, avgSight, avgSeat, avgSound, count }], total, version }`
     · `avg` = (시야+좌석+음향)/3, 별점 평균은 모두 소수점 1자리
-  - `GET /sight/reviews?showId=…&seatKey=…&page=1&limit=10` → `{ ok, showId, seatKey, items[], total, page, limit, totalPages, version }`
+  - `GET /sight/reviews?showId=…&seatKey=…&page=1&limit=10[&includePhotos=1]` → `{ ok, showId, seatKey, items[], total, page, limit, totalPages, version }`
     · 최근순(`created_at DESC, seq DESC`) 10개/쪽 · `limit` 최대 50 · `seatKey` 를 빼면 작품 전체 · **`edit_key_hash` 는 어떤 응답에도 넣지 않는다**
-  - `POST /sight/reviews` — `{ showId, showTitle, venueId?, seatKey, seatLabel, starSight, starSeat, starSound, memo?, watchedBadge?, editKey }`
-    → `{ ok, id, seq, anonName, createdAt, version }` · 공연별 `seq = MAX(seq)+1` 을 INSERT 한 문장에서 원자 발급(동시 겹침은 `UNIQUE(show_id, seq)` 로 거절된 쪽이 재시도, 최대 8회) · `anonName` = `${showTitle}${seq}`
-  - `PUT /sight/reviews/:id` — `X-Edit-Key` 헤더 또는 JSON `editKey` 검증(`SHA-256 === edit_key_hash`, 다르면 403). 바꿀 수 있는 칸: `starSight`·`starSeat`·`starSound`·`memo`·`seatKey`·`seatLabel`·`watchedBadge`
-    → `{ ok, id, seq, anonName, updatedAt, item, version }`
-  - `DELETE /sight/reviews/:id` — `X-Edit-Key` 헤더 또는 JSON `editKey` 검증 후 삭제 → `{ ok, deleted:true, id, seq, version }`
-  - 검증: 별점 정수 1~5 · `memo` 최대 10,000자(기본 '') · `watchedBadge` 는 `YYMMDD`+`D`/`N`/`MD`(단독 등록은 `null`) · `editKey` 8~256자 · 요청 본문 128KB
-  - 표는 `yeonmyu-notice` 가 이미 쓰는 D1 `yeonmyu-requests`(`REQ_DB`)에 함께 둔다. `GET /health` 에 `hasSightDb` 추가. 표가 없으면 첫 시야 요청 때 워커가 스스로 만든다(`sightDbEnsure`, `update_requests` 와 같은 방식).
+    · **v3 · 38차**: item 에 `photoCount`(0~3). 기본 목록에는 data URL 을 넣지 않는다. `includePhotos=1` 이면 각 item 에 `photos: [{ id, idx, mime, dataUrl, byteSize }]` 를 함께 내려준다(이 쪽 후기들 사진을 한 번에 조회 · 사진 없는 후기는 `[]`)
+  - `GET /sight/reviews/:id/photos` (v3 · 38차) → `{ ok, reviewId, count, photos: [{ id, idx, mime, dataUrl, byteSize }], version }` — 후기 한 건의 사진(최대 3장 · `idx` 0부터)
+  - `POST /sight/reviews` — `{ showId, showTitle, venueId?, seatKey, seatLabel, starSight, starSeat, starSound, memo?, watchedBadge?, photos?, editKey }`
+    → `{ ok, id, seq, anonName, createdAt, photoCount, version }` · 공연별 `seq = MAX(seq)+1` 을 INSERT 한 문장에서 원자 발급(동시 겹침은 `UNIQUE(show_id, seq)` 로 거절된 쪽이 재시도, 최대 8회) · `anonName` = `${showTitle}${seq}` · `photos` 는 생략·`[]` 허용(0~3장, data URL 문자열 배열). 후기와 사진은 한 `db.batch`(트랜잭션)로 저장
+  - `PUT /sight/reviews/:id` — `X-Edit-Key` 헤더 또는 JSON `editKey` 검증(`SHA-256 === edit_key_hash`, 다르면 403). 바꿀 수 있는 칸: `starSight`·`starSeat`·`starSound`·`memo`·`seatKey`·`seatLabel`·`watchedBadge`·`photos`
+    → `{ ok, id, seq, anonName, updatedAt, item, photoCount, version }`
+    · **v3 · 38차**: `photos` 가 있으면 통째로 교체(`[]` → 전부 삭제), **생략(`undefined`)이면 기존 사진 유지**. `photos` 만 보내도 수정으로 받는다
+  - `DELETE /sight/reviews/:id` — `X-Edit-Key` 헤더 또는 JSON `editKey` 검증 후 삭제 → `{ ok, deleted:true, id, seq, photosDeleted, version }` · 사진 행(`sight_review_photos`)도 같은 batch 로 함께 삭제
+  - 검증: 별점 정수 1~5 · `memo` 최대 10,000자(기본 '') · `watchedBadge` 는 `YYMMDD`+`D`/`N`/`MD`(단독 등록은 `null`) · `editKey` 8~256자 · 요청 본문 720KB(v3 · 38차 128KB→720KB)
+  - **사진 규칙(v3 · 38차)**: 후기당 **최대 3장**(400 · `reason:'bad-request'`, `field:'photos'`) · `photos` 는 **문자열 data URL 배열** (`data:image/webp;base64,…` · `image/jpeg` · `image/png`) · 장당 **150KB 이하** · 합계 **400KB 이하**(디코딩 바이트 기준, 초과 시 413 · `reason:'too-large'`) · base64 형식·매직 바이트(RIFF/WEBP · FF D8 FF · PNG 시그니처)까지 확인 · 본문이 720KB 를 넘으면 413. 권장 클라이언트: 긴 변 960px 이하 WebP(장당 40~80KB)
+  - 표는 `yeonmyu-notice` 가 이미 쓰는 D1 `yeonmyu-requests`(`REQ_DB`)에 함께 둔다. `GET /health` 에 `hasSightDb`·`hasSightPhotos` 가 있다. 표가 없으면 첫 시야 요청 때 워커가 스스로 만든다(`sightDbEnsure`, `update_requests` 와 같은 방식 — 2.11.0 DB 에 `sight_review_photos` 가 없으면 여기서 함께 만든다).
   - CORS 허용 헤더에 `x-edit-key`, 메서드에 `PUT` 추가.
+
+## 2.12.0 (v3 · 38차) — 시야 후기 사진 첨부(최대 3장) · `sight_review_photos`
+
+- 표 `sight_review_photos`(`worker/schema-sight.sql`) — `id INTEGER PRIMARY KEY AUTOINCREMENT`·`review_id`·`idx`(0,1,2)·`mime`·`data_url`·`byte_size`·`created_at`, `UNIQUE(review_id, idx)`(색인이 `review_id` 조회·`idx` 순서를 받쳐 준다). 후기 본 표(`sight_reviews`)에는 사진을 섞지 않아 목록 조회가 가볍다.
+- 경로 6개(+1): `GET /sight/reviews/:id/photos` 추가. `GET /sight/reviews` 는 item 에 `photoCount` 를 넣고 `includePhotos=1` 일 때만 `photos` 배열(최대 3장 data URL)을 붙인다. `POST`·`PUT`·`DELETE` 는 위 규칙대로 사진을 저장·교체·함께 삭제한다.
+- `GET /health` 에 `hasSightPhotos` 추가(`hasSightDb` 도 유지). 사진 표는 `sightDbEnsure` 가 무중단 `CREATE TABLE IF NOT EXISTS` 로 만든다.
+- 프런트엔드 UI(`시야` 탭·관극 카드 사진 첨부·표시)는 다음 차수에서 따로 올린다.
 
 ## 2.11.0 (v3 · 10차) — 시야 후기 공유 게시판
 
