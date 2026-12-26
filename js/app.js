@@ -19916,15 +19916,67 @@ function sightSelectShow(showId) {
   sightLoadShow();
 }
 
-function sightSelectSeat(seatKey, seatLabel) {
+/* v3 · 40차 — 좌석 번호를 누르면 후기가 바뀐 뒤 그 후기 칸(게시판 카드)으로 부드럽게 스크롤한다.
+   상단 고정 바(.topbar) 높이를 빼서 제목이 가려지지 않게 하고, 후기 칸을 1초 남짓 은은하게 강조한다.
+   선택 해제(같은 좌석 다시 누르기 · 전체 보기)일 때는 스크롤하지 않는다. */
+let sightScrollSeq = 0;
+
+function sightBoardEl() {
+  return document.querySelector('#panel-sight .sight-board-card');
+}
+
+function sightTopbarHeight() {
+  const bar = document.querySelector('.topbar');
+  const h = bar ? bar.getBoundingClientRect().height : 0;
+  return Math.ceil(Number(h) || 0);
+}
+
+function sightRevealBoard(seq) {
+  /* 좌표 없는 공연장은 좌석배치도 이미지가 늦게 뜨면 후기 칸 위치가 내려가므로 최대 0.7초만 기다린다 */
+  const imgs = Array.from(document.querySelectorAll('#sightMap img'));
+  const pending = imgs.filter((img) => !img.complete).map((img) => new Promise((resolve) => {
+    img.addEventListener('load', resolve, { once: true });
+    img.addEventListener('error', resolve, { once: true });
+  }));
+  const wait = pending.length
+    ? Promise.race([Promise.all(pending), new Promise((resolve) => setTimeout(resolve, 700))])
+    : Promise.resolve();
+  wait.then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (seq !== sightScrollSeq) return;
+      const board = sightBoardEl();
+      if (!board) return;
+      const top = board.getBoundingClientRect().top + window.scrollY - sightTopbarHeight() - 10;
+      const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      window.scrollTo({ top: Math.max(0, Math.round(top)), behavior: reduce ? 'auto' : 'smooth' });
+      board.classList.remove('sight-board-flash');
+      void board.offsetWidth;
+      board.classList.add('sight-board-flash');
+      window.setTimeout(() => board.classList.remove('sight-board-flash'), 1150);
+    }));
+  });
+}
+
+async function sightSelectSeat(seatKey, seatLabel) {
   const st = state.sight;
   if (!seatKey) return;
-  if (st.selectedSeatKey === seatKey) return;
+  const seq = ++sightScrollSeq;
+  if (st.selectedSeatKey === seatKey) {
+    /* 이미 선택된 좌석을 다시 누르면 선택 해제(전체 후기) — 이때는 스크롤하지 않는다 */
+    st.selectedSeatKey = '';
+    st.selectedSeatLabel = '';
+    st.page = 1;
+    renderSightPanel();
+    await sightLoadReviews();
+    return;
+  }
   st.selectedSeatKey = seatKey;
   st.selectedSeatLabel = seatLabel || seatKey;
   st.page = 1;
   renderSightPanel();
-  sightLoadReviews();
+  await sightLoadReviews();
+  if (seq !== sightScrollSeq) return;
+  sightRevealBoard(seq);
 }
 
 async function sightGoPage(dir) {
@@ -20357,6 +20409,7 @@ function bindSightEvents() {
     const seat = ev.target.closest('[data-sight-seat-key]');
     if (seat) { sightSelectSeat(seat.dataset.sightSeatKey, seat.dataset.sightSeatLabel || ''); return; }
     if (ev.target.closest('#btnSightAll')) {
+      sightScrollSeq += 1;
       state.sight.selectedSeatKey = '';
       state.sight.selectedSeatLabel = '';
       state.sight.page = 1;
