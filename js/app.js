@@ -9045,6 +9045,62 @@ function boardNoticeHTML(board) {
   </div>`;
 }
 
+/* v3 · 44차 — 재관람 혜택 팝업의 공지 분류·정렬 규칙(모든 작품 공통).
+   · 보조(접힘): 일회성 적립·도장 이벤트, 예매처 일반 할인표 — 카탈로그의 공지는 그대로 두고 표시만 나눈다.
+   · 메인(펼침): 혜택 안내 본문 → 실물 카드 공개 → 할인권·교환권 공개 → 수령·트랙리스트·변경·기타. */
+const REVISIT_SUB_EVENT_KIND = /적립|도장\s*(?:이벤트|적립|데이|위크)/;
+const REVISIT_SUB_EVENT_TITLE = /더블\s*적립|트리플\s*적립|적립\s*데이|적립\s*위크|적립\s*week|적립\s*이벤트|도장\s*(?:적립|위크|데이|2배|3배)/i;
+const REVISIT_CORE_KIND = /재관람\s*카드|매니아\s*카드|다관람|재관람\s*혜택/;
+const REVISIT_GUIDE_TITLE = /혜택\s*안내|카드\s*안내|CARD\s*안내|다관람\s*혜택|발급|이용\s*안내/i;
+const REVISIT_TICKET_TABLE = /할인정보|할인표/;
+const REVISIT_HARD = /수령|입고|연장|소진|지연|변경|위조|중단|종료|품절|오류|트랙\s*리스트|당첨|발표|응모/;
+
+function revisitNoticeIsEvent(n) {
+  return REVISIT_SUB_EVENT_KIND.test(String(n.kind || '')) || REVISIT_SUB_EVENT_TITLE.test(String(n.title || ''));
+}
+
+/* 보조(접힘) 묶음으로 보낼 공지인지 — 적립·도장 이벤트, 예매처 일반 할인표.
+   예매처(source:'ticket')에서 긁어온 것이어도 재관람·매니아 카드 혜택 안내 본문은 메인에 남긴다. */
+function revisitNoticeIsSecondary(n) {
+  const title = String(n.title || '');
+  const kind = String(n.kind || '');
+  if (revisitNoticeIsEvent(n)) return true;
+  const core = REVISIT_GUIDE_TITLE.test(title) || REVISIT_CORE_KIND.test(kind);
+  if ((String(n.source || '') === 'ticket' || REVISIT_TICKET_TABLE.test(title)) && !core) return true;
+  return false;
+}
+
+/* 제목 앞머리(대시·가운뎃점 앞)만으로 공지의 주제를 판단한다.
+   예: `재관람카드 혜택 안내 — 3회차 40% 할인권 …` → 주제는 `혜택 안내`. */
+function revisitNoticeHead(n) {
+  return String(n.title || '').split(/\s+[—–]\s+|\s+-\s+/)[0].split(/\s+·\s+/)[0].trim();
+}
+
+/* 1 혜택 안내 본문 · 2 실물 카드 공개 · 3 할인권·교환권 공개 · 4 수령·트랙리스트·변경·기타 */
+function revisitNoticeRank(n) {
+  const head = revisitNoticeHead(n);
+  const kind = String(n.kind || '');
+  const hard = REVISIT_HARD.test(head);
+  if (!hard && /(?:혜택\s*안내|(?:카드|CARD)[^—–]{0,24}안내|다관람\s*혜택|혜택\s*공지|이용\s*안내)/i.test(`${head} ${kind}`)
+    && !/실물|공개|할인권|교환권|쿠폰/.test(head)) return 1;
+  if (!hard && /(?:실물\s*공개|(?:카드|CARD)[^—–]{0,40}공개|디자인\s*공개|도장\s*공개|구성\s*공개|MD\s*공개)/i.test(head)) return 2;
+  if (!hard && /할인권|교환권|할인쿠폰|쿠폰/.test(head)) return 3;
+  return 4;
+}
+
+function compareRevisitMainNotices(a, b) {
+  return revisitNoticeRank(a) - revisitNoticeRank(b)
+    || String(b.date || '').localeCompare(String(a.date || ''))
+    || String(a.id || '').localeCompare(String(b.id || ''));
+}
+
+/* 보조 그룹: 적립 이벤트 → 할인표 순, 같은 종류끼리는 날짜 내림차순 → ID 오름차순 */
+function compareRevisitSubNotices(a, b) {
+  return Number(revisitNoticeIsEvent(b)) - Number(revisitNoticeIsEvent(a))
+    || String(b.date || '').localeCompare(String(a.date || ''))
+    || String(a.id || '').localeCompare(String(b.id || ''));
+}
+
 /* 191차 — 작품 헤더의 `재관람 혜택` 버튼 → 그 작품의 재관람·다관람 공지 이미지/안내 뷰어.
    도장판마다 흩어져 있던 `🖼️ 도장판 이미지` 버튼을 작품 헤더 한 곳으로 모으고,
    공지 이미지(크게 보기) · 제목 · 안내 · 원문 링크와 도장판에 직접 올린 이미지·메모를 함께 보여 준다. */
@@ -9063,12 +9119,9 @@ function openRevisitBenefitSheet(groupKey) {
     if (v && v.picked && v.picked.id) currentIds.add(v.picked.id);
     if (v && v.hasCustom) customViews.push({ board: b, view: v });
   }
-  notices.sort((a, b) => {
-    const ac = currentIds.has(a.id) ? 1 : 0;
-    const bc = currentIds.has(b.id) ? 1 : 0;
-    if (ac !== bc) return bc - ac;
-    return String(b.date || '').localeCompare(String(a.date || '')) || String(a.id).localeCompare(String(b.id));
-  });
+  /* v3 · 44차 — 핵심 혜택 안내(메인)와 적립 이벤트·예매처 할인표(보조)를 나눠 각각 정렬한다. */
+  const mainNotices = notices.filter((n) => !revisitNoticeIsSecondary(n)).sort(compareRevisitMainNotices);
+  const subNotices = notices.filter((n) => revisitNoticeIsSecondary(n)).sort(compareRevisitSubNotices);
   const labels = boardDisplayLabels(boards);
   const imageViews = boards.map((b) => ({ board: b, url: boardImageUrl(b) })).filter((x) => x.url);
 
@@ -9077,11 +9130,11 @@ function openRevisitBenefitSheet(groupKey) {
     const firstImg = imgs[0] || '';
     const extra = imgs.slice(1);
     const on = currentIds.has(n.id);
-    const meta = [n.date, n.kind].filter(Boolean).join(' · ');
+    const tag = n.kind || '재관람 혜택 공지';
     return `<div class="rvb-card${on ? ' on' : ''}" data-notice-card="${esc(n.id || '')}">
       <div class="rvb-card-top">
-        <span class="sb-notice-tag">♻️ ${on ? '도장판 표시 중' : '재관람 혜택 공지'}</span>
-        ${meta ? `<span class="sb-notice-date">${esc(meta)}</span>` : ''}
+        <span class="sb-notice-tag">♻️ ${esc(tag)}</span>
+        ${n.date ? `<span class="sb-notice-date">${esc(n.date)}</span>` : ''}
       </div>
       ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="${esc(n.title || '재관람 공지')} 크게 보기"><img src="${esc(firstImg)}" alt="${esc(n.title || '재관람 공지')}" loading="lazy" decoding="async"></button>` : ''}
       ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
@@ -9117,15 +9170,23 @@ function openRevisitBenefitSheet(groupKey) {
      · `board.image` 는 `🖼️ 직접 올린 이미지` 로 부른다(실제 도장판 사진일 수도, 혜택 공지 이미지를 다시 올린 것일 수도 있다).
      · 공지 카드(공용 공지·직접 적은 공지 메모)가 하나라도 있으면 직접 올린 이미지는
        `<details class="rvb-fold">` 안에 접어 둔다(기본 닫힘 — 필요할 때만 펼쳐 본다).
-     · 공지 카드가 없을 때는 빈 화면이 되지 않도록 기존처럼 바로 펼쳐 보여 준다. */
-  const noticeCards = [...notices.map(noticeCardHTML), ...customViews.map(customCardHTML)];
+     · 공지 카드가 없을 때는 빈 화면이 되지 않도록 기존처럼 바로 펼쳐 보여 준다.
+     v3 · 44차 — 보조(적립 이벤트·예매처 할인표)는 핵심 혜택 안내가 1건 이상일 때만
+     `<details class="rvb-fold">` 로 접고, 핵심이 0건이면 접지 않고 바로 보여 준다. */
+  const coreCards = [...mainNotices.map(noticeCardHTML), ...customViews.map(customCardHTML)];
+  const subCards = subNotices.map(noticeCardHTML);
   const imageCards = imageViews.map(imageCardHTML);
-  const hasNoticeCards = noticeCards.length > 0;
+  const subFoldHTML = `<details class="rvb-fold" data-rvb-sub="1"><summary class="rvb-fold-sum">📋 적립 이벤트 · 할인표 (${subNotices.length}건) 보기</summary><div class="rvb-list rvb-fold-body">${subCards.join('')}</div></details>`;
+  const imageFoldHTML = `<details class="rvb-fold" data-rvb-images="1"><summary class="rvb-fold-sum">🖼️ 직접 올린 이미지 (${imageViews.length}장) 보기</summary><div class="rvb-list rvb-fold-body">${imageCards.join('')}</div></details>`;
   let listHTML = '';
-  if (hasNoticeCards) {
-    listHTML = `${noticeCards.length ? `<div class="rvb-list">${noticeCards.join('')}</div>` : ''}${imageCards.length
-      ? `<details class="rvb-fold"><summary class="rvb-fold-sum">🖼️ 직접 올린 이미지 (${imageViews.length}장) 보기</summary><div class="rvb-list rvb-fold-body">${imageCards.join('')}</div></details>`
-      : ''}`;
+  if (coreCards.length) {
+    listHTML = `<div class="rvb-list" data-rvb-main="1">${coreCards.join('')}</div>`;
+    if (subCards.length) listHTML += subFoldHTML;
+    if (imageCards.length) listHTML += imageFoldHTML;
+  } else if (subCards.length) {
+    /* 핵심 혜택 안내가 없는 작품 — 보조 공지도 접지 않고 바로 보여 준다 */
+    listHTML = `<div class="rvb-list" data-rvb-sub-open="1">${subCards.join('')}</div>`;
+    if (imageCards.length) listHTML += imageFoldHTML;
   } else if (imageCards.length) {
     listHTML = `<div class="rvb-list">${imageCards.join('')}</div>`;
   }
