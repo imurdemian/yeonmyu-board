@@ -97616,6 +97616,23 @@
           "claimable": false
         },
         {
+          "id": "ev-sea-open3",
+          "title": "3차 티켓오픈 (1/26~2/14)",
+          "place": "NOL·예술의전당",
+          "timeText": "12/30(수) 13:00 선예매 (예술의전당 유료회원) · 12/31(목) 13:00 일반",
+          "desc": "3차 오픈 회차 2027-01-26(화)~02-14(일) · 예술의전당 유료회원 선예매는 예술의전당 단독, 일반예매는 예술의전당·NOL 동시 오픈 · 캐스팅 스케줄은 추후 공지 예정",
+          "url": "https://x.com/Librarytheatre_/status/2136734006582657285",
+          "sourceUrl": "https://x.com/Librarytheatre_/status/2136734006582657285",
+          "openUrl": "https://x.com/Librarytheatre_/status/2136734006582657285",
+          "dates": [
+            "2026-12-30",
+            "2026-12-31"
+          ],
+          "dateStart": "2026-12-30",
+          "dateEnd": "2026-12-31",
+          "claimable": false
+        },
+        {
           "id": "ev-sea-opensale",
           "title": "개막 기념 타임세일 40%",
           "place": "예술의전당·NOL",
@@ -97755,7 +97772,7 @@
       "kopisId": "PF307703",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-07T10:50:53+09:00",
-      "updatedAt": "2026-12-24T05:25:47.000Z",
+      "updatedAt": "2026-12-26T10:15:00.000Z",
       "castRoles": {
         "사치": [
           "박효주",
