@@ -19121,7 +19121,7 @@ async function openSettings(focusSection = null) {
         const counts = summary.counts;
         confirmDialog({
           title: '모든 데이터를 지울까요?',
-          message: `공연 <b>${counts.shows}</b>개 · 일정 <b>${counts.records}</b>건 · 도장판 <b>${counts.stamps}</b>장 · 이미지 <b>${imageCount}</b>장이 이 기기에서 사라져요.<br>되돌릴 수 없으니 먼저 JSON으로 백업해 두세요.`,
+          message: `일정 <b>${counts.records}</b>건 · 도장판 <b>${counts.stamps}</b>장 · 이미지 <b>${imageCount}</b>장이 이 기기에서 사라져요.<br>되돌릴 수 없으니 먼저 JSON으로 백업해 두세요.`,
           confirmLabel: '모두 삭제',
           danger: true,
           onConfirm: async () => {
