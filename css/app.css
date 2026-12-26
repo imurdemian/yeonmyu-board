@@ -26,6 +26,16 @@
 
   --booked: #3b5bdb;
   --booked-soft: #edf1ff;
+  /* v3 · 47차 — 좌석표 같은 좌석 관람 횟수 4단계 색(1회→4회+) + 관람 예정 금색 테두리 */
+  --visit1-bg: #dbe4ff;
+  --visit1-fg: #1f3287;
+  --visit2-bg: #748ffc;
+  --visit2-fg: #ffffff;
+  --visit3-bg: #3b5bdb;
+  --visit3-fg: #ffffff;
+  --visit4-bg: #1e2d78;
+  --visit4-fg: #ffffff;
+  --seat-soon-ring: #d9a13b;
   --planned: #5c6b7a;
   --planned-soft: #eef1f4;
   --transfer: #b45309;
@@ -72,6 +82,15 @@
 
     --booked: #8ba0ff;
     --booked-soft: rgba(77, 105, 235, 0.2);
+    --visit1-bg: #3b4a85;
+    --visit1-fg: #e3e9ff;
+    --visit2-bg: #4d66d6;
+    --visit2-fg: #ffffff;
+    --visit3-bg: #7d95ff;
+    --visit3-fg: #10152b;
+    --visit4-bg: #c3ceff;
+    --visit4-fg: #10152b;
+    --seat-soon-ring: #f0bc55;
     --planned: #a3adba;
     --planned-soft: rgba(140, 155, 170, 0.16);
     --transfer: #f0b070;
@@ -110,6 +129,15 @@ html[data-theme="dark"] {
 
   --booked: #8ba0ff;
   --booked-soft: rgba(77, 105, 235, 0.2);
+  --visit1-bg: #3b4a85;
+  --visit1-fg: #e3e9ff;
+  --visit2-bg: #4d66d6;
+  --visit2-fg: #ffffff;
+  --visit3-bg: #7d95ff;
+  --visit3-fg: #10152b;
+  --visit4-bg: #c3ceff;
+  --visit4-fg: #10152b;
+  --seat-soon-ring: #f0bc55;
   --planned: #a3adba;
   --planned-soft: rgba(140, 155, 170, 0.16);
   --transfer: #f0b070;
@@ -3505,6 +3533,7 @@ html[data-theme="auto"] html .ds-ev-s { color: color-mix(in srgb, var(--bar-c, v
   min-width: 14px; text-align: center; flex: 0 0 auto;
 }
 .seat-box {
+  position: relative;
   width: var(--seat-cell, 16px); height: var(--seat-cell, 16px);
   flex: 0 0 auto; display: grid; place-items: center;
   font-size: 7.5px; font-weight: 700; color: var(--text-muted);
@@ -3514,8 +3543,12 @@ html[data-theme="auto"] html .ds-ev-s { color: color-mix(in srgb, var(--bar-c, v
 span.seat-box { pointer-events: none; }
 button.seat-box { cursor: pointer; color: #fff; }
 @media (max-width: 430px) { :root { --seat-cell: 13px; } .seat-box { font-size: 7px; } }
-button.seat-box.done { background: var(--booked); color: #fff; }
-button.seat-box.soon { background: var(--gold); color: #fff; }
+/* v3 · 47차 — 같은 좌석 관람 횟수 4단계 색(1회→4회+) */
+button.seat-box.v1 { background: var(--visit1-bg); color: var(--visit1-fg); }
+button.seat-box.v2 { background: var(--visit2-bg); color: var(--visit2-fg); }
+button.seat-box.v3 { background: var(--visit3-bg); color: var(--visit3-fg); }
+button.seat-box.v4 { background: var(--visit4-bg); color: var(--visit4-fg); }
+button.seat-box.has-soon { box-shadow: inset 0 0 0 2px var(--seat-soon-ring); }
 button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1px; }
 .seat-blank {
   width: 1em; height: var(--seat-cell, 16px); font-size: var(--seat-cell, 16px);
@@ -3526,9 +3559,28 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .seat-legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 2px 4px; }
 .seat-legend .lg { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-sub); font-weight: 700; }
 .seat-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
-.seat-dot.done { background: var(--booked); }
-.seat-dot.soon { background: var(--gold); }
+.seat-dot.v1 { background: var(--visit1-bg); }
+.seat-dot.v2 { background: var(--visit2-bg); }
+.seat-dot.v3 { background: var(--visit3-bg); }
+.seat-dot.v4 { background: var(--visit4-bg); }
+.seat-dot.soon-ring { background: var(--surface); box-shadow: inset 0 0 0 2px var(--seat-soon-ring); }
 .seat-dot.empty { background: var(--surface-2); border: 1px solid var(--border-strong); }
+/* v3 · 47차 — 같은 좌석 2회 이상 관람: 좌석 우상단 미니 숫자 배지(클릭을 막지 않는다) */
+.seat-cnt {
+  position: absolute; top: -4px; right: -4px; z-index: 4;
+  min-width: 11px; height: 11px; padding: 0 2px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: #1e2d78; color: #fff;
+  border: 1.5px solid var(--surface);
+  font-size: 7px; font-weight: 900; font-style: normal; line-height: 1; letter-spacing: 0;
+  pointer-events: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+.seat-arc > .seat-cnt { transform: rotate(calc(-1 * var(--seat-rot, 0deg))); }
+/* 작은 좌석(직사각 13px·곡선 15px)은 배지도 한 단계 작게 해 좌석 번호를 덜 가릴게 한다 */
+.seat-box > .seat-cnt, .seat-arc > .seat-cnt {
+  min-width: 8px; height: 8px; padding: 0 1px; top: -4px; right: -4px;
+  border-width: 1px; font-size: 5.6px;
+}
 .seatmap-hint { font-size: 10px; color: var(--text-muted); line-height: 1.5; margin: 2px 2px 0; padding: 0 2px; }
 .seatmap-body.generic { padding: 2px; }
 .seat-key-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }
@@ -3930,15 +3982,19 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   pointer-events: none;
 }
 .seat-arc > span { display: block; transform-origin: center; }
-.seat-arc.done { background: var(--booked); border-color: var(--booked); color: #fff; }
-.seat-arc.soon { background: var(--soon, #d9a13b); border-color: var(--soon, #d9a13b); color: #2b2410; }
+/* v3 · 47차 — 같은 좌석 관람 횟수 4단계 색(1회→4회+) + 관람 예정 금색 테두리 */
+.seat-arc.v1 { background: var(--visit1-bg); border-color: var(--visit1-bg); color: var(--visit1-fg); }
+.seat-arc.v2 { background: var(--visit2-bg); border-color: var(--visit2-bg); color: var(--visit2-fg); }
+.seat-arc.v3 { background: var(--visit3-bg); border-color: var(--visit3-bg); color: var(--visit3-fg); }
+.seat-arc.v4 { background: var(--visit4-bg); border-color: var(--visit4-bg); color: var(--visit4-fg); }
+.seat-arc.has-soon { border-color: var(--seat-soon-ring); box-shadow: inset 0 0 0 1.5px var(--seat-soon-ring); }
 /* 47차 — 내 좌석 버튼은 늘 위로 올려 이웃 빈 좌석이 클릭을 가로지 않게 하고,
    작은 칸도 손가락으로 찍히도록 투명한 터치 여백을 준다. */
-.seat-arc.done, .seat-arc.soon {
+.seat-arc.v1, .seat-arc.v2, .seat-arc.v3, .seat-arc.v4 {
   position: absolute; z-index: 3; cursor: pointer; pointer-events: auto;
   touch-action: manipulation;
 }
-.seat-arc.done::after, .seat-arc.soon::after {
+.seat-arc.v1::after, .seat-arc.v2::after, .seat-arc.v3::after, .seat-arc.v4::after {
   content: ''; position: absolute; inset: -4px; border-radius: 6px;
 }
 .seat-arc.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -3984,9 +4040,16 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 span.seat-g { pointer-events: none; }
 button.seat-g { cursor: pointer; z-index: 3; pointer-events: auto; touch-action: manipulation; }
 button.seat-g::after { content: ''; position: absolute; inset: -3px; border-radius: 5px; }
-button.seat-g.done > i.sg-bg { background: var(--booked); border-color: var(--booked); }
-button.seat-g.soon > i.sg-bg { background: var(--gold); border-color: var(--gold); }
-button.seat-g.done > b.sg-n, button.seat-g.soon > b.sg-n { color: #fff; }
+/* v3 · 47차 — 같은 좌석 관람 횟수 4단계 색(1회→4회+) + 관람 예정 금색 테두리 */
+button.seat-g.v1 > i.sg-bg { background: var(--visit1-bg); border-color: var(--visit1-bg); }
+button.seat-g.v2 > i.sg-bg { background: var(--visit2-bg); border-color: var(--visit2-bg); }
+button.seat-g.v3 > i.sg-bg { background: var(--visit3-bg); border-color: var(--visit3-bg); }
+button.seat-g.v4 > i.sg-bg { background: var(--visit4-bg); border-color: var(--visit4-bg); }
+button.seat-g.v1 > b.sg-n { color: var(--visit1-fg); }
+button.seat-g.v2 > b.sg-n { color: var(--visit2-fg); }
+button.seat-g.v3 > b.sg-n { color: var(--visit3-fg); }
+button.seat-g.v4 > b.sg-n { color: var(--visit4-fg); }
+button.seat-g.has-soon > i.sg-bg { border-color: var(--seat-soon-ring); box-shadow: inset 0 0 0 1.5px var(--seat-soon-ring); }
 .seat-g.is-selected > i.sg-bg { outline: 2px solid var(--text); outline-offset: 1px; }
 .seat-g.heat > b.sg-n { font-weight: 800; }
 .seat-g.heat.h5 > i.sg-bg { background: var(--sight-h5); border-color: var(--sight-h5); }

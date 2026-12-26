@@ -44,12 +44,15 @@ const BASE = {
   accentInk: '#2f4bb8',
   stage: '#8ea69a',
   seat: '#dfe6de',
-  visit1: '#7fd0cf',
-  visit2: '#5b8fd6',
-  visit3: '#7b61d1',
-  visit4: '#6f9182',
+  /* v3 · 47차 — 포스터가 없을 때도 화면과 같은 명도 4단계(1회 밝음 → 4회+ 진함) */
+  visit1: 'hsl(220, 55%, 84%)',
+  visit2: 'hsl(220, 62%, 66%)',
+  visit3: 'hsl(220, 62%, 46%)',
+  visit4: 'hsl(220, 56%, 28%)',
   paper: '#fdfdfb',
 };
+/* v3 · 47차 — 관람 예정이 포함된 좌석의 금색 테두리(화면 .has-soon 과 같은 색) */
+const SOON_RING = '#d9a13b';
 
 const FONT = (weight, size) => `${weight} ${size}px "Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif`;
 
@@ -131,7 +134,7 @@ function hslCss(h, s, l, a = 1) {
 }
 
 /* 포스터에서 주조색 뽑기 — 채도 높은 픽셀들의 평균 색조 */
-function paletteFromImage(img) {
+export function paletteFromImage(img) {
   try {
     const c = document.createElement('canvas');
     c.width = 40; c.height = 56;
@@ -164,10 +167,12 @@ function paletteFromImage(img) {
       stage: hslCss(hue, 0.28, 0.56),
       line: hslCss(hue, 0.18, 0.86),
       wash: hslCss(hue, 0.42, 0.965),
-      visit1: hslCss(hue, 0.52, 0.72),
-      visit2: hslCss(hue, 0.55, 0.56),
-      visit3: hslCss((hue + 34) % 360, 0.5, 0.5),
-      visit4: hslCss(hue, 0.3, 0.42),
+      /* v3 · 47차 — 포스터 주조색(hue)은 그대로 두고 명도만 4단계로 넓힌다
+         (1회 밝음 → 4회+ 진함). visit3 만 색조가 튀던 것을 없앴다. */
+      visit1: hslCss(hue, 0.55, 0.84),
+      visit2: hslCss(hue, 0.62, 0.66),
+      visit3: hslCss(hue, 0.62, 0.46),
+      visit4: hslCss(hue, 0.56, 0.28),
     };
   } catch (_) {
     return null;
@@ -295,6 +300,28 @@ function seatMapGeometry(layout, width) {
   return { cell, rowH, height };
 }
 
+/* v3 · 47차 — 관람 예정이 포함된 좌석인가. seatSettleModel 이 hasSoon 을 넣고,
+   없으면 kind·recs 날짜로 같은 뜻을 읽는다. */
+function markHasSoon(mark) {
+  if (!mark) return false;
+  if (mark.hasSoon != null) return !!mark.hasSoon;
+  if (Array.isArray(mark.recs) && mark.recs.length) {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return mark.recs.some((r) => String((r && r.date) || '') >= today);
+  }
+  return mark.kind === 'soon';
+}
+
+/* v3 · 47차 — 관람 예정 좌석 위에 금색 테두리를 그린다(칸 안쪽으로 들어오게) */
+function strokeSoonRing(ctx, x, y, w, h, r, lw) {
+  const inset = Math.min(lw / 2, w / 4, h / 4);
+  ctx.strokeStyle = SOON_RING;
+  ctx.lineWidth = lw;
+  roundRect(ctx, x + inset, y + inset, Math.max(0.5, w - inset * 2), Math.max(0.5, h - inset * 2), Math.max(0.5, r - inset));
+  ctx.stroke();
+}
+
 function drawSeatMap(ctx, layout, marks, { x, y, width, pal }) {
   const { cell, rowH } = seatMapGeometry(layout, width);
   const left = x;
@@ -323,8 +350,10 @@ function drawSeatMap(ctx, layout, marks, { x, y, width, pal }) {
         const n = mark ? ((mark.recs && mark.recs.length) || 1) : 0;
         ctx.fillStyle = n >= 4 ? pal.visit4 : n === 3 ? pal.visit3 : n === 2 ? pal.visit2 : n === 1 ? pal.visit1 : BASE.seat;
         const size = Math.max(2.4, cell - 1.6);
-        roundRect(ctx, cx, cy, size, Math.max(2.4, cell * 0.86), 1.6);
+        const seatH = Math.max(2.4, cell * 0.86);
+        roundRect(ctx, cx, cy, size, seatH, 1.6);
         ctx.fill();
+        if (n && markHasSoon(mark)) strokeSoonRing(ctx, cx, cy, size, seatH, 1.6, clamp(cell * 0.16, 0.9, 1.8));
         cx += cell;
       }
       cy += rowH;
@@ -365,6 +394,7 @@ function drawCurvedMap(ctx, layout, marks, { x, y, width, pal }) {
     ctx.fillStyle = n >= 4 ? pal.visit4 : n === 3 ? pal.visit3 : n === 2 ? pal.visit2 : n === 1 ? pal.visit1 : BASE.seat;
     roundRect(ctx, -size / 2, -size / 2, size, size, Math.min(2, size / 3));
     ctx.fill();
+    if (n && markHasSoon(mark)) strokeSoonRing(ctx, -size / 2, -size / 2, size, size, Math.min(2, size / 3), clamp(size * 0.16, 0.8, 1.8));
     ctx.restore();
   }
   ctx.fillStyle = BASE.muted;
@@ -416,8 +446,11 @@ function drawGridMap(ctx, layout, marks, { x, y, width, pal }) {
     ctx.translate(PX(seat.px), PY(seat.py));
     if (seat.rot) ctx.rotate((seat.rot * Math.PI) / 180);
     ctx.fillStyle = n >= 4 ? pal.visit4 : n === 3 ? pal.visit3 : n === 2 ? pal.visit2 : n === 1 ? pal.visit1 : BASE.seat;
-    roundRect(ctx, (-seat.pw * scale) / 2, (-seat.ph * scale) / 2, seat.pw * scale, seat.ph * scale, 1.4);
+    const gw = seat.pw * scale;
+    const gh = seat.ph * scale;
+    roundRect(ctx, -gw / 2, -gh / 2, gw, gh, 1.4);
     ctx.fill();
+    if (n && markHasSoon(mark)) strokeSoonRing(ctx, -gw / 2, -gh / 2, gw, gh, 1.4, clamp(Math.min(gw, gh) * 0.16, 0.8, 1.8));
     ctx.restore();
   }
   ctx.fillStyle = BASE.muted;
@@ -431,15 +464,26 @@ function drawGridMap(ctx, layout, marks, { x, y, width, pal }) {
 }
 
 function drawLegend(ctx, x, y, pal, width) {
-  const items = [['1회', pal.visit1], ['2회', pal.visit2], ['3회', pal.visit3], ['4회 이상', pal.visit4]];
+  /* v3 · 47차 — 4단계 색에 '예정 포함' 금색 테두리 항목을 더한다 */
+  const items = [['1회', pal.visit1], ['2회', pal.visit2], ['3회', pal.visit3], ['4회 이상', pal.visit4], ['예정 포함', null]];
   ctx.font = FONT(600, 9);
   const itemW = items.map(([label]) => 16 + ctx.measureText(label).width + 14);
   const total = itemW.reduce((a, b) => a + b, 0) - 14;
   let cx = width != null ? x + Math.max(0, (width - total) / 2) : x;
   items.forEach(([label, color], i) => {
-    ctx.fillStyle = color;
-    roundRect(ctx, cx, y, 10, 10, 3);
-    ctx.fill();
+    if (color) {
+      ctx.fillStyle = color;
+      roundRect(ctx, cx, y, 10, 10, 3);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = BASE.paper;
+      roundRect(ctx, cx, y, 10, 10, 3);
+      ctx.fill();
+      ctx.strokeStyle = SOON_RING;
+      ctx.lineWidth = 2;
+      roundRect(ctx, cx + 1, y + 1, 8, 8, 2.2);
+      ctx.stroke();
+    }
     ctx.fillStyle = BASE.sub;
     ctx.textAlign = 'left';
     ctx.fillText(label, cx + 14, y + 9);

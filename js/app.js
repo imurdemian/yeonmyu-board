@@ -18761,10 +18761,20 @@ function renderSeatMap(recs) {
   for (const rec of recs) {
     const keys = seatKeysFor(layout, ownSeatTextOf(rec));
     if (!keys.length) { unplaced.push(rec); continue; }
+    const soon = !(rec.date < todayISO());
+    const seenKeys = new Set();
     for (const key of keys) {
+      /* v3 · 47차 — 한 회차에서 같은 좌석 키가 두 번 나와도 한 번만 센다 */
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
       const prev = marks.get(key);
-      const kind = rec.date < todayISO() ? 'done' : 'soon';
-      marks.set(key, { kind: prev && prev.kind === 'done' ? 'done' : kind, recs: (prev ? prev.recs : []).concat(rec) });
+      const before = prev ? prev.recs : [];
+      const dup = before.some((r) => (r.id && rec.id) ? r.id === rec.id : r === rec);
+      marks.set(key, {
+        kind: prev && prev.kind === 'done' ? 'done' : (soon ? 'soon' : 'done'),
+        recs: dup ? before : before.concat(rec),
+        hasSoon: !!(prev && prev.hasSoon) || soon,
+      });
     }
   }
 
@@ -18787,6 +18797,22 @@ function renderSeatMap(recs) {
     else seatPickedKey = '';
   }
   centerSeatScrollViews(els.seatMap);
+}
+
+/* v3 · 47차 — 좌석 하나에 몇 회 앉았는지(1~4단계 색)와 관람 예정이 섞였는지.
+   marks 의 한 항목은 { kind, recs, hasSoon } 이다. hasSoon 이 없는 옛 형태도
+   recs 의 날짜(또는 kind)로 같은 뜻을 읽는다. */
+function seatVisitInfo(mark, label) {
+  if (!mark) return null;
+  const recs = Array.isArray(mark.recs) ? mark.recs : [];
+  const count = recs.length || 1;
+  const soon = mark.hasSoon != null
+    ? !!mark.hasSoon
+    : (recs.length ? recs.some((r) => String((r && r.date) || '') >= todayISO()) : mark.kind === 'soon');
+  const cls = `v${Math.min(4, count)}${soon ? ' has-soon' : ''}`;
+  const badge = count >= 2 ? `<em class="seat-cnt" aria-hidden="true">${count}</em>` : '';
+  const aria = `${label} · ${count}회${soon ? ' · 예정 포함' : ''}`;
+  return { count, soon, cls, badge, aria };
 }
 
 /* 45차 — 배치도 HTML 만들기 (좌석표 탭·극장 배치도 모달이 함께 쓴다)
@@ -18819,7 +18845,8 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
         return `<button type="button" class="seat-g heat ${mark.kind}${mark.selected ? ' is-selected' : ''}" data-seat="${esc(seat.key)}" data-sight-seat-key="${esc(mark.seatKey || '')}" data-sight-seat-label="${esc(mark.seatLabel || label)}" aria-label="${esc(aria)}" title="${esc(aria)}" style="${style}">${inner}</button>`;
       }
       if (!mark) return `<span class="seat-g" style="${style}" aria-hidden="true">${inner}</span>`;
-      return `<button type="button" class="seat-g ${mark.kind}" data-seat="${esc(seat.key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}" style="${style}">${inner}</button>`;
+      const info = seatVisitInfo(mark, label);
+      return `<button type="button" class="seat-g ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${style}">${inner}${info.badge}</button>`;
     }).join('');
     /* v3 · 33차 — 구역 이름이 한 글자(A·B·C)일 때만 뒤에 '구역'을 붙인다(1F A·테이블석·2층처럼 이미 이름인 구역은 그대로) */
     const zoneTexts = grid.zoneLabels.map((z) => z.text.replace(/구역$/, ''));
@@ -18848,6 +18875,7 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
       const label = seatLabel(layout, seat.key);
       const inner = `<span style="transform:rotate(${-seat.rot}deg);font-size:${numFont}px">${seat.num}</span>`;
       const pos = `left:${(seat.x * 100).toFixed(2)}%;top:${(seat.y * 100).toFixed(2)}%;width:${(seat.size * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${seat.rot.toFixed(1)}deg)`;
+      const posRot = `${pos};--seat-rot:${seat.rot.toFixed(1)}deg`;
       if (heat) {
         if (!mark) return `<span class="seat-arc heat none" style="${pos}" aria-hidden="true">${inner}</span>`;
         const aria = `${label} · 평균 ★${Number(mark.avg || 0).toFixed(1)} · 후기 ${Number(mark.count || 0)}건`;
@@ -18856,7 +18884,8 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
       if (!mark) {
         return `<span class="seat-arc" style="${pos}" aria-hidden="true">${inner}</span>`;
       }
-      return `<button type="button" class="seat-arc ${mark.kind}" data-seat="${esc(seat.key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}" style="${pos}">${inner}</button>`;
+      const info = seatVisitInfo(mark, label);
+      return `<button type="button" class="seat-arc ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${posRot}">${inner}${info.badge}</button>`;
     }).join('');
     return `
       <div class="seatmap-floor">
@@ -18891,7 +18920,8 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
       if (!mark) {
         return `<span class="seat-box" aria-hidden="true">${cell.num}</span>`;
       }
-      return `<button type="button" class="seat-box ${mark.kind}" data-seat="${esc(key)}" aria-label="${esc(label)} · ${mark.kind === 'done' ? '관람 완료' : '관람 예정'}" title="${esc(label)}">${cell.num}</button>`;
+      const info = seatVisitInfo(mark, label);
+      return `<button type="button" class="seat-box ${info.cls}" data-seat="${esc(key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}">${cell.num}${info.badge}</button>`;
     }).join('');
     return `<div class="seat-row"><span class="seat-row-label">${esc(rowText(row.label))}</span>${cells}<span class="seat-row-label">${esc(rowText(row.label))}</span></div>`;
   }).join('')}
@@ -19068,8 +19098,11 @@ function openOfficialSeatMapModal(show, maps) {
 function renderSeatLegend(layout, marks) {
   /* 48차 — 구 버전처럼 범례 아래에 안내 문구만 둔다(공식 배치도는 제목 줄 예매처별·등급별 버튼) */
   els.seatDetail.innerHTML = `<div class="seat-legend">
-      <span class="lg"><i class="seat-dot done"></i>관람 완료</span>
-      <span class="lg"><i class="seat-dot soon"></i>관람 예정</span>
+      <span class="lg"><i class="seat-dot v1"></i>1회</span>
+      <span class="lg"><i class="seat-dot v2"></i>2회</span>
+      <span class="lg"><i class="seat-dot v3"></i>3회</span>
+      <span class="lg"><i class="seat-dot v4"></i>4회+</span>
+      <span class="lg"><i class="seat-dot soon-ring"></i>예정 포함</span>
       <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>
     </div>
     <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
@@ -19442,7 +19475,7 @@ function seatSettleModel() {
     }
 
     /* 공연마다 공식 좌석배치도가 있으면 그 배치도 위에 내 자리를 찍는다 */
-    const layout = layoutForVenue(venue);
+    const layout = layoutForVenue(venue, show && show.venueId);
     let marks = null;
     let seats = [];
     const extraSeats = [];
@@ -19450,14 +19483,27 @@ function seatSettleModel() {
       const filled = new Map();
       const keys = [];
       for (const rec of list) {
+        const done = String(rec.date || '') < today;
         for (const chunk of ownSeatListOf(rec)) {
           const hit = seatKeysFor(layout, chunk);
           if (!hit.length && !extraSeats.includes(chunk)) extraSeats.push(chunk);
           for (const k of hit) if (!keys.includes(k)) keys.push(k);
         }
+        /* v3 · 47차 — 좌석마다 { kind, recs, hasSoon } 를 쌓는다. recs.length 가
+           그 좌석에 앉은 관람 횟수(정산표 PNG 4단계 색)이고, 같은 회차 안에서 같은
+           좌석 키가 두 번 들어와도 한 번만 센다. */
+        const seenKeys = new Set();
         for (const k of seatKeysFor(layout, ownSeatTextOf(rec))) {
-          const kind = rec.date < today ? 'done' : 'soon';
-          filled.set(k, filled.get(k) === 'done' ? 'done' : kind);
+          if (seenKeys.has(k)) continue;
+          seenKeys.add(k);
+          const prev = filled.get(k);
+          const before = prev ? prev.recs : [];
+          const dup = before.some((r) => (r.id && rec.id) ? r.id === rec.id : r === rec);
+          filled.set(k, {
+            kind: prev && prev.kind === 'done' ? 'done' : (done ? 'done' : 'soon'),
+            recs: dup ? before : before.concat(rec),
+            hasSoon: !!(prev && prev.hasSoon) || !done,
+          });
         }
       }
       if (keys.length) {
@@ -21963,9 +22009,12 @@ window.YMB = {
   /* 4단계 — 지출·좌석표·정산 이미지 */
   settleModel: seatSettleModel,
   seatSettleModel,
+  /* v3 · 47차 — 좌석표 관람 횟수 4단계 색·배지·예정 테두리 (검증용 손잡이) */
+  seatMapHTML,
+  seatVisitInfo,
   renderSettlePNG,
   savePng,
-  shares: { seatKeysFor, layoutForVenue },
+  shares: { seatKeysFor, layoutForVenue, layoutIndex, gridSeats, curvedSeats, seatLabel },
   /* 31차 — 정식 예매처 필터 */
   isVisibleOfficialLink,
   isTicketPurchaseLink,
