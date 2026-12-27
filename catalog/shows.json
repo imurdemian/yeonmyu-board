@@ -20977,7 +20977,7 @@
       ],
       "venue": "JTN 아트홀(구. 대학로예술마당) (3관)",
       "periodStart": "2024-02-24",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
       "posterUrl": "./catalog/posters/k-pf235344.jpg",
@@ -21577,7 +21577,7 @@
       "kopisId": "PF235344",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-19T13:50:30+09:00",
-      "updatedAt": "2026-12-25T04:08:48.000Z",
+      "updatedAt": "2026-12-27T04:45:00.000Z",
       "actorPhotos": {
         "박순찬": "./assets/actors/show-pf235344-01.webp",
         "우두연": "./assets/actors/show-pf235344-02.webp",
@@ -30240,7 +30240,7 @@
       "aliases": [],
       "venue": "매키탄 호텔 (공연장)",
       "periodStart": "2025-07-24",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 180,
       "runtimeText": "3시간",
       "posterUrl": "./catalog/posters/k-pf267104.jpg",
@@ -30363,7 +30363,7 @@
       "kopisId": "PF267104",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-26T16:00:16+09:00",
-      "updatedAt": "2026-12-24T15:41:15.000Z",
+      "updatedAt": "2026-12-27T04:45:00.000Z",
       "actorPhotos": {
         "가브리엘 난키벨": "./assets/actors/show-pf267104-01.webp",
         "김도현": "./assets/actors/show-pf267104-02.webp",
@@ -36773,7 +36773,7 @@
       ],
       "venue": "아스가르드 씨어터 (구. 낙산씨어터) (아스가르드 씨어터 (구. 낙산씨어터) )",
       "periodStart": "2026-05-01",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf291607.jpg",
@@ -37214,7 +37214,7 @@
       "kopisId": "PF291607",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-03T11:20:55+09:00",
-      "updatedAt": "2026-12-25T03:34:28.000Z",
+      "updatedAt": "2026-12-27T04:45:00.000Z",
       "castRoles": {
         "고연출": [
           "임재성",
@@ -128220,7 +128220,7 @@
       ],
       "venue": "오마이갓 전용관",
       "periodStart": "2023-04-10",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf216355.jpg",
@@ -128880,7 +128880,7 @@
       "kopisId": "PF216355",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-13T16:11:50+09:00",
-      "updatedAt": "2026-12-25T03:34:28.000Z",
+      "updatedAt": "2026-12-27T04:45:00.000Z",
       "castRoles": {
         "지호": [
           "고이현",
