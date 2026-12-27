@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 78차 — 🎭 2026-12-27 19시 공계 정기 확인: 〈나르치스와 골드문트〉 공식 X @sum_navi 12/27 16:31 「커튼콜 데이 안내」(2137089020203282863 · 이미지 판독) → ev-nar-curtainday 추가(12/29~1/3 총 10회차 · 커튼콜 사진·영상 촬영 가능 · 이동·삼각대 설치 제한 · 과도한 연속 촬영·플래시 자제 · claimable false) · 〈브로큰 넘버스〉 공식 X @nangman_b20 12/27 16:57 「캐스팅 변경 안내」(2137095427006570894 · 이미지 판독) → 12/27 18:00 공연 21역 박선영→안상은 교체 + 캐스팅 변경 이벤트 ev-bn-cast1227 추가 + ev-bn-featuring-1227 desc 갱신 · 〈로미오와 줄리엣〉 공식 X @musical_rnj 12/27 18:00 「마지막 캐스팅 스케줄 안내」(2137111244058316866 · SCHEDULE 이미지 판독) → 1/19~1/31 15회차 캐스팅 추가(41→56회차 · schedule.published 2027.01.31 · note 보강) + ev-rnj-lastopen scheduleUrl 추가 · 공식 X 연결 61편(52계정+준공식 3) 16:15 KST 이후 게시물 8건 중 반영 3건(신규 이벤트 2·갱신 2) · 제외 5건(FATED 지연 입장 불가 · 앨런 튜링 MD 품절 · 미드나잇 단체사진 · 곽선영 인스타 2) · 이벤트 5,121→5,123 · 회차 22,242→22,257 · validate-check-30/37/45/46 문제 0·경고 0 · catalog/shows.json·catalog/notice-index.json·index.html·sw.js 수정 · sw ymv3-v78
    v3 · 77차 — 🔗 〈앨런 튜링〉 스페셜 커튼콜 이벤트 원문 링크 교체: ev-al-curtain2(스페셜 커튼콜 — 장면 시연 · 2027-01-19~01-24) url·sourceUrl을 예매처(NOL 26014988) → 공식 X @HJCULTURE 2차 티켓오픈 안내 게시물(2026-12-03 · 이미지 5/8 EVENT 판독: 스페셜 커튼콜 위크 1/19(화)~1/24(일)·공연 종료 후 진행·플래시/보조광 없이 사진·영상 촬영 가능) https://x.com/HJCULTURE/status/2128386353880817878 로 교체 · notice-index 재생성 · catalog/shows.json·catalog/notice-index.json·index.html·sw.js 수정 · sw ymv3-v77
    v3 · 76차 — 📘 정식 웹앱 안내·FAQ 페이지(guide.html) 신규: 실제 앱(5b53416) 화면을 가상 데이터(태하·예하)로 캡처한 샘플 이미지 + 번호/화살표 콜아웃 도식(assets/guide/*.webp 15장)으로 핵심 기능 6종·기종별 3단계 설치·업데이트·백업·FAQ 6문항 구성 · sw fetch: guide.html 내비게이션은 자기 경로 캐시로 처리(index.html 캐시 덮어쓰기 방지) · index.html 푸터 v3 · 76차 수정 · ?v=ymv3-v76 · sw ymv3-v76
    v3 · 75차 — 📊 [통계] 순위 목록 기본 10등까지 + [더보기 (N개 더)] / [접기]: 작품별·배우별 × 다관람·지출액 × 월별·연별 모든 순위 리스트(STATS_RANK_LIMIT 10) · 10등 초과 항목이 있을 때만 버튼 노출(없으면 숨김) · 펼침 상태는 조건 키(기간 단위·기간·정렬·대상)에 묶어 필터·탭·기간이 바뀌면 자동으로 다시 10등까지 접힘 · 도넛·비중·막대 비율·범례·개수 표시(전체 N편/N명)는 전체 기준 유지 · 작품 카드 탭 → 좌석표 정산 이동·배우 칩·좌석표 정산 PNG 지연 생성 무변경 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v75
@@ -59,7 +60,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v77';
+const CACHE_VERSION = 'ymv3-v78';
 const CORE_ASSETS = [
   './',
   './index.html',
