@@ -5112,9 +5112,49 @@
           "dateStart": "2026-12-30",
           "dateEnd": "2026-12-31",
           "claimable": false
+        },
+        {
+          "id": "ev-intra-cbook-richard",
+          "title": "캐릭터 북 증정 위크 (리샤르 VER.)",
+          "place": "충무아트센터 중극장 블랙 매표소",
+          "timeText": "12/29(화)~1/3(일)",
+          "desc": "매표소에서 티켓 수령 시 유료 티켓 1매당 인트라 무로스 캐릭터 북 1권 증정(리샤르 VER.) · 매표소 운영 시간 동안 수령 가능",
+          "url": "https://x.com/mbz_company/status/2137039537679565311",
+          "sourceUrl": "https://x.com/mbz_company/status/2137039537679565311",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
+        },
+        {
+          "id": "ev-intra-minical",
+          "title": "미니 달력 엽서 증정 위크",
+          "place": "충무아트센터 중극장 블랙 매표소",
+          "timeText": "12/29(화)~1/3(일)",
+          "desc": "매표소에서 티켓 수령 시 유료 티켓 1매당 미니 달력 엽서 1세트 증정 · 매표소 운영 시간 동안 수령 가능",
+          "url": "https://x.com/mbz_company/status/2137039676674560198",
+          "sourceUrl": "https://x.com/mbz_company/status/2137039676674560198",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
         }
       ],
-      "updatedAt": "2026-12-26T04:25:00.000Z",
+      "updatedAt": "2026-12-27T04:30:00.000Z",
       "castRoles": {
         "앙쥬": [
           "이석준",
