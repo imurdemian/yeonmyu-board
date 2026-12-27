@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 72차 — 🔄 일정 메인(#btnSyncMain)·시야 후기 메인(#btnSightRefresh) 새로고침 배지 파란색(btn primary 와 같은 파란 그라데이션 + 🔄 는 흰 원 칩 위) · [통계] 메뉴명 다관람순/고지출순 → 다관람/고지출 · 둘째 줄(다관람/고지출 · 작품별/배우별) 두 세그먼트 50:50 균등 폭·높이 36px 정렬 · 출연진 변경 통계 미반영 수정: recordedRoleCastFor 가 rec.cast 스냅샷보다 최신 공식 회차 perf.cast 를 먼저 사용(수동 편집 플래그 castManual·castEdited 는 보호 · 공식 회차 없으면 rec.cast 폴백) · statsToken 이 state.shows 참조·개수 변화도 감지해 statsCache 무효화(작품 출연진 갱신 즉시 반영) · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v72
    v3 · 71차 — 📅 4편 종연일(periodEnd) 연장 반영: KOPIS 오픈API 2026-12-27 13:40 KST 확인(4편 모두 prfpdto 2027.01.31 · 공연중) + NOL 회차 일정 API·티켓링크 datesByUtc 교차 확인(최종 회차 2027-01-31) — 〈슬립노모어 서울〉(PF267104)·〈스위치〉(PF291607)·〈오백에 삼십〉(PF235344)·〈오마이갓〉(PF216355) periodEnd 2026-12-31 → 2027-01-31 · updatedAt 갱신 · performances·events·officialLinks 등 다른 필드 유지 · catalog/shows.json·index.html·sw.js 수정 · sw ymv3-v71
    v3 · 70차 — 2026-12-27 13시 공계 정기 확인: 〈인트라 무로스〉 공식 X @mbz_company 12/27 13:15 게시 2건(이미지 판독) — 「캐릭터 북 증정 위크 (리샤르 VER.)」·「미니 달력 엽서 증정 위크」 12/29(화)~1/3(일) · 매표소에서 티켓 수령 시 유료 티켓 1매당 캐릭터 북 1권 / 미니 달력 엽서 1세트 증정(둘 다 claimable true) → 이벤트 2건 추가(ev-intra-cbook-richard · ev-intra-minical) · 이벤트 5,119→5,121 · 회차 21,998 유지 · 공식 X 연결 61편(52계정) 3패스 확인 · 예매처 전관 신규 없음 · IG 전용 순환 offset 50→75(25편 · 신규 0건) · catalog/shows.json·catalog/notice-index.json·index.html·sw.js 수정 · sw ymv3-v70
    v3 · 69차 — 💺 좌석표 정산 상단 작품 선택 개편(해나님 최종 승인안): 기본 가로 슬라이딩 바(.seat-work-tabs 기존 베이지 트랙·흰색 선택 알약·N석·peeking 100% 유지) = ★ 즐겨찾기(favoriteShowIds) 공연중·예정 작품만 최근 관람순(즐겨찾기가 0편이면 최근 관람 상위 2편) + 트랙 맨 끝 [더보기 ▾] 알약(나머지 공연중·예정 1편↑일 때만) · [더보기 ▾] 펼침 패널 = 나머지 공연중·예정 최근 관람순 5편 고정 + ‹ 1 / 2 › 페이지네이션(작품 선택 시 좌석표 전환·패널 닫힘·고른 작품은 슬라이딩 맨 앞에 임시 표시 · 열려 있을 때만 렌더) · [종료된 공연 모아보기 (N)] → '종료된 공연 추억함' = ‹ YYYY년 ▾ › 연도 키(좌우 화살표·연도 드롭다운) + 12개월 4줄 둥근 박스(periodEnd 기준 편수 · 0편 흐리게 비활성) + 월 클릭 시 최신순 ↓ ↔ 오래된순 ↑ 토글·5편 초과 페이지네이션·작품 탭 시 좌석표 즉시 전환('폐막' 단어 대신 따뜻한 '종료된 공연·막공' 문구) · 상태 판별 periodEnd < 오늘(Asia/Seoul) 또는 kopisState === '공연완료' · showsWithSeats 결과를 state.records 참조·개수+state.shows+즐겨찾기+오늘 날짜 캐시 · v3 · 67차 [통계] 탭·활성 서브 탭 전용 렌더·PNG 지연 생성 100% 보존 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v69
@@ -53,7 +54,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v71';
+const CACHE_VERSION = 'ymv3-v72';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -14209,6 +14209,8 @@ async function registerPlanned(show, perf) {
     bookingNo: '',
     booker: '',
     bookerPhone4: '',
+    /* v3 · 72차 — perf.cast 스냅샷. 공용 DB 에서 출연진이 바뀌면 recordedRoleCastFor 가
+       지금 공식 perf.cast 를 먼저 쓰므로 이 옛 스냅샷은 안전 폴백으로만 쓰인다 */
     cast: Array.isArray(perf.cast) ? perf.cast.slice() : [],
     memo: '',
     receiptImage: null,
@@ -20761,23 +20763,31 @@ function renderSeatSection() {
 /* ── 배우별 관람 횟수 ───────────────────────────────────────────────
    그 작품의 실예매·양수(나눔 양수 포함) 기록에서 본 회차의 출연진을 모아 센다.
    기록에 출연진이 적혀 있으면 그것을, 없으면 같은 날짜·시간 회차의 캐스팅을,
-   회차 정보가 아예 없는 작품만 작품 출연진으로 대신한다. */
+   회차 정보가 아예 없는 작품만 작품 출연진으로 대신한다.
+   v3 · 72차 — rec.cast 는 관람 예정 등록 때 공식 회차 캐스팅을 복사해 둔 스냅샷이라,
+   공용 DB 에서 출연진이 바뀌면(〈라라라 송년음악회〉 강병훈 불참) 옛 스냅샷이 계속
+   집계되지 않도록 지금 공식 회차 캐스팅(perf.cast)을 먼저 쓴다.
+   사용자가 직접 손으로 적은 기록(castManual·castEdited)만 rec.cast 를 지킨다. */
 function recordedCastFor(rec) {
   const own = Array.isArray(rec.cast)
     ? rec.cast.map((n) => String(typeof n === 'string' ? n : (n && n.name) || '').trim()).filter(Boolean)
     : [];
-  if (own.length) return own;
+  const manual = !!(rec && (rec.castManual || rec.castEdited));
+  if (own.length && manual) return own;
   const show = showFor(rec);
-  if (!show) return [];
-  const perfs = Array.isArray(show.performances) ? show.performances : [];
-  if (perfs.length) {
-    const perf = perfs.find((p) => p.date === rec.date && normTime(p.time) === normTime(rec.time));
-    if (perf && Array.isArray(perf.cast) && perf.cast.length) {
-      return perf.cast.map((n) => String(n || '').trim()).filter(Boolean);
+  if (show) {
+    const perfs = Array.isArray(show.performances) ? show.performances : [];
+    if (perfs.length) {
+      const perf = perfs.find((p) => p.date === rec.date && normTime(p.time) === normTime(rec.time));
+      if (perf && Array.isArray(perf.cast) && perf.cast.length) {
+        return perf.cast.map((n) => String(n || '').trim()).filter(Boolean);
+      }
+      return own.length ? own : [];
     }
-    return [];
+    if (own.length) return own;
+    return showCastNames(show);
   }
-  return showCastNames(show);
+  return own;
 }
 
 /* ── 128차 — 배역별 카운트 공통 헬퍼 ──────────────────────────────
@@ -20813,7 +20823,17 @@ function sameNameSet(a, b) {
      (사용자가 쉼표·공백으로 순서를 섞어 적어도 배역이 어긋나지 않게).
    - 기록 캐스트가 roles 길이와 같으면 그 순서를 배역 인덱스로 본다.
    - rec.castByRole(배역명 → 배우) 이 있으면 그것을 우선한다.
-   - 그 밖에 배역 인덱스로 맞출 수 없으면 기존처럼 이름으로만 센다(안전 폴백). */
+   - 그 밖에 배역 인덱스로 맞출 수 없으면 기존처럼 이름으로만 센다(안전 폴백).
+
+   v3 · 72차 — 공식 회차 캐스팅(perf.cast) 우선:
+   rec.cast 는 〈관람 예정 등록〉 때 공식 회차 캐스팅을 복사해 둔 스냅샷일 뿐이다
+   (기록 폼에는 출연진을 손으로 고치는 칸이 없다). 공용 DB 에서 출연진이 바뀌면
+   (예: 〈라라라 송년음악회〉 강병훈 배우 불참 → 7팀에서 6팀) 예전 스냅샷을 먼저 돌려
+   주면 [통계] 배우별에 옛 이름이 계속 남는다.
+   → 사용자가 직접 손으로 적은 기록(rec.castManual · rec.castEdited)이 아닌 한,
+     매칭되는 공식 회차의 perf.cast 가 비어 있지 않으면 그걸 먼저 쓴다.
+     공식 회차가 없거나(자유 입력·옛 기록·perf.cast 비어 있음) 매칭되지 않으면
+     기존처럼 rec.cast 로 안전 폴백한다. */
 function recordedRoleCastFor(rec, show = null) {
   const resolved = showFor(rec);
   const s = (show && (Array.isArray(show.performances) || Array.isArray(show.roles))) ? show : (resolved || show);
@@ -20828,10 +20848,16 @@ function recordedRoleCastFor(rec, show = null) {
   const own = Array.isArray(rec.cast)
     ? rec.cast.map((n) => String(typeof n === 'string' ? n : (n && n.name) || '').trim()).filter(Boolean)
     : [];
+  const manual = !!(rec && (rec.castManual || rec.castEdited));
+  const officialCast = !manual && perfCast.length ? perfCast : null;
   const aligned = (cast) => ({ aligned: true, roles, cast });
   const plain = (names) => ({ aligned: false, names: Array.from(new Set(names)) });
 
   if (roles.length > 1) {
+    if (officialCast) {
+      if (officialCast.length === roles.length) return aligned(officialCast);
+      return plain(officialCast);
+    }
     if (rec.castByRole && typeof rec.castByRole === 'object' && !Array.isArray(rec.castByRole)) {
       const byRole = roles.map((role) => {
         const v = rec.castByRole[role];
@@ -20853,6 +20879,7 @@ function recordedRoleCastFor(rec, show = null) {
     return plain([]);
   }
   /* roles 가 없거나 하나뿐인 1인 1역 작품 — 예전처럼 이름으로만 센다 */
+  if (officialCast) return plain(officialCast);
   if (own.length) return plain(own);
   if (perfCast.length) return plain(perfCast);
   if (!perfs.length) return plain(showCastNames(s));
@@ -21285,22 +21312,39 @@ const statsCache = {
   token: 0,
   recordsRef: null,
   recordsLen: -1,
+  showsRef: null,
+  showsLen: -1,
   buckets: null,        /* { token, months:[{key,n}], years:[{key,n}], monthMap, yearMap } */
   models: new Map(),    /* `${token}|${mode}|${key}` → 기간별 집계 모델 */
   colors: new Map(),    /* `${token}|${mode}|${key}|${metric}` → Map(showKey → color) */
   showByKey: new Map(), /* showKey → show|null (토큰이 바뀌면 비움) */
 };
 
+/* v3 · 72차 — 기록·작품 데이터가 바뀌면 통계 캐시를 통째로 버린다 */
+function invalidateStatsCache() {
+  statsCache.recordsRef = null;
+  statsCache.recordsLen = -1;
+  statsCache.showsRef = null;
+  statsCache.showsLen = -1;
+  statsCache.token += 1;
+  statsCache.buckets = null;
+  statsCache.models.clear();
+  statsCache.colors.clear();
+  statsCache.showByKey.clear();
+}
+
 function statsToken() {
   const recs = state.records || [];
-  if (statsCache.recordsRef !== recs || statsCache.recordsLen !== recs.length) {
+  const shows = state.shows || [];
+  /* v3 · 72차 — 기록(state.records)뿐 아니라 작품(state.shows) 배열이 새로고침·공용 DB 동기화로
+     새 참조가 되거나 개수가 바뀌면(출연진 변경 반영) 통계 모델·show 캐시도 반드시 버린다 */
+  if (statsCache.recordsRef !== recs || statsCache.recordsLen !== recs.length
+    || statsCache.showsRef !== shows || statsCache.showsLen !== shows.length) {
+    invalidateStatsCache();
     statsCache.recordsRef = recs;
     statsCache.recordsLen = recs.length;
-    statsCache.token += 1;
-    statsCache.buckets = null;
-    statsCache.models.clear();
-    statsCache.colors.clear();
-    statsCache.showByKey.clear();
+    statsCache.showsRef = shows;
+    statsCache.showsLen = shows.length;
   }
   return statsCache.token;
 }
@@ -21598,7 +21642,7 @@ function statsWorksBodyHTML(model, sortedWorks, metric, colors) {
   const valOf = (w) => statsWorkValue(w, metric);
   const total = sortedWorks.reduce((s, w) => s + valOf(w), 0);
   const maxV = sortedWorks.reduce((m, w) => Math.max(m, valOf(w)), 0) || 1;
-  const metricLabel = metric === 'amount' ? '고지출순' : '다관람순';
+  const metricLabel = metric === 'amount' ? '고지출' : '다관람';
   const cards = sortedWorks.map((w, i) => {
     const v = valOf(w);
     const width = Math.max(3, Math.round((v / maxV) * 1000) / 10);
@@ -21642,7 +21686,7 @@ function statsWorksBodyHTML(model, sortedWorks, metric, colors) {
 function statsActorsBodyHTML(model, sortedActors, sortedWorks, metric, colors) {
   const valOf = (a) => (metric === 'amount' ? a.amount : a.count);
   const maxV = sortedActors.reduce((m, a) => Math.max(m, valOf(a)), 0) || 1;
-  const metricLabel = metric === 'amount' ? '고지출순' : '다관람순';
+  const metricLabel = metric === 'amount' ? '고지출' : '다관람';
   const legendItems = sortedWorks.slice(0, STATS_COLORS.length).map((w) => ({
     label: statsShortTitleOf(w.key) || w.title, color: colors.get(w.key) || STATS_OTHER_COLOR, title: w.title,
   }));
@@ -25090,6 +25134,7 @@ window.YMB = {
   statsShortTitleOf,
   statsCompactWon,
   statsCache,
+  invalidateStatsCache,
   statsUiState,
   statsSetPeriodMode,
   statsStepPeriod,

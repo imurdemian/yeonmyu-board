@@ -5944,15 +5944,19 @@ html[data-theme="dark"] #panel-transfer {
 #settleSubTabs { scroll-margin-top: 78px; }
 .stats-card { padding: 12px 11px 12px; display: flex; flex-direction: column; gap: 10px; }
 .stats-controls { display: flex; flex-direction: column; gap: 7px; }
-.stats-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+/* v3 · 72차 — 두 줄 모두 높이 36px(스테퍼와 같은 높이)에 맞추고,
+   둘째 줄(다관람/고지출 · 작품별/배우별)은 두 세그먼트와 안 버튼을 50:50 균등 폭으로 */
+.stats-row { display: flex; align-items: stretch; gap: 7px; min-width: 0; }
 .stats-seg {
-  flex: 0 0 auto; display: inline-flex; gap: 2px; padding: 3px;
-  border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+  flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px;
+  min-height: 36px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
 }
+.stats-row > .stats-seg-accent, .stats-row > .stats-seg-pill { flex: 1 1 0; min-width: 0; }
 .stats-seg-btn {
   appearance: none; border: 0; cursor: pointer; font-family: inherit;
-  padding: 6px 9px; border-radius: 8px; background: transparent;
-  font-size: 11.5px; font-weight: 700; color: var(--text-sub);
+  display: inline-flex; align-items: center; justify-content: center; min-width: 0;
+  padding: 6px 8px; border-radius: 8px; background: transparent;
+  font-size: 12px; font-weight: 700; color: var(--text-sub);
   line-height: 1.15; white-space: nowrap; letter-spacing: -0.01em;
 }
 .stats-seg-btn.is-on { background: var(--surface); color: var(--text); font-weight: 850; box-shadow: var(--shadow-sm); }
@@ -6226,3 +6230,26 @@ html[data-theme="dark"] #panel-transfer {
   .spr-title { font-size: 12px; }
   .spr-meta { font-size: 10px; }
 }
+
+/* =========================================================================
+   v3 · 72차 — 일정 메인(#btnSyncMain) · 시야 후기 메인(#btnSightRefresh) 새로고침 배지 파란색
+   · btn.primary 와 같은 파란 그라데이션 배경 + 흰 글자(다크 테마 포함)
+   · 🔄 이모지 자체가 파란 사각형이라 단색 파랑 위에선 묻힌다 → 흰 원 칩(.sp-refresh-icon) 위에 올림
+   ========================================================================= */
+.btn.refresh-blue {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
+  color: #fff;
+  border-color: transparent;
+  font-weight: 800;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.btn.refresh-blue:hover { filter: brightness(1.05); }
+.btn.refresh-blue .sp-refresh-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 999px; background: #fff;
+  font-size: 11px; line-height: 1; flex: 0 0 auto;
+  box-shadow: inset 0 0 0 1px rgba(27, 26, 22, 0.06);
+}
+.btn.refresh-blue .sp-refresh-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-top .cal-refresh-badge.refresh-blue .sp-refresh-icon { width: 22px; height: 22px; font-size: 13px; }
+.sight-refresh-btn { gap: 5px; }
