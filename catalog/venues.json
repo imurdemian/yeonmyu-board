@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "app": "yeonmyu-board-v2",
   "kind": "venue-catalog",
-  "generatedAt": "2026-12-26T06:54:55.865Z",
+  "generatedAt": "2026-12-27T00:15:02.280Z",
   "sourceNote": "공연장의 공식 좌석배치도만 담았습니다. 좌석 수·구역·열 나눔은 극장 공식 좌석배치도를 그대로 옮겼고, 개인 예매·좌석·금액 정보는 없습니다.",
   "builtBy": "scripts/build-venues.mjs (js/seatmap.js 의 배치도에서 그대로 뽑음)",
   "venues": [
@@ -5492,7 +5492,7 @@
               "y": 9.49,
               "dx": 1,
               "dy": 0,
-              "cells": []
+              "cells": [{"gap":1}]
             },
             {
               "label": "10",
@@ -5528,7 +5528,7 @@
               "y": 10.57,
               "dx": 1,
               "dy": 0,
-              "cells": []
+              "cells": [{"gap":1}]
             },
             {
               "label": "11",
@@ -5564,7 +5564,7 @@
               "y": 11.59,
               "dx": 1,
               "dy": 0,
-              "cells": []
+              "cells": [{"gap":1}]
             },
             {
               "label": "12",
@@ -5600,7 +5600,7 @@
               "y": 12.67,
               "dx": 1,
               "dy": 0,
-              "cells": []
+              "cells": [{"gap":1}]
             },
             {
               "label": "13",

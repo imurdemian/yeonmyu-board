@@ -1425,8 +1425,9 @@ const daechiArthall = {
       else left = seat(1, i < 2 ? 10 : (i >= 11 ? 3 : 11), '가');
       const lx = i < 2 ? 1 : (i >= 11 ? 8 : 0);
       out.push(daechiRow(String(n), y, lx, left));
-      /* 10열부터는 '10열' 글자가 넓어 가운데 블록 첫 좌석과 닿는다 — 빈 줄에 이름만 두어 블록 사이 통로에 앉힌다 */
-      if (i >= 9) out.push({ label: String(n), labelText: rowText(String(n)), x: i === 9 ? 12.95 : 12.45, y, dx: 1, dy: 0, cells: [] });
+      /* 10열부터는 '10열' 글자가 넓어 가운데 블록 첫 좌석과 닿는다 — 빈 줄에 이름만 두어 블록 사이 통로에 앉힌다.
+         v3 · 63차 — 좌석 칸이 0개인 줄은 venues.json 검증(`좌석 칸이 없습니다`)에 걸려, 한 칸 폭 빈 칸(gap)을 둔 이름 전용 줄로 적는다(좌석·자리표시 좌표 변화 없음). */
+      if (i >= 9) out.push({ label: String(n), labelText: rowText(String(n)), x: i === 9 ? 12.95 : 12.45, y, dx: 1, dy: 0, cells: blank(1) });
       out.push(daechiRow(String(n), y, daechiMidX[i], seat(1, daechiMidCnt[i], '나'), i >= 9 ? '' : rowText(String(n))));
       let right;
       if (i === 10) right = [...seat(1, 4, '다'), ...blank(3), ...seat(5, 7, '다')];
