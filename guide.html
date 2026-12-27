@@ -286,7 +286,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .os h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
 .os h4 span.pill { white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
-.flow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.flow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 6px; }
+.flow .fstep { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: 0 0 auto; max-width: 100%; }
 .flow .fitem {
   display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 11px;
   background: var(--surface); border: 1px solid var(--border-strong); font-size: 12.5px; font-weight: 700; color: var(--text);
@@ -541,8 +542,8 @@ html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 
           <ol class="legend">
             <li><b class="n">1</b><span class="t"><strong>작품 탭</strong> — ★ 즐겨찾기 작품이 관람 순으로 앞에, 나머지는 끝의 <span class="inline-code">더보기</span>에서</span></li>
             <li><b class="n">2</b><span class="t"><strong>종료된 공연 모아보기</strong> — 지난 작품은 ‘종료된 공연 추억함’에서 월별로 다시 봐요</span></li>
-            <li><span class="nrow"><b class="n">3</b><b class="n">4</b><b class="n">5</b><b class="n">6</b></span><span class="t"><strong>관람 횟수 4단계 색</strong> — 4회+(15번) · 3회(12번) · 2회(10번) · 1회(14번)</span></li>
-            <li><b class="n gold">7</b><span class="t"><strong>관람 예정 좌석</strong>은 금색 테두리로 표시돼요</span></li>
+            <li><span class="nrow"><b class="n">3</b><b class="n">4</b><b class="n">5</b><b class="n">6</b></span><span class="t"><strong>관람 횟수 4단계 색</strong> — 4회+(1열 15번) · 3회(5열 12번) · 2회(5열 10번) · 1회(5열 14번)</span></li>
+            <li><b class="n gold">7</b><span class="t"><strong>관람 예정 좌석</strong>은 금색 테두리로 표시돼요 (1열 7번)</span></li>
           </ol>
           <p class="shot-cap">색이 있는 좌석을 누르면 그 회차의 관극 카드가 열려요. 아래 <span class="inline-code">🖼️ 정산표 이미지 저장</span>으로 PNG 정산표도 만들 수 있어요.</p>
         </figure>
@@ -600,12 +601,12 @@ html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 
                alt="재관람 도장판 화면 — 6칸 중 4칸 적립, 2회 40% 할인권 사용 1 보유 1, 4회 50% 할인권 보유, 6회 폴라로이드 미수령">
           <ol class="legend">
             <li><b class="n">1</b><span class="t"><strong>도장 적립</strong> — 같은 회차는 1개, 6칸 중 4칸 적립</span></li>
-            <li><b class="n">2</b><span class="t"><strong>2회 40% 할인권</strong> — 2매 중 <span class="inline-code">#1 사용 12/20</span> · <span class="inline-code">#2 보유 ~1/31</span></span></li>
-            <li><b class="n">3</b><span class="t"><strong>4회 50% 할인권</strong> — 보유</span></li>
+            <li><b class="n">2</b><span class="t"><strong>2회 40% 할인권</strong> — 2매 중 <span class="inline-code">#1 사용 12/20</span> · <span class="inline-code">#2 보유 ~1/31(사용 유효기간)</span></span></li>
+            <li><b class="n">3</b><span class="t"><strong>4회 50% 할인권</strong> — <span class="inline-code">보유 ~1/31(사용 유효기간)</span></span></li>
             <li><b class="n">4</b><span class="t"><strong>6회 폴라로이드</strong> — 아직 미수령</span></li>
             <li><b class="n">5</b><span class="t"><strong>보유 할인권 요약</strong> — 지금 가진 혜택과 사용 수</span></li>
           </ol>
-          <p class="shot-cap">작품별 도장판은 칸 수·혜택 구간을 자유롭게 정하고, 도장판 이미지·복사·교환도 할 수 있어요.</p>
+          <p class="shot-cap">혜택 옆 <b>보유 ~1/31</b>은 그 혜택을 쓸 수 있는 <b>사용 유효기간</b>이에요. 작품별 도장판은 칸 수·혜택 구간을 자유롭게 정하고, 도장판 이미지·복사·교환도 할 수 있어요.</p>
         </figure>
       </div>
     </article>
@@ -616,7 +617,7 @@ html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 
         <span class="fnum" aria-hidden="true">5</span>
         <h3>시야 후기 · 사진</h3>
       </div>
-      <p class="feature-desc">극장 좌석도에 <b>좌석별 평균 별점</b>을 색으로 입혀요. 좌석을 고르면 그 자리의 후기와 <b>시야 사진</b>을 보여 주고, 좌석 검색은 <b>띄어쓰기를 무시</b>해요.</p>
+      <p class="feature-desc">극장 좌석도에 <b>좌석별 평균 별점</b>을 색으로 입혀요. 좌석을 고르면 그 자리의 후기와 <b>시야 사진</b>을 보여 주고, 후기는 <b>좌석번호로 검색</b>해요.</p>
       <div class="shots three">
         <figure class="shot">
           <img src="./assets/guide/guide-sight-map.webp" width="780" height="968" loading="lazy" decoding="async"
@@ -630,15 +631,15 @@ html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 
           <img src="./assets/guide/guide-sight-search.webp" width="780" height="230" loading="lazy" decoding="async"
                alt="좌석 검색창에 B구역3열15번 입력, 후기 있는 좌석 칩 B구역 3열 15번 별점 4.7 (1)">
           <ol class="legend">
-            <li><b class="n">1</b><span class="t"><strong>띄어쓰기 무시 검색</strong> — <span class="inline-code">B구역3열15번</span>을 넣어도 <span class="inline-code">B구역 3열 15번</span>을 찾아요</span></li>
+            <li><b class="n">1</b><span class="t"><strong>좌석번호로 후기 검색</strong> — <span class="inline-code">B구역 3열 15번</span>을 넣으면 그 좌석 후기가 나와요. <span class="inline-code">B구역3열15번</span>처럼 붙여 써도 찾아요</span></li>
             <li><b class="n">2</b><span class="t"><strong>후기 있는 좌석 칩</strong> — ★평균 (건수)</span></li>
           </ol>
         </figure>
         <figure class="shot">
           <img src="./assets/guide/guide-sight-review.webp" width="780" height="747" loading="lazy" decoding="async"
-               alt="시야 후기 카드 — 닉네임 태하, 관극 표식, 별점 4.7, 후기 글, 시야 사진 2장">
+               alt="시야 후기 카드 — 자동 익명 표기(인트라 무로스1), 관극 표식 [261219N], 별점 4.7, 후기 글, 시야 사진 2장">
           <ol class="legend">
-            <li><b class="n">1</b><span class="t"><strong>닉네임 · 관극 표식</strong> <span class="inline-code">[261219N]</span></span></li>
+            <li><b class="n">1</b><span class="t"><strong>자동 익명 표기</strong> — 시야 후기를 공유하면 닉네임 대신 <span class="inline-code">인트라 무로스1</span>처럼 <strong>자동 익명 이름</strong>으로 올라가요 · <span class="inline-code">[261219N]</span>은 관극 표식(관람 날짜·회차)</span></li>
             <li><b class="n">2</b><span class="t"><strong>★평균 · 시야·좌석·음향</strong> 별점</span></li>
             <li><b class="n">3</b><span class="t"><strong>시야 사진</strong> 최대 3장</span></li>
           </ol>
@@ -696,27 +697,39 @@ html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 
           <div class="os">
             <h4>🍎 iPhone <span class="pill">Safari</span></h4>
             <div class="flow" aria-label="Safari 공유 버튼에서 홈 화면에 추가">
-              <span class="fitem">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
-                공유
+              <span class="fstep">
+                <span class="fitem">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
+                  공유
+                </span>
               </span>
-              <span class="farr" aria-hidden="true">→</span>
-              <span class="fitem">홈 화면에 추가</span>
-              <span class="farr" aria-hidden="true">→</span>
-              <span class="fitem">추가</span>
+              <span class="fstep">
+                <span class="farr" aria-hidden="true">→</span>
+                <span class="fitem">홈 화면에 추가</span>
+              </span>
+              <span class="fstep">
+                <span class="farr" aria-hidden="true">→</span>
+                <span class="fitem">추가</span>
+              </span>
             </div>
           </div>
           <div class="os">
             <h4>🤖 Android <span class="pill">Chrome</span></h4>
             <div class="flow" aria-label="Chrome 메뉴에서 앱 설치 또는 홈 화면에 추가">
-              <span class="fitem">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-                메뉴
+              <span class="fstep">
+                <span class="fitem">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                  메뉴
+                </span>
               </span>
-              <span class="farr" aria-hidden="true">→</span>
-              <span class="fitem">앱 설치 <small style="font-weight:600;color:var(--text-muted)">또는</small> 홈 화면에 추가</span>
-              <span class="farr" aria-hidden="true">→</span>
-              <span class="fitem">설치</span>
+              <span class="fstep">
+                <span class="farr" aria-hidden="true">→</span>
+                <span class="fitem">앱 설치 <small style="font-weight:600;color:var(--text-muted)">또는</small> 홈 화면에 추가</span>
+              </span>
+              <span class="fstep">
+                <span class="farr" aria-hidden="true">→</span>
+                <span class="fitem">설치</span>
+              </span>
             </div>
           </div>
         </div>
@@ -892,7 +905,7 @@ html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-line">
-      <span class="ver">연뮤 정산판 v3 · 76차 수정</span>
+      <span class="ver">연뮤 정산판 v3 · 79차 수정</span>
       <span class="sep" aria-hidden="true">·</span>
       <span>기록은 이 기기 안에만 저장돼요</span>
       <span class="sep" aria-hidden="true">·</span>
