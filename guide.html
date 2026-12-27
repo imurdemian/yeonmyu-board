@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연뮤 정산판 사용 안내 · FAQ</title>
+<meta name="description" content="뮤지컬·연극 관극 기록과 좌석표·지출 정산, 재관람 도장판, 시야 후기, 2주 티켓팅 스케줄까지 담는 무료 웹앱 〈연뮤 정산판〉의 사용 안내와 자주 묻는 질문.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+<script>
+  /* 첫 화면 깜빡임 방지 — 저장된 테마만 먼저 읽는다 */
+  try {
+    var t = localStorage.getItem('ymguide.theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+/* =========================================================================
+   연뮤 정산판 — 사용 안내 · FAQ
+   밝고 산뜻한 화이트/아이스 화이트 바탕 + 스카이 블루 포인트
+   ========================================================================= */
+:root {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --bg-hero: linear-gradient(180deg, #ffffff 0%, #f1f7ff 42%, #f8fafc 100%);
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5fb;
+  --border: #e5eaf2;
+  --border-strong: #d6dfec;
+  --text: #0f172a;
+  --text-sub: #475569;
+  --text-muted: #64748b;
+  --accent: #2563eb;
+  --accent-2: #3b82f6;
+  --accent-ink: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-soft-2: #eef2ff;
+  --gold: #b45309;
+  --gold-soft: #fff7e6;
+  --ok: #0e9f6e;
+  --radius: 22px;
+  --radius-sm: 14px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-accent: 0 10px 26px rgba(37, 99, 235, 0.22);
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"], html:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --bg-hero: linear-gradient(180deg, #0d1526 0%, #0f1c36 42%, #0b1220 100%);
+    --surface: #111a2b;
+    --surface-2: #0e1727;
+    --surface-3: #16233a;
+    --border: #1e2a3f;
+    --border-strong: #2b3b56;
+    --text: #e8eef8;
+    --text-sub: #a6b4c8;
+    --text-muted: #8394ac;
+    --accent: #60a5fa;
+    --accent-2: #3b82f6;
+    --accent-ink: #93c5fd;
+    --accent-soft: #13244a;
+    --accent-soft-2: #162244;
+    --gold: #fbbf24;
+    --gold-soft: #362a12;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-accent: 0 10px 26px rgba(37, 99, 235, 0.35);
+  }
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --bg-hero: linear-gradient(180deg, #0d1526 0%, #0f1c36 42%, #0b1220 100%);
+  --surface: #111a2b;
+  --surface-2: #0e1727;
+  --surface-3: #16233a;
+  --border: #1e2a3f;
+  --border-strong: #2b3b56;
+  --text: #e8eef8;
+  --text-sub: #a6b4c8;
+  --text-muted: #8394ac;
+  --accent: #60a5fa;
+  --accent-2: #3b82f6;
+  --accent-ink: #93c5fd;
+  --accent-soft: #13244a;
+  --accent-soft-2: #162244;
+  --gold: #fbbf24;
+  --gold-soft: #362a12;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-accent: 0 10px 26px rgba(37, 99, 235, 0.35);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; height: auto; }
+a { color: var(--accent); }
+h1, h2, h3, p { margin: 0; }
+
+.wrap { width: 100%; max-width: 1060px; margin: 0 auto; padding: 0 18px; }
+
+/* ── 헤더 ─────────────────────────────────────────────── */
+.site-head {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.site-head .wrap { display: flex; align-items: center; gap: 10px; height: 58px; }
+.brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; min-width: 0; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 11px; flex: 0 0 auto;
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 17px;
+  background: linear-gradient(160deg, #60a5fa 0%, #3b82f6 45%, #2563eb 100%);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+.brand-name { font-weight: 800; font-size: 16.5px; letter-spacing: -0.01em; white-space: nowrap; }
+.brand-tag {
+  font-size: 11.5px; font-weight: 700; color: var(--accent-ink);
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+}
+.head-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-sub); font-size: 15px; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
+}
+.icon-btn:hover { border-color: var(--border-strong); }
+.head-cta {
+  display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 13px;
+  border-radius: 999px; background: var(--accent); color: #fff; text-decoration: none;
+  font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+.head-cta:hover { background: var(--accent-ink); }
+
+/* ── 히어로 ───────────────────────────────────────────── */
+.hero { background: var(--bg-hero); padding: 26px 0 14px; }
+.hero .wrap { display: grid; gap: 22px; align-items: center; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 12.5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.hero h1 {
+  margin-top: 12px;
+  font-size: clamp(25px, 7.2vw, 42px);
+  line-height: 1.28; font-weight: 800; letter-spacing: -0.025em;
+}
+.hero h1 em { font-style: normal; color: var(--accent); white-space: nowrap; }
+.hero-lead { margin-top: 12px; font-size: 15px; color: var(--text-sub); max-width: 560px; }
+.hero-cta-row { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; padding: 0 20px; border-radius: 15px;
+  font-weight: 800; font-size: 15.5px; text-decoration: none; letter-spacing: -0.01em;
+  border: 1px solid transparent; cursor: pointer;
+}
+.btn-primary {
+  color: #fff; background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  box-shadow: var(--shadow-accent);
+}
+.btn-primary:hover { filter: brightness(1.04); }
+.btn-ghost {
+  color: var(--accent-ink); background: var(--surface); border-color: var(--border-strong);
+}
+.hero-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 7px; padding: 0; list-style: none; }
+.hero-chips li {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 700; color: var(--text-sub);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px;
+}
+.hero-chips li i { font-style: normal; color: var(--accent); }
+.hero-visual { display: flex; justify-content: center; }
+.phone {
+  width: min(292px, 76vw); padding: 9px; border-radius: 38px;
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(37, 99, 235, 0.14), var(--shadow-sm);
+}
+.phone img { display: block; width: 100%; border-radius: 29px; }
+.hero-note { margin-top: 10px; font-size: 12px; color: var(--text-muted); text-align: center; }
+
+/* ── 빠른 이동 ─────────────────────────────────────────── */
+.quicknav { padding: 6px 0 4px; }
+.quicknav ul {
+  list-style: none; margin: 0; padding: 4px 0 10px;
+  display: flex; flex-wrap: wrap; gap: 7px;
+}
+.quicknav a {
+  display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-sub);
+  font-size: 13px; font-weight: 700; text-decoration: none;
+}
+.quicknav a:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+
+/* ── 섹션 공통 ─────────────────────────────────────────── */
+.section { padding: 22px 0 6px; scroll-margin-top: 68px; }
+.sec-head { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 14px; }
+.sec-kicker {
+  font-size: 12px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent);
+  text-transform: uppercase; margin-bottom: 4px;
+}
+.sec-title { font-size: clamp(20px, 5.4vw, 26px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.sec-sub { margin-top: 6px; color: var(--text-sub); font-size: 14px; }
+
+/* ── 기능 카드 ─────────────────────────────────────────── */
+.feature {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 16px 18px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+  scroll-margin-top: 68px;
+}
+.feature-head { display: flex; align-items: center; gap: 10px; }
+.fnum {
+  width: 34px; height: 34px; flex: 0 0 auto; border-radius: 12px;
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16.5px;
+  background: linear-gradient(160deg, #60a5fa, #2563eb);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.25);
+}
+.feature h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
+.feature-desc { margin-top: 8px; color: var(--text-sub); font-size: 14px; }
+.feature-desc b { color: var(--text); }
+
+.shots { margin-top: 13px; display: grid; gap: 14px; }
+.shot { margin: 0; min-width: 0; }
+.shot img {
+  display: block; width: 100%; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+}
+.shot-cap { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+.legend { list-style: none; margin: 9px 0 0; padding: 0; display: grid; gap: 6px; }
+.legend li { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--text-sub); line-height: 1.5; }
+.legend li b.n, .nrow b.n {
+  flex: 0 0 auto; width: 21px; height: 21px; margin-top: 0.5px; border-radius: 999px;
+  display: inline-grid; place-items: center; background: var(--accent); color: #fff;
+  font-size: 12px; font-weight: 800; line-height: 1;
+}
+.legend li b.n.gold, .nrow b.n.gold { background: #b7791f; }
+.legend li b.n.gold + span { color: var(--text-sub); }
+.legend li span.t { min-width: 0; }
+.legend li strong { color: var(--text); font-weight: 800; }
+.legend code, .inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+  background: var(--surface-3); border: 1px solid var(--border); border-radius: 6px; padding: 1px 5px; color: var(--text);
+}
+.nrow { display: inline-flex; gap: 3px; flex: 0 0 auto; }
+.tip {
+  margin-top: 11px; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--text-sub);
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.tip b { color: var(--accent-ink); }
+
+/* ── 설치 가이드 ───────────────────────────────────────── */
+.steps { display: grid; gap: 12px; }
+.steps-grid { display: grid; gap: 12px; }
+.step {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 15px 16px; box-shadow: var(--shadow-sm);
+}
+.step-head { display: flex; align-items: center; gap: 10px; }
+.step-num {
+  width: 28px; height: 28px; border-radius: 999px; flex: 0 0 auto; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.step h3 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; }
+.step p { margin-top: 6px; color: var(--text-sub); font-size: 13.5px; }
+.osgrid { margin-top: 12px; display: grid; gap: 10px; }
+.os {
+  border: 1px solid var(--border); border-radius: 15px; padding: 12px; background: var(--surface-2);
+}
+.os h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.os h4 span.pill { white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.flow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.flow .fitem {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--border-strong); font-size: 12.5px; font-weight: 700; color: var(--text);
+}
+.flow .fitem svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.flow .farr { color: var(--accent); font-weight: 800; font-size: 14px; }
+.refresh-row { margin-top: 12px; display: grid; gap: 12px; align-items: center; }
+.refresh-zoom {
+  width: 132px; flex: 0 0 auto; border-radius: 16px; border: 1px solid var(--border-strong);
+  background: #f5f4ef; padding: 0; overflow: hidden; line-height: 0;
+}
+.refresh-zoom img { display: block; width: 100%; }
+.refresh-note { min-width: 0; }
+.refresh-note p { font-size: 13px; color: var(--text-sub); }
+.refresh-strip { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm); }
+.refresh-strip img { border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
+.step .shot { margin-top: 10px; }
+
+/* ── 업데이트 · 백업 ───────────────────────────────────── */
+.two-col { display: grid; gap: 14px; }
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 15px 16px; box-shadow: var(--shadow-sm);
+}
+.panel h3 { font-size: 16.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+.panel p { margin-top: 6px; color: var(--text-sub); font-size: 13.5px; }
+.panel .shot { margin-top: 11px; }
+
+/* ── 비교표 ────────────────────────────────────────────── */
+.cmp-wrap {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 6px 14px 10px; overflow-x: auto; box-shadow: var(--shadow-sm);
+}
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.cmp th, table.cmp td { text-align: left; padding: 9px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+table.cmp thead th { border-top: 0; font-size: 12.5px; color: var(--text-muted); font-weight: 700; padding-top: 10px; }
+table.cmp thead th:last-child { color: var(--accent); }
+table.cmp td:first-child { font-weight: 700; color: var(--text); }
+table.cmp td:nth-child(2) { color: var(--text-muted); }
+table.cmp td:last-child { color: var(--accent-ink); font-weight: 800; }
+
+/* ── FAQ ───────────────────────────────────────────────── */
+.faq { display: grid; gap: 9px; }
+.faq details {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.faq summary {
+  list-style: none; cursor: pointer; display: flex; align-items: flex-start; gap: 9px;
+  padding: 13px 14px; font-weight: 800; font-size: 14.5px; line-height: 1.45; letter-spacing: -0.01em;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary .q {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; font-weight: 800;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); margin-top: 1px;
+}
+.faq summary .qt { flex: 1 1 auto; min-width: 0; }
+.faq summary .chev {
+  flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center; color: var(--text-muted);
+  transition: transform 0.18s ease; margin-top: 1px;
+}
+.faq details[open] summary .chev { transform: rotate(180deg); color: var(--accent); }
+.faq details[open] summary { color: var(--accent-ink); }
+.faq .a { padding: 0 14px 14px 45px; color: var(--text-sub); font-size: 13.5px; }
+.faq .a b { color: var(--text); }
+
+/* ── 하단 CTA · 공지 ───────────────────────────────────── */
+.cta-band {
+  margin-top: 22px; border-radius: 24px; padding: 22px 18px; text-align: center;
+  background: linear-gradient(180deg, #eff6ff 0%, #eef2ff 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+}
+html[data-theme="dark"] .cta-band { background: linear-gradient(180deg, #13244a 0%, #162244 100%); }
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] .cta-band, html:not([data-theme]) .cta-band { background: linear-gradient(180deg, #13244a 0%, #162244 100%); }
+}
+.cta-band h2 { font-size: clamp(19px, 5vw, 24px); font-weight: 800; letter-spacing: -0.02em; }
+.cta-band p { margin-top: 6px; color: var(--text-sub); font-size: 13.5px; }
+.cta-band .btn { margin-top: 14px; }
+.notice {
+  margin-top: 14px; display: flex; align-items: flex-start; gap: 10px;
+  background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 18px; padding: 13px 14px;
+}
+.notice .ico { font-size: 20px; line-height: 1.2; }
+.notice h3 { font-size: 14.5px; font-weight: 800; }
+.notice p { margin-top: 3px; font-size: 13px; color: var(--text-sub); }
+.notice .soon {
+  display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; background: var(--surface-2);
+}
+.site-foot {
+  margin-top: 26px; padding: 18px 0 calc(26px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border); text-align: center; color: var(--text-muted); font-size: 12.5px;
+}
+.site-foot .foot-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; align-items: center; }
+.site-foot .sep { opacity: 0.5; }
+.site-foot a { color: var(--text-sub); }
+.site-foot .ver { font-weight: 700; color: var(--text-sub); }
+
+/* ── 넓은 화면 ─────────────────────────────────────────── */
+@media (min-width: 760px) {
+  .refresh-row { grid-template-columns: 132px minmax(0, 1fr); }
+  .two-col { grid-template-columns: 1fr 1fr; }
+  .steps { gap: 14px; }
+  .shots.two { grid-template-columns: 1fr 1fr; align-items: start; }
+  .shots.three { grid-template-columns: 1fr 1fr 1fr; align-items: start; }
+  .shots.three .shot:first-child { grid-column: 1 / 2; }
+  .shots.three .shot.sub { }
+  .steps-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: start; }
+  .steps-grid .step.wide { grid-column: 1 / -1; }
+  .wrap { padding: 0 24px; }
+  .feature { padding: 20px 22px 22px; }
+  .hero { padding: 30px 0 18px; }
+}
+@media (min-width: 900px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 34px; }
+  .hero-visual { justify-content: flex-end; }
+  .phone { width: 304px; }
+  .feature-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .feature-grid-3 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .feature-grid-2 .shot + .shot, .feature-grid-3 .shot + .shot { margin-top: 0; }
+}
+@media (max-width: 480px) {
+  .brand-tag { display: none; }
+  .legend li { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .faq summary .chev { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── 헤더 ─────────────────────────────────────────────── -->
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="연뮤 정산판 사용 안내 맨 위로">
+      <span class="brand-mark" aria-hidden="true">연</span>
+      <span class="brand-name">연뮤 정산판</span>
+      <span class="brand-tag">사용 안내 · FAQ</span>
+    </a>
+    <div class="head-right">
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="라이트·다크 화면 전환" title="라이트·다크 전환">🌙</button>
+      <a class="head-cta" href="./">웹앱 열기 →</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ── 히어로 ───────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">🎭 무료 웹앱 · 설치 없이 바로</span>
+        <h1>공연 예매부터 <em>관극 기록·정산</em>까지 한곳에서</h1>
+        <p class="hero-lead">뮤지컬·연극 관극 일정, 재관람 도장판, 좌석표·지출 정산, 시야 후기, 2주 티켓팅 스케줄까지 — 〈연뮤 정산판〉 한 앱에서 정리해요.</p>
+        <div class="hero-cta-row">
+          <a class="btn btn-primary" href="./">무료 웹앱 바로 열기 →</a>
+          <a class="btn btn-ghost" href="#install">설치 방법 보기</a>
+        </div>
+        <ul class="hero-chips">
+          <li><i>✓</i> 완전 무료</li>
+          <li><i>✓</i> 회원가입·로그인 없음</li>
+          <li><i>✓</i> 기록은 이 기기 안에만</li>
+          <li><i>✓</i> 홈 화면에 추가해 앱처럼</li>
+        </ul>
+      </div>
+      <div class="hero-visual">
+        <div>
+          <div class="phone">
+            <img src="./assets/guide/guide-hero.webp" width="780" height="1454"
+                 alt="〈연뮤 정산판〉 달력 화면 — 12월 관극 일정과 작품 포스터, 상단 새로고침 버튼" fetchpriority="high" decoding="async">
+          </div>
+          <p class="hero-note">실제 앱 화면 · 가상 데이터(태하·예하)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 빠른 이동 ─────────────────────────────────────────── -->
+  <nav class="quicknav wrap" aria-label="이 페이지의 목차">
+    <ul>
+      <li><a href="#f1">① 관극·이벤트 달력</a></li>
+      <li><a href="#f2">② 좌석표 정산</a></li>
+      <li><a href="#f3">③ 통계</a></li>
+      <li><a href="#f4">④ 재관람 도장판</a></li>
+      <li><a href="#f5">⑤ 시야 후기</a></li>
+      <li><a href="#f6">⑥ 티켓팅 스케줄러</a></li>
+      <li><a href="#install">설치 방법</a></li>
+      <li><a href="#backup">업데이트·백업</a></li>
+      <li><a href="#faq">자주 묻는 질문</a></li>
+    </ul>
+  </nav>
+
+  <!-- ── 핵심 기능 6종 ─────────────────────────────────────── -->
+  <section class="section wrap" id="features" aria-labelledby="featuresTitle">
+    <div class="sec-head">
+      <div>
+        <p class="sec-kicker">Feature Guide</p>
+        <h2 class="sec-title" id="featuresTitle">핵심 기능 한눈에 보기</h2>
+        <p class="sec-sub">모든 화면은 실제 〈연뮤 정산판〉 화면에 가상 데이터(<b>태하</b>·<b>예하</b>)를 넣어 캡처했어요. 사진 속 <b>번호</b>를 아래 설명과 맞춰 보세요.</p>
+      </div>
+    </div>
+
+    <!-- ① 관극·이벤트 달력 -->
+    <article class="feature" id="f1">
+      <div class="feature-head">
+        <span class="fnum" aria-hidden="true">1</span>
+        <h3>관극·이벤트 달력</h3>
+      </div>
+      <p class="feature-desc">예매한 공연은 달력에 <b>포스터와 회차 시간</b>으로, 관람 예정은 <b>흑백 포스터 + 예정 배지</b>로 보여요. 공연정보를 열면 이벤트·회차 달력에서 <b>첫공·막공·전관</b> 날짜를 배지로 표시해요.</p>
+      <div class="shots two">
+        <figure class="shot">
+          <img src="./assets/guide/guide-calendar.webp" width="780" height="1520" loading="lazy" decoding="async"
+               alt="12월 관극 달력 화면 — 상단 새로고침 버튼, 포스터가 찬 날짜 칸, 31일 관람 예정 흑백 포스터, 친구 일정 예 배지, 이번 달 요약">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>파란 화살표 새로고침</strong> — 최신 공연정보와 새 버전을 바로 받아요</span></li>
+            <li><b class="n">2</b><span class="t"><strong>실예매</strong> — 컬러 포스터 + 회차 시간</span></li>
+            <li><b class="n">3</b><span class="t"><strong>관람 예정</strong> — 흑백 포스터 + <span class="inline-code">예정</span> 배지</span></li>
+            <li><b class="n">4</b><span class="t"><strong>친구 일정</strong> — 친구 이름 첫 글자 배지(<span class="inline-code">예</span>)로 겹쳐 보여요</span></li>
+            <li><b class="n">5</b><span class="t"><strong>이번 달 요약</strong> — 실예매·관람 예정·양수·나눔 건수와 결제 금액</span></li>
+          </ol>
+          <p class="shot-cap">날짜를 누르면 그날의 관극 카드가 아래에 열려요.</p>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/guide/guide-eventcal.webp" width="780" height="1384" loading="lazy" decoding="async"
+               alt="공연정보의 이벤트·회차 달력 — 13일 첫 배지, 23일 전 배지, 29일 막 배지">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>첫</strong> 첫공 날짜</span></li>
+            <li><b class="n">2</b><span class="t"><strong>전</strong> 전관 회차 (그래이공·피처링·슈가데이 등)</span></li>
+            <li><b class="n">3</b><span class="t"><strong>막</strong> 막공 날짜</span></li>
+          </ol>
+          <p class="shot-cap">공연정보 → 🎉 이벤트·회차 달력. 날짜를 누르면 회차·출연진과 관람 예정 등록이 열려요.</p>
+        </figure>
+      </div>
+    </article>
+
+    <!-- ② 좌석표 정산 -->
+    <article class="feature" id="f2">
+      <div class="feature-head">
+        <span class="fnum" aria-hidden="true">2</span>
+        <h3>좌석표 정산 &amp; 4단계 색 차등</h3>
+      </div>
+      <p class="feature-desc">같은 좌석에 앉은 <b>관람 횟수</b>에 따라 좌석 색이 4단계로 짙어져요. 즐겨찾기 작품은 앞에 모이고, 지난 작품은 <b>종료된 공연 모아보기</b>에서 다시 꺼내요.</p>
+      <div class="shots">
+        <figure class="shot">
+          <img src="./assets/guide/guide-seatmap.webp" width="780" height="1278" loading="lazy" decoding="async"
+               alt="좌석표 정산 화면 — 즐겨찾기 작품 탭, 종료된 공연 모아보기, 4단계 색으로 칠해진 좌석표와 금색 테두리 예정 좌석, 범례">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>작품 탭</strong> — ★ 즐겨찾기 작품이 관람 순으로 앞에, 나머지는 끝의 <span class="inline-code">더보기</span>에서</span></li>
+            <li><b class="n">2</b><span class="t"><strong>종료된 공연 모아보기</strong> — 지난 작품은 ‘종료된 공연 추억함’에서 월별로 다시 봐요</span></li>
+            <li><span class="nrow"><b class="n">3</b><b class="n">4</b><b class="n">5</b><b class="n">6</b></span><span class="t"><strong>관람 횟수 4단계 색</strong> — 4회+(15번) · 3회(12번) · 2회(10번) · 1회(14번)</span></li>
+            <li><b class="n gold">7</b><span class="t"><strong>관람 예정 좌석</strong>은 금색 테두리로 표시돼요</span></li>
+          </ol>
+          <p class="shot-cap">색이 있는 좌석을 누르면 그 회차의 관극 카드가 열려요. 아래 <span class="inline-code">🖼️ 정산표 이미지 저장</span>으로 PNG 정산표도 만들 수 있어요.</p>
+        </figure>
+      </div>
+    </article>
+
+    <!-- ③ 통계 -->
+    <article class="feature" id="f3">
+      <div class="feature-head">
+        <span class="fnum" aria-hidden="true">3</span>
+        <h3>[통계] 순위 &amp; 도넛·배우별 그래프</h3>
+      </div>
+      <p class="feature-desc"><b>월별·연별</b>로 <b>다관람·지출액</b>을 <b>작품별·배우별</b>로 집계해요. 순위는 기본 <b>10등</b>까지 보이고 <b>더보기</b>로 펼쳐요.</p>
+      <div class="shots three">
+        <figure class="shot">
+          <img src="./assets/guide/guide-stats-show.webp" width="780" height="1352" loading="lazy" decoding="async"
+               alt="통계 작품별 화면 — 월별 연별, 다관람 지출액, 작품별 배우별 토글, 도넛 차트, 작품별 순위 막대">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>다관람 / 지출액</strong> 정렬 기준</span></li>
+            <li><b class="n">2</b><span class="t"><strong>작품별 / 배우별</strong> 집계 대상</span></li>
+            <li><b class="n">3</b><span class="t"><strong>도넛 차트</strong> — 관람 횟수·지출 비중</span></li>
+            <li><b class="n">4</b><span class="t"><strong>순위 막대</strong> — 누르면 그 작품의 좌석표로 이동</span></li>
+          </ol>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/guide/guide-stats-more.webp" width="840" height="290" loading="lazy" decoding="async"
+               alt="통계 목록 10등 카드와 더보기 (7개 더) 버튼">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t">기본 <strong>10등까지</strong> 표시</span></li>
+            <li><b class="n">2</b><span class="t"><strong>더보기 (N개 더)</strong> — 누르면 펼치고 <span class="inline-code">접기</span>로 다시 닫아요</span></li>
+          </ol>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/guide/guide-stats-actor.webp" width="780" height="1008" loading="lazy" decoding="async"
+               alt="통계 배우별 화면 — 작품별 색 범례, 배우 프로필 사진과 누적 막대, 작품 꼬리표 칩">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>작품별 색 범례</strong></span></li>
+            <li><b class="n">2</b><span class="t"><strong>배우 사진 · 누적 막대</strong></span></li>
+            <li><b class="n">3</b><span class="t"><strong>작품 꼬리표 칩</strong> — 어느 작품에서 몇 회 만났는지</span></li>
+          </ol>
+        </figure>
+      </div>
+    </article>
+
+    <!-- ④ 재관람 도장판 -->
+    <article class="feature" id="f4">
+      <div class="feature-head">
+        <span class="fnum" aria-hidden="true">4</span>
+        <h3>재관람 도장판 &amp; 혜택 수령</h3>
+      </div>
+      <p class="feature-desc">관람이 끝난 실예매가 회차 순서대로 <b>자동으로 도장 적립</b>돼요. 혜택은 <b>1매 단위</b>로 미수령 → 보유 → 사용 완료를 기록해요.</p>
+      <div class="shots">
+        <figure class="shot">
+          <img src="./assets/guide/guide-stamps.webp" width="780" height="1428" loading="lazy" decoding="async"
+               alt="재관람 도장판 화면 — 6칸 중 4칸 적립, 2회 40% 할인권 사용 1 보유 1, 4회 50% 할인권 보유, 6회 폴라로이드 미수령">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>도장 적립</strong> — 같은 회차는 1개, 6칸 중 4칸 적립</span></li>
+            <li><b class="n">2</b><span class="t"><strong>2회 40% 할인권</strong> — 2매 중 <span class="inline-code">#1 사용 12/20</span> · <span class="inline-code">#2 보유 ~1/31</span></span></li>
+            <li><b class="n">3</b><span class="t"><strong>4회 50% 할인권</strong> — 보유</span></li>
+            <li><b class="n">4</b><span class="t"><strong>6회 폴라로이드</strong> — 아직 미수령</span></li>
+            <li><b class="n">5</b><span class="t"><strong>보유 할인권 요약</strong> — 지금 가진 혜택과 사용 수</span></li>
+          </ol>
+          <p class="shot-cap">작품별 도장판은 칸 수·혜택 구간을 자유롭게 정하고, 도장판 이미지·복사·교환도 할 수 있어요.</p>
+        </figure>
+      </div>
+    </article>
+
+    <!-- ⑤ 시야 후기 -->
+    <article class="feature" id="f5">
+      <div class="feature-head">
+        <span class="fnum" aria-hidden="true">5</span>
+        <h3>시야 후기 · 사진</h3>
+      </div>
+      <p class="feature-desc">극장 좌석도에 <b>좌석별 평균 별점</b>을 색으로 입혀요. 좌석을 고르면 그 자리의 후기와 <b>시야 사진</b>을 보여 주고, 좌석 검색은 <b>띄어쓰기를 무시</b>해요.</p>
+      <div class="shots three">
+        <figure class="shot">
+          <img src="./assets/guide/guide-sight-map.webp" width="780" height="968" loading="lazy" decoding="async"
+               alt="시야 후기 히트맵 — 좌석별 평균 별점 5색으로 칠해진 좌석배치도와 후기 건수">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>좌석별 평균 별점 히트맵</strong> (5색)</span></li>
+            <li><b class="n">2</b><span class="t"><strong>후기 N건 · 좌석 N곳</strong></span></li>
+          </ol>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/guide/guide-sight-search.webp" width="780" height="230" loading="lazy" decoding="async"
+               alt="좌석 검색창에 B구역3열15번 입력, 후기 있는 좌석 칩 B구역 3열 15번 별점 4.7 (1)">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>띄어쓰기 무시 검색</strong> — <span class="inline-code">B구역3열15번</span>을 넣어도 <span class="inline-code">B구역 3열 15번</span>을 찾아요</span></li>
+            <li><b class="n">2</b><span class="t"><strong>후기 있는 좌석 칩</strong> — ★평균 (건수)</span></li>
+          </ol>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/guide/guide-sight-review.webp" width="780" height="747" loading="lazy" decoding="async"
+               alt="시야 후기 카드 — 닉네임 태하, 관극 표식, 별점 4.7, 후기 글, 시야 사진 2장">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>닉네임 · 관극 표식</strong> <span class="inline-code">[261219N]</span></span></li>
+            <li><b class="n">2</b><span class="t"><strong>★평균 · 시야·좌석·음향</strong> 별점</span></li>
+            <li><b class="n">3</b><span class="t"><strong>시야 사진</strong> 최대 3장</span></li>
+          </ol>
+        </figure>
+      </div>
+    </article>
+
+    <!-- ⑥ 티켓팅 스케줄러 -->
+    <article class="feature" id="f6">
+      <div class="feature-head">
+        <span class="fnum" aria-hidden="true">6</span>
+        <h3>2주 티켓팅 스케줄러</h3>
+      </div>
+      <p class="feature-desc">오늘부터 <b>14일 안에</b> 열리는 티켓 오픈 일정을 날짜순으로 모아 보여 줘요. 즐겨찾기한 작품만 골라 볼 수도 있어요.</p>
+      <div class="shots">
+        <figure class="shot">
+          <img src="./assets/guide/guide-ticketing.webp" width="780" height="1256" loading="lazy" decoding="async"
+               alt="티켓팅 스케줄러 — 14일 동안 오픈 15건, 전체/즐겨찾기만/일정 없는 날 숨기기 필터, 날짜별 오픈 항목">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>14일 동안 오픈 N건</strong> — 오늘부터 2주 범위와 날짜</span></li>
+            <li><b class="n">2</b><span class="t"><strong>필터</strong> — 전체 · ★ 즐겨찾기만 · 일정 없는 날 숨기기</span></li>
+            <li><b class="n">3</b><span class="t"><strong>날짜별 오픈 항목</strong> — 차수 배지(3차·마지막·선예매 등)와 예매처. 누르면 오픈 공지·캐스팅 스케줄 링크가 열려요</span></li>
+          </ol>
+          <p class="shot-cap">달력 위 <span class="inline-code">🎟️ 티켓팅</span> 버튼으로 열어요.</p>
+        </figure>
+      </div>
+    </article>
+  </section>
+
+  <!-- ── 설치 가이드 ───────────────────────────────────────── -->
+  <section class="section wrap" id="install" aria-labelledby="installTitle">
+    <div class="sec-head">
+      <div>
+        <p class="sec-kicker">Install</p>
+        <h2 class="sec-title" id="installTitle">3단계면 끝 — 홈 화면에 앱처럼</h2>
+        <p class="sec-sub">브라우저에서 그냥 써도 모든 기능이 똑같이 동작해요. 홈 화면에 추가하면 앱처럼 한 번에 열려요.</p>
+      </div>
+    </div>
+
+    <div class="steps-grid">
+      <!-- 1 -->
+      <div class="step">
+        <div class="step-head"><span class="step-num" aria-hidden="true">1</span><h3>웹앱 열기</h3></div>
+        <p>아래 버튼이나 위 <b>무료 웹앱 바로 열기 →</b>로 <b>iPhone은 Safari</b>, <b>Android는 Chrome</b>에서 열어요.</p>
+        <div class="hero-cta-row" style="margin-top:12px">
+          <a class="btn btn-primary" style="min-height:42px;font-size:14px;padding:0 16px;border-radius:13px" href="./">정식 웹앱 열기 (무료 · 로그인 없음)</a>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="step">
+        <div class="step-head"><span class="step-num" aria-hidden="true">2</span><h3>홈 화면에 추가</h3></div>
+        <p>기종에 따라 메뉴 이름만 달라요. 화면에 뜨는 메뉴를 순서대로 눌러요.</p>
+        <div class="osgrid">
+          <div class="os">
+            <h4>🍎 iPhone <span class="pill">Safari</span></h4>
+            <div class="flow" aria-label="Safari 공유 버튼에서 홈 화면에 추가">
+              <span class="fitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>
+                공유
+              </span>
+              <span class="farr" aria-hidden="true">→</span>
+              <span class="fitem">홈 화면에 추가</span>
+              <span class="farr" aria-hidden="true">→</span>
+              <span class="fitem">추가</span>
+            </div>
+          </div>
+          <div class="os">
+            <h4>🤖 Android <span class="pill">Chrome</span></h4>
+            <div class="flow" aria-label="Chrome 메뉴에서 앱 설치 또는 홈 화면에 추가">
+              <span class="fitem">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                ⋮ 메뉴
+              </span>
+              <span class="farr" aria-hidden="true">→</span>
+              <span class="fitem">앱 설치 <small style="font-weight:600;color:var(--text-muted)">또는</small> 홈 화면에 추가</span>
+              <span class="farr" aria-hidden="true">→</span>
+              <span class="fitem">설치</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="step">
+        <div class="step-head"><span class="step-num" aria-hidden="true">3</span><h3>파란 화살표 새로고침 한 번</h3></div>
+        <p>달력 오른쪽 위 <b>파란 화살표 버튼</b>을 누르면 최신 공용 DB와 새 버전까지 한 번에 동기화돼요.</p>
+        <div class="refresh-row">
+          <figure class="refresh-zoom" style="margin:0">
+            <img src="./assets/guide/guide-refresh-zoom.webp" width="360" height="381" loading="lazy" decoding="async"
+                 alt="새로고침 버튼 확대 — 연한 바탕에 파란 양방향 화살표 아이콘">
+          </figure>
+          <div class="refresh-note">
+            <p><b>버튼 생김새</b>는 왼쪽처럼 연한 바탕에 <b>파란 양방향 화살표</b>예요. 위치는 아래 실제 화면을 참고하세요.</p>
+            <p class="shot-cap">확대한 모양 · 실제 버튼</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figure class="shot refresh-strip">
+      <img src="./assets/guide/guide-refresh.webp" width="780" height="152" loading="lazy" decoding="async"
+           alt="달력 상단 줄 — 2026년 12월 이동 버튼, + 일정 추가 버튼, 오른쪽 끝 파란 화살표 새로고침 버튼">
+      <ol class="legend">
+        <li><b class="n">1</b><span class="t"><strong>새로고침</strong> — 달력 맨 위 오른쪽의 파란 화살표 버튼</span></li>
+      </ol>
+      <p class="shot-cap">실제 화면 — 설치한 뒤 한 번 눌러 최신 공연 DB와 새 버전을 받아요.</p>
+    </figure>
+  </section>
+
+  <!-- ── 업데이트 · 백업 ────────────────────────────────────── -->
+  <section class="section wrap" id="backup" aria-labelledby="backupTitle">
+    <div class="sec-head">
+      <div>
+        <p class="sec-kicker">Update &amp; Backup</p>
+        <h2 class="sec-title" id="backupTitle">업데이트 · 백업 안내</h2>
+        <p class="sec-sub">새 정보는 새로고침으로, 내 기록은 JSON 백업으로 지켜요.</p>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h3>🔄 업데이트 방법</h3>
+        <p>공연정보(공연·회차·이벤트)는 하루에 한 번 자동으로 갱신되고, 앱을 열면 6시간마다 최신 DB를 다시 확인해요. 바로 받고 싶을 때는 달력 오른쪽 위 <b>파란 화살표 새로고침</b>을 누르면 돼요. 새 버전이 있으면 안내 뒤 스스로 다시 불러와요.</p>
+        <figure class="shot">
+          <img src="./assets/guide/guide-refresh.webp" width="780" height="152" loading="lazy" decoding="async"
+               alt="달력 상단 줄 — 오른쪽 끝 파란 화살표 새로고침 버튼">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t">달력 맨 위 오른쪽 <strong>파란 화살표</strong>를 한 번</span></li>
+          </ol>
+        </figure>
+      </div>
+      <div class="panel">
+        <h3>🧾 JSON 백업 · 복원</h3>
+        <p><b>⚙️ 설정 → 백업 · 복원</b>에서 <b>JSON 내보내기</b>로 기록·도장판·후기·이미지를 한 파일로 저장해요. 새 기기에서는 <b>JSON 불러오기</b>로 <b>덮어쓰기</b>(그대로 복원) 또는 <b>병합</b>(같은 일정은 하나로 합치기)을 골라요.</p>
+        <figure class="shot">
+          <img src="./assets/guide/guide-settings.webp" width="780" height="772" loading="lazy" decoding="async"
+               alt="설정 · 백업 모달 — JSON 내보내기, JSON 불러오기 버튼">
+          <ol class="legend">
+            <li><b class="n">1</b><span class="t"><strong>JSON 내보내기</strong> — 내 기록을 파일 한 개로 저장</span></li>
+            <li><b class="n">2</b><span class="t"><strong>JSON 불러오기</strong> — 새 기기에서 덮어쓰기 / 병합</span></li>
+          </ol>
+          <p class="shot-cap">브라우저 데이터를 지우거나 기기를 바꾸기 전에는 꼭 한 번 내보내 두세요.</p>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 베타 체험판과 비교 ────────────────────────────────── -->
+  <section class="section wrap" id="beta" aria-labelledby="betaTitle">
+    <div class="sec-head">
+      <div>
+        <p class="sec-kicker">Beta vs Web App</p>
+        <h2 class="sec-title" id="betaTitle">스토어 베타 체험판과 정식 웹앱</h2>
+        <p class="sec-sub">피클 스토어의 <b>〈연뮤 정산판 베타〉</b>는 기능을 미리 써 보는 체험용이에요. 실제 관극 기록은 정식 웹앱에서 쌓아요.</p>
+      </div>
+    </div>
+    <div class="cmp-wrap">
+      <table class="cmp">
+        <thead>
+          <tr><th scope="col">기능</th><th scope="col">스토어 베타 체험판</th><th scope="col">정식 웹앱</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>달력 · 기록 · 도장판</td><td>예시 체험 (저장 안 됨)</td><td>실제 저장 (이 기기)</td></tr>
+          <tr><td>좌석표 정산 · 통계</td><td>예시 체험</td><td>실제 기록으로 집계 · PNG 저장</td></tr>
+          <tr><td>공연 DB 동기화</td><td>오프라인 고정</td><td>매일 자동 갱신 · 새로고침</td></tr>
+          <tr><td>시야 후기 · 사진 공유</td><td>미리보기만</td><td>전체 이용</td></tr>
+          <tr><td>2주 티켓팅 스케줄러</td><td>예시 일정</td><td>실시간 오픈 공지</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── FAQ ───────────────────────────────────────────────── -->
+  <section class="section wrap" id="faq" aria-labelledby="faqTitle">
+    <div class="sec-head">
+      <div>
+        <p class="sec-kicker">FAQ</p>
+        <h2 class="sec-title" id="faqTitle">자주 묻는 질문</h2>
+      </div>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>
+          <span class="q" aria-hidden="true">Q</span>
+          <span class="qt">정식 웹앱은 유료인가요? 회원가입이 필요한가요?</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="a"><b>완전 무료예요.</b> 회원가입·로그인·앱 설치 없이 링크만 열면 바로 쓸 수 있어요. 광고도 없어요.</div>
+      </details>
+      <details>
+        <summary>
+          <span class="q" aria-hidden="true">Q</span>
+          <span class="qt">내 관극 기록은 어디에 저장되나요? 안전한가요?</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="a">예매·좌석·금액·후기·도장판은 모두 <b>지금 쓰는 기기(브라우저) 안에만</b> 저장되고 서버로 보내지 않아요. 대신 브라우저 데이터를 지우거나 기기를 바꾸면 사라지니, <b>⚙️ 설정 → 백업 · 복원 → JSON 내보내기</b>로 미리 백업해 두세요.</div>
+      </details>
+      <details>
+        <summary>
+          <span class="q" aria-hidden="true">Q</span>
+          <span class="qt">스토어 베타 체험판에서 적은 기록이 정식 웹앱으로 옮겨지나요?</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="a"><b>아니요.</b> 스토어 베타 체험판은 외부 통신 없이 기능만 미리 써 보는 예시용이라 정식 웹앱과 연동되지 않아요. 실제 관극 기록은 정식 웹앱에서 시작해 주세요.</div>
+      </details>
+      <details>
+        <summary>
+          <span class="q" aria-hidden="true">Q</span>
+          <span class="qt">새 버전은 어떻게 업데이트하나요?</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="a">달력 맨 위 오른쪽 <b>파란 화살표(새로고침)</b> 버튼을 한 번 누르면 돼요. 최신 공연 DB와 새 버전을 확인해서, 새 버전이 있으면 안내 뒤 자동으로 다시 불러와요. 공연정보는 6시간마다 자동으로도 갱신돼요.</div>
+      </details>
+      <details>
+        <summary>
+          <span class="q" aria-hidden="true">Q</span>
+          <span class="qt">기기를 바꾸거나 백업하려면 어떻게 하나요?</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="a"><b>⚙️ 설정 → 백업 · 복원 → JSON 내보내기</b>로 파일을 저장하고, 새 기기에서 <b>JSON 불러오기</b>로 불러와요. 한 기기 기록을 그대로 옮길 때는 <b>덮어쓰기</b>, 두 기기 기록을 합칠 때는 <b>병합</b>을 고르면 돼요.</div>
+      </details>
+      <details>
+        <summary>
+          <span class="q" aria-hidden="true">Q</span>
+          <span class="qt">공연 정보가 틀렸거나 없는 작품을 알려 주고 싶어요.</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="a"><b>🎭 공연정보</b> 목록의 <b>📮 공연 등록 요청</b>(없는 작품), 작품 상세 화면의 <b>📮 업데이트 요청</b>(틀린 정보·빠진 회차·이벤트) 버튼으로 알려 주세요. 공식 공지 링크만 있으면 접수돼요.</div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ── 하단 CTA · 공지 ─────────────────────────────────────── -->
+  <section class="wrap" id="contact" aria-labelledby="contactTitle">
+    <div class="cta-band">
+      <h2 id="contactTitle">지금 바로 〈연뮤 정산판〉을 열어 보세요</h2>
+      <p>무료 · 회원가입 없음 · 기록은 이 기기 안에만 저장돼요.</p>
+      <a class="btn btn-primary" href="./">무료 웹앱 바로 열기 →</a>
+    </div>
+    <div class="notice" role="note">
+      <span class="ico" aria-hidden="true">📣</span>
+      <div>
+        <h3>공지 · 문의</h3>
+        <p>공식 X(트위터) 계정과 문의 창구는 준비 중이에요. 새 소식과 공연정보 업데이트는 이 자리에서 안내할게요.</p>
+        <span class="soon">공식 X 계정 안내 준비 중</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-line">
+      <span class="ver">연뮤 정산판 v3 · 76차 수정</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>기록은 이 기기 안에만 저장돼요</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>공연정보 자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a></span>
+    </div>
+    <div class="foot-line" style="margin-top:6px">
+      <span>이 페이지의 예시 화면은 가상 데이터(태하·예하)로 실제 앱 화면을 캡처한 것이에요.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn');
+    if (!btn) return;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function cur() {
+      var t = document.documentElement.dataset.theme;
+      if (t === 'dark' || t === 'light') return t;
+      return mq && mq.matches ? 'dark' : 'light';
+    }
+    function paint() { btn.textContent = cur() === 'dark' ? '☀️' : '🌙'; }
+    btn.addEventListener('click', function () {
+      var next = cur() === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('ymguide.theme', next); } catch (e) {}
+      paint();
+    });
+    if (mq && mq.addEventListener) mq.addEventListener('change', paint);
+    paint();
+  })();
+</script>
+</body>
+</html>
