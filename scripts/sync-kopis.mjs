@@ -10,7 +10,9 @@
        절대 남기지 않는다 (이 스크립트는 키를 print 하지 않는다).
      · 이미 있는 작품(직접 정리한 9개 작품 포함)의 `events`·`performances`·
        `castRoles`·`actorBirthYear`·`officialLinks`·로컬 포스터는 **건드리지
-       않는다.** KOPIS 는 `kopisId`·`kopisUpdatedAt` 만 채워 넣는다.
+       않는다.** KOPIS 는 `kopisId`·`kopisState`(공연중·공연예정일 때만)를
+       채우고, 종연일 `periodEnd` 는 KOPIS 종연일이 **더 늦을 때만** 늘려
+       반영한다(연장 자동 반영 — 축소·수동 보정값은 건드리지 않는다).
      · 새 작품만 상세 API(`pblprfr/{mt20id}`)로 출연진·러닝타임·예매처 링크·
        포스터를 받는다. 요청 사이에 짧은 간격을 둔다.
      · 포스터는 `https://kopis.or.kr/...` 로 정규화한 주소에서 내려받아
@@ -526,17 +528,27 @@ async function main() {
     console.log(`  연결: ${matched.map((m) => `${m.show.title} ← ${m.row.mt20id}`).join(' / ')}`);
   }
 
-  /* 기존 작품에는 kopisId 만 채운다 (다른 값은 절대 손대지 않는다) */
+  /* 기존 작품에는 kopisId · kopisState · periodEnd(연장만) 를 채운다 —
+     events·performances·officialLinks·castRoles 등 나머지 값은 절대 손대지 않는다 */
   let linked = 0;
   let stateFixed = 0;
+  let periodFixed = 0;
   for (const { row, show } of matched) {
     if (!show.kopisId) {
       show.kopisId = row.mt20id;
       linked += 1;
     }
-    if (!show.kopisState && row.state) {
+    /* 2026-12-27 — 목록은 공연중·공연예정 작품만 주므로 상태가 비었거나 다르면 KOPIS 기준으로
+       맞춘다(공연예정 → 공연중 등). 그 밖의 상태 문자열(공연완료 등)은 건드리지 않는다. */
+    if ((row.state === '공연중' || row.state === '공연예정') && show.kopisState !== row.state) {
       show.kopisState = row.state;
       stateFixed += 1;
+    }
+    /* 2026-12-27 — 종연일이 기존 값보다 **더 늦을 때만** 반영한다(연장 자동 반영).
+       수동으로 더 길게 보정한 기간이나 축소(오탐)는 건드리지 않는다. */
+    if (row.to && show.periodEnd && row.to > String(show.periodEnd)) {
+      show.periodEnd = row.to;
+      periodFixed += 1;
     }
     if (!show.updatedAt) show.updatedAt = new Date().toISOString();
   }
@@ -623,6 +635,8 @@ async function main() {
     listed: rows.size,
     matchedExisting: matched.length,
     linkedKopisId: linked,
+    stateFixed,
+    periodFixed,
     newShows: created.length,
     freshRemaining: Math.max(0, fresh.length - handled),
     detailCalls: stats.detail,
@@ -646,7 +660,7 @@ async function main() {
 
   /* 새 작품도 없고 기존 작품에 채울 값도 없으면 파일을 건드리지 않는다 —
      `sources.collectedAt` 만 바뀌어 매일 빈 커밋이 생기는 것을 막는다. */
-  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && venueLinked === 0 && childSet.size === childBefore;
+  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && periodFixed === 0 && venueLinked === 0 && childSet.size === childBefore;
   if (nothingNew) {
     console.log(`변경 없음 — 카탈로그 ${shows.length}편 그대로 (파일을 건드리지 않았습니다)`);
     return;
@@ -661,7 +675,7 @@ async function main() {
         '## KOPIS 공연정보 수집',
         '',
         `- 조회 창: ${report.window} · 서울 · 연극/뮤지컬 · 공연중·공연예정`,
-        `- KOPIS 목록 ${report.listed}편 · 새 작품 **${report.newShows}**편 · 기존 연결 ${report.linkedKopisId}편`,
+        `- KOPIS 목록 ${report.listed}편 · 새 작품 **${report.newShows}**편 · 기존 연결 ${report.linkedKopisId}편 · 상태 갱신 ${report.stateFixed}편 · 기간 연장 **${report.periodFixed}**편`,
         `- 상세 조회 ${report.detailCalls}회 (실패 ${report.detailFailures}) · 포스터 ${report.posters}장`,
         `- 극장 좌석배치도 연결 ${report.venueLinked}편`,
         `- 카탈로그 전체 **${report.totalShowsAfter}**편`,
