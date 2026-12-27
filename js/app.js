@@ -368,6 +368,9 @@ const sightBoardPhotoState = new Map();  /* reviewId → { open, loading, error,
 let sightWebpSupport = null;
 /* 관극 카드에서 펼쳐 둔 후기 패널의 기록 id (기본은 접힘) */
 let detailReviewOpenId = '';
+/* v3 · 65차 — 펼쳐 둔 후기 패널의 미저장(dirty) 판정 함수. 🔄 새 버전 자동 새로고침이
+   미저장 후기를 잃지 않도록 확인한다(관극 카드를 열 때 붙고 closeModal 에서 비운다) */
+let detailReviewDirtyFn = null;
 const DEFAULT_SLOTS = 7;
 
 function todayISO() {
@@ -677,6 +680,7 @@ function openModal({ title, body, foot = '', onMount = null, wide = false, autoF
 function closeModal() {
   if (rvExitGuard) rvExitGuard.dismiss();
   modalGuard = null;
+  detailReviewDirtyFn = null;
   els.overlay.hidden = true;
   els.modalBody.innerHTML = '';
   els.modalFoot.innerHTML = '';
@@ -4911,6 +4915,7 @@ function openDetail(id) {
       let rvSnapshot = null;      /* 후기 칸을 펼친 시점(또는 마지막 저장·폐기 직후)의 값 */
       const captureReviewSnapshot = () => { rvSnapshot = readReviewDraft(); };
       const isReviewDirty = () => isReviewOpen() && !!rvSnapshot && !sameReviewDraft(readReviewDraft(), rvSnapshot);
+      detailReviewDirtyFn = isReviewDirty;   /* v3 · 65차 — 새 버전 새로고침 전 미저장 후기 확인 */
 
       const collapseReviewPanel = () => {
         if (rvExitGuard) rvExitGuard.dismiss();
@@ -14789,6 +14794,141 @@ function refreshButtons() {
   return [$('#btnSyncMain'), els.showPageBody ? $('[data-act="refresh"]', els.showPageBody) : null]
     .filter(Boolean);
 }
+
+/* ── v3 · 65차 — 🔄 새로고침 원스톱 버전 확인 ──────────────────────────
+   `🔄` 버튼을 누르면 공용 DB 동기화와 함께 새 웹앱 차수(sw.js · index.html 의
+   app.js?v=ymv3-vNN)를 확인해, 새 버전이 있으면 안내 토스트 뒤 새로고침 1회로
+   바로 적용한다. **내 기록·도장판·설정(IndexedDB)은 그대로 보존**된다. */
+const YM_VERSION_RE = /ymv3-v(\d+)/;
+
+/* 지금 이 페이지에서 실행 중인 차수 — 모듈 URL 의 ?v= (없으면 module script 의 src) */
+function currentAppVersion() {
+  try {
+    const m = /[?&]v=(ymv3-v\d+)\b/.exec(String(import.meta.url || ''));
+    if (m) return m[1];
+  } catch (_) { /* noop */ }
+  try {
+    const s = document.querySelector('script[type="module"][src*="app.js"]');
+    const m = s && /[?&]v=(ymv3-v\d+)\b/.exec(s.getAttribute('src') || '');
+    if (m) return m[1];
+  } catch (_) { /* noop */ }
+  return '';
+}
+function appVersionNumber(v) {
+  const m = YM_VERSION_RE.exec(String(v || ''));
+  return m ? Number(m[1]) : NaN;
+}
+function appVersionLabel(v) {
+  const m = YM_VERSION_RE.exec(String(v || ''));
+  return m ? `v${m[1]}` : '';
+}
+
+/* 서버의 index.html 을 캐시 없이 한 번 받아 `app.js?v=ymv3-vNN` 차수를 읽는다.
+   오프라인·실패는 조용히 빈 문자열(타임아웃 가드로 오래 기다리지 않는다). */
+async function fetchLatestAppVersion(timeoutMs = 3500) {
+  let timer = 0;
+  let ctrl = null;
+  try {
+    if (typeof AbortController === 'function') {
+      ctrl = new AbortController();
+      timer = setTimeout(() => { try { ctrl.abort(); } catch (_) { /* noop */ } }, timeoutMs);
+    }
+    const res = await fetch(`./index.html?_=${Date.now()}`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    if (!res || !res.ok) return '';
+    const html = await res.text();
+    const m = /app\.js\?v=(ymv3-v\d+)/.exec(html) || /CACHE_VERSION\s*=\s*['"](ymv3-v\d+)['"]/.exec(html);
+    return m ? m[1] : '';
+  } catch (_) {
+    return '';
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/* 서비스워커 업데이트 확인 — reg.update() 가 멈춰도 타임아웃 가드로 버튼이
+   영원히 잠기지 않게 한다. 실패·오프라인은 조용히 무시. */
+function checkServiceWorkerUpdate(timeoutMs = 3500) {
+  if (!('serviceWorker' in navigator)) {
+    return Promise.resolve({ supported: false, hadController: false, waiting: false, installing: false, reg: null });
+  }
+  const hadController = !!navigator.serviceWorker.controller;
+  const empty = { supported: true, hadController, waiting: false, installing: false, reg: null };
+  const work = (async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return empty;
+    try { await reg.update(); } catch (_) { /* 오프라인/에러는 조용히 무시 */ }
+    return { supported: true, hadController, waiting: !!reg.waiting, installing: !!reg.installing, reg };
+  })().catch(() => empty);
+  const guard = new Promise((resolve) => { setTimeout(() => resolve(empty), timeoutMs); });
+  return Promise.race([work, guard]);
+}
+
+/* 새 웹앱 버전 확인(HTML 차수 + SW 상태) — DB 동기화와 동시에 돌린다 */
+async function checkAppUpdate(timeoutMs = 3500) {
+  const current = currentAppVersion();
+  const [sw, latest] = await Promise.all([
+    checkServiceWorkerUpdate(timeoutMs),
+    fetchLatestAppVersion(timeoutMs),
+  ]);
+  const curN = appVersionNumber(current);
+  const latestN = appVersionNumber(latest);
+  const htmlNewer = Number.isFinite(curN) && Number.isFinite(latestN) && latestN > curN;
+  /* 첫 설치(컨트롤러 없음)의 installing 은 새 버전이 아니다 */
+  const swNew = !!(sw && sw.hadController && (sw.waiting || sw.installing));
+  return {
+    current,
+    latest,
+    htmlNewer,
+    swNew,
+    hasNew: htmlNewer || swNew,
+    newVersion: htmlNewer ? latest : '',
+    sw,
+  };
+}
+
+/* 지금 화면에 미저장 편집(후기 dirty · 열린 모달)이 있는지 — 있으면 자동 새로고침을 보류 */
+function appEditingBusy() {
+  try {
+    if (detailReviewOpenId) {
+      if (typeof detailReviewDirtyFn === 'function') return !!detailReviewDirtyFn();
+      return true;
+    }
+    if (els.overlay && !els.overlay.hidden) return true;
+    if (els.reviewOverlay && !els.reviewOverlay.hidden) return true;
+    if (els.ocrOverlay && !els.ocrOverlay.hidden) return true;
+  } catch (_) { /* noop */ }
+  return false;
+}
+
+/* 새 버전이 감지됐을 때 — 편집 중이면 안내만(유실 방지), 아니면 토스트 뒤 새로고침 1회.
+   controllerchange(index.html 인라인 스크립트)와 공유 플래그(window.__ymReloading)로
+   중복 새로고침을 막는다. */
+function applyAppUpdate(appUpdate) {
+  const label = appUpdate && appUpdate.htmlNewer ? appVersionLabel(appUpdate.latest) : '';
+  const title = label ? `새 버전(${label})` : '새 버전';
+  if (appEditingBusy()) {
+    window.__ymReloadPending = true;
+    toast(`${title}이 있어요 — 쓰고 있는 내용을 저장한 뒤 🔄를 다시 눌러 주세요.`, '✨');
+    return true;
+  }
+  /* waiting 상태 SW 가 있으면 바로 활성화 요청(sw.js 가 install 에서 이미 skipWaiting 을 부르지만 안전하게 한 번 더) */
+  try {
+    const reg = appUpdate && appUpdate.sw && appUpdate.sw.reg;
+    if (reg && reg.waiting && typeof reg.waiting.postMessage === 'function') {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+  } catch (_) { /* noop */ }
+  toast(`${title}이 있어 앱을 다시 불러올게요…`, '✨');
+  const reload = window.__ymReload;
+  if (typeof reload === 'function') {
+    reload(900);   /* 토스트가 잠깐 보인 뒤 1회 새로고침 — 이미 예약됐으면 그대로 둔다 */
+  } else if (!window.__ymReloading) {
+    window.__ymReloading = true;
+    setTimeout(() => location.reload(), 900);
+  }
+  return true;
+}
+
 async function refreshLatest() {
   const btns = refreshButtons();
   if (btns.some((b) => b.disabled)) return null;
@@ -14797,6 +14937,8 @@ async function refreshLatest() {
     b.classList.add('is-busy');
     b.setAttribute('aria-busy', 'true');
   });
+  /* v3 · 65차 — 새 웹앱 버전 확인을 DB 동기화와 동시에 시작한다(실패·오프라인은 조용히 통과) */
+  const appUpdateP = checkAppUpdate();
   try {
     const venues = await loadVenues({ bust: true, quiet: false });
     await loadRevisits({ bust: true, quiet: false });
@@ -14805,6 +14947,13 @@ async function refreshLatest() {
     const cleaned = await dedupeAllStoredEvents();
     if (state.showPage) renderShowPage();
     renderAll();
+    /* v3 · 65차 — 새 버전이 있으면 안내 뒤 새로고침 1회로 적용하고 여기서 마친다 */
+    let appUpdate = null;
+    try { appUpdate = await appUpdateP; } catch (_) { appUpdate = null; }
+    if (appUpdate && appUpdate.hasNew) {
+      applyAppUpdate(appUpdate);
+      return result;
+    }
     if (result && result.status === 'ok') {
       const bits = [`작품 ${Number(result.total || 0).toLocaleString('ko-KR')}편`];
       if (venues.length) bits.push(`극장 좌석도 ${venues.length}곳`);
@@ -23807,6 +23956,13 @@ window.YMB = {
   friendEventsNow,
   loadVenues,
   refreshLatest,
+  /* v3 · 65차 — 새로고침 버전 확인 (검증용 손잡이) */
+  currentAppVersion,
+  appVersionNumber,
+  appVersionLabel,
+  checkAppUpdate,
+  applyAppUpdate,
+  appEditingBusy,
   venuesPath: VENUES_PATH,
   /* 94차 — 도장판 적립 규칙·좌석별 설정·병합·삭제 승계 (검증용 손잡이) */
   stampPlan: computeStampPlan,
@@ -23950,6 +24106,13 @@ window.YMB = {
   sightCacheInvalidate,
   sightCacheGetSummary,
   sightCacheGetReviews,
+};
+
+/* v3 · 65차 — index.html 인라인 스크립트(controllerchange 자동 새로고침)와 공유하는 손잡이.
+   미저장 편집 중이면 자동 새로고침을 보류하고, 아니면 안내 토스트와 함께 1회 새로고침한다. */
+window.__ymEditingGuard = appEditingBusy;
+window.__ymUpdateNotice = () => {
+  try { toast('새 버전이 있어 앱을 다시 불러올게요…', '✨'); } catch (_) { /* noop */ }
 };
 
 init();
