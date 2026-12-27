@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-27T00:20:19.450Z",
+  "generatedAt": "2026-12-27T21:25:34.449Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -5064,6 +5064,46 @@
           "claimable": false
         },
         {
+          "id": "ev-intra-minical",
+          "title": "미니 달력 엽서 증정 위크",
+          "place": "충무아트센터 중극장 블랙 매표소",
+          "timeText": "12/29(화)~1/3(일)",
+          "desc": "매표소에서 티켓 수령 시 유료 티켓 1매당 미니 달력 엽서 1세트 증정 · 매표소 운영 시간 동안 수령 가능",
+          "url": "https://x.com/mbz_company/status/2137039676674560198",
+          "sourceUrl": "https://x.com/mbz_company/status/2137039676674560198",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
+        },
+        {
+          "id": "ev-intra-cbook-richard",
+          "title": "캐릭터 북 증정 위크 (리샤르 VER.)",
+          "place": "충무아트센터 중극장 블랙 매표소",
+          "timeText": "12/29(화)~1/3(일)",
+          "desc": "매표소에서 티켓 수령 시 유료 티켓 1매당 인트라 무로스 캐릭터 북 1권 증정(리샤르 VER.) · 매표소 운영 시간 동안 수령 가능",
+          "url": "https://x.com/mbz_company/status/2137039537679565311",
+          "sourceUrl": "https://x.com/mbz_company/status/2137039537679565311",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2027-01-03",
+          "claimable": true
+        },
+        {
           "id": "ev-intra-cast1222",
           "title": "캐스팅 변경 — 12/29 20:00 · 1/23~24 앙쥬 역",
           "place": "충무아트센터 중극장 블랙",
@@ -5112,46 +5152,6 @@
           "dateStart": "2026-12-30",
           "dateEnd": "2026-12-31",
           "claimable": false
-        },
-        {
-          "id": "ev-intra-cbook-richard",
-          "title": "캐릭터 북 증정 위크 (리샤르 VER.)",
-          "place": "충무아트센터 중극장 블랙 매표소",
-          "timeText": "12/29(화)~1/3(일)",
-          "desc": "매표소에서 티켓 수령 시 유료 티켓 1매당 인트라 무로스 캐릭터 북 1권 증정(리샤르 VER.) · 매표소 운영 시간 동안 수령 가능",
-          "url": "https://x.com/mbz_company/status/2137039537679565311",
-          "sourceUrl": "https://x.com/mbz_company/status/2137039537679565311",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2027-01-03",
-          "claimable": true
-        },
-        {
-          "id": "ev-intra-minical",
-          "title": "미니 달력 엽서 증정 위크",
-          "place": "충무아트센터 중극장 블랙 매표소",
-          "timeText": "12/29(화)~1/3(일)",
-          "desc": "매표소에서 티켓 수령 시 유료 티켓 1매당 미니 달력 엽서 1세트 증정 · 매표소 운영 시간 동안 수령 가능",
-          "url": "https://x.com/mbz_company/status/2137039676674560198",
-          "sourceUrl": "https://x.com/mbz_company/status/2137039676674560198",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2027-01-03",
-          "claimable": true
         }
       ],
       "updatedAt": "2026-12-27T04:30:00.000Z",
@@ -6302,7 +6302,7 @@
       },
       "castNote": "쉐도우는 출연 배우 6명이 1인 2역으로 돌아가며 맡아요.",
       "kopisId": "PF306205",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "venueId": "tom2",
       "actorPhotos": {
         "김경록": "./assets/actors/shining-01.webp",
@@ -8540,7 +8540,7 @@
         "최호승": 1985
       },
       "kopisId": "PF306985",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "venueId": "yes24_1",
       "actorPhotos": {
         "강찬": "./assets/actors/narcissus-01.webp",
@@ -16783,7 +16783,7 @@
       "aliases": [],
       "venue": "도토리씨어터 (핫식스 1관)",
       "periodStart": "2023-04-01",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 120,
       "runtimeText": "2시간",
       "posterUrl": "./catalog/posters/k-pf215020.jpg",
@@ -20197,7 +20197,7 @@
       ],
       "venue": "아라아트홀",
       "periodStart": "2024-02-01",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf234521.jpg",
@@ -20488,7 +20488,7 @@
       ],
       "venue": "마루아트홀",
       "periodStart": "2024-02-03",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf234123.jpg",
@@ -26384,7 +26384,7 @@
       ],
       "venue": "우리소극장 [대학로]",
       "periodStart": "2024-10-09",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf249529.jpg",
@@ -26831,7 +26831,7 @@
       "aliases": [],
       "venue": "TOUCH FIVE 전용관",
       "periodStart": "2024-11-08",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-02-28",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
       "posterUrl": "./catalog/posters/k-pf251017.jpg",
@@ -27477,7 +27477,7 @@
       ],
       "venue": "JTN 아트홀(구. 대학로예술마당) (1관)",
       "periodStart": "2025-01-01",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-10",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
       "posterUrl": "./catalog/posters/k-pf259779.jpg",
@@ -31751,7 +31751,7 @@
       "aliases": [],
       "venue": "스케치홀 (구.소극장 선물 1관) (스케치홀 (구.소극장 선물 1관) )",
       "periodStart": "2025-11-15",
-      "periodEnd": "2027-01-10",
+      "periodEnd": "2027-02-07",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf278194.jpg",
@@ -34786,7 +34786,7 @@
       ],
       "venue": "올웨이즈 씨어터(구.아티스탄홀) (올웨이즈 씨어터(구.아티스탄홀))",
       "periodStart": "2026-04-03",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
       "posterUrl": "./catalog/posters/k-pf285839.jpg",
@@ -53247,6 +53247,25 @@
           "claimable": false
         },
         {
+          "id": "ev-v-specialcc-1229",
+          "title": "스페셜 커튼콜 추가 회차 — 02. 신이세요? (12/29 20:00)",
+          "place": "링크아트센터드림 드림1관",
+          "timeText": "12/29(화) 20:00",
+          "desc": "스페셜 커튼콜 추가 진행회차 — 02. 신이세요? · 스페셜 커튼콜은 본 공연 종료 후 잠시간의 준비 시간을 가진 뒤 시작 · 이외의 일반 커튼콜 및 공연 시작 전 빈 무대는 촬영 불가 · 스페셜 커튼콜 촬영 시 플래시 및 삼각대 사용, 촬영을 위한 자리 이동 불가 (공식 X @MJ_Starfish 12/27 20:35 게시 이미지 판독)",
+          "url": "https://x.com/MJ_Starfish/status/2137150248820912608",
+          "sourceUrl": "https://x.com/MJ_Starfish/status/2137150248820912608",
+          "dates": [
+            "2026-12-29"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2026-12-29",
+          "session": "evening",
+          "times": [
+            "20:00"
+          ],
+          "claimable": false
+        },
+        {
           "id": "ev-v-lucky",
           "title": "LUCKY DRAW WEEK (12/29~1/3)",
           "place": "링크아트센터드림 드림1관",
@@ -53265,25 +53284,6 @@
           "dateStart": "2026-12-29",
           "dateEnd": "2027-01-03",
           "claimable": true
-        },
-        {
-          "id": "ev-v-specialcc-1229",
-          "title": "스페셜 커튼콜 추가 회차 — 02. 신이세요? (12/29 20:00)",
-          "place": "링크아트센터드림 드림1관",
-          "timeText": "12/29(화) 20:00",
-          "desc": "스페셜 커튼콜 추가 진행회차 — 02. 신이세요? · 스페셜 커튼콜은 본 공연 종료 후 잠시간의 준비 시간을 가진 뒤 시작 · 이외의 일반 커튼콜 및 공연 시작 전 빈 무대는 촬영 불가 · 스페셜 커튼콜 촬영 시 플래시 및 삼각대 사용, 촬영을 위한 자리 이동 불가 (공식 X @MJ_Starfish 12/27 20:35 게시 이미지 판독)",
-          "url": "https://x.com/MJ_Starfish/status/2137150248820912608",
-          "sourceUrl": "https://x.com/MJ_Starfish/status/2137150248820912608",
-          "dates": [
-            "2026-12-29"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2026-12-29",
-          "session": "evening",
-          "times": [
-            "20:00"
-          ],
-          "claimable": false
         }
       ],
       "kopisId": "PF302270",
@@ -59715,6 +59715,25 @@
           "claimable": false
         },
         {
+          "id": "ev-bn-cast1227",
+          "title": "캐스팅 변경 — 12/27 18:00 21역 (박선영→안상은)",
+          "place": "링크더스페이스 1관",
+          "timeText": "12/27(일) 18:00",
+          "desc": "배우 개인 사정으로 12/27(일) 18:00 공연 캐스팅 변경 — 21역 박선영 → 안상은 · 금일 미수령 티켓은 일괄 취소·환불 예정 · 캐스팅 변경으로 인한 취소·환불은 고객센터를 통해 수수료 없이 가능(웹·앱 직접 취소 시 수수료 부과) (공식 X @nangman_b20 12/27 16:57 게시 이미지 판독)",
+          "url": "https://x.com/nangman_b20/status/2137095427006570894",
+          "sourceUrl": "https://x.com/nangman_b20/status/2137095427006570894",
+          "dates": [
+            "2026-12-27"
+          ],
+          "dateStart": "2026-12-27",
+          "dateEnd": "2026-12-27",
+          "session": "evening",
+          "times": [
+            "18:00"
+          ],
+          "claimable": false
+        },
+        {
           "id": "ev-bn-featuring-1227",
           "title": "티켓링크 전관데이 피처링 트랙 61 · 12/27 18:00",
           "place": "티켓링크",
@@ -59814,25 +59833,6 @@
           "dateStart": "2027-01-13",
           "dateEnd": "2027-01-17",
           "claimable": false
-        },
-        {
-          "id": "ev-bn-cast1227",
-          "title": "캐스팅 변경 — 12/27 18:00 21역 (박선영→안상은)",
-          "place": "링크더스페이스 1관",
-          "timeText": "12/27(일) 18:00",
-          "desc": "배우 개인 사정으로 12/27(일) 18:00 공연 캐스팅 변경 — 21역 박선영 → 안상은 · 금일 미수령 티켓은 일괄 취소·환불 예정 · 캐스팅 변경으로 인한 취소·환불은 고객센터를 통해 수수료 없이 가능(웹·앱 직접 취소 시 수수료 부과) (공식 X @nangman_b20 12/27 16:57 게시 이미지 판독)",
-          "url": "https://x.com/nangman_b20/status/2137095427006570894",
-          "sourceUrl": "https://x.com/nangman_b20/status/2137095427006570894",
-          "dates": [
-            "2026-12-27"
-          ],
-          "dateStart": "2026-12-27",
-          "dateEnd": "2026-12-27",
-          "session": "evening",
-          "times": [
-            "18:00"
-          ],
-          "claimable": false
         }
       ],
       "kopisId": "PF303594",
@@ -59912,7 +59912,7 @@
       ],
       "venue": "세우아트센터 (2관)",
       "periodStart": "2026-11-18",
-      "periodEnd": "2026-12-20",
+      "periodEnd": "2026-12-30",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
       "posterUrl": "./catalog/posters/k-pf305847.jpg",
@@ -67660,7 +67660,7 @@
       "aliases": [],
       "venue": "KBS스포츠월드(아레나) (KBS아레나)",
       "periodStart": "2026-11-26",
-      "periodEnd": "2026-12-27",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
       "posterUrl": "./catalog/posters/k-pf306558.jpg",
@@ -69766,7 +69766,7 @@
       ],
       "venue": "더벙커 전용관",
       "periodStart": "2026-12-01",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "./catalog/posters/k-pf302413.jpg",
@@ -79309,7 +79309,7 @@
       "aliases": [],
       "venue": "노웨어스튜디오",
       "periodStart": "2026-12-05",
-      "periodEnd": "2026-12-26",
+      "periodEnd": "2027-01-30",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
       "posterUrl": "./catalog/posters/k-pf306618.jpg",
@@ -85826,22 +85826,6 @@
           "session": "evening"
         },
         {
-          "id": "ev-pw-cast1223",
-          "title": "캐스팅 변경 — 1/16·1/17 운장 役 (전재홍·최영우)",
-          "place": "플러스씨어터",
-          "timeText": "1/16(토) 15:00·19:00 · 1/17(일) 14:00·18:00",
-          "desc": "운장役 전재홍 배우 개인 사정 — 1/16(토) 15:00·19:00 최영우→전재홍 · 1/17(일) 14:00·18:00 전재홍→최영우 · 취소·환불: 12/29(화) 17:00까지 각 예매처 고객센터 접수 시 수수료 없음(12/23 14:00 이전 예매 건 · 웹/모바일 직접 취소 시 수수료 발생) · 예스24티켓 1544-6399 / 티켓링크 1588-7890",
-          "url": "https://x.com/companyrang/status/2135601301581123610",
-          "sourceUrl": "https://x.com/companyrang/status/2135601301581123610",
-          "dates": [
-            "2027-01-16",
-            "2027-01-17"
-          ],
-          "dateStart": "2027-01-16",
-          "dateEnd": "2027-01-17",
-          "claimable": false
-        },
-        {
           "id": "ev-pw-featuring62",
           "title": "티켓링크 피처링_트랙 62 전관데이 (1/14~1/15)",
           "place": "티켓링크",
@@ -85858,6 +85842,22 @@
           "times": [
             "20:00"
           ],
+          "claimable": false
+        },
+        {
+          "id": "ev-pw-cast1223",
+          "title": "캐스팅 변경 — 1/16·1/17 운장 役 (전재홍·최영우)",
+          "place": "플러스씨어터",
+          "timeText": "1/16(토) 15:00·19:00 · 1/17(일) 14:00·18:00",
+          "desc": "운장役 전재홍 배우 개인 사정 — 1/16(토) 15:00·19:00 최영우→전재홍 · 1/17(일) 14:00·18:00 전재홍→최영우 · 취소·환불: 12/29(화) 17:00까지 각 예매처 고객센터 접수 시 수수료 없음(12/23 14:00 이전 예매 건 · 웹/모바일 직접 취소 시 수수료 발생) · 예스24티켓 1544-6399 / 티켓링크 1588-7890",
+          "url": "https://x.com/companyrang/status/2135601301581123610",
+          "sourceUrl": "https://x.com/companyrang/status/2135601301581123610",
+          "dates": [
+            "2027-01-16",
+            "2027-01-17"
+          ],
+          "dateStart": "2027-01-16",
+          "dateEnd": "2027-01-17",
           "claimable": false
         }
       ],
@@ -89783,21 +89783,6 @@
           "claimable": false
         },
         {
-          "id": "ev-wbb-studycast",
-          "title": "혜화로운 공연생활 공부방송 — 배우 4인 출연",
-          "place": "온라인 방송(혜화로운 공연생활)",
-          "timeText": "12/29(화) 22:10 예정 · 질문 접수 12/24(목) 12:00까지",
-          "desc": "혜화로운 공연생활 #공부방송 with 이형훈·유희제·전혜주·문성일 배우 · 12/29(화) 밤 10시 10분경 방송 예정 · 작품 질문 사전 접수 12/24(목) 낮 12시까지(질문 링크 https://url.kr/dksqq5) · 보내주신 질문은 방송을 통해 답변 예정",
-          "url": "https://x.com/tank_of_fire/status/2135238907440603543",
-          "sourceUrl": "https://x.com/tank_of_fire/status/2135238907440603543",
-          "dates": [
-            "2026-12-29"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2026-12-29",
-          "claimable": false
-        },
-        {
           "id": "ev-wbb-hyegong50",
           "title": "혜공 출연 타임세일 — 전석 50%",
           "place": "온라인 예매처",
@@ -89812,6 +89797,21 @@
           ],
           "dateStart": "2026-12-29",
           "dateEnd": "2026-12-31",
+          "claimable": false
+        },
+        {
+          "id": "ev-wbb-studycast",
+          "title": "혜화로운 공연생활 공부방송 — 배우 4인 출연",
+          "place": "온라인 방송(혜화로운 공연생활)",
+          "timeText": "12/29(화) 22:10 예정 · 질문 접수 12/24(목) 12:00까지",
+          "desc": "혜화로운 공연생활 #공부방송 with 이형훈·유희제·전혜주·문성일 배우 · 12/29(화) 밤 10시 10분경 방송 예정 · 작품 질문 사전 접수 12/24(목) 낮 12시까지(질문 링크 https://url.kr/dksqq5) · 보내주신 질문은 방송을 통해 답변 예정",
+          "url": "https://x.com/tank_of_fire/status/2135238907440603543",
+          "sourceUrl": "https://x.com/tank_of_fire/status/2135238907440603543",
+          "dates": [
+            "2026-12-29"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2026-12-29",
           "claimable": false
         },
         {
@@ -89921,30 +89921,6 @@
           "session": "evening"
         },
         {
-          "id": "ev-wbb-castchange3",
-          "title": "캐스팅 변경 — 1/20·1/28·1/31·2/3·2/7 (3차 스케줄)",
-          "place": "링크 더 스페이스 2관",
-          "timeText": "1/20(수) 20:00 · 1/28(목) 20:00 · 1/31(일) 18:00 · 2/3(수) 20:00 · 2/7(일) 18:00",
-          "desc": "3차 캐스팅 스케줄 변경 안내 — 〈제레미〉 1/20 20:00 도예준 → 정단비 · 1/28 20:00 도예준 → 문성일 · 1/31 18:00 정단비 → 도예준 · 2/3 20:00 문성일 → 도예준 · 2/7 18:00 정단비 → 도예준 · 〈후퍼〉 1/28 20:00 정명군 → 이정수",
-          "url": "https://x.com/tank_of_fire/status/2136975346868330707",
-          "sourceUrl": "https://x.com/tank_of_fire/status/2136975346868330707",
-          "dates": [
-            "2027-01-20",
-            "2027-01-28",
-            "2027-01-31",
-            "2027-02-03",
-            "2027-02-07"
-          ],
-          "dateStart": "2027-01-20",
-          "dateEnd": "2027-02-07",
-          "session": "evening",
-          "times": [
-            "18:00",
-            "20:00"
-          ],
-          "claimable": false
-        },
-        {
           "id": "ev-wbb-triple3",
           "title": "트리플 적립 & 스페셜 어서 (1/19~1/24)",
           "place": "링크 더 스페이스 2관",
@@ -89965,6 +89941,30 @@
           "times": [
             "14:00",
             "15:00",
+            "20:00"
+          ],
+          "claimable": false
+        },
+        {
+          "id": "ev-wbb-castchange3",
+          "title": "캐스팅 변경 — 1/20·1/28·1/31·2/3·2/7 (3차 스케줄)",
+          "place": "링크 더 스페이스 2관",
+          "timeText": "1/20(수) 20:00 · 1/28(목) 20:00 · 1/31(일) 18:00 · 2/3(수) 20:00 · 2/7(일) 18:00",
+          "desc": "3차 캐스팅 스케줄 변경 안내 — 〈제레미〉 1/20 20:00 도예준 → 정단비 · 1/28 20:00 도예준 → 문성일 · 1/31 18:00 정단비 → 도예준 · 2/3 20:00 문성일 → 도예준 · 2/7 18:00 정단비 → 도예준 · 〈후퍼〉 1/28 20:00 정명군 → 이정수",
+          "url": "https://x.com/tank_of_fire/status/2136975346868330707",
+          "sourceUrl": "https://x.com/tank_of_fire/status/2136975346868330707",
+          "dates": [
+            "2027-01-20",
+            "2027-01-28",
+            "2027-01-31",
+            "2027-02-03",
+            "2027-02-07"
+          ],
+          "dateStart": "2027-01-20",
+          "dateEnd": "2027-02-07",
+          "session": "evening",
+          "times": [
+            "18:00",
             "20:00"
           ],
           "claimable": false
@@ -94006,7 +94006,7 @@
         }
       ],
       "kopisId": "PF302744",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-20T15:32:16+09:00",
       "updatedAt": "2026-12-24T05:25:47.000Z",
       "castRoles": {
@@ -94272,7 +94272,7 @@
       ],
       "events": [],
       "kopisId": "PF308012",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-02T15:00:03+09:00",
       "updatedAt": "2026-12-25T02:20:00.000Z",
       "actorPhotos": {
@@ -96546,7 +96546,7 @@
         }
       ],
       "kopisId": "PF304068",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-01T10:34:00+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z",
       "castRoles": {
@@ -100021,7 +100021,7 @@
         }
       ],
       "kopisId": "PF307703",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-07T10:50:53+09:00",
       "updatedAt": "2026-12-26T10:15:00.000Z",
       "castRoles": {
@@ -101121,7 +101121,7 @@
         }
       ],
       "kopisId": "PF306608",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-03T14:00:53+09:00",
       "updatedAt": "2026-12-25T04:08:48.000Z",
       "castRoles": {
@@ -105030,6 +105030,92 @@
           ]
         },
         {
+          "id": "ev-book-novel",
+          "title": "MD 판매 안내 — 도둑맞은 책 소설 (16,200원)",
+          "place": "링크더스토리 MD부스",
+          "timeText": "2026.12.19~2027.02.28 · MD부스 판매",
+          "desc": "뮤지컬 〈도둑맞은 책〉 소설 16,200원 · MD부스에서 판매 진행 (공식 X @mhicon_musical 12/26 공지)",
+          "url": "https://x.com/mhicon_musical/status/2136689576806903883",
+          "sourceUrl": "https://x.com/mhicon_musical/status/2136689576806903883",
+          "dates": [
+            "2026-12-19",
+            "2026-12-20",
+            "2026-12-21",
+            "2026-12-22",
+            "2026-12-23",
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-28",
+            "2026-12-29",
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03",
+            "2027-01-04",
+            "2027-01-05",
+            "2027-01-06",
+            "2027-01-07",
+            "2027-01-08",
+            "2027-01-09",
+            "2027-01-10",
+            "2027-01-11",
+            "2027-01-12",
+            "2027-01-13",
+            "2027-01-14",
+            "2027-01-15",
+            "2027-01-16",
+            "2027-01-17",
+            "2027-01-18",
+            "2027-01-19",
+            "2027-01-20",
+            "2027-01-21",
+            "2027-01-22",
+            "2027-01-23",
+            "2027-01-24",
+            "2027-01-25",
+            "2027-01-26",
+            "2027-01-27",
+            "2027-01-28",
+            "2027-01-29",
+            "2027-01-30",
+            "2027-01-31",
+            "2027-02-01",
+            "2027-02-02",
+            "2027-02-03",
+            "2027-02-04",
+            "2027-02-05",
+            "2027-02-06",
+            "2027-02-07",
+            "2027-02-08",
+            "2027-02-09",
+            "2027-02-10",
+            "2027-02-11",
+            "2027-02-12",
+            "2027-02-13",
+            "2027-02-14",
+            "2027-02-15",
+            "2027-02-16",
+            "2027-02-17",
+            "2027-02-18",
+            "2027-02-19",
+            "2027-02-20",
+            "2027-02-21",
+            "2027-02-22",
+            "2027-02-23",
+            "2027-02-24",
+            "2027-02-25",
+            "2027-02-26",
+            "2027-02-27",
+            "2027-02-28"
+          ],
+          "dateStart": "2026-12-19",
+          "dateEnd": "2027-02-28",
+          "claimable": false
+        },
+        {
           "id": "ev-book-open2",
           "title": "2차 티켓오픈 (1/12~2/5)",
           "place": "티켓링크·NOL",
@@ -105186,96 +105272,10 @@
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-10",
           "claimable": true
-        },
-        {
-          "id": "ev-book-novel",
-          "title": "MD 판매 안내 — 도둑맞은 책 소설 (16,200원)",
-          "place": "링크더스토리 MD부스",
-          "timeText": "2026.12.19~2027.02.28 · MD부스 판매",
-          "desc": "뮤지컬 〈도둑맞은 책〉 소설 16,200원 · MD부스에서 판매 진행 (공식 X @mhicon_musical 12/26 공지)",
-          "url": "https://x.com/mhicon_musical/status/2136689576806903883",
-          "sourceUrl": "https://x.com/mhicon_musical/status/2136689576806903883",
-          "dates": [
-            "2026-12-19",
-            "2026-12-20",
-            "2026-12-21",
-            "2026-12-22",
-            "2026-12-23",
-            "2026-12-24",
-            "2026-12-25",
-            "2026-12-26",
-            "2026-12-27",
-            "2026-12-28",
-            "2026-12-29",
-            "2026-12-30",
-            "2026-12-31",
-            "2027-01-01",
-            "2027-01-02",
-            "2027-01-03",
-            "2027-01-04",
-            "2027-01-05",
-            "2027-01-06",
-            "2027-01-07",
-            "2027-01-08",
-            "2027-01-09",
-            "2027-01-10",
-            "2027-01-11",
-            "2027-01-12",
-            "2027-01-13",
-            "2027-01-14",
-            "2027-01-15",
-            "2027-01-16",
-            "2027-01-17",
-            "2027-01-18",
-            "2027-01-19",
-            "2027-01-20",
-            "2027-01-21",
-            "2027-01-22",
-            "2027-01-23",
-            "2027-01-24",
-            "2027-01-25",
-            "2027-01-26",
-            "2027-01-27",
-            "2027-01-28",
-            "2027-01-29",
-            "2027-01-30",
-            "2027-01-31",
-            "2027-02-01",
-            "2027-02-02",
-            "2027-02-03",
-            "2027-02-04",
-            "2027-02-05",
-            "2027-02-06",
-            "2027-02-07",
-            "2027-02-08",
-            "2027-02-09",
-            "2027-02-10",
-            "2027-02-11",
-            "2027-02-12",
-            "2027-02-13",
-            "2027-02-14",
-            "2027-02-15",
-            "2027-02-16",
-            "2027-02-17",
-            "2027-02-18",
-            "2027-02-19",
-            "2027-02-20",
-            "2027-02-21",
-            "2027-02-22",
-            "2027-02-23",
-            "2027-02-24",
-            "2027-02-25",
-            "2027-02-26",
-            "2027-02-27",
-            "2027-02-28"
-          ],
-          "dateStart": "2026-12-19",
-          "dateEnd": "2027-02-28",
-          "claimable": false
         }
       ],
       "kopisId": "PF306492",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-01T10:13:02+09:00",
       "updatedAt": "2026-12-27T01:40:00.000Z",
       "castRoles": {
@@ -107538,7 +107538,7 @@
         }
       ],
       "kopisId": "PF306851",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-03T11:28:01+09:00",
       "updatedAt": "2026-12-25T02:50:00.000Z",
       "castRoles": {
@@ -108663,7 +108663,7 @@
         }
       ],
       "kopisId": "PF307133",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-09T15:00:03+09:00",
       "updatedAt": "2026-12-19T13:03:59.000Z",
       "actorPhotos": {
@@ -108691,7 +108691,7 @@
       "aliases": [],
       "venue": "카세트 스튜디오",
       "periodStart": "2026-12-21",
-      "periodEnd": "2026-12-21",
+      "periodEnd": "2026-12-28",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
       "posterUrl": "./catalog/posters/k-pf308544.jpg",
@@ -108715,7 +108715,7 @@
       ],
       "events": [],
       "kopisId": "PF308544",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-09T15:00:03+09:00",
       "updatedAt": "2026-12-19T13:03:59.000Z",
       "castNote": "출연진·배역은 확인되지 않았습니다. NOL 공식 상세(포스터 이미지 1장뿐, 출연·캐스팅 표기 없음, 회차별 캐스팅 API 빈 응답), KOPIS(출연 정보 없음), NOL 상세 안내·문화체육관광부 공연정보·각 공연정보 사이트 어디에도 이번 2026-12-21 회차의 배우 명단·캐스팅 공지가 없습니다. 같은 제작의 이전 회차(2026-10-19 카세트 스튜디오, 2025-12-22~29 브이씨어터) 참여 배우 기록이 일부 사이트에 있으나 이번 회차의 공식 캐스팅 확인이 아니어서 cast·roles·performances[].cast는 비워 두었고 배우칩도 등록하지 않았습니다. KOPIS 기준 러닝타임 1시간 10분·관람연령 만 15세 이상·전석 48,600원이며, 포스터상 지정석 27석 소극장 공연·부제 '특별한 하루, 그리고 우리'입니다. NOL 공식 상세에 할인·이벤트 안내가 없어 events는 비워 두었습니다. 공식 SNS 계정은 확인되지 않아 officialLinks에는 추가하지 않았습니다."
@@ -109567,7 +109567,7 @@
         }
       ],
       "kopisId": "PF306341",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-08T14:16:45+09:00",
       "updatedAt": "2026-12-25T02:58:59.000Z",
       "castRoles": {
@@ -109758,7 +109758,7 @@
       ],
       "events": [],
       "kopisId": "PF306722",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-11T13:00:17+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -110969,7 +110969,7 @@
         }
       ],
       "kopisId": "PF302842",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-18T16:47:42+09:00",
       "updatedAt": "2026-12-25T02:20:00.000Z",
       "castRoles": {
@@ -111527,7 +111527,7 @@
         }
       ],
       "kopisId": "PF306823",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-23T15:00:03+09:00",
       "updatedAt": "2026-12-19T13:55:40.000Z",
       "castRoles": {
@@ -112517,7 +112517,7 @@
         }
       ],
       "kopisId": "PF306847",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-30T14:49:59+09:00",
       "updatedAt": "2026-12-26T04:40:00.000Z",
       "castRoles": {
@@ -113223,7 +113223,7 @@
         }
       ],
       "kopisId": "PF307408",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-01T11:35:15+09:00",
       "updatedAt": "2026-12-19T13:03:59.000Z",
       "castRoles": {
@@ -114093,7 +114093,7 @@
         }
       ],
       "kopisId": "PF305999",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-10T18:00:03+09:00",
       "updatedAt": "2026-12-26T04:40:00.000Z",
       "castRoles": {
@@ -114558,7 +114558,7 @@
         }
       ],
       "kopisId": "PF307863",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-30T18:55:05+09:00",
       "updatedAt": "2026-12-25T02:20:00.000Z",
       "castRoles": {
@@ -114917,7 +114917,7 @@
       ],
       "events": [],
       "kopisId": "PF306161",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-11T18:00:03+09:00",
       "updatedAt": "2026-12-25T04:08:48.000Z",
       "actorPhotos": {
@@ -116291,7 +116291,7 @@
         }
       ],
       "kopisId": "PF307130",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-03T11:26:29+09:00",
       "updatedAt": "2026-12-25T02:20:00.000Z",
       "castRoles": {
@@ -118199,7 +118199,7 @@
         }
       ],
       "kopisId": "PF308710",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-10T18:00:03+09:00",
       "updatedAt": "2026-12-23T21:29:18.537Z",
       "castRoles": {
@@ -118690,7 +118690,7 @@
         }
       ],
       "kopisId": "PF307467",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-25T18:00:03+09:00",
       "updatedAt": "2026-12-19T13:03:59.000Z",
       "castRoles": {
@@ -119934,7 +119934,7 @@
         }
       ],
       "kopisId": "PF308356",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-14T18:00:03+09:00",
       "updatedAt": "2026-12-19T13:38:01.000Z",
       "castRoles": {
@@ -120312,7 +120312,7 @@
         }
       ],
       "kopisId": "PF308686",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-10T18:00:03+09:00",
       "updatedAt": "2026-12-19T13:38:01.000Z",
       "castRoles": {
@@ -120436,7 +120436,7 @@
       ],
       "events": [],
       "kopisId": "PF308658",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-10T15:00:03+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -120657,7 +120657,7 @@
       ],
       "events": [],
       "kopisId": "PF308786",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-12T15:00:03+09:00",
       "updatedAt": "2026-12-19T12:07:45.000Z",
       "castRoles": {
@@ -120768,7 +120768,7 @@
       ],
       "events": [],
       "kopisId": "PF308392",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-07T18:00:03+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -127747,7 +127747,7 @@
       ],
       "venue": "라온아트홀",
       "periodStart": "2021-03-19",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 105,
       "runtimeText": "1시간 45분",
       "posterUrl": "./catalog/posters/k-pf172538.jpg",
@@ -131290,7 +131290,7 @@
       "aliases": [],
       "venue": "댕로홀",
       "periodStart": "2020-02-28",
-      "periodEnd": "2026-11-30",
+      "periodEnd": "2026-12-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF161298_251014_110146.jpg",
@@ -131332,12 +131332,38 @@
         "김구회"
       ],
       "schedule": null,
-      "performances": [],
+      "performances": [
+        {
+          "date": "2026-12-28",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-29",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-30",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-31",
+          "time": "17:40",
+          "cast": []
+        },
+        {
+          "date": "2026-12-31",
+          "time": "19:30",
+          "cast": []
+        }
+      ],
       "events": [],
       "kopisId": "PF161298",
-      "kopisState": "공연완료",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-09T17:46:23+09:00",
-      "updatedAt": "2026-11-09T17:46:23+09:00"
+      "updatedAt": "2026-12-27T21:25:12.796Z"
     },
     {
       "id": "show_cat_k-pf173894",
@@ -132627,7 +132653,7 @@
         }
       ],
       "kopisId": "PF173894",
-      "kopisState": "공연완료",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-17T16:50:44+09:00",
       "updatedAt": "2026-12-25T02:20:00.000Z",
       "castRoles": {
@@ -132780,7 +132806,7 @@
       "aliases": [],
       "venue": "댕로홀",
       "periodStart": "2024-04-22",
-      "periodEnd": "2026-11-30",
+      "periodEnd": "2026-12-31",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF239645_240422_124740.gif",
@@ -132811,7 +132837,11 @@
           "url": "https://www.maketicket.co.kr/ticket/GD20969"
         }
       ],
-      "roles": [],
+      "roles": [
+        "희태",
+        "순철",
+        "영희"
+      ],
       "cast": [
         "호천",
         "오지훈",
@@ -132822,12 +132852,53 @@
         "박재연"
       ],
       "schedule": null,
-      "performances": [],
+      "performances": [
+        {
+          "date": "2026-12-28",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-29",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-30",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-31",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2026-12-31",
+          "time": "15:50",
+          "cast": []
+        }
+      ],
       "events": [],
       "kopisId": "PF239645",
-      "kopisState": "공연완료",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-16T10:40:41+09:00",
-      "updatedAt": "2026-11-16T10:40:41+09:00"
+      "updatedAt": "2026-12-27T21:25:12.084Z",
+      "castRoles": {
+        "희태": [
+          "이승원",
+          "구본향",
+          "류한선"
+        ],
+        "순철": [
+          "고창범",
+          "최민규"
+        ],
+        "영희": [
+          "주애",
+          "하규리"
+        ]
+      }
     },
     {
       "id": "show_cat_k-pf270484",
@@ -132928,7 +132999,7 @@
       ],
       "venue": "나인 씨어터",
       "periodStart": "2025-11-28",
-      "periodEnd": "2026-11-30",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF282103_251224_111911.gif",
@@ -132955,7 +133026,7 @@
       "performances": [],
       "events": [],
       "kopisId": "PF282103",
-      "kopisState": "공연완료",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-10-13T15:55:38+09:00",
       "updatedAt": "2026-10-13T15:55:38+09:00"
     },
@@ -132971,7 +133042,7 @@
       ],
       "venue": "샤봉디씨어터",
       "periodStart": "2026-01-13",
-      "periodEnd": "2026-11-30",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF281900_260720_132937.gif",
@@ -133017,12 +133088,168 @@
         "임재성"
       ],
       "schedule": null,
-      "performances": [],
+      "performances": [
+        {
+          "date": "2026-12-29",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2026-12-30",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2026-12-31",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-04",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-05",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-06",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-07",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-08",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-09",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-10",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-11",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-12",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-13",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-14",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-15",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-16",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-17",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-18",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-19",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-20",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-21",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-22",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-23",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-24",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-25",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-26",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-27",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-28",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-29",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-30",
+          "time": "16:30",
+          "cast": []
+        },
+        {
+          "date": "2027-01-31",
+          "time": "16:30",
+          "cast": []
+        }
+      ],
       "events": [],
       "kopisId": "PF281900",
-      "kopisState": "공연완료",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-10-23T15:30:49+09:00",
-      "updatedAt": "2026-12-15T21:26:35.000Z",
+      "updatedAt": "2026-12-27T21:25:11.326Z",
       "castRoles": {
         "고시훈": [
           "백승재",
@@ -171300,7 +171527,7 @@
       "aliases": [],
       "venue": "꿈의숲아트센터 (퍼포먼스홀)",
       "periodStart": "2026-10-02",
-      "periodEnd": "2026-10-10",
+      "periodEnd": "2026-12-30",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301185_260917_125602.gif",
@@ -171345,7 +171572,7 @@
       "performances": [],
       "events": [],
       "kopisId": "PF301185",
-      "kopisState": "공연완료",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-10-06T11:15:14+09:00",
       "updatedAt": "2026-10-06T11:15:14+09:00"
     },
@@ -266659,7 +266886,7 @@
       "aliases": [],
       "venue": "연희예술극장",
       "periodStart": "2026-09-02",
-      "periodEnd": "2026-09-06",
+      "periodEnd": "2027-01-24",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF298161_260811_100326.gif",
@@ -266679,7 +266906,7 @@
       "performances": [],
       "events": [],
       "kopisId": "PF298161",
-      "kopisState": "공연완료",
+      "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-08-11T15:00:00+09:00",
       "updatedAt": "2026-08-11T15:00:00+09:00"
     },
@@ -283388,7 +283615,7 @@
       "aliases": [],
       "venue": "창작공간 BBB",
       "periodStart": "2026-10-07",
-      "periodEnd": "2026-10-11",
+      "periodEnd": "2027-01-10",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302214_261001_121906.png",
@@ -283411,7 +283638,7 @@
       "performances": [],
       "events": [],
       "kopisId": "PF302214",
-      "kopisState": "공연완료",
+      "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-10-01T15:00:00+09:00",
       "updatedAt": "2026-10-01T15:00:00+09:00"
     },
@@ -371400,7 +371627,7 @@
       ],
       "venue": "NOL 씨어터 대학로 (구. 대학로뮤지컬센터) (우리카드홀 )",
       "periodStart": "2026-06-13",
-      "periodEnd": "2026-07-05",
+      "periodEnd": "2027-02-06",
       "runtimeMin": 160,
       "runtimeText": "2시간 40분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF290251_260428_103235.gif",
@@ -371963,7 +372190,7 @@
         }
       ],
       "kopisId": "PF290251",
-      "kopisState": "공연완료",
+      "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-08-11T17:19:57+09:00",
       "updatedAt": "2026-12-21T08:16:33.000Z",
       "seatMapImages": [
@@ -451169,7 +451396,7 @@
       ],
       "venue": "스튜디오 블루",
       "periodStart": "2026-01-22",
-      "periodEnd": "2026-02-08",
+      "periodEnd": "2027-02-21",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF281678_251216_132321.jpg",
@@ -451852,7 +452079,7 @@
         }
       ],
       "kopisId": "PF281678",
-      "kopisState": "공연완료",
+      "kopisState": "공연예정",
       "kopisUpdatedAt": "2025-12-16T15:00:03+09:00",
       "updatedAt": "2026-12-21T21:16:23.000Z",
       "seatMapImages": [
@@ -454472,7 +454699,7 @@
       "aliases": [],
       "venue": "세종문화회관 (세종대극장)",
       "periodStart": "2026-01-30",
-      "periodEnd": "2026-02-01",
+      "periodEnd": "2027-01-17",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF282714_260107_112533.jpg",
@@ -454522,7 +454749,7 @@
       "performances": [],
       "events": [],
       "kopisId": "PF282714",
-      "kopisState": "공연완료",
+      "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-04T16:32:55+09:00",
       "updatedAt": "2026-12-04T16:32:55+09:00",
       "venueId": "sejong_big"
@@ -478878,7 +479105,7 @@
       ],
       "venue": "R&J씨어터(구. 연진아트홀) (R&J씨어터(구. 연진아트홀))",
       "periodStart": "2026-04-14",
-      "periodEnd": "2026-04-19",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
       "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF286875_260311_151644.gif",
@@ -478908,7 +479135,7 @@
       "performances": [],
       "events": [],
       "kopisId": "PF286875",
-      "kopisState": "공연완료",
+      "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-03-17T10:58:10+09:00",
       "updatedAt": "2026-03-17T10:58:10+09:00"
     },
@@ -481187,7 +481414,7 @@
       ],
       "events": [],
       "kopisId": "PF308948",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-15T15:00:03+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -484006,7 +484233,7 @@
       ],
       "events": [],
       "kopisId": "PF309295",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-21T15:00:03+09:00",
       "updatedAt": "2026-12-23T21:29:10.084Z"
     },
@@ -484070,7 +484297,7 @@
       ],
       "events": [],
       "kopisId": "PF309305",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-21T15:00:03+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -484565,7 +484792,7 @@
       ],
       "events": [],
       "kopisId": "PF309499",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-23T15:00:03+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -485827,8 +486054,8 @@
       "name": "KOPIS 공연예술통합전산망",
       "url": "https://www.kopis.or.kr",
       "kind": "public-api",
-      "collectedAt": "2026-12-25T21:27:02.780Z",
-      "window": "2026-12-25 ~ 2027-01-23"
+      "collectedAt": "2026-12-27T21:24:55.091Z",
+      "window": "2026-12-27 ~ 2027-01-25"
     }
   ],
   "kopisSkippedChild": [
