@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 66차 — 〈풍월주〉 전관 미오픈 빈 회차 2회차 채움: 티켓링크 공지 66860(등록 12/20) 「[피처링_트랙 62] 뮤지컬 <풍월주> 티켓오픈 안내」(티켓오픈 12/28 14:00 · R·S석 40% · 회차당 1인 2매) + 공식 @nhn_ticketlink 12/21 게시(제작사 @companyrang 리포스트)로 1/14(목) 20:00 임태현·최하람·이경미·최영우·신창주 / 1/15(금) 20:00 황건우·윤석호·송문선·전재홍·황인욱 2회차 performances 추가(note '티켓링크 피처링_트랙 62 전관데이') + 이벤트 1건 ev-pw-featuring62 · 48→50회차(오픈 회차 빈 0) · 1/26~3/1 미오픈 유지 · catalog/shows.json·index.html·sw.js 수정 · sw ymv3-v66
    v3 · 65차 — 🔄 새로고침 원스톱 버전 확인: 메인(`#btnSyncMain`)·작품 상세(`[data-act="refresh"]`)의 `🔄`(refreshLatest) 가 공용 DB 동기화와 함께 새 웹앱 차수(index.html 의 `app.js?v=ymv3-vNN` · `reg.update()` · 대기 중 SW)를 확인해 새 버전이면 `새 버전(vNN)이 있어 앱을 다시 불러올게요…` 안내 뒤 새로고침 1회(공유 플래그 `__ymReloading`·`__ymReload` 로 중복 방지 · 미저장 후기 dirty·열린 모달 중에는 자동 새로고침을 보류하고 안내 · 이미 최신이면 기존 `최신 정보로 새로 고쳤어요` 토스트 그대로 · 모든 확인은 3.5초 타임아웃 가드 · IndexedDB 기록·도장판·설정 무변경) + 대기 중 SW 에 `SKIP_WAITING` 메시지 처리 추가 · js/app.js·index.html·sw.js 3개만 수정 · sw ymv3-v65
    v3 · 64차 — 2026-12-27 10시 공계 정기 확인: 〈WBB: We Borrowed Brokenness〉 공식 X 12/27 09:00 재공지(3차 캐스팅 스케줄 변경 안내 · 이미지 2장)로 3차 SCHEDULE 1/19~2/14 33회차 캐스팅 반영(42→75회차) + 이벤트 6건(캐스팅 변경 1/20·1/28·1/31·2/3·2/7 · 트리플 적립 & 스페셜 어서 1/19~1/24 · 관객과의 대화 1/23·1/24 · 스페셜 커튼콜 1/26~1/31 · 지정폴라위크 2/6~2/9 · 생명나눔 기부 위크 & 제레미 커튼콜 2/10~2/14) · 교차 확인 누락 보완 2건: 〈피장파장의 오류〉 혜공 X YES24 그래이공DAY #48 전관(1/15~1/16 · 이벤트 1건 + 회차 3건) · 〈도둑맞은 책〉 소설 판매 안내(16,200원 · MD부스 · 이벤트 1건) · 공식 X 연결 61편(52계정) 12-26 19:00 이후 게시물 확인 · catalog/shows.json·catalog/notice-index.json·index.html·sw.js 수정 · sw ymv3-v64
    v3 · 63차 — 🔧 좌석표 grid 검증 오류 수정: KT&G 상상마당 대치아트홀(`daechi_arthall`)의 10~13열 이름 전용 줄(좌석 0칸) 4줄이 `catalog/venues.json` 검증(`좌석 칸이 없습니다`)에 걸려 매일 06:00 카탈로그 점검(update-catalog)이 실패하던 문제 — 48차 grid 재배치 때의 이름 전용 줄에 한 칸 폭 빈 칸(`{"gap":1}`)을 넣어 스키마에 맞춤(좌석 422석·키·열 이름 좌표·배치 크기 100% 동일) · update-catalog --check 문제 0·경고 0 · js/seatmap.js·catalog/venues.json·index.html·sw.js만 수정 · sw ymv3-v63
@@ -47,7 +48,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v65';
+const CACHE_VERSION = 'ymv3-v66';
 const CORE_ASSETS = [
   './',
   './index.html',
