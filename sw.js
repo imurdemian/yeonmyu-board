@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 74차 — 🔄 새로고침 버튼 수정: 일정 메인(#btnSyncMain)·시야 후기 메인(#btnSightRefresh) 바탕을 btn soft로 복구(72차 파란 배지 refresh-blue·흰 원 칩 제거) · 🔄 이모지 대신 인라인 SVG 양방향 화살표(stroke=currentColor · var(--accent) 파란색 · 배지 19px · 시야 15px) · is-busy 회전(sp-refresh-spin) SVG 대응 · [통계] 메뉴명 고지출 → 지출액(index.html 버튼 + js/app.js 순위 제목) · css/app.css·index.html·js/app.js·sw.js 4개만 수정 · sw ymv3-v74
    v3 · 73차 — 📅 4편 2027년 1월 회차(performances) 반영: 〈슬립노모어 서울〉 14→42(+28 · NOL 25008376·티켓링크 67180 일정 일치 · 캐스팅 미공개) · 〈스위치〉 32→101(+69 · NOL 26003529 casting-schedule API 1월 69회차 전 회차 캐스팅) · 〈오백에 삼십〉 35→98(+63 · NOL 24001916 schedules API · 1월 캐스팅표 미게시) · 〈오마이갓〉 49→133(+84 · NOL 23004562 상세 1월 캐스팅 스케줄 이미지 23004562-82.jpg 판독) → performances 21,998→22,242 · 〈슬립노모어 서울〉 officialLinks 티켓링크 66992→67180 교체 · scripts/sync-kopis.mjs 기존 작품 자동 갱신에 periodEnd 연장(더 늦을 때만 · periodFixed)·kopisState(공연중·공연예정일 때만) 반영 · nothingNew 에 periodFixed 추가 · sw ymv3-v73
    v3 · 72차 — 🔄 일정 메인(#btnSyncMain)·시야 후기 메인(#btnSightRefresh) 새로고침 배지 파란색(btn primary 와 같은 파란 그라데이션 + 🔄 는 흰 원 칩 위) · [통계] 메뉴명 다관람순/고지출순 → 다관람/고지출 · 둘째 줄(다관람/고지출 · 작품별/배우별) 두 세그먼트 50:50 균등 폭·높이 36px 정렬 · 출연진 변경 통계 미반영 수정: recordedRoleCastFor 가 rec.cast 스냅샷보다 최신 공식 회차 perf.cast 를 먼저 사용(수동 편집 플래그 castManual·castEdited 는 보호 · 공식 회차 없으면 rec.cast 폴백) · statsToken 이 state.shows 참조·개수 변화도 감지해 statsCache 무효화(작품 출연진 갱신 즉시 반영) · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v72
    v3 · 71차 — 📅 4편 종연일(periodEnd) 연장 반영: KOPIS 오픈API 2026-12-27 13:40 KST 확인(4편 모두 prfpdto 2027.01.31 · 공연중) + NOL 회차 일정 API·티켓링크 datesByUtc 교차 확인(최종 회차 2027-01-31) — 〈슬립노모어 서울〉(PF267104)·〈스위치〉(PF291607)·〈오백에 삼십〉(PF235344)·〈오마이갓〉(PF216355) periodEnd 2026-12-31 → 2027-01-31 · updatedAt 갱신 · performances·events·officialLinks 등 다른 필드 유지 · catalog/shows.json·index.html·sw.js 수정 · sw ymv3-v71
@@ -55,7 +56,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v73';
+const CACHE_VERSION = 'ymv3-v74';
 const CORE_ASSETS = [
   './',
   './index.html',

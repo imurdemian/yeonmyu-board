@@ -1923,6 +1923,12 @@ function acKey(text) {
     .replace(/[\s·・.,:;'"“”‘’()\[\]{}<>〈〉《》\-_/\\|!?~`^*+@#$%&=]/g, '');
 }
 
+/* v3 · 74차 — 검색창 공통 비교용 문자열 — 띄어쓰기를 모두 지우고 소문자로(`연의 편지` → `연의편지`).
+   공연정보 검색 · 시야 후기 작품/좌석 검색 · 양도·양수 검색이 모두 이 기준으로 찾는다. */
+function searchKey(text) {
+  return String(text == null ? '' : text).replace(/\s+/g, '').toLowerCase();
+}
+
 /* 176차 — 제목·짧은 제목·별칭이 정확히 1글자인 작품(판·탓·굴)을 찾는다.
    1글자 입력은 이렇게 정확히 일치하는 작품이 있을 때만 자동완성·자동 공지에 쓴다.
    다른 1글자 입력(예: 'ㅋ', '아')은 null 이라 검색 잡음이 생기지 않는다. */
@@ -14549,8 +14555,10 @@ function getShowListIndex() {
   }
   const list = shows.map((show) => {
     const m = show && show.id ? mine.get(show.id) : null;
+    /* v3 · 74차 — 띄어쓰기를 무시하고 찾도록 필드별로 공백을 지운 뒤 줄바꿈으로 잇는다
+       (검색어에도 공백이 없어 필드 경계를 넘어 우연히 붙어 찾지는 안는다) */
     const hay = [show.title, show.subtitle, show.shortTitle, show.venue, ...(Array.isArray(show.aliases) ? show.aliases : [])]
-      .filter(Boolean).join(' ').toLowerCase();
+      .filter(Boolean).map(searchKey).filter(Boolean).join('\n');
     return {
       show,
       hay,
@@ -14574,7 +14582,10 @@ function getShowListIndex() {
 /* 검색어 하나의 결과 — 내 기록 많은 순 → 같은 그룹끼리 제목 가나다순(Intl.Collator('ko') 단일 인스턴스) */
 function searchShowRows(q) {
   const idx = getShowListIndex();
-  const hit = idx.rows.get(q);
+  /* v3 · 74차 — 검색어의 띄어쓰기도 무시한다(`연의편지` = `연의 편지`) */
+  const key = searchKey(q);
+  if (!key) return [];
+  const hit = idx.rows.get(key);
   if (hit) return hit;
   /* 185차 — 전체 일치 목록을 다시 정렬하지 않는다.
      idx.list 는 제목순이므로 `내 기록 있음` 과 `없음` 으로 한 번만 나눠 담고,
@@ -14582,7 +14593,7 @@ function searchShowRows(q) {
   const plain = [];
   const mineRows = [];
   for (const e of idx.list) {
-    if (!e.hay.includes(q)) continue;
+    if (!e.hay.includes(key)) continue;
     if (e.mine) mineRows.push(e); else plain.push(e);
   }
   let rows;
@@ -14594,7 +14605,7 @@ function searchShowRows(q) {
     rows.sort((a, b) => (b.mine - a.mine) || compareKo(a.title, b.title));
   }
   if (idx.rows.size >= 40) idx.rows.clear();
-  idx.rows.set(q, rows);
+  idx.rows.set(key, rows);
   return rows;
 }
 
@@ -21298,10 +21309,10 @@ async function sharePng() {
   toast('이 브라우저는 이미지 공유를 지원하지 않아요. [💾 PNG 저장]으로 내려받아 첨부해 주세요.', '📤');
 }
 
-/* ══ v3 · 67차 — [통계] 서브 탭: 월별/연별 × 다관람/고지출 × 작품별/배우별 ═══════════
+/* ══ v3 · 67차 — [통계] 서브 탭: 월별/연별 × 다관람/지출액 × 작품별/배우별 ═══════════
    · 서버 호출 0 — state.records 메모리에서 expenseInfoOf(rec).included(실관람/실결제)만 집계한다.
    · 기록 변경 토큰(state.records 참조·개수)으로 기간별 집계 모델·정렬·색 매핑을 캐시해
-     월별/연별 · 다관람/고지출 · 작품별/배우별 전환은 캐시 재사용(O(정렬))으로 끝난다.
+     월별/연별 · 다관람/지출액 · 작품별/배우별 전환은 캐시 재사용(O(정렬))으로 끝난다.
    · 작품별: 상위 5개 고유 컬러 + 6위 이하 '기타' 회색 도넛 링(순수 SVG · 외부 라이브러리 0)
      + 굵은 수평 컬러 막대 순위 카드(작품을 누르면 그 작품 좌석표 정산 탭으로 이동).
    · 배우별: 같은 회차 cast(recordedRoleCastFor) 기준 — 금액은 회차 티켓가 기준(1/출연인원 안분 없음).
@@ -21642,7 +21653,7 @@ function statsWorksBodyHTML(model, sortedWorks, metric, colors) {
   const valOf = (w) => statsWorkValue(w, metric);
   const total = sortedWorks.reduce((s, w) => s + valOf(w), 0);
   const maxV = sortedWorks.reduce((m, w) => Math.max(m, valOf(w)), 0) || 1;
-  const metricLabel = metric === 'amount' ? '고지출' : '다관람';
+  const metricLabel = metric === 'amount' ? '지출액' : '다관람';
   const cards = sortedWorks.map((w, i) => {
     const v = valOf(w);
     const width = Math.max(3, Math.round((v / maxV) * 1000) / 10);
@@ -21686,7 +21697,7 @@ function statsWorksBodyHTML(model, sortedWorks, metric, colors) {
 function statsActorsBodyHTML(model, sortedActors, sortedWorks, metric, colors) {
   const valOf = (a) => (metric === 'amount' ? a.amount : a.count);
   const maxV = sortedActors.reduce((m, a) => Math.max(m, valOf(a)), 0) || 1;
-  const metricLabel = metric === 'amount' ? '고지출' : '다관람';
+  const metricLabel = metric === 'amount' ? '지출액' : '다관람';
   const legendItems = sortedWorks.slice(0, STATS_COLORS.length).map((w) => ({
     label: statsShortTitleOf(w.key) || w.title, color: colors.get(w.key) || STATS_OTHER_COLOR, title: w.title,
   }));
@@ -22334,13 +22345,13 @@ function transferWeekHTML(weekKey, entries, { today, scope, defOpen, pastTag = f
 }
 
 function transferSearchMatches(entries, rawQuery) {
-  const needle = String(rawQuery || '').replace(/\s+/g, '').toLowerCase();
+  /* v3 · 74차 — 검색창 공통 헬퍼(searchKey)로 띄어쓰기 무시(`수레 바퀴` = `수레바퀴`) */
+  const needle = searchKey(rawQuery);
   if (!needle) return [];
   return entries.filter((e) => {
     const rec = e.rec || {};
     const show = showFor(rec);
-    const hay = `${rec.showTitle || ''} ${(show && show.title) || ''} ${rec.venue || ''}`.replace(/\s+/g, '').toLowerCase();
-    return hay.includes(needle);
+    return [rec.showTitle, show && show.title, rec.venue].some((t) => searchKey(t).includes(needle));
   });
 }
 
@@ -23043,9 +23054,10 @@ function renderSightMap() {
 
 /* ── 후기 있는 좌석 칩 목록 · 좌석 검색 ─────────────────────────────── */
 function sightSeatMatchesFilter(seat, q) {
-  if (!q) return true;
-  const hay = `${seat.seatLabel || ''} ${seat.seatKey || ''}`.toLowerCase();
-  return q.split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+  /* v3 · 74차 — 띄어쓰기를 무시하고 좌석 이름·좌석 키에서 찾는다(`A열1번` = `A열 1번`, `1층A열1번` = `1층 A열 1번`) */
+  const needle = searchKey(q);
+  if (!needle) return true;
+  return [seat.seatLabel, seat.seatKey].some((t) => searchKey(t).includes(needle));
 }
 
 function renderSightChips() {

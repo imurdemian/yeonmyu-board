@@ -392,7 +392,7 @@ code {
   flex: 0 0 auto; width: 34px; height: 34px; padding: 0;
   border-radius: 999px; gap: 0;
 }
-.cal-top .cal-refresh-badge .sp-refresh-icon { font-size: 14px; }
+.cal-top .cal-refresh-badge .sp-refresh-icon { font-size: 19px; }
 /* v3 · 46차 — 390px 미만(360 등)에서는 1줄(월 이동 + 일정 추가 + 🔄)이 한 줄에 모두 들어가고
    월 표시가 잘리지 않게 글자·버튼을 조금씩 줄인다 */
 @media (max-width: 389px) {
@@ -2790,7 +2790,7 @@ span.rv-star { cursor: default; }
   font-size: 11.5px; font-weight: 800;
   padding: 7px 10px; border-radius: 999px;
 }
-.sp-refresh .sp-refresh-icon { display: inline-block; font-size: 12px; line-height: 1; flex: 0 0 auto; }
+.sp-refresh .sp-refresh-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; flex: 0 0 auto; transform-origin: center; }
 .sp-refresh .sp-refresh-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 53차 — 좌석배치도 칩도 같은 크기·모양으로 맞춰 두 버튼이 한 줄에 단정하게 */
 .sp-tools .sp-venue-chip {
@@ -5945,7 +5945,7 @@ html[data-theme="dark"] #panel-transfer {
 .stats-card { padding: 12px 11px 12px; display: flex; flex-direction: column; gap: 10px; }
 .stats-controls { display: flex; flex-direction: column; gap: 7px; }
 /* v3 · 72차 — 두 줄 모두 높이 36px(스테퍼와 같은 높이)에 맞추고,
-   둘째 줄(다관람/고지출 · 작품별/배우별)은 두 세그먼트와 안 버튼을 50:50 균등 폭으로 */
+   둘째 줄(다관람/지출액 · 작품별/배우별)은 두 세그먼트와 안 버튼을 50:50 균등 폭으로 */
 .stats-row { display: flex; align-items: stretch; gap: 7px; min-width: 0; }
 .stats-seg {
   flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px;
@@ -6232,24 +6232,16 @@ html[data-theme="dark"] #panel-transfer {
 }
 
 /* =========================================================================
-   v3 · 72차 — 일정 메인(#btnSyncMain) · 시야 후기 메인(#btnSightRefresh) 새로고침 배지 파란색
-   · btn.primary 와 같은 파란 그라데이션 배경 + 흰 글자(다크 테마 포함)
-   · 🔄 이모지 자체가 파란 사각형이라 단색 파랑 위에선 묻힌다 → 흰 원 칩(.sp-refresh-icon) 위에 올림
+   v3 · 74차 — 일정 메인(#btnSyncMain) · 시야 후기 메인(#btnSightRefresh) 새로고침 버튼
+   · v3 · 72차 파란 배지(refresh-blue · 흰 원 칩)는 되돌리고 바탕은 btn soft 복구
+   · 🔄 이모지 대신 인라인 SVG 화살표(stroke=currentColor)만 var(--accent) 파란색
+   · is-busy 회전(sp-refresh-spin)이 SVG에서도 돌도록 inline-flex + transform-origin:center
    ========================================================================= */
-.btn.refresh-blue {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
-  color: #fff;
-  border-color: transparent;
-  font-weight: 800;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-.btn.refresh-blue:hover { filter: brightness(1.05); }
-.btn.refresh-blue .sp-refresh-icon {
+.sp-refresh-icon {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 999px; background: #fff;
-  font-size: 11px; line-height: 1; flex: 0 0 auto;
-  box-shadow: inset 0 0 0 1px rgba(27, 26, 22, 0.06);
+  flex: 0 0 auto; line-height: 0; transform-origin: center;
+  color: var(--accent);
 }
-.btn.refresh-blue .sp-refresh-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-top .cal-refresh-badge.refresh-blue .sp-refresh-icon { width: 22px; height: 22px; font-size: 13px; }
-.sight-refresh-btn { gap: 5px; }
+.sp-refresh-icon svg { display: block; width: 1em; height: 1em; }
+.sight-refresh-btn { display: inline-flex; align-items: center; gap: 5px; }
+.sight-refresh-btn .sp-refresh-icon { font-size: 15px; }
