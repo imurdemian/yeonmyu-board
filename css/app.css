@@ -5934,3 +5934,170 @@ html[data-theme="dark"] #panel-transfer {
   .tp-quarter-row { gap: 6px; }
   .tp-month { min-height: 60px; padding: 8px 4px; }
 }
+
+
+/* =========================================================================
+   v3 · 67차 — 좌석표·지출 [통계] 서브 탭
+   작품별: 도넛 링(순수 SVG) + 굵은 수평 컬러 막대 순위 카드
+   배우별: 미니 컬러 범례 + 얼굴 · 작품별 색 누적 막대 · 작품 꼬리표 칩
+   ========================================================================= */
+#settleSubTabs { scroll-margin-top: 78px; }
+.stats-card { padding: 12px 11px 12px; display: flex; flex-direction: column; gap: 10px; }
+.stats-controls { display: flex; flex-direction: column; gap: 7px; }
+.stats-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.stats-seg {
+  flex: 0 0 auto; display: inline-flex; gap: 2px; padding: 3px;
+  border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.stats-seg-btn {
+  appearance: none; border: 0; cursor: pointer; font-family: inherit;
+  padding: 6px 9px; border-radius: 8px; background: transparent;
+  font-size: 11.5px; font-weight: 700; color: var(--text-sub);
+  line-height: 1.15; white-space: nowrap; letter-spacing: -0.01em;
+}
+.stats-seg-btn.is-on { background: var(--surface); color: var(--text); font-weight: 850; box-shadow: var(--shadow-sm); }
+.stats-seg-accent .stats-seg-btn.is-on { background: var(--accent); color: #fff; box-shadow: none; }
+.stats-seg-pill .stats-seg-btn.is-on { color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--border), var(--shadow-sm); }
+.stats-stepper {
+  position: relative; flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; height: 36px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+}
+.stats-step-btn {
+  flex: 0 0 auto; appearance: none; border: 0; background: transparent; cursor: pointer;
+  width: 30px; height: 100%; padding: 0; border-radius: 9px;
+  color: var(--text-sub); font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1;
+}
+.stats-step-btn:disabled { opacity: 0.28; cursor: default; }
+.stats-period-btn {
+  flex: 1 1 auto; min-width: 0; appearance: none; border: 0; background: transparent; cursor: pointer;
+  height: 100%; padding: 0 2px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-family: inherit; font-size: 12.5px; font-weight: 850; color: var(--text); letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.stats-caret { font-style: normal; font-size: 9px; color: var(--text-sub); }
+.stats-period-menu {
+  position: absolute; left: -1px; right: -1px; top: calc(100% + 4px); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px; padding: 5px;
+  border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface);
+  box-shadow: var(--shadow-md); max-height: 236px; overflow-y: auto;
+}
+.stats-period-menu[hidden] { display: none; }
+.stats-period-opt {
+  appearance: none; border: 0; background: transparent; cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; text-align: left;
+  font-size: 12.5px; font-weight: 750; color: var(--text);
+}
+.stats-period-opt small { font-size: 10.5px; font-weight: 650; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.stats-period-opt:hover { background: var(--surface-2); }
+.stats-period-opt.is-on { background: var(--accent-soft); color: var(--accent-ink); }
+.stats-period-opt.is-on small { color: var(--accent-ink); }
+.stats-period-empty { margin: 0; padding: 10px; font-size: 11px; font-weight: 650; color: var(--text-muted); text-align: center; }
+
+.stats-summary .stat-val { font-size: 13.5px; letter-spacing: -0.04em; }
+.stats-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* 도넛 링 */
+.stats-donut-wrap { display: flex; justify-content: center; padding: 4px 0 2px; }
+.stats-donut { position: relative; width: 204px; max-width: 72%; aspect-ratio: 1 / 1; }
+.stats-donut svg { display: block; width: 100%; height: 100%; }
+.stats-donut-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; padding: 0 26%; text-align: center; pointer-events: none;
+}
+.stats-donut-center small { font-size: 10px; font-weight: 700; color: var(--text-sub); line-height: 1.2; }
+.stats-donut-center b { font-size: 19px; font-weight: 850; letter-spacing: -0.04em; color: var(--text); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-donut-center span { font-size: 10px; font-weight: 650; color: var(--text-muted); line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.stats-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 2px 0; }
+.stats-list-title { font-size: 12.5px; font-weight: 850; color: var(--text); letter-spacing: -0.01em; }
+.stats-list-note { flex: 0 0 auto; font-size: 10px; font-weight: 650; color: var(--text-muted); }
+
+.stats-works, .stats-actors { display: flex; flex-direction: column; gap: 7px; }
+
+/* 작품별 — 굵은 수평 막대 순위 카드 */
+.stats-work { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 8px 10px 9px; min-width: 0; }
+.stats-work-hit {
+  appearance: none; border: 0; background: transparent; cursor: pointer; font-family: inherit;
+  width: 100%; padding: 0; display: flex; align-items: center; gap: 8px; text-align: left; color: var(--text);
+  min-width: 0;
+}
+.stats-work-hit:active .stats-name { text-decoration: underline; }
+.stats-rank {
+  flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--text-sub);
+  font-size: 11.5px; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.stats-rank.r1 { background: var(--gold-soft); color: var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
+.stats-rank.r2, .stats-rank.r3 { background: var(--accent-soft); color: var(--accent-ink); }
+.stats-work-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.stats-name { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats-sub { font-size: 10.5px; font-weight: 650; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stats-work-val { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.stats-val { font-size: 13px; font-weight: 850; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.25; }
+.stats-val.is-amount { color: var(--accent-ink); }
+.stats-val-sub { font-size: 10px; font-weight: 650; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-bar-row {
+  position: relative; height: 22px; margin: 7px 0 0 32px; border-radius: 7px;
+  background: var(--surface-2); overflow: hidden;
+}
+.stats-bar-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; min-width: 8px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; box-sizing: border-box;
+  transition: width 0.22s ease;
+}
+.stats-bar-pct { font-size: 10.5px; font-weight: 850; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-bar-pct.out { position: absolute; top: 50%; transform: translateY(-50%); color: var(--text-sub); padding: 0; }
+
+/* 배우별 — 미니 범례 */
+.stats-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0 2px; min-width: 0; }
+.stats-legend-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 10.5px; font-weight: 700; color: var(--text-sub); }
+.stats-legend-item b { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 96px; }
+.stats-legend-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
+
+.stats-actor { display: flex; align-items: flex-start; gap: 7px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 8px 9px 9px; min-width: 0; }
+.stats-actor > .stats-rank { margin-top: 3px; }
+.stats-avatar {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid var(--sc, var(--border-strong)); background: var(--surface-2); overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; margin-top: 3px;
+}
+.stats-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.stats-avatar i { font-style: normal; font-size: 15px; font-weight: 850; color: var(--text-sub); }
+.stats-actor-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.stats-actor-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.stats-actor-top .stats-name { min-width: 0; }
+.stats-actor-val { flex: 0 0 auto; display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.stats-actor-val .stats-val { font-size: 12.5px; }
+.stats-actor-val small { font-size: 10px; font-weight: 650; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.stats-stack-track { height: 15px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.stats-stack { height: 100%; display: flex; gap: 1px; border-radius: 6px; overflow: hidden; }
+.stats-stack i { display: block; height: 100%; min-width: 2px; border-radius: 2px; }
+.stats-stack i:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.stats-stack i:last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.stats-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.stats-chip {
+  display: inline-flex; align-items: center; gap: 3px; max-width: 100%;
+  padding: 2px 7px; border-radius: 999px; line-height: 1.35;
+  font-size: 10px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--sc, var(--accent)) 15%, var(--surface));
+  color: color-mix(in srgb, var(--sc, var(--accent)) 62%, var(--text));
+  border: 1px solid color-mix(in srgb, var(--sc, var(--accent)) 30%, transparent);
+}
+.stats-chip-t { overflow: hidden; text-overflow: ellipsis; max-width: 128px; }
+.stats-chip b { font-weight: 850; }
+
+.stats-tip { margin: 0 2px; font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1.45; }
+.stats-tip b { font-weight: 800; color: var(--text-sub); }
+.stats-foot { margin: 0 2px; font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1.4; }
+.stats-foot:empty { display: none; }
+
+@media (max-width: 359px) {
+  .stats-seg-btn { padding: 6px 7px; font-size: 10.5px; }
+  .stats-summary .stat-val { font-size: 12px; }
+  .stats-rank { width: 21px; height: 21px; font-size: 10.5px; }
+  .stats-avatar { width: 38px; height: 38px; }
+  .stats-bar-row { margin-left: 29px; }
+}

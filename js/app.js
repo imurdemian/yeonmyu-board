@@ -456,9 +456,12 @@ const state = {
   /* 4단계 — 지출·좌석표·정산 이미지 */
   expPeriod: 'all',
   expShow: 'all',
-  settleView: 'seat',   /* 42차 — 좌석표·지출 2차 탭: 좌석표 정산(기본) / 지출 정산 */
+  settleView: 'seat',   /* 42차 — 좌석표·지출 2차 탭: 좌석표 정산(기본) / 지출 정산 / 통계(v3 · 67차) */
+  /* v3 · 67차 — [통계] 서브 탭 상태: 기간 단위(month|year) · 기간 키 · 정렬(count|amount) · 대상(show|actor) */
+  statsUi: { periodMode: 'month', month: '', year: '', metric: 'count', subject: 'show', menuOpen: false },
   seatShow: null,
   png: null,
+  pngKey: '',           /* v3 · 67차 — 지연 생성한 정산표 PNG 가 어느 조건의 결과인지 */
   pending: { receipt: null, seat: null },
   objectUrls: [],
   photos: { receipt: null, seat: null }, // 폼에서 보여 줄 미리보기 URL
@@ -534,6 +537,20 @@ const els = {
   expNote: $('#expNote'),
   expByShow: $('#expByShow'),
   expByTicket: $('#expByTicket'),
+  /* v3 · 67차 — [통계] 서브 탭 */
+  statsCard: $('#statsCard'),
+  statsPeriodMode: $('#statsPeriodMode'),
+  statsStepper: $('#statsStepper'),
+  statsPrev: $('#statsPrev'),
+  statsNext: $('#statsNext'),
+  statsPeriodBtn: $('#statsPeriodBtn'),
+  statsPeriodLabel: $('#statsPeriodLabel'),
+  statsPeriodMenu: $('#statsPeriodMenu'),
+  statsMetric: $('#statsMetric'),
+  statsSubject: $('#statsSubject'),
+  statsSummary: $('#statsSummary'),
+  statsBody: $('#statsBody'),
+  statsFoot: $('#statsFoot'),
   seatWorkTabs: $('#seatWorkTabs'),
   btnSeatmapVendor: $('#btnSeatmapVendor'),
   btnSeatmapGrade: $('#btnSeatmapGrade'),
@@ -20371,6 +20388,8 @@ function renderSeatLegend(layout, marks) {
 function renderSeatSection() {
   const shows = showsWithSeats();
   renderSeatWorkTabs(shows);
+  /* v3 · 67차 — 조건(작품·기간·기록)이 바뀌면 만들어 둔 정산표 PNG 를 버린다(버튼을 누를 때 다시 생성) */
+  syncPngState();
   if (!state.seatShow) {
     if (els.seatMapTitle) els.seatMapTitle.textContent = '💺 좌석표';
     if (els.seatStageBar) els.seatStageBar.hidden = true;
@@ -20819,6 +20838,22 @@ function pngFileName() {
   return `좌석정산표_${safe}_${day}.png`;
 }
 
+/* v3 · 67차 — 정산표 PNG 조건 키. 작품·지출 필터·기록이 바뀌면 키가 달라져 다시 만든다. */
+function settlePngKey() {
+  return `${state.seatShow || ''}|${state.expShow || ''}|${state.expPeriod || ''}|${statsToken()}`;
+}
+
+/* 만들어 둔 PNG 가 지금 조건과 다르면 버린다(다음 미리보기·저장·공유 때 지연 생성) */
+function syncPngState() {
+  const key = settlePngKey();
+  if (state.png && state.pngKey !== key) {
+    state.png = null;
+    state.pngKey = '';
+    if (els.pngMeta) els.pngMeta.textContent = '';
+  }
+}
+
+/* v3 · 67차 — renderSeatPanel 자동 호출을 없애고 [미리보기]·[저장]·[공유] 때만 만든다 */
 async function renderSettlePNG() {
   let built;
   try {
@@ -20826,30 +20861,43 @@ async function renderSettlePNG() {
   } catch (err) {
     console.error(err);
     state.png = null;
+    state.pngKey = '';
     if (els.pngMeta) els.pngMeta.textContent = '정산표를 만들지 못했어요';
-    return;
+    return null;
   }
   state.png = built;
+  state.pngKey = settlePngKey();
   if (els.pngMeta) els.pngMeta.textContent = `${built.width} × ${built.height}px · PNG`;
+  return built;
 }
 
-/* 48차 — 정산표 이미지 미리보기(라이트박스) */
-function openPngPreview() {
-  if (!state.png) {
-    toast('좌석 정산표를 아직 만들지 못했어요.', '⚠️');
+async function ensureSettlePNG() {
+  const key = settlePngKey();
+  if (state.png && state.pngKey === key) return state.png;
+  if (els.pngMeta) els.pngMeta.textContent = '정산표 만드는 중…';
+  const built = await renderSettlePNG();
+  return built || (state.png && state.pngKey === key ? state.png : null);
+}
+
+/* 48차 — 정산표 이미지 미리보기(라이트박스) — v3 · 67차 지연 생성 */
+async function openPngPreview() {
+  const png = await ensureSettlePNG();
+  if (!png) {
+    toast('좌석 정산표를 만들지 못했어요.', '⚠️');
     return;
   }
   const title = state.seatShow ? showTitleOf(state.seatShow) : '전체 작품';
-  openLightbox(state.png.dataUrl, { label: `좌석 정산표 · ${title}` });
+  openLightbox(png.dataUrl, { label: `좌석 정산표 · ${title}` });
 }
 
 async function savePng() {
-  if (!state.png) {
-    toast('좌석 정산표를 아직 만들지 못했어요.', '⚠️');
+  const png = await ensureSettlePNG();
+  if (!png) {
+    toast('좌석 정산표를 만들지 못했어요.', '⚠️');
     return;
   }
   const a = document.createElement('a');
-  a.href = state.png.dataUrl;
+  a.href = png.dataUrl;
   a.download = pngFileName();
   document.body.appendChild(a);
   a.click();
@@ -20858,11 +20906,12 @@ async function savePng() {
 }
 
 async function sharePng() {
-  if (!state.png) {
-    toast('좌석 정산표를 아직 만들지 못했어요.', '⚠️');
+  const png = await ensureSettlePNG();
+  if (!png) {
+    toast('좌석 정산표를 만들지 못했어요.', '⚠️');
     return;
   }
-  const blob = await canvasToBlob(state.png.canvas);
+  const blob = await canvasToBlob(png.canvas);
   if (!blob) { toast('공유할 이미지를 만들지 못했어요.', '⚠️'); return; }
   const file = new File([blob], pngFileName(), { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -20876,15 +20925,673 @@ async function sharePng() {
   toast('이 브라우저는 이미지 공유를 지원하지 않아요. [💾 PNG 저장]으로 내려받아 첨부해 주세요.', '📤');
 }
 
-function renderSeatPanel() {
+/* ══ v3 · 67차 — [통계] 서브 탭: 월별/연별 × 다관람/고지출 × 작품별/배우별 ═══════════
+   · 서버 호출 0 — state.records 메모리에서 expenseInfoOf(rec).included(실관람/실결제)만 집계한다.
+   · 기록 변경 토큰(state.records 참조·개수)으로 기간별 집계 모델·정렬·색 매핑을 캐시해
+     월별/연별 · 다관람/고지출 · 작품별/배우별 전환은 캐시 재사용(O(정렬))으로 끝난다.
+   · 작품별: 상위 5개 고유 컬러 + 6위 이하 '기타' 회색 도넛 링(순수 SVG · 외부 라이브러리 0)
+     + 굵은 수평 컬러 막대 순위 카드(작품을 누르면 그 작품 좌석표 정산 탭으로 이동).
+   · 배우별: 같은 회차 cast(recordedRoleCastFor) 기준 — 금액은 회차 티켓가 기준(1/출연인원 안분 없음).
+     미니 컬러 범례 + 순위 배지 · 프로필 사진(actorPhotos, 없으면 첫 글자) · 작품별 색 누적 막대 · 작품 꼬리표 칩. */
+const STATS_COLORS = ['#3b5bdb', '#f06595', '#fcc419', '#20c997', '#845ef7'];
+const STATS_OTHER_COLOR = '#adb5bd';
+const statsCache = {
+  token: 0,
+  recordsRef: null,
+  recordsLen: -1,
+  buckets: null,        /* { token, months:[{key,n}], years:[{key,n}], monthMap, yearMap } */
+  models: new Map(),    /* `${token}|${mode}|${key}` → 기간별 집계 모델 */
+  colors: new Map(),    /* `${token}|${mode}|${key}|${metric}` → Map(showKey → color) */
+  showByKey: new Map(), /* showKey → show|null (토큰이 바뀌면 비움) */
+};
+
+function statsToken() {
+  const recs = state.records || [];
+  if (statsCache.recordsRef !== recs || statsCache.recordsLen !== recs.length) {
+    statsCache.recordsRef = recs;
+    statsCache.recordsLen = recs.length;
+    statsCache.token += 1;
+    statsCache.buckets = null;
+    statsCache.models.clear();
+    statsCache.colors.clear();
+    statsCache.showByKey.clear();
+  }
+  return statsCache.token;
+}
+
+function statsUiState() {
+  if (!state.statsUi || typeof state.statsUi !== 'object') {
+    state.statsUi = { periodMode: 'month', month: '', year: '', metric: 'count', subject: 'show', menuOpen: false };
+  }
+  const ui = state.statsUi;
+  if (ui.periodMode !== 'year') ui.periodMode = 'month';
+  if (ui.metric !== 'amount') ui.metric = 'count';
+  if (ui.subject !== 'actor') ui.subject = 'show';
+  if (typeof ui.month !== 'string' || !/^\d{4}-\d{2}$/.test(ui.month)) ui.month = '';
+  if (typeof ui.year !== 'string' || !/^\d{4}$/.test(ui.year)) ui.year = '';
+  ui.menuOpen = !!ui.menuOpen;
+  return ui;
+}
+
+/* 실관람·실결제(expenseInfoOf.included) 기록이 있는 월·연도 목록과 건수 */
+function statsPeriodBuckets() {
+  const token = statsToken();
+  if (statsCache.buckets && statsCache.buckets.token === token) return statsCache.buckets;
+  const months = new Map();
+  const years = new Map();
+  for (const rec of state.records || []) {
+    const date = String(rec.date || '');
+    const mk = date.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(mk)) continue;
+    if (!expenseInfoOf(rec).included) continue;
+    months.set(mk, (months.get(mk) || 0) + 1);
+    const yk = mk.slice(0, 4);
+    years.set(yk, (years.get(yk) || 0) + 1);
+  }
+  const desc = (map) => Array.from(map.entries())
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([key, n]) => ({ key, n }));
+  statsCache.buckets = { token, months: desc(months), years: desc(years), monthMap: months, yearMap: years };
+  return statsCache.buckets;
+}
+
+function statsCurrentMonth() {
+  const t = todayISO();
+  return /^\d{4}-\d{2}/.test(t) ? t.slice(0, 7) : `${new Date().getFullYear()}-${pad2(new Date().getMonth() + 1)}`;
+}
+
+function statsEnsurePeriod(ui) {
+  const b = statsPeriodBuckets();
+  const curMonth = statsCurrentMonth();
+  const curYear = curMonth.slice(0, 4);
+  if (!ui.month) ui.month = b.monthMap.has(curMonth) ? curMonth : ((b.months[0] && b.months[0].key) || curMonth);
+  if (!ui.year) ui.year = b.yearMap.has(curYear) ? curYear : ((b.years[0] && b.years[0].key) || curYear);
+  if (ui.periodMode === 'year' && !/^\d{4}$/.test(ui.year)) ui.year = ui.month.slice(0, 4);
+  if (ui.periodMode === 'month' && !/^\d{4}-\d{2}$/.test(ui.month)) ui.month = `${ui.year}-12`;
+}
+
+function statsPeriodKey(ui) {
+  return ui.periodMode === 'year' ? ui.year : ui.month;
+}
+
+function statsPeriodLabelKey(mode, key) {
+  return mode === 'year' ? `${key}년` : monthLabel(key);
+}
+
+/* 스테퍼(‹ ›)로 움직일 수 있는 범위 — 기록 있는 기간 ~ 지금 사이(달력 한 칸씩 이동) */
+function statsStepBounds(ui) {
+  const b = statsPeriodBuckets();
+  const curMonth = statsCurrentMonth();
+  const curYear = curMonth.slice(0, 4);
+  if (ui.periodMode === 'year') {
+    const ys = b.years.map((x) => Number(x.key));
+    const cur = Number(curYear);
+    return { lo: Math.min(cur, ...(ys.length ? ys : [cur])), hi: Math.max(cur, ...(ys.length ? ys : [cur])) };
+  }
+  const ms = b.months.map((x) => x.key);
+  const list = [curMonth, ...(ms.length ? ms : [curMonth])].sort();
+  return { lo: list[0], hi: list[list.length - 1] };
+}
+
+function statsShiftMonthKey(key, delta) {
+  const [y, m] = String(key).split('-').map(Number);
+  const d = new Date(y, (m || 1) - 1 + delta, 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+}
+
+function statsShowByKey(key) {
+  if (!key) return null;
+  statsToken();
+  if (statsCache.showByKey.has(key)) return statsCache.showByKey.get(key);
+  const show = showById(key) || null;
+  statsCache.showByKey.set(key, show);
+  return show;
+}
+
+/* 기간별 집계 모델(캐시) — 실관람·실결제 기록만 작품별·배우별로 한 번에 센다 */
+function statsModelFor(mode, key) {
+  const token = statsToken();
+  const ck = `${token}|${mode}|${key}`;
+  const hit = statsCache.models.get(ck);
+  if (hit) return hit;
+  const works = new Map();
+  const actors = new Map();
+  let totalCount = 0;
+  let totalAmount = 0;
+  for (const rec of state.records || []) {
+    const date = String(rec.date || '');
+    if (mode === 'year' ? date.slice(0, 4) !== key : date.slice(0, 7) !== key) continue;
+    const info = expenseInfoOf(rec);
+    if (!info.included) continue;
+    const amount = Number(info.amount) || 0;
+    totalCount += 1;
+    totalAmount += amount;
+    const sk = showKeyOf(rec);
+    let w = works.get(sk);
+    if (!w) {
+      let show = statsCache.showByKey.get(sk);
+      if (show === undefined) {
+        show = showById(sk) || showFor(rec) || null;
+        statsCache.showByKey.set(sk, show);
+      }
+      const title = (show && show.title) || rec.showTitle || showTitleOf(sk) || '제목 없음';
+      w = { key: sk, title, count: 0, amount: 0, show };
+      works.set(sk, w);
+    }
+    w.count += 1;
+    w.amount += amount;
+
+    /* 배우별 — 그 회차의 cast. 배역 인덱스로 맞춰진 기록은 cast, 아니면 이름 목록 */
+    const ownCast = Array.isArray(rec.cast) && rec.cast.length > 0;
+    if (!w.show && !ownCast) continue;
+    const castInfo = recordedRoleCastFor(rec, w.show);
+    const names = castInfo.aligned ? (castInfo.cast || []) : (castInfo.names || []);
+    const uniq = new Set(names.map((n) => String(n || '').trim()).filter(Boolean));
+    for (const name of uniq) {
+      let a = actors.get(name);
+      if (!a) { a = { name, count: 0, amount: 0, byShow: new Map() }; actors.set(name, a); }
+      a.count += 1;
+      a.amount += amount;
+      let b = a.byShow.get(sk);
+      if (!b) { b = { key: sk, count: 0, amount: 0 }; a.byShow.set(sk, b); }
+      b.count += 1;
+      b.amount += amount;
+    }
+  }
+  const model = { mode, key, token, totalCount, totalAmount, works, actors, _sortedWorks: {}, _sortedActors: {} };
+  statsCache.models.set(ck, model);
+  if (statsCache.models.size > 24) {
+    const oldest = statsCache.models.keys().next().value;
+    if (oldest !== ck) statsCache.models.delete(oldest);
+  }
+  return model;
+}
+
+function statsWorkValue(w, metric) {
+  return metric === 'amount' ? w.amount : w.count;
+}
+
+function statsSortedWorks(model, metric) {
+  const k = metric === 'amount' ? 'amount' : 'count';
+  if (model._sortedWorks[k]) return model._sortedWorks[k];
+  const list = Array.from(model.works.values());
+  list.sort((a, b) => (metric === 'amount'
+    ? (b.amount - a.amount || b.count - a.count)
+    : (b.count - a.count || b.amount - a.amount)) || a.title.localeCompare(b.title, 'ko'));
+  model._sortedWorks[k] = list;
+  return list;
+}
+
+function statsSortedActors(model, metric) {
+  const k = metric === 'amount' ? 'amount' : 'count';
+  if (model._sortedActors[k]) return model._sortedActors[k];
+  const list = Array.from(model.actors.values());
+  list.sort((a, b) => (metric === 'amount'
+    ? (b.amount - a.amount || b.count - a.count)
+    : (b.count - a.count || b.amount - a.amount)) || a.name.localeCompare(b.name, 'ko'));
+  model._sortedActors[k] = list;
+  return list;
+}
+
+function statsActorBreakdown(actor, metric) {
+  const list = Array.from(actor.byShow.values());
+  list.sort((a, b) => (metric === 'amount'
+    ? (b.amount - a.amount || b.count - a.count)
+    : (b.count - a.count || b.amount - a.amount)));
+  return list;
+}
+
+/* 작품 순위(현재 정렬 기준) 상위 5개에 고유 컬러, 6위 이하는 '기타' 회색 */
+function statsColorMap(model, metric) {
+  const ck = `${model.token}|${model.mode}|${model.key}|${metric}`;
+  const hit = statsCache.colors.get(ck);
+  if (hit) return hit;
+  const map = new Map();
+  statsSortedWorks(model, metric).forEach((w, i) => {
+    map.set(w.key, i < STATS_COLORS.length ? STATS_COLORS[i] : STATS_OTHER_COLOR);
+  });
+  statsCache.colors.set(ck, map);
+  return map;
+}
+
+/* 꼬리표·범례용 짧은 작품명 — shortTitle 우선, 없으면 부제(: / -) 앞부분 */
+function statsShortTitleOf(key) {
+  const show = statsShowByKey(key) || showById(key);
+  const st = show && show.shortTitle ? String(show.shortTitle).trim() : '';
+  if (st) return st;
+  const title = (show && show.title) || showTitleOf(key) || '제목 없음';
+  const base = String(title).split(/\s*[:：]\s*|\s+-\s+/)[0].trim();
+  return base || String(title);
+}
+
+/* 도넛 가운데 숫자 — 52.4만 · 289만 · 4.8만 · 5,000원 */
+function statsCompactWon(n) {
+  const v = Math.max(0, Number(n) || 0);
+  if (v >= 100000000) {
+    const x = v / 100000000;
+    return `${x >= 10 ? Math.round(x) : x.toFixed(1).replace(/\.0$/, '')}억`;
+  }
+  if (v >= 10000) {
+    const x = Math.round(v / 1000) / 10;
+    return `${Number.isInteger(x) ? x.toLocaleString('ko-KR') : x.toFixed(1)}만`;
+  }
+  return `${Math.round(v).toLocaleString('ko-KR')}원`;
+}
+
+function statsPctText(v, total) {
+  if (!total) return '0%';
+  const p = (v / total) * 100;
+  const s = p >= 99.95 ? '100' : p.toFixed(1);
+  return `${s}%`;
+}
+
+/* 막대·칩 위 글자색 — 밝은 컬러(노랑)는 어두운 글씨 */
+function statsOnColor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return '#ffffff';
+  const n = parseInt(m[1], 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.62 ? '#1b1a16' : '#ffffff';
+}
+
+/* 순수 SVG 도넛 링 — 상위 5개 고유 컬러 + 6위 이하 '기타' 회색 */
+function statsDonutHTML(model, works, metric, colors) {
+  const valOf = (w) => statsWorkValue(w, metric);
+  const total = works.reduce((s, w) => s + valOf(w), 0);
+  const segs = works.slice(0, STATS_COLORS.length).map((w) => ({
+    label: w.title, value: valOf(w), color: colors.get(w.key) || STATS_OTHER_COLOR,
+  }));
+  if (works.length > STATS_COLORS.length) {
+    const rest = works.slice(STATS_COLORS.length);
+    segs.push({ label: `기타 ${rest.length}편`, value: rest.reduce((s, w) => s + valOf(w), 0), color: STATS_OTHER_COLOR });
+  }
+  const R = 70;
+  const C = 2 * Math.PI * R;
+  const gap = segs.length > 1 ? 2.4 : 0;
+  let arcs = '';
+  if (total <= 0) {
+    arcs = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--surface-3)" stroke-width="26"></circle>`;
+  } else if (segs.length === 1) {
+    arcs = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${segs[0].color}" stroke-width="26" transform="rotate(-90 100 100)" data-stats-seg="${esc(segs[0].label)}"><title>${esc(segs[0].label)} · 100%</title></circle>`;
+  } else {
+    let off = 0;
+    arcs = segs.map((s) => {
+      const frac = total > 0 ? Math.max(0, s.value) / total : 0;
+      if (frac <= 0) return '';
+      const len = Math.max(0.6, frac * C - gap);
+      const dash = `${len.toFixed(2)} ${(C - len).toFixed(2)}`;
+      const pct = statsPctText(s.value, total);
+      const el = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${s.color}" stroke-width="26" stroke-dasharray="${dash}" stroke-dashoffset="${(-(off + gap / 2)).toFixed(2)}" transform="rotate(-90 100 100)" data-stats-seg="${esc(s.label)}"><title>${esc(s.label)} · ${pct}</title></circle>`;
+      off += frac * C;
+      return el;
+    }).join('');
+  }
+  const centerMain = metric === 'amount' ? statsCompactWon(model.totalAmount) : `${model.totalCount}회`;
+  const centerSmall = metric === 'amount' ? '총 지출' : '총 관람';
+  const centerSub = metric === 'amount' ? `${model.totalCount}회 관람` : `${statsCompactWon(model.totalAmount)} 지출`;
+  const metricLabel = metric === 'amount' ? '지출' : '관람 횟수';
+  return `<div class="stats-donut-wrap">
+      <div class="stats-donut">
+        <svg viewBox="0 0 200 200" role="img" aria-label="작품별 ${metricLabel} 비중">
+          ${arcs}
+        </svg>
+        <div class="stats-donut-center" aria-hidden="true">
+          <small>${centerSmall}</small>
+          <b>${esc(centerMain)}</b>
+          <span>${esc(centerSub)}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* 작품별 본문 — 도넛 링 + 굵은 수평 컬러 막대 순위 카드(작품 탭 → 좌석표 정산) */
+function statsWorksBodyHTML(model, sortedWorks, metric, colors) {
+  const valOf = (w) => statsWorkValue(w, metric);
+  const total = sortedWorks.reduce((s, w) => s + valOf(w), 0);
+  const maxV = sortedWorks.reduce((m, w) => Math.max(m, valOf(w)), 0) || 1;
+  const metricLabel = metric === 'amount' ? '고지출순' : '다관람순';
+  const cards = sortedWorks.map((w, i) => {
+    const v = valOf(w);
+    const width = Math.max(3, Math.round((v / maxV) * 1000) / 10);
+    const pct = statsPctText(v, total);
+    const color = colors.get(w.key) || STATS_OTHER_COLOR;
+    const onColor = statsOnColor(color);
+    const avg = w.count ? Math.round(w.amount / w.count) : 0;
+    const mainVal = metric === 'amount' ? moneyText(w.amount) : `${w.count}회`;
+    const subVal = metric === 'amount' ? `${w.count}회` : moneyText(w.amount);
+    const narrow = width < 14;
+    const pctInside = narrow ? '' : `<b class="stats-bar-pct" style="color:${onColor}">${pct}</b>`;
+    const pctOutside = narrow ? `<b class="stats-bar-pct out" style="left:calc(${width}% + 6px)">${pct}</b>` : '';
+    return `<div class="stats-work" data-stats-work-card="${esc(w.key)}">
+        <button type="button" class="stats-work-hit" data-stats-show="${esc(w.key)}" title="${esc(w.title)} 좌석표 정산 보기" aria-label="${esc(`${w.title} · ${mainVal} · ${pct} · 좌석표 정산으로 이동`)}">
+          <span class="stats-rank${i < 3 ? ` r${i + 1}` : ''}">${i + 1}</span>
+          <span class="stats-work-info">
+            <span class="stats-name">${esc(w.title)}</span>
+            <span class="stats-sub">평균 ${esc(moneyText(avg))}</span>
+          </span>
+          <span class="stats-work-val">
+            <b class="stats-val${metric === 'amount' ? ' is-amount' : ''}">${esc(mainVal)}</b>
+            <small class="stats-val-sub">${esc(subVal)}</small>
+          </span>
+        </button>
+        <div class="stats-bar-row" aria-hidden="true">
+          <i class="stats-bar-fill" style="width:${width}%;background:${color}">${pctInside}</i>
+          ${pctOutside}
+        </div>
+      </div>`;
+  }).join('');
+  return `${statsDonutHTML(model, sortedWorks, metric, colors)}
+    <div class="stats-list-head">
+      <b class="stats-list-title">순위 · 작품별 ${metricLabel}</b>
+      <span class="stats-list-note">전체 ${sortedWorks.length}편</span>
+    </div>
+    <div class="stats-works">${cards}</div>
+    <p class="stats-tip">작품을 누르면 그 작품의 <b>좌석표 정산</b>으로 이동해요</p>`;
+}
+
+/* 배우별 본문 — 미니 범례 + 얼굴·누적 컬러 막대·작품 꼬리표 칩 */
+function statsActorsBodyHTML(model, sortedActors, sortedWorks, metric, colors) {
+  const valOf = (a) => (metric === 'amount' ? a.amount : a.count);
+  const maxV = sortedActors.reduce((m, a) => Math.max(m, valOf(a)), 0) || 1;
+  const metricLabel = metric === 'amount' ? '고지출순' : '다관람순';
+  const legendItems = sortedWorks.slice(0, STATS_COLORS.length).map((w) => ({
+    label: statsShortTitleOf(w.key) || w.title, color: colors.get(w.key) || STATS_OTHER_COLOR, title: w.title,
+  }));
+  if (sortedWorks.length > STATS_COLORS.length) {
+    const rest = sortedWorks.slice(STATS_COLORS.length);
+    legendItems.push({ label: `기타 ${rest.length}편`, color: STATS_OTHER_COLOR, title: rest.map((w) => w.title).join(', ') });
+  }
+  const legend = legendItems.map((it) => `<span class="stats-legend-item" title="${esc(it.title)}"><i class="stats-legend-dot" style="background:${it.color}"></i><b>${esc(it.label)}</b></span>`).join('');
+  const rows = sortedActors.map((a, i) => {
+    const v = valOf(a);
+    const brk = statsActorBreakdown(a, metric);
+    const ratio = Math.max(4, Math.round((v / maxV) * 1000) / 10);
+    const segsHtml = brk.map((b) => {
+      const sv = metric === 'amount' ? b.amount : b.count;
+      const color = colors.get(b.key) || STATS_OTHER_COLOR;
+      const tip = `${statsShortTitleOf(b.key)} ${b.count}회 · ${moneyText(b.amount)}`;
+      return `<i style="flex:${Math.max(0.2, sv)} 1 0;background:${color}" title="${esc(tip)}"></i>`;
+    }).join('');
+    const chips = brk.map((b) => {
+      const color = colors.get(b.key) || STATS_OTHER_COLOR;
+      const short = statsShortTitleOf(b.key);
+      const tip = `${short} · ${b.count}회 · ${moneyText(b.amount)}`;
+      return `<span class="stats-chip" style="--sc:${color}" title="${esc(tip)}"><span class="stats-chip-t">${esc(short)}</span><b>${b.count}</b></span>`;
+    }).join('');
+    let photo = '';
+    for (const b of brk) {
+      const show = statsShowByKey(b.key);
+      const p = show ? actorPhotoOf(show, a.name) : '';
+      if (p) { photo = p; break; }
+    }
+    const topColor = colors.get(brk[0] && brk[0].key) || STATS_OTHER_COLOR;
+    const initial = Array.from(String(a.name).trim())[0] || '?';
+    const avatar = photo
+      ? `<img src="${esc(photo)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
+      : `<i aria-hidden="true">${esc(initial)}</i>`;
+    const mainVal = metric === 'amount' ? moneyText(a.amount) : `${a.count}회`;
+    const subVal = metric === 'amount' ? `${a.count}회` : moneyText(a.amount);
+    return `<div class="stats-actor" data-stats-actor="${esc(a.name)}">
+        <span class="stats-rank${i < 3 ? ` r${i + 1}` : ''}">${i + 1}</span>
+        <span class="stats-avatar" style="--sc:${topColor}">${avatar}</span>
+        <div class="stats-actor-info">
+          <div class="stats-actor-top">
+            <b class="stats-name">${esc(a.name)}</b>
+            <span class="stats-actor-val"><b class="stats-val${metric === 'amount' ? ' is-amount' : ''}">${esc(mainVal)}</b><small>${esc(subVal)}</small></span>
+          </div>
+          <div class="stats-stack-track" aria-hidden="true"><div class="stats-stack" style="width:${ratio}%">${segsHtml}</div></div>
+          <div class="stats-chips">${chips}</div>
+        </div>
+      </div>`;
+  }).join('');
+  return `<div class="stats-legend" aria-label="작품 컬러 범례">${legend}</div>
+    <div class="stats-list-head">
+      <b class="stats-list-title">순위 · 배우별 ${metricLabel}</b>
+      <span class="stats-list-note">전체 ${sortedActors.length}명</span>
+    </div>
+    <div class="stats-actors">${rows}</div>
+    <p class="stats-tip">같은 회차 <b>캐스트</b> 기준 자동 집계 · 금액은 회차 티켓가 기준(출연 인원수로 나누지 않아요)</p>`;
+}
+
+function statsSummaryHTML(model, subject) {
+  const thirdLabel = subject === 'actor' ? '만난 배우' : '관람 작품';
+  const thirdVal = subject === 'actor' ? model.actors.size : model.works.size;
+  const thirdUnit = subject === 'actor' ? '명' : '편';
+  return `<div class="stat-box">
+      <div class="stat-label">총 관람</div>
+      <div class="stat-val">${model.totalCount}<small>회</small></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">총 지출</div>
+      <div class="stat-val" title="${esc(moneyText(model.totalAmount))}">${esc(moneyText(model.totalAmount))}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">${thirdLabel}</div>
+      <div class="stat-val">${thirdVal}<small>${thirdUnit}</small></div>
+    </div>`;
+}
+
+function statsPeriodMenuHTML(ui) {
+  const b = statsPeriodBuckets();
+  const list = ui.periodMode === 'year' ? b.years : b.months;
+  if (!list.length) return '<p class="stats-period-empty">실관람 기록이 있는 기간이 없어요.</p>';
+  const curKey = statsPeriodKey(ui);
+  return list.map((it) => {
+    const on = it.key === curKey;
+    const label = statsPeriodLabelKey(ui.periodMode, it.key);
+    return `<button type="button" class="stats-period-opt${on ? ' is-on' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-stats-period="${esc(it.key)}"><span>${esc(label)}</span><small>${it.n}회</small></button>`;
+  }).join('');
+}
+
+function renderStatsPanel() {
+  if (!els.statsCard) return;
+  const ui = statsUiState();
+  statsEnsurePeriod(ui);
+  const mode = ui.periodMode;
+  const pKey = statsPeriodKey(ui);
+
+  if (els.statsPeriodMode) {
+    $$('[data-stats-periodmode]', els.statsPeriodMode).forEach((btn) => {
+      const on = btn.dataset.statsPeriodmode === mode;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  if (els.statsMetric) {
+    $$('[data-stats-metric]', els.statsMetric).forEach((btn) => {
+      const on = btn.dataset.statsMetric === ui.metric;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  if (els.statsSubject) {
+    $$('[data-stats-subject]', els.statsSubject).forEach((btn) => {
+      const on = btn.dataset.statsSubject === ui.subject;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  if (els.statsPeriodLabel) els.statsPeriodLabel.textContent = statsPeriodLabelKey(mode, pKey);
+  if (els.statsPeriodBtn) els.statsPeriodBtn.setAttribute('aria-expanded', ui.menuOpen ? 'true' : 'false');
+
+  const bd = statsStepBounds(ui);
+  if (ui.periodMode === 'year') {
+    const y = Number(ui.year) || Number(bd.hi);
+    if (els.statsPrev) els.statsPrev.disabled = y <= bd.lo;
+    if (els.statsNext) els.statsNext.disabled = y >= bd.hi;
+  } else {
+    if (els.statsPrev) els.statsPrev.disabled = pKey <= bd.lo;
+    if (els.statsNext) els.statsNext.disabled = pKey >= bd.hi;
+  }
+  if (els.statsPeriodMenu) {
+    els.statsPeriodMenu.hidden = !ui.menuOpen;
+    els.statsPeriodMenu.innerHTML = ui.menuOpen ? statsPeriodMenuHTML(ui) : '';
+  }
+
+  const model = statsModelFor(mode, pKey);
+  if (els.statsSummary) els.statsSummary.innerHTML = statsSummaryHTML(model, ui.subject);
+  const body = els.statsBody;
+  if (!body) return;
+  if (!model.totalCount) {
+    body.innerHTML = `<div class="empty-inline">${esc(statsPeriodLabelKey(mode, pKey))}에는 실관람 기록이 없어요.<br>다른 기간을 골라 보세요.</div>`;
+    if (els.statsFoot) els.statsFoot.textContent = '';
+    return;
+  }
+  const colors = statsColorMap(model, ui.metric);
+  const sortedWorks = statsSortedWorks(model, ui.metric);
+  if (ui.subject === 'actor') {
+    const sortedActors = statsSortedActors(model, ui.metric);
+    if (!sortedActors.length) {
+      body.innerHTML = '<div class="empty-inline">이 기간 기록에는 회차 <b>출연진</b> 정보가 없어요.<br>공연정보에서 회차 출연진을 채우면 배우별 통계를 볼 수 있어요.</div>';
+    } else {
+      body.innerHTML = statsActorsBodyHTML(model, sortedActors, sortedWorks, ui.metric, colors);
+    }
+  } else {
+    body.innerHTML = statsWorksBodyHTML(model, sortedWorks, ui.metric, colors);
+  }
+  if (els.statsFoot) els.statsFoot.textContent = '양도·관람 예정은 빼고 실관람·실결제 기준으로 집계했어요.';
+}
+
+function statsSetPeriodMode(mode) {
+  const ui = statsUiState();
+  const next = mode === 'year' ? 'year' : 'month';
+  ui.menuOpen = false;
+  if (ui.periodMode !== next) {
+    ui.periodMode = next;
+    const b = statsPeriodBuckets();
+    if (next === 'year') {
+      ui.year = ui.month.slice(0, 4);
+    } else if (ui.month.slice(0, 4) !== ui.year) {
+      const inYear = b.months.find((m) => m.key.slice(0, 4) === ui.year);
+      ui.month = inYear ? inYear.key : `${ui.year}-12`;
+    }
+  }
+  renderStatsPanel();
+}
+
+function statsStepPeriod(delta) {
+  const ui = statsUiState();
+  statsEnsurePeriod(ui);
+  ui.menuOpen = false;
+  const bd = statsStepBounds(ui);
+  if (ui.periodMode === 'year') {
+    const y = Math.min(Number(bd.hi), Math.max(Number(bd.lo), Number(ui.year) + delta));
+    if (String(y) === String(ui.year)) { renderStatsPanel(); return; }
+    ui.year = String(y);
+  } else {
+    let m = statsShiftMonthKey(ui.month, delta);
+    if (m < bd.lo) m = bd.lo;
+    if (m > bd.hi) m = bd.hi;
+    if (m === ui.month) { renderStatsPanel(); return; }
+    ui.month = m;
+    ui.year = m.slice(0, 4);
+  }
+  renderStatsPanel();
+}
+
+function statsPickPeriod(key) {
+  const ui = statsUiState();
+  if (!key) return;
+  if (ui.periodMode === 'year') {
+    if (!/^\d{4}$/.test(key)) return;
+    ui.year = key;
+  } else {
+    if (!/^\d{4}-\d{2}$/.test(key)) return;
+    ui.month = key;
+    ui.year = key.slice(0, 4);
+  }
+  ui.menuOpen = false;
+  renderStatsPanel();
+}
+
+/* 작품 카드 탭 → 그 작품의 좌석표 정산 탭으로 바로 이동 */
+function statsOpenSeatForShow(key) {
+  if (!key) return;
+  const has = showsWithSeats().some((s) => s.key === key);
+  state.seatShow = key;
+  state.settleView = 'seat';
+  applySettleView();
+  renderSeatSection();
+  if (els.seatMap) centerSeatScrollViews(els.seatMap);
+  if (!has) toast('이 작품은 좌석이 적힌 기록이 없어 좌석표에는 다른 작품이 보여요.', '💺');
+  const tabBar = $('#settleSubTabs');
+  if (tabBar && tabBar.scrollIntoView) tabBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function bindStatsPanel() {
+  const card = els.statsCard || $('#statsCard');
+  if (!card || card.dataset.statsWired) return;
+  card.dataset.statsWired = '1';
+  card.addEventListener('click', (ev) => {
+    const ui = statsUiState();
+    const pm = ev.target.closest('[data-stats-periodmode]');
+    if (pm) { statsSetPeriodMode(pm.dataset.statsPeriodmode); return; }
+    const mt = ev.target.closest('[data-stats-metric]');
+    if (mt) {
+      ui.metric = mt.dataset.statsMetric === 'amount' ? 'amount' : 'count';
+      ui.menuOpen = false;
+      renderStatsPanel();
+      return;
+    }
+    const sj = ev.target.closest('[data-stats-subject]');
+    if (sj) {
+      ui.subject = sj.dataset.statsSubject === 'actor' ? 'actor' : 'show';
+      ui.menuOpen = false;
+      renderStatsPanel();
+      return;
+    }
+    if (ev.target.closest('#statsPrev')) { statsStepPeriod(-1); return; }
+    if (ev.target.closest('#statsNext')) { statsStepPeriod(1); return; }
+    if (ev.target.closest('#statsPeriodBtn')) { ui.menuOpen = !ui.menuOpen; renderStatsPanel(); return; }
+    const opt = ev.target.closest('[data-stats-period]');
+    if (opt) { statsPickPeriod(opt.dataset.statsPeriod); return; }
+    const work = ev.target.closest('[data-stats-show]');
+    if (work) { statsOpenSeatForShow(work.dataset.statsShow); return; }
+  });
+  document.addEventListener('click', (ev) => {
+    if (!state.statsUi || !state.statsUi.menuOpen) return;
+    if (ev.target && ev.target.closest && ev.target.closest('#statsStepper')) return;
+    state.statsUi.menuOpen = false;
+    if (state.tab === 'seats' && state.settleView === 'stats') renderStatsPanel();
+  });
+}
+
+function settleViewOf(view) {
+  return view === 'expense' ? 'expense' : view === 'stats' ? 'stats' : 'seat';
+}
+
+/* v3 · 67차 — 활성 서브 탭에 필요한 영역만 렌더한다(숨은 좌석표·지출·통계는 다시 그리지 않음) */
+function renderExpenseView() {
   renderExpenseFilters();
   const set = expenseSet();
   renderExpenseSummary(set);
   renderExpenseByShow(set);
   renderExpenseByTicket(set);
   renderExpenseList(set);
-  renderSeatSection();
-  if (state.tab === 'seats') renderSettlePNG();
+}
+
+function renderSettleView(view) {
+  const v = settleViewOf(view);
+  if (v === 'expense') renderExpenseView();
+  else if (v === 'stats') renderStatsPanel();
+  else renderSeatSection();
+}
+
+function renderSeatPanel() {
+  renderSettleView(state.settleView);
+}
+
+/* 서브 탭 전환 — 패널을 보인 뒤 그 탭만 새로 그린다(PNG 는 미리보기·저장·공유 때 지연 생성) */
+function setSettleView(view) {
+  state.settleView = settleViewOf(view);
+  applySettleView();
+  if (state.tab === 'seats') {
+    renderSettleView(state.settleView);
+    if (state.settleView === 'seat' && els.seatMap) centerSeatScrollViews(els.seatMap);
+  }
 }
 
 /* ── 🤝 양도·양수·나눔 탭 ────────────────────────────────────────── */
@@ -21661,8 +22368,10 @@ function transferExpenseNote(rec) {
 /* ── 탭 ───────────────────────────────────────────────────────────── */
 /* 42차 — 좌석표·지출 패널 안의 2차 탭 표시. 구 버전처럼 [좌석표 정산]이 기본이고
    지출은 그 두 번째 탭이다. */
+/* 42차 — 좌석표·지출 패널 안의 2차 탭 표시(좌석표 정산 · 지출 정산 · v3 · 67차 통계).
+   활성 탭에 맞는 패널만 보이고, 렌더는 renderSettleView(setSettleView)가 맡는다. */
 function applySettleView() {
-  const view = state.settleView === 'expense' ? 'expense' : 'seat';
+  const view = settleViewOf(state.settleView);
   state.settleView = view;
   $$('#settleSubTabs [data-settleview]').forEach((btn) => {
     const on = btn.dataset.settleview === view;
@@ -23629,11 +24338,13 @@ function bindEvents() {
     settleTabs.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-settleview]');
       if (!btn) return;
-      const view = btn.dataset.settleview === 'expense' ? 'expense' : 'seat';
-      state.settleView = view;
-      applySettleView();
+      const view = settleViewOf(btn.dataset.settleview);
+      if (view === state.settleView) return;
+      setSettleView(view);
     });
   }
+  /* v3 · 67차 — [통계] 서브 탭 조작(기간 모드·스테퍼·정렬·대상·작품 → 좌석표 이동) */
+  bindStatsPanel();
   applySettleView();
 
   els.calGrid.addEventListener('click', (ev) => {
@@ -23732,8 +24443,7 @@ function bindEvents() {
       renderSeatSection();
       const on = els.seatWorkTabs.querySelector('.seat-work-tab.is-on');
       if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
-      /* 43차 — 고른 작품 하나로 배우별 관람·좌석 정산표도 함께 다시 그린다 */
-      if (state.tab === 'seats') renderSettlePNG();
+      /* v3 · 67차 — 정산표 PNG 는 자동으로 다시 그리지 않는다(미리보기·저장·공유 때 지연 생성) */
     });
   }
   /* 48차 — 제목 줄 [예매처별] [등급별] → 해당 공식 좌석배치도 / 공용 극장 좌석배치도 */
@@ -23941,6 +24651,27 @@ window.YMB = {
   seatMapHTML,
   seatVisitInfo,
   renderSettlePNG,
+  /* v3 · 67차 — [통계] 서브 탭 · 지연 PNG (검증용 손잡이) */
+  renderStatsPanel,
+  statsModelFor,
+  statsPeriodBuckets,
+  statsColorMap,
+  statsSortedWorks,
+  statsSortedActors,
+  statsShortTitleOf,
+  statsCompactWon,
+  statsCache,
+  statsUiState,
+  statsSetPeriodMode,
+  statsStepPeriod,
+  statsPickPeriod,
+  statsOpenSeatForShow,
+  STATS_COLORS,
+  STATS_OTHER_COLOR,
+  ensureSettlePNG,
+  settlePngKey,
+  setSettleView,
+  settleViewOf,
   savePng,
   shares: { seatKeysFor, layoutForVenue, layoutIndex, gridSeats, curvedSeats, seatLabel },
   /* 31차 — 정식 예매처 필터 */

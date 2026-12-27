@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv3-v66">
+<link rel="stylesheet" href="./css/app.css?v=ymv3-v67">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -154,11 +154,12 @@
         <span class="pill">좌석표 · 배우별 관람 · 지출 정산</span>
       </div>
 
-      <!-- 42차 — 구 버전과 같은 2차 탭: [좌석표 정산](기본) / [지출 정산].
+      <!-- 42차 — 구 버전과 같은 2차 탭: [좌석표 정산](기본) / [지출 정산]. v3 · 67차 — [통계] 세 번째 탭.
            좌석표가 먼저 오고, 배우별 관람·좌석 정산표가 그 아래에 붙는다. -->
       <nav class="settle-sub-tabs" id="settleSubTabs" role="tablist" aria-label="좌석표·지출 정산 보기">
         <button type="button" class="settle-sub-tab is-on" data-settleview="seat" role="tab" aria-selected="true">좌석표 정산</button>
         <button type="button" class="settle-sub-tab" data-settleview="expense" role="tab" aria-selected="false">지출 정산</button>
+        <button type="button" class="settle-sub-tab" data-settleview="stats" role="tab" aria-selected="false">통계</button>
       </nav>
 
       <!-- 48차 — 구 버전(#seatmapCard · #actorCard) 레이아웃으로 이식.
@@ -221,6 +222,42 @@
           </div>
 
           <div class="ledger-list" id="expenseList"></div>
+        </div>
+      </div>
+
+      <!-- v3 · 67차 — [통계] 서브 탭: 월별/연별 × 다관람/고지출 × 작품별/배우별 (서버 호출 0 · 메모리 즉시 집계) -->
+      <div class="settle-view" data-settleview-panel="stats" hidden>
+        <div class="exp-card stats-card" id="statsCard">
+          <div class="stats-controls">
+            <div class="stats-row">
+              <div class="stats-seg" id="statsPeriodMode" role="group" aria-label="기간 단위">
+                <button type="button" class="stats-seg-btn is-on" data-stats-periodmode="month" aria-pressed="true">월별</button>
+                <button type="button" class="stats-seg-btn" data-stats-periodmode="year" aria-pressed="false">연별</button>
+              </div>
+              <div class="stats-stepper" id="statsStepper">
+                <button type="button" class="stats-step-btn" id="statsPrev" aria-label="이전 기간">‹</button>
+                <button type="button" class="stats-period-btn" id="statsPeriodBtn" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="statsPeriodLabel">2026년 12월</span><i class="stats-caret" aria-hidden="true">▾</i>
+                </button>
+                <button type="button" class="stats-step-btn" id="statsNext" aria-label="다음 기간">›</button>
+                <div class="stats-period-menu" id="statsPeriodMenu" role="listbox" aria-label="기록 있는 기간" hidden></div>
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stats-seg stats-seg-accent" id="statsMetric" role="group" aria-label="정렬 기준">
+                <button type="button" class="stats-seg-btn is-on" data-stats-metric="count" aria-pressed="true">다관람순</button>
+                <button type="button" class="stats-seg-btn" data-stats-metric="amount" aria-pressed="false">고지출순</button>
+              </div>
+              <div class="stats-seg stats-seg-pill" id="statsSubject" role="group" aria-label="집계 대상">
+                <button type="button" class="stats-seg-btn is-on" data-stats-subject="show" aria-pressed="true">작품별</button>
+                <button type="button" class="stats-seg-btn" data-stats-subject="actor" aria-pressed="false">배우별</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-grid stats-summary" id="statsSummary"></div>
+          <div class="stats-body" id="statsBody"></div>
+          <p class="stats-foot" id="statsFoot"></p>
         </div>
       </div>
     </section>
@@ -347,7 +384,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 66차 수정</span>
+    <span>연뮤 정산판 v3 · 67차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -466,7 +503,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv3-v66"></script>
+<script type="module" src="./js/app.js?v=ymv3-v67"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).
