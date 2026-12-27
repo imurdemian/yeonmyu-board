@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 77차 — 🔗 〈앨런 튜링〉 스페셜 커튼콜 이벤트 원문 링크 교체: ev-al-curtain2(스페셜 커튼콜 — 장면 시연 · 2027-01-19~01-24) url·sourceUrl을 예매처(NOL 26014988) → 공식 X @HJCULTURE 2차 티켓오픈 안내 게시물(2026-12-03 · 이미지 5/8 EVENT 판독: 스페셜 커튼콜 위크 1/19(화)~1/24(일)·공연 종료 후 진행·플래시/보조광 없이 사진·영상 촬영 가능) https://x.com/HJCULTURE/status/2128386353880817878 로 교체 · notice-index 재생성 · catalog/shows.json·catalog/notice-index.json·index.html·sw.js 수정 · sw ymv3-v77
    v3 · 76차 — 📘 정식 웹앱 안내·FAQ 페이지(guide.html) 신규: 실제 앱(5b53416) 화면을 가상 데이터(태하·예하)로 캡처한 샘플 이미지 + 번호/화살표 콜아웃 도식(assets/guide/*.webp 15장)으로 핵심 기능 6종·기종별 3단계 설치·업데이트·백업·FAQ 6문항 구성 · sw fetch: guide.html 내비게이션은 자기 경로 캐시로 처리(index.html 캐시 덮어쓰기 방지) · index.html 푸터 v3 · 76차 수정 · ?v=ymv3-v76 · sw ymv3-v76
    v3 · 75차 — 📊 [통계] 순위 목록 기본 10등까지 + [더보기 (N개 더)] / [접기]: 작품별·배우별 × 다관람·지출액 × 월별·연별 모든 순위 리스트(STATS_RANK_LIMIT 10) · 10등 초과 항목이 있을 때만 버튼 노출(없으면 숨김) · 펼침 상태는 조건 키(기간 단위·기간·정렬·대상)에 묶어 필터·탭·기간이 바뀌면 자동으로 다시 10등까지 접힘 · 도넛·비중·막대 비율·범례·개수 표시(전체 N편/N명)는 전체 기준 유지 · 작품 카드 탭 → 좌석표 정산 이동·배우 칩·좌석표 정산 PNG 지연 생성 무변경 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v75
    v3 · 74차 — 🔄 새로고침 버튼 수정: 일정 메인(#btnSyncMain)·시야 후기 메인(#btnSightRefresh) 바탕을 btn soft로 복구(72차 파란 배지 refresh-blue·흰 원 칩 제거) · 🔄 이모지 대신 인라인 SVG 양방향 화살표(stroke=currentColor · var(--accent) 파란색 · 배지 19px · 시야 15px) · is-busy 회전(sp-refresh-spin) SVG 대응 · [통계] 메뉴명 고지출 → 지출액(index.html 버튼 + js/app.js 순위 제목) · css/app.css·index.html·js/app.js·sw.js 4개만 수정 · sw ymv3-v74
@@ -58,7 +59,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v76';
+const CACHE_VERSION = 'ymv3-v77';
 const CORE_ASSETS = [
   './',
   './index.html',
