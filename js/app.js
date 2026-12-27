@@ -460,6 +460,8 @@ const state = {
   /* v3 · 67차 — [통계] 서브 탭 상태: 기간 단위(month|year) · 기간 키 · 정렬(count|amount) · 대상(show|actor) */
   statsUi: { periodMode: 'month', month: '', year: '', metric: 'count', subject: 'show', menuOpen: false },
   seatShow: null,
+  /* v3 · 68차 — 좌석표 상단 작품 선택 개편: [더보기 ▾] 패널 · 종료된 공연 추억함 상태 */
+  seatUi: { moreOpen: false, morePage: 1, endedOpen: false, endedYearOpen: false, endedYear: null, endedMonth: null, endedSort: 'desc', endedPage: 1 },
   png: null,
   pngKey: '',           /* v3 · 67차 — 지연 생성한 정산표 PNG 가 어느 조건의 결과인지 */
   pending: { receipt: null, seat: null },
@@ -552,6 +554,10 @@ const els = {
   statsBody: $('#statsBody'),
   statsFoot: $('#statsFoot'),
   seatWorkTabs: $('#seatWorkTabs'),
+  /* v3 · 68차 — [더보기 ▾] 펼침 패널 · [종료된 공연 모아보기 (N)] 추억함 */
+  seatMorePanel: $('#seatMorePanel'),
+  seatEndedBtn: $('#seatEndedBtn'),
+  seatEndedPanel: $('#seatEndedPanel'),
   btnSeatmapVendor: $('#btnSeatmapVendor'),
   btnSeatmapGrade: $('#btnSeatmapGrade'),
   seatMapTitle: $('#seatMapTitle'),
@@ -19765,23 +19771,364 @@ function showsWithSeats() {
   return Array.from(map.values()).sort((a, b) => b.count - a.count);
 }
 
-/* 48차 — 작품 선택을 드롭다운 대신 구 버전처럼 가로 탭/칩(#seatWorkTabs)으로 */
-function renderSeatWorkTabs(shows) {
+/* ── v3 · 68차 — 좌석표 상단 작품 선택 개편 ──────────────────────────
+   · 기본 슬라이딩 바(#seatWorkTabs · 기존 .seat-work-tabs 스타일 그대로):
+     ★ 즐겨찾기(favoriteShowIds) 공연중·예정 작품만 최근 관람순으로. 즐겨찾기한
+     공연중·예정 좌석 작품이 0편이면 최근 관람한 공연중·예정 작품 상위 2편을 보여
+     빈 화면을 막는다. 같은 트랙 맨 끝에 [더보기 ▾] (나머지 작품이 1편 이상일 때만).
+   · [더보기 ▾] 패널: 나머지 공연중·예정 작품을 최근 관람순으로 5편씩 페이지네이션.
+     작품을 고르면 좌석표를 바꾸고 패널을 닫는다. 열려 있을 때만 DOM 을 그린다(Lazy).
+   · [종료된 공연 모아보기 (N)] → '종료된 공연 추억함': ‹ YYYY년 ▾ › 연도 키 +
+     12개월 4줄(3개×4) 둥근 박스 → 월 클릭 시 최신순 ↓ ↔ 오래된순 ↑ · 5편 초과 시
+     페이지네이션 · 작품 탭 시 좌석표 즉시 전환. '폐막' 대신 따뜻한 표현만 쓴다.
+   · 상태 판별: periodEnd < 오늘(Asia/Seoul) 또는 kopisState === '공연완료' → 종료된 공연.
+   · 결과는 state.records 참조·개수 + state.shows 참조 + 즐겨찾기 + 오늘 날짜 캐시.
+     기존 v3 · 67차 [통계] 탭 · 활성 서브 탭만 렌더 · PNG 지연 생성은 그대로다. */
+const SEAT_PICKER_PAGE = 5;
+const seatPickerCache = { recordsRef: null, recordsLen: -1, showsRef: null, favSig: '', today: '', model: null };
+
+function seatPickerUi() {
+  if (!state.seatUi || typeof state.seatUi !== 'object') {
+    state.seatUi = { moreOpen: false, morePage: 1, endedOpen: false, endedYearOpen: false, endedYear: null, endedMonth: null, endedSort: 'desc', endedPage: 1 };
+  }
+  const ui = state.seatUi;
+  if (!Number.isInteger(ui.morePage) || ui.morePage < 1) ui.morePage = 1;
+  if (!Number.isInteger(ui.endedPage) || ui.endedPage < 1) ui.endedPage = 1;
+  if (ui.endedSort !== 'asc') ui.endedSort = 'desc';
+  ui.moreOpen = !!ui.moreOpen;
+  ui.endedOpen = !!ui.endedOpen;
+  ui.endedYearOpen = !!ui.endedYearOpen;
+  if (ui.endedYear != null) ui.endedYear = String(ui.endedYear);
+  if (ui.endedMonth != null) {
+    const m = Number(ui.endedMonth);
+    ui.endedMonth = (Number.isInteger(m) && m >= 1 && m <= 12) ? m : null;
+  }
+  return ui;
+}
+
+/* 작품이 종료된 공연인가 — periodEnd 가 오늘보다 앞서거나 kopisState === '공연완료' */
+function seatShowEndedOf(show, today) {
+  const periodEnd = String((show && show.periodEnd) || '').trim().slice(0, 10);
+  const ended = (!!periodEnd && periodEnd < today) || String((show && show.kopisState) || '') === '공연완료';
+  return { ended, periodEnd };
+}
+
+/* 최근 관람순 — 이미 본 작품 먼저(최근 본 회차 내림차순) → 예정만 있는 작품(가까운 회차
+   오름차순 · 129차 myShowSortPick 과 같은 기준) → 좌석 수 내림차순 → 제목 가나다순 */
+function seatPickerSortModel(a, b) {
+  if (a.seen !== b.seen) return a.seen ? -1 : 1;
+  const cmp = a.seen
+    ? String(b.lastKey).localeCompare(String(a.lastKey))
+    : String(a.lastKey).localeCompare(String(b.lastKey));
+  if (cmp) return cmp;
+  if (b.count !== a.count) return b.count - a.count;
+  return compareKo(String(a.title || ''), String(b.title || ''));
+}
+
+function seatPickerModel() {
+  const recs = state.records || [];
+  const shows = state.shows || [];
+  const favIds = favoriteShowIds();
+  const favSig = favIds.join(',');
+  const today = todayISO();
+  const c = seatPickerCache;
+  if (c.model && c.recordsRef === recs && c.recordsLen === recs.length
+      && c.showsRef === shows && c.favSig === favSig && c.today === today) {
+    return c.model;
+  }
+  const byId = new Map();
+  for (const s of shows) { if (s && s.id) byId.set(s.id, s); }
+  const groups = new Map();
+  for (const rec of recs) {
+    if (!ownSeatTextOf(rec)) continue;
+    /* 47차 — 관람 예정 좌석도 작품 목록에 올린다(양도 give 는 내 자리가 아니다) */
+    const mine = rec.status === 'booked' || rec.status === 'planned'
+      || (rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share'));
+    if (!mine) continue;
+    const key = showKeyOf(rec);
+    let g = groups.get(key);
+    if (!g) { g = { key, title: rec.showTitle || '제목 없음', venue: rec.venue || '', count: 0, recs: [] }; groups.set(key, g); }
+    g.count += ownSeatCountOf(rec) || 1;
+    g.recs.push(rec);
+  }
+  const ongoing = [];
+  const ended = [];
+  const endedByMonth = new Map();
+  const endedByYear = new Map();
+  for (const g of groups.values()) {
+    const show = byId.get(g.key) || showFor(g.recs[0]) || null;
+    const title = (show && show.title) || g.title || '제목 없음';
+    const st = seatShowEndedOf(show, today);
+    const past = g.recs.filter(isShowTimeReached);
+    const future = g.recs.filter((r) => !isShowTimeReached(r));
+    let seen = false;
+    let lastKey = '';
+    if (past.length) {
+      seen = true;
+      lastKey = past.reduce((m, r) => { const k = myRecordSortKey(r); return k > m ? k : m; }, myRecordSortKey(past[0]));
+    } else if (future.length) {
+      lastKey = future.reduce((m, r) => { const k = myRecordSortKey(r); return (m === '' || k < m) ? k : m; }, '');
+    }
+    const item = {
+      key: g.key, title, venue: g.venue, count: g.count, show,
+      ended: st.ended, periodEnd: st.periodEnd,
+      endYear: st.periodEnd ? st.periodEnd.slice(0, 4) : '',
+      endMonth: st.periodEnd ? st.periodEnd.slice(5, 7) : '',
+      seen, lastKey, lastDate: lastKey ? lastKey.slice(0, 10) : '',
+    };
+    if (st.ended) {
+      /* 종료된 공연은 periodEnd 연·월 기준으로 묶는다(periodEnd 가 없으면 최근 회차 날짜) */
+      if (!item.endYear && item.lastDate) {
+        item.periodEnd = item.lastDate;
+        item.endYear = item.lastDate.slice(0, 4);
+        item.endMonth = item.lastDate.slice(5, 7);
+      }
+      ended.push(item);
+      if (item.endYear && item.endMonth) {
+        const mk = `${item.endYear}-${item.endMonth}`;
+        if (!endedByMonth.has(mk)) endedByMonth.set(mk, []);
+        endedByMonth.get(mk).push(item);
+        endedByYear.set(item.endYear, (endedByYear.get(item.endYear) || 0) + 1);
+      }
+    } else {
+      ongoing.push(item);
+    }
+  }
+  ongoing.sort(seatPickerSortModel);
+  ended.sort((a, b) => String(b.periodEnd || '').localeCompare(String(a.periodEnd || '')) || seatPickerSortModel(a, b));
+  const model = {
+    ongoing, ended, endedByMonth, endedByYear,
+    endedYears: Array.from(endedByYear.keys()).sort((a, b) => b.localeCompare(a)),
+    favSet: new Set(favIds), today,
+  };
+  c.recordsRef = recs;
+  c.recordsLen = recs.length;
+  c.showsRef = shows;
+  c.favSig = favSig;
+  c.today = today;
+  c.model = model;
+  return model;
+}
+
+/* 지금 그릴 기본 슬라이딩(즐겨찾기 최근 관람순 · 없으면 최근 관람 상위 2편)과
+   더보기 목록(나머지 공연중·예정), 지금 고른 작품(기본 슬라이딩에 없으면 pinned) */
+function seatPickerView() {
+  const model = seatPickerModel();
+  const ui = seatPickerUi();
+  const favOngoing = model.ongoing.filter((s) => model.favSet.has(s.key));
+  const base = favOngoing.length ? favOngoing : model.ongoing.slice(0, 2);
+  const baseKeys = new Set(base.map((s) => s.key));
+  const more = model.ongoing.filter((s) => !baseKeys.has(s.key));
+  const all = model.ongoing.concat(model.ended);
+  const current = all.find((s) => s.key === state.seatShow) || null;
+  const pinned = current && !baseKeys.has(current.key) ? current : null;
+  return { model, ui, base, more, all, current, pinned, favCount: favOngoing.length };
+}
+
+function seatWorkTabHTML(s, on) {
+  return `<button type="button" class="seat-work-tab${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-seatwork="${esc(s.key)}" title="${esc(s.title)}"><span class="swt-title">${esc(s.title)}</span><small>${s.count}석</small></button>`;
+}
+
+/* 목록 한 줄 오른쪽 문구 — 공연중은 `MM-DD 관람/예정 · N석`, 종료된 공연은 `MM-DD 막공 · N석` */
+function seatPickerMetaText(s) {
+  if (s.ended) {
+    const md = String(s.periodEnd || '').slice(5, 10);
+    return `${md ? `${md} 막공 · ` : ''}${s.count}석`;
+  }
+  const md = String(s.lastDate || '').slice(5, 10);
+  if (!md) return `${s.count}석`;
+  return `${md} ${s.seen ? '관람' : '예정'} · ${s.count}석`;
+}
+
+function seatPagerHTML(kind, page, pages) {
+  return `<div class="seat-pager" data-seat-pager="${kind}">
+      <button type="button" class="seat-pager-btn" data-seat-page="prev" data-seat-pager-kind="${kind}"${page <= 1 ? ' disabled' : ''} aria-label="이전 페이지">‹</button>
+      <span class="seat-pager-info">${page} / ${pages}</span>
+      <button type="button" class="seat-pager-btn" data-seat-page="next" data-seat-pager-kind="${kind}"${page >= pages ? ' disabled' : ''} aria-label="다음 페이지">›</button>
+    </div>`;
+}
+
+function seatPickRowHTML(s, on) {
+  return `<button type="button" class="seat-pick-row${on ? ' is-on' : ''}" data-seatwork="${esc(s.key)}"${on ? ' aria-current="true"' : ''}>
+      <span class="spr-title">${esc(s.title)}</span>
+      <span class="spr-meta">${on ? '<span class="spr-now">현재</span>' : ''}${esc(seatPickerMetaText(s))}</span>
+    </button>`;
+}
+
+/* [더보기 ▾] 펼침 패널 — 열려 있을 때만 DOM 을 그린다(5편 고정 · 6편 이상이면 ‹ 1 / 2 ›) */
+function renderSeatMorePanel(view) {
+  const panel = els.seatMorePanel;
+  if (!panel) return;
+  const { ui, more } = view;
+  const open = !!ui.moreOpen && more.length > 0;
+  if (!open) {
+    panel.hidden = true;
+    if (panel.innerHTML) panel.innerHTML = '';
+    return;
+  }
+  const total = more.length;
+  const pages = Math.max(1, Math.ceil(total / SEAT_PICKER_PAGE));
+  if (ui.morePage > pages) ui.morePage = pages;
+  const page = ui.morePage;
+  const start = (page - 1) * SEAT_PICKER_PAGE;
+  const rows = more.slice(start, start + SEAT_PICKER_PAGE);
+  const cur = state.seatShow;
+  panel.innerHTML = `<div class="seat-more-head">
+      <strong class="seat-more-title">공연 중인 다른 작품 · 최근 관람순</strong>
+      <span class="seat-more-total">총 ${total}편</span>
+    </div>
+    <div class="seat-pick-list">${rows.map((s) => seatPickRowHTML(s, s.key === cur)).join('')}</div>
+    ${pages > 1 ? seatPagerHTML('more', page, pages) : ''}`;
+  panel.hidden = false;
+  panel.dataset.page = String(page);
+  panel.dataset.pages = String(pages);
+}
+
+/* [종료된 공연 모아보기 (N)] 버튼 + '종료된 공연 추억함' 패널(열려 있을 때만 렌더) */
+function renderSeatEndedPanel(view) {
+  const btn = els.seatEndedBtn;
+  const panel = els.seatEndedPanel;
+  if (!btn || !panel) return;
+  const { model, ui } = view;
+  const total = model.ended.length;
+  if (total <= 0) {
+    ui.endedOpen = false;
+    ui.endedYearOpen = false;
+    ui.endedMonth = null;
+    btn.hidden = true;
+    btn.innerHTML = '';
+    panel.hidden = true;
+    if (panel.innerHTML) panel.innerHTML = '';
+    return;
+  }
+  const open = !!ui.endedOpen;
+  btn.hidden = false;
+  btn.innerHTML = `종료된 공연 모아보기 (${total})<span class="seb-caret" aria-hidden="true">${open ? '▴' : '▾'}</span>`;
+  btn.classList.toggle('is-open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (!open) {
+    panel.hidden = true;
+    if (panel.innerHTML) panel.innerHTML = '';
+    return;
+  }
+  const years = model.endedYears;
+  let year = ui.endedYear != null ? String(ui.endedYear) : '';
+  if (!years.includes(year)) {
+    const curYear = String(model.today || '').slice(0, 4);
+    year = years.includes(curYear) ? curYear : years[0];
+    ui.endedYear = year;
+  }
+  const idx = years.indexOf(year);
+  /* endedYears 는 내림차순 — 앞(idx-1)이 더 최근 연도, 뒤(idx+1)이 더 예전 연도 */
+  const newer = idx > 0 ? years[idx - 1] : '';
+  const older = idx >= 0 && idx < years.length - 1 ? years[idx + 1] : '';
+  const yearOpts = ui.endedYearOpen ? years.map((y) => {
+    const n = model.endedByYear.get(y) || 0;
+    const on = y === year;
+    return `<button type="button" class="tp-year-opt${on ? ' is-on' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-sep-year="${esc(y)}"><span class="tp-yo-year">${esc(y)}년</span><span class="tp-yo-cnt">${n}편</span></button>`;
+  }).join('') : '';
+  let monthsHTML = '';
+  for (let m = 1; m <= 12; m += 1) {
+    const mk = `${year}-${pad2(m)}`;
+    const n = (model.endedByMonth.get(mk) || []).length;
+    const sel = ui.endedMonth === m;
+    monthsHTML += `<button type="button" class="tp-month sep-month-box${n ? ' has-rec' : ''}${sel ? ' is-sel' : ''}" data-sep-month="${m}"${n ? '' : ' disabled'} aria-pressed="${sel ? 'true' : 'false'}" aria-label="${m}월 종료된 공연 ${n ? `${n}편` : '없음'}">
+        <span class="tp-month-label">${m}월</span>
+        <span class="tp-month-count">${n ? `${n}편` : '-'}</span>
+      </button>`;
+  }
+  let monthHTML = '';
+  if (ui.endedMonth) {
+    const m = ui.endedMonth;
+    const mk = `${year}-${pad2(m)}`;
+    const list = (model.endedByMonth.get(mk) || []).slice();
+    const dir = ui.endedSort === 'asc' ? 'asc' : 'desc';
+    list.sort((a, b) => {
+      const c = String(a.periodEnd || '').localeCompare(String(b.periodEnd || ''));
+      return (dir === 'asc' ? c : -c) || compareKo(String(a.title || ''), String(b.title || ''));
+    });
+    const pages = Math.max(1, Math.ceil(list.length / SEAT_PICKER_PAGE));
+    if (ui.endedPage > pages) ui.endedPage = pages;
+    const page = ui.endedPage;
+    const start = (page - 1) * SEAT_PICKER_PAGE;
+    const rows = list.slice(start, start + SEAT_PICKER_PAGE);
+    monthHTML = `<div class="sep-month" id="sepMonth" data-page="${page}" data-pages="${pages}">
+        <div class="sep-month-head">
+          <button type="button" class="tp-back" id="sepMonthBack">‹ 월 선택</button>
+          <strong class="sep-month-title">${year}년 ${m}월 종료된 공연 · ${list.length}편</strong>
+          <button type="button" class="tp-sort" id="sepSortBtn" aria-label="${dir === 'desc' ? '현재 최신순 — 눌러서 오래된순으로 바꾸기' : '현재 오래된순 — 눌러서 최신순으로 바꾸기'}">${dir === 'desc' ? '최신순 ↓' : '오래된순 ↑'}</button>
+        </div>
+        <div class="seat-pick-list">${rows.map((s) => seatPickRowHTML(s, s.key === state.seatShow)).join('')}</div>
+        ${pages > 1 ? seatPagerHTML('ended', page, pages) : ''}
+      </div>`;
+  }
+  panel.innerHTML = `<div class="sep-head">
+      <h3 class="sep-title">종료된 공연 추억함</h3>
+      <button type="button" class="sep-close" id="seatEndedClose">닫기</button>
+    </div>
+    <div class="sep-yearbar">
+      <button type="button" class="tp-year-arrow" id="sepYearPrev" aria-label="더 예전 연도"${older ? '' : ' disabled'}>‹</button>
+      <button type="button" class="tp-year-center" id="sepYearCenter" aria-haspopup="listbox" aria-expanded="${ui.endedYearOpen ? 'true' : 'false'}">${esc(year)}년 <span class="tp-yc-caret" aria-hidden="true">▾</span></button>
+      <button type="button" class="tp-year-arrow" id="sepYearNext" aria-label="더 최근 연도"${newer ? '' : ' disabled'}>›</button>
+      <div class="tp-years" id="sepYears" role="listbox" aria-label="연도 선택"${ui.endedYearOpen ? '' : ' hidden'}>${yearOpts}</div>
+    </div>
+    <div class="sep-months" id="sepGrid">${monthsHTML}</div>
+    ${monthHTML}`;
+  panel.hidden = false;
+  panel.dataset.year = year;
+}
+
+/* 48차 — 작품 선택을 드롭다운 대신 구 버전처럼 가로 탭/칩(#seatWorkTabs)으로.
+   v3 · 68차 — 기본 슬라이딩(즐겨찾기 최근 관람순 · 없으면 최근 관람 상위 2편) + 맨 끝 [더보기 ▾] */
+function renderSeatWorkTabs() {
   if (!els.seatWorkTabs) return;
-  if (!shows.length) {
+  const view = seatPickerView();
+  const { model, ui, base, more } = view;
+  const all = view.all;
+  if (!all.length) {
     els.seatWorkTabs.innerHTML = '';
     els.seatWorkTabs.hidden = true;
     state.seatShow = null;
+    renderSeatMorePanel(view);
+    renderSeatEndedPanel(view);
     return;
   }
   els.seatWorkTabs.hidden = false;
-  if (!shows.some((s) => s.key === state.seatShow)) state.seatShow = shows[0].key;
-  els.seatWorkTabs.innerHTML = shows
-    .map((s) => {
-      const on = s.key === state.seatShow;
-      return `<button type="button" class="seat-work-tab${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-seatwork="${esc(s.key)}" title="${esc(s.title)}"><span class="swt-title">${esc(s.title)}</span><small>${s.count}석</small></button>`;
-    })
-    .join('');
+  if (!view.current) {
+    state.seatShow = (base[0] || model.ongoing[0] || model.ended[0]).key;
+  }
+  /* 기본 슬라이딩에 없는 작품(더보기·종료된 공연·통계에서 고른 작품)은 맨 앞에 임시로 보여 준다 */
+  const list = view.pinned ? [view.pinned].concat(base) : base;
+  let html = list.map((s) => seatWorkTabHTML(s, s.key === state.seatShow)).join('');
+  if (more.length) {
+    html += `<button type="button" class="seat-work-tab seat-work-more${ui.moreOpen ? ' is-open' : ''}" data-seat-more="1" aria-expanded="${ui.moreOpen ? 'true' : 'false'}" aria-controls="seatMorePanel" title="다른 공연 작품 더보기"><span class="swt-title">더보기</span><span class="swt-caret" aria-hidden="true">▾</span></button>`;
+  }
+  els.seatWorkTabs.innerHTML = html;
+  renderSeatMorePanel(view);
+  renderSeatEndedPanel(view);
+}
+
+/* 패널만 다시 그릴 때(페이지 넘김 등) 슬라이딩 바 스크롤 위치를 지켜 준다 */
+function renderSeatPickerOnly() {
+  const tabs = els.seatWorkTabs;
+  const sl = tabs ? tabs.scrollLeft : 0;
+  renderSeatWorkTabs();
+  if (tabs && tabs.scrollLeft !== sl) tabs.scrollLeft = sl;
+}
+
+/* 패널·슬라이딩에서 작품 선택 → 좌석표 갱신 · 패널 자동 닫힘 · 고른 탭이 보이게 */
+function selectSeatShowFromPicker(key) {
+  if (!key) return;
+  state.seatShow = key;
+  const ui = seatPickerUi();
+  ui.moreOpen = false;
+  ui.endedOpen = false;
+  ui.endedYearOpen = false;
+  ui.endedMonth = null;
+  ui.endedPage = 1;
+  renderSeatSection();
+  const on = els.seatWorkTabs && els.seatWorkTabs.querySelector('.seat-work-tab.is-on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 
 /* 작품 키(showId 또는 제목 키)로 공연 객체를 찾는다 — 기록에만 있는 작품도 공용 DB로 이어 찾음 */
@@ -20386,8 +20733,7 @@ function renderSeatLegend(layout, marks) {
 }
 
 function renderSeatSection() {
-  const shows = showsWithSeats();
-  renderSeatWorkTabs(shows);
+  renderSeatWorkTabs();
   /* v3 · 67차 — 조건(작품·기간·기록)이 바뀌면 만들어 둔 정산표 PNG 를 버린다(버튼을 누를 때 다시 생성) */
   syncPngState();
   if (!state.seatShow) {
@@ -24434,16 +24780,99 @@ function bindEvents() {
       renderSeatPanel();
     });
   }
-  /* 48차 — 작품 가로 탭(#seatWorkTabs) 한 번의 탭으로 작품 전환 */
+  /* 48차 — 작품 가로 탭(#seatWorkTabs) 한 번의 탭으로 작품 전환
+     v3 · 68차 — 맨 끝 [더보기 ▾] 알약은 펼침 패널 열기/닫기, 패널의 작품 줄도 같은 위임으로 받는다 */
   if (els.seatWorkTabs) {
     els.seatWorkTabs.addEventListener('click', (ev) => {
+      const moreBtn = ev.target.closest('[data-seat-more]');
+      if (moreBtn) {
+        const ui = seatPickerUi();
+        ui.moreOpen = !ui.moreOpen;
+        if (ui.moreOpen) { ui.endedOpen = false; ui.endedYearOpen = false; }
+        renderSeatPickerOnly();
+        return;
+      }
       const btn = ev.target.closest('[data-seatwork]');
-      if (!btn || btn.dataset.seatwork === state.seatShow) return;
-      state.seatShow = btn.dataset.seatwork;
-      renderSeatSection();
-      const on = els.seatWorkTabs.querySelector('.seat-work-tab.is-on');
-      if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+      if (!btn) return;
+      if (btn.dataset.seatwork === state.seatShow) {
+        const ui = seatPickerUi();
+        if (ui.moreOpen || ui.endedOpen) {
+          ui.moreOpen = false; ui.endedOpen = false; ui.endedMonth = null;
+          renderSeatPickerOnly();
+        }
+        return;
+      }
+      selectSeatShowFromPicker(btn.dataset.seatwork);
       /* v3 · 67차 — 정산표 PNG 는 자동으로 다시 그리지 않는다(미리보기·저장·공유 때 지연 생성) */
+    });
+  }
+  /* v3 · 68차 — [더보기 ▾] 펼침 패널 · 종료된 공연 추억함 패널 조작(위임)
+     페이지 넘김은 패널만 다시 그리고, 작품을 고르면 좌석표 전환 + 패널 닫힘 */
+  const bindSeatPickPanels = (panel) => {
+    if (!panel) return;
+    panel.addEventListener('click', (ev) => {
+      const ui = seatPickerUi();
+      const work = ev.target.closest('[data-seatwork]');
+      if (work) { selectSeatShowFromPicker(work.dataset.seatwork); return; }
+      const pageBtn = ev.target.closest('[data-seat-page]');
+      if (pageBtn) {
+        if (pageBtn.disabled) return;
+        const kind = pageBtn.dataset.seatPagerKind;
+        const delta = pageBtn.dataset.seatPage === 'next' ? 1 : -1;
+        if (kind === 'more') {
+          const pages = Math.max(1, Math.ceil(seatPickerView().more.length / SEAT_PICKER_PAGE));
+          ui.morePage = Math.min(pages, Math.max(1, ui.morePage + delta));
+        } else {
+          const view = seatPickerView();
+          const year = ui.endedYear; const m = ui.endedMonth;
+          const list = (m && year) ? (view.model.endedByMonth.get(`${year}-${pad2(m)}`) || []) : [];
+          const pages = Math.max(1, Math.ceil(list.length / SEAT_PICKER_PAGE));
+          ui.endedPage = Math.min(pages, Math.max(1, ui.endedPage + delta));
+        }
+        renderSeatPickerOnly();
+        return;
+      }
+      if (ev.target.closest('#seatEndedClose')) { ui.endedOpen = false; ui.endedYearOpen = false; ui.endedMonth = null; renderSeatPickerOnly(); return; }
+      if (ev.target.closest('#sepMonthBack')) { ui.endedMonth = null; ui.endedPage = 1; renderSeatPickerOnly(); return; }
+      if (ev.target.closest('#sepSortBtn')) { ui.endedSort = ui.endedSort === 'desc' ? 'asc' : 'desc'; ui.endedPage = 1; renderSeatPickerOnly(); return; }
+      const yOpt = ev.target.closest('[data-sep-year]');
+      if (yOpt) {
+        ui.endedYear = yOpt.dataset.sepYear; ui.endedYearOpen = false; ui.endedMonth = null; ui.endedPage = 1;
+        renderSeatPickerOnly(); return;
+      }
+      const yarrow = ev.target.closest('#sepYearPrev, #sepYearNext');
+      if (yarrow) {
+        if (yarrow.disabled) return;
+        const view = seatPickerView();
+        const years = view.model.endedYears;
+        const idx = years.indexOf(String(ui.endedYear || ''));
+        const nextIdx = idx + (yarrow.id === 'sepYearPrev' ? 1 : -1);
+        if (nextIdx < 0 || nextIdx >= years.length) return;
+        ui.endedYear = years[nextIdx]; ui.endedYearOpen = false; ui.endedMonth = null; ui.endedPage = 1;
+        renderSeatPickerOnly(); return;
+      }
+      if (ev.target.closest('#sepYearCenter')) { ui.endedYearOpen = !ui.endedYearOpen; renderSeatPickerOnly(); return; }
+      const mBtn = ev.target.closest('[data-sep-month]');
+      if (mBtn) {
+        if (mBtn.disabled) return;
+        const m = Number(mBtn.dataset.sepMonth);
+        ui.endedMonth = ui.endedMonth === m ? null : m;
+        ui.endedPage = 1;
+        renderSeatPickerOnly(); return;
+      }
+    });
+  };
+  bindSeatPickPanels(els.seatMorePanel);
+  bindSeatPickPanels(els.seatEndedPanel);
+  /* [종료된 공연 모아보기 (N)] 버튼 — 열림/닫힘(열면 더보기 패널은 닫는다) */
+  if (els.seatEndedBtn) {
+    els.seatEndedBtn.addEventListener('click', () => {
+      const ui = seatPickerUi();
+      ui.endedOpen = !ui.endedOpen;
+      ui.endedYearOpen = false;
+      if (ui.endedOpen) { ui.moreOpen = false; } else { ui.endedMonth = null; }
+      ui.endedPage = 1;
+      renderSeatPickerOnly();
     });
   }
   /* 48차 — 제목 줄 [예매처별] [등급별] → 해당 공식 좌석배치도 / 공용 극장 좌석배치도 */
@@ -24666,6 +25095,15 @@ window.YMB = {
   statsStepPeriod,
   statsPickPeriod,
   statsOpenSeatForShow,
+  /* v3 · 68차 — 좌석표 상단 작품 선택 개편 (검증용 손잡이) */
+  seatPickerModel,
+  seatPickerView,
+  seatPickerUi,
+  seatPickerCache,
+  seatShowEndedOf,
+  renderSeatWorkTabs,
+  selectSeatShowFromPicker,
+  SEAT_PICKER_PAGE,
   STATS_COLORS,
   STATS_OTHER_COLOR,
   ensureSettlePNG,
