@@ -1109,7 +1109,7 @@ function renderMonthStrip() {
   }
   const pills = [
     `<span class="stat-pill"><i class="dot booked"></i>실예매 <b>${counts.booked}</b>건</span>`,
-    `<span class="stat-pill"><i class="dot planned"></i>관람 예정 <b>${counts.planned}</b>건</span>`,
+    `<span class="stat-pill"><i class="dot planned"></i>미정 <b>${counts.planned}</b>건</span>`,
     `<span class="stat-pill"><i class="dot transfer"></i>양수·나눔 <b>${counts.transfer}</b>건</span>`,
   ];
   if (total > 0) pills.push(`<span class="stat-pill">이번 달 결제 <b>${total.toLocaleString('ko-KR')}원</b></span>`);
@@ -7879,8 +7879,76 @@ function boardTradedOutOf(board) {
     toBoardId: String(t.toBoardId || '').trim().slice(0, 60),
     giveCount: clamp(t.giveCount, 0, 99),
     takeCount: clamp(t.takeCount, 0, 99),
+    /* v3 · 81차 — 수동 `교환 완료` 지정값(true/false) · 없으면 null(자동 판정) */
+    completed: typeof t.completed === 'boolean' ? t.completed : null,
     createdAt: String(t.createdAt || ''),
   };
+}
+
+/* v3 · 81차 — 도장판 통째 교환(`board.tradedOut`) `교환 완료` 판정.
+   · tradedOut.completed 가 true/false 면 그 값(수동 지정)을 따른다.
+   · 없으면 교환 날짜·회차 시간이 지났는지로 자동 판정한다(Asia/Seoul 기준).
+     D·MD → 그날 14:00 · N → 그날 19:00 · 회차 정보 없음 → 그날 23:59 · 날짜도 없으면 자동 완료 아님. */
+function tradedOutDueAtMs(date, slot) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return null;
+  const hhmm = slot === 'N' ? '19:00' : (slot === 'D' || slot === 'MD' ? '14:00' : '23:59');
+  const ms = Date.parse(`${date}T${hhmm}:00+09:00`);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function tradedOutCompletionOf(board) {
+  const t = boardTradedOutOf(board);
+  if (!t) return null;
+  const outEx = exchangeStampsOf(board).find((x) => x.tradeId === t.tradeId && x.direction === 'out') || null;
+  const date = (outEx && outEx.date) || t.date || '';
+  const slot = (outEx && outEx.slot) || '';
+  const dueAt = tradedOutDueAtMs(date, slot);
+  let completed = false;
+  let manual = false;
+  if (typeof t.completed === 'boolean') {
+    completed = t.completed;
+    manual = true;
+  } else if (dueAt != null) {
+    completed = Date.now() >= dueAt;
+  }
+  return { tradeId: t.tradeId, date, slot, dueAt, completed, manual };
+}
+
+/* 통째 교환 완료 상태를 수동 지정(true/false)으로 저장 — 거래 상세 창 토글에서 호출 */
+async function setExchangeTradeCompleted(tradeId, completed) {
+  const tid = String(tradeId || '').trim();
+  if (!tid) return 0;
+  let changed = 0;
+  const now = new Date().toISOString();
+  for (const b of state.stamps.slice()) {
+    if (!b.tradedOut || String(b.tradedOut.tradeId || '') !== tid) continue;
+    const next = { ...b, tradedOut: { ...b.tradedOut, completed: !!completed }, updatedAt: now };
+    await db.put('stamps', next);
+    changed += 1;
+  }
+  if (changed) {
+    stampPlanCache = null;
+    await loadAll();
+  }
+  return changed;
+}
+
+/* v3 · 81차 — 보낸 도장 목록 문구: `⇄ 12/27N 도장과 교환` · `⇄ 12/27N 도장판과 교환` */
+function exchangeOutTradeLabel(ex) {
+  const d = fmtDateSlash(ex && ex.date);
+  const slot = String((ex && ex.slot) || '');
+  const when = d ? `${d}${slot}` : '';
+  const noun = ex && ex.targetType === 'board' ? '도장판' : '도장';
+  return `⇄ ${when ? `${when} ` : ''}${noun}과 교환`;
+}
+
+function exchangeTradeDoneDesc(c) {
+  if (!c) return '';
+  if (c.manual) return c.completed ? '수동으로 교환 완료 표시를 켰어요.' : '수동으로 교환 완료 표시를 껐어요.';
+  const dateTxt = stampSlotDateLabel(c.date, c.slot);
+  if (c.completed) return `${dateTxt} 회차 시간이 지나 자동으로 교환 완료됐어요.`;
+  if (c.dueAt != null) return `${dateTxt} 회차 시간이 지나면 자동으로 교환 완료돼요.`;
+  return '교환 날짜가 없어 자동으로 완료되지 않아요. 직접 표시할 수 있어요.';
 }
 
 function exchangeStampSort(a, b) {
@@ -7929,7 +7997,7 @@ function openExchangeSheet(boardId, exId = '') {
             <button type="button" class="ex-chip${dirVal === 'in' ? ' is-on' : ''}" data-ex-dir="in" aria-pressed="${dirVal === 'in' ? 'true' : 'false'}">⇄ 받음</button>
             <button type="button" class="ex-chip${dirVal === 'out' ? ' is-on' : ''}" data-ex-dir="out" aria-pressed="${dirVal === 'out' ? 'true' : 'false'}">⇄ 보냄</button>
           </div>
-          <p class="field-hint" id="exDirHint">${dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 넘김`으로 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.'}</p>
+          <p class="field-hint" id="exDirHint">${dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 12/27N 도장과 교환`처럼 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.'}</p>
         </div>
         <div class="field">
           <label for="exDate" id="exDateLbl">${dateLbl()}</label>
@@ -7971,7 +8039,7 @@ function openExchangeSheet(boardId, exId = '') {
           const lbl = $('#exDateLbl', bodyEl);
           if (lbl) lbl.textContent = dateLbl();
           const hint = $('#exDirHint', bodyEl);
-          if (hint) hint.textContent = dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 넘김`으로 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.';
+          if (hint) hint.textContent = dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 12/27N 도장과 교환`처럼 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.';
         });
       });
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
@@ -8094,6 +8162,17 @@ function openTradeDetailSheet(tradeId) {
     ? exchangeTradeBoardLabel(inBoard)
     : (outEntry && outEntry.counterShowTitle ? outEntry.counterShowTitle : '받은 도장판');
   const dateTxt = stampSlotDateLabel(ref.date, ref.slot) || '날짜 미정';
+  /* v3 · 81차 — 도장판 통째 교환은 거래 상세에서 `교환 완료` 상태를 1탭으로 켜고 끈다 */
+  const tradedBoard = state.stamps.find((b) => b.tradedOut && String(b.tradedOut.tradeId || '') === tid) || null;
+  let completion = tradedBoard ? tradedOutCompletionOf(tradedBoard) : null;
+  const doneBoxHTML = completion ? `
+      <div class="tw-done-box${completion.completed ? ' is-done' : ''}" id="twDoneBox">
+        <div class="tw-done-text">
+          <span class="tw-done-pill" id="twDonePill">${completion.completed ? '교환 완료' : '교환 예정'}</span>
+          <span class="tw-done-desc" id="twDoneDesc">${esc(exchangeTradeDoneDesc(completion))}</span>
+        </div>
+        <button type="button" class="btn ${completion.completed ? 'ghost' : 'soft'} sm" data-act="tdone" id="twDoneToggle">${completion.completed ? '교환 완료 해제' : '교환 완료로 표시'}</button>
+      </div>` : '';
   openModal({
     title: '⇄ 맞교환 거래',
     body: `
@@ -8103,12 +8182,44 @@ function openTradeDetailSheet(tradeId) {
         <div class="tw-detail-row"><span class="k">받은 쪽 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
         <div class="tw-detail-row"><span class="k">날짜</span><span class="v">${esc(dateTxt)}</span></div>
         ${ref.note ? `<div class="tw-detail-row"><span class="k">메모</span><span class="v">${esc(ref.note)}</span></div>` : ''}
-      </div>
+      </div>${doneBoxHTML}
       <p class="set-note" style="margin-top:10px">이 거래로 바뀌는 것은 도장판의 교환 표시뿐이에요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>`,
     foot: '<button type="button" class="btn danger-soft" data-act="tdel">거래 전체 삭제</button>'
       + '<button type="button" class="btn ghost" data-act="cancel">닫기</button>',
-    onMount: ({ footEl }) => {
+    onMount: ({ bodyEl, footEl }) => {
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      const doneToggle = bodyEl.querySelector('[data-act="tdone"]');
+      if (doneToggle && completion) {
+        let busy = false;
+        doneToggle.addEventListener('click', async () => {
+          if (busy) return;
+          busy = true;
+          doneToggle.disabled = true;
+          try {
+            await setExchangeTradeCompleted(tid, !completion.completed);
+            const nb = state.stamps.find((b) => b.tradedOut && String(b.tradedOut.tradeId || '') === tid) || null;
+            const nc = nb ? tradedOutCompletionOf(nb) : null;
+            if (nc) completion = nc;
+            const box = bodyEl.querySelector('#twDoneBox');
+            if (box) box.classList.toggle('is-done', completion.completed);
+            const pill = bodyEl.querySelector('#twDonePill');
+            if (pill) pill.textContent = completion.completed ? '교환 완료' : '교환 예정';
+            const desc = bodyEl.querySelector('#twDoneDesc');
+            if (desc) desc.textContent = exchangeTradeDoneDesc(completion);
+            doneToggle.textContent = completion.completed ? '교환 완료 해제' : '교환 완료로 표시';
+            doneToggle.classList.toggle('ghost', completion.completed);
+            doneToggle.classList.toggle('soft', !completion.completed);
+            renderAll();
+            toast(completion.completed ? '교환 완료로 표시했어요.' : '교환 완료를 해제했어요.', completion.completed ? '✅' : '↩️');
+          } catch (err) {
+            console.error(err);
+            toast('교환 완료 상태를 저장하지 못했어요.', '⚠️');
+          } finally {
+            busy = false;
+            doneToggle.disabled = false;
+          }
+        });
+      }
       footEl.querySelector('[data-act="tdel"]').addEventListener('click', () => {
         confirmDialog({
           title: '맞교환 거래를 전체 취소할까요?',
@@ -10461,6 +10572,8 @@ function renderStampsPanel() {
     const exList = exchangeStampsOf(board).slice().sort(exchangeStampSort);
     const exInList = exList.filter((x) => x.direction !== 'out');
     const tradedOut = boardTradedOutOf(board);
+    const tradedDone = tradedOut ? tradedOutCompletionOf(board) : null;
+    const isTradeDone = !!(tradedDone && tradedDone.completed);
     const exShown = slots.filter((s) => s.exchange).length;
     const exOverflow = exInList.length - exShown;
     /* 112차 — 이 도장판에 더블·트리플 적립 이벤트로 자동 2·3개 찍힌 회차가 있으면 짧은 안내를 붙인다 */
@@ -10505,8 +10618,7 @@ function renderStampsPanel() {
       const exDateTxt = esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정');
       const ratio = exchangeTradeRatioText(ex);
       if (ex.direction === 'out') {
-        const boardWhole = ex.targetType === 'board';
-        exItems.push(`<button type="button" class="sb-ex-item out" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>⇄ 넘김 ${exDateTxt}${boardWhole ? ' · 도장판 통째' : ''}</b>${ratio ? ` <span class="sb-ex-ratio">${esc(ratio)}</span>` : ''}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
+        exItems.push(`<button type="button" class="sb-ex-item out" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>${esc(exchangeOutTradeLabel(ex))}</b>${ratio ? ` <span class="sb-ex-ratio">${esc(ratio)}</span>` : ''}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
         continue;
       }
       if (ex.tradeId) {
@@ -10569,16 +10681,16 @@ function renderStampsPanel() {
 
     const label = labels.get(board.id) || board.title || '도장판';
     const tradedBadge = tradedOut
-      ? `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환으로 넘김</button>`
+      ? `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환으로 넘김</button>${isTradeDone ? '<span class="sb-done-badge" data-trade-done-badge title="교환 완료된 도장판">교환 완료</span>' : ''}`
       : '';
     const tradedLine = tradedOut
       ? `<div class="sb-traded-line">⇄ ${esc(tradedOut.toShowTitle || '상대 도장판')}에 넘김 · 보냄 ${tradedOut.giveCount} ↔ 받음 ${tradedOut.takeCount}${tradedOut.date ? ` · ${esc(stampSlotDateLabel(tradedOut.date, ''))}` : ''}</div>`
       : '';
 
-    return `<div class="stamp-board-part${tradedOut ? ' is-traded' : ''}" data-board="${esc(board.id)}">
+    return `<div class="stamp-board-part${tradedOut ? ' is-traded' : ''}${isTradeDone ? ' is-trade-done' : ''}" data-board="${esc(board.id)}">
       <div class="sb-head">
         <div>
-          <div class="sb-title">💮 ${esc(label)}${tradedBadge}</div>
+          <div class="sb-title"><span class="sb-title-name${isTradeDone ? ' is-done' : ''}">💮 ${esc(label)}</span>${tradedBadge}</div>
           <div class="sb-sub">${esc(board.showTitle || '')}${board.showTitle ? ' · ' : ''}${total}칸 중 ${filled}칸 적립${multi ? ` · 도장판 ${boardIdx + 1}/${inGroup.length}` : ''} · ${esc(stampRuleLabel(rule))}</div>
           ${tradedLine}
         </div>
@@ -25303,6 +25415,9 @@ window.YMB = {
   exchangeStampsOf,
   exchangeInStampsOf,
   boardTradedOutOf,
+  tradedOutCompletionOf,
+  setExchangeTradeCompleted,
+  exchangeOutTradeLabel,
   saveExchangeStamps,
   openExchangeSheet,
   openExchangeTradeSheet,
