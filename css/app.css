@@ -1556,8 +1556,93 @@ span.detail-poster {
 
 .divider { height: 1px; background: var(--border); margin: 2px 0; }
 
-/* ── OCR 튜토리얼 ─────────────────────────────────────────────────── */
-.modal-ocr .modal-body { gap: 13px; }
+/* ── OCR 튜토리얼 (v3 · 89차 — 단계별 예시 카드) ──────────────────── */
+.modal-ocr {
+  --ocr-card-bg: #f8fafc;
+  --ocr-card-border: #e2e8f0;
+  --ocr-card-text: #1e293b;
+  --ocr-card-strong: #0f172a;
+  --ocr-card-sub: #64748b;
+  --ocr-link: #2563eb;
+  --ocr-num-bg: #3b5bdb;
+  --ocr-num-fg: #ffffff;
+  --ocr-panel-border: #dbe4f3;
+  --ocr-panel-bg: #ffffff;
+  --ocr-ann: #e11d48;
+  --ocr-ann-fg: #ffffff;
+  --ocr-skip-bg: #eef2f6;
+  --ocr-skip-fg: #475569;
+  --ocr-mock-bg: #ffffff;
+  --ocr-mock-border: #dbe4f3;
+  --ocr-mock-meta: #64748b;
+  --ocr-mock-subj: #0f172a;
+  --ocr-key-bg: #fff1f2;
+  --ocr-key-border: #e11d48;
+  --ocr-key-fg: #9f1239;
+  --ocr-pill-bg: #e11d48;
+  --ocr-pill-fg: #ffffff;
+  --ocr-rf-bg: #eef4ff;
+  --ocr-rf-label: #55617a;
+  --ocr-rf-val: #1e3a8a;
+  --ocr-fact-fg: #7a5812;
+  --ocr-fact-bg: #f8efd9;
+}
+html[data-theme="dark"] .modal-ocr {
+  --ocr-card-bg: #24231f;
+  --ocr-card-border: #3a3831;
+  --ocr-card-text: #e9e6dc;
+  --ocr-card-strong: #f7f5ee;
+  --ocr-card-sub: #b8b3a6;
+  --ocr-link: #9db4ff;
+  --ocr-num-bg: #3b5bdb;
+  --ocr-num-fg: #ffffff;
+  --ocr-skip-bg: #33312b;
+  --ocr-skip-fg: #e2ded3;
+  --ocr-mock-bg: #1c1b18;
+  --ocr-mock-border: #3a3831;
+  --ocr-mock-meta: #b8b3a6;
+  --ocr-mock-subj: #f7f5ee;
+  --ocr-key-bg: #3a2327;
+  --ocr-key-border: #fb7185;
+  --ocr-key-fg: #ffc9d1;
+  --ocr-pill-bg: #e11d48;
+  --ocr-pill-fg: #ffffff;
+  --ocr-rf-bg: #2a3248;
+  --ocr-rf-label: #c3c9d9;
+  --ocr-rf-val: #e6edff;
+  --ocr-fact-fg: #e0b25c;
+  --ocr-fact-bg: rgba(190, 145, 58, 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] .modal-ocr,
+  html:not([data-theme]) .modal-ocr {
+    --ocr-card-bg: #24231f;
+    --ocr-card-border: #3a3831;
+    --ocr-card-text: #e9e6dc;
+    --ocr-card-strong: #f7f5ee;
+    --ocr-card-sub: #b8b3a6;
+    --ocr-link: #9db4ff;
+    --ocr-num-bg: #3b5bdb;
+    --ocr-num-fg: #ffffff;
+    --ocr-skip-bg: #33312b;
+    --ocr-skip-fg: #e2ded3;
+    --ocr-mock-bg: #1c1b18;
+    --ocr-mock-border: #3a3831;
+    --ocr-mock-meta: #b8b3a6;
+    --ocr-mock-subj: #f7f5ee;
+    --ocr-key-bg: #3a2327;
+    --ocr-key-border: #fb7185;
+    --ocr-key-fg: #ffc9d1;
+    --ocr-pill-bg: #e11d48;
+    --ocr-pill-fg: #ffffff;
+    --ocr-rf-bg: #2a3248;
+    --ocr-rf-label: #c3c9d9;
+    --ocr-rf-val: #e6edff;
+    --ocr-fact-fg: #e0b25c;
+    --ocr-fact-bg: rgba(190, 145, 58, 0.16);
+  }
+}
+.modal-ocr .modal-body { gap: 11px; }
 .ocr-lead { font-size: 13.5px; color: var(--text-sub); line-height: 1.6; }
 .ocr-lead b { color: var(--text); }
 .ocr-facts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1566,35 +1651,182 @@ span.detail-poster {
   font-weight: 800;
   padding: 5px 9px;
   border-radius: 999px;
-  background: var(--gold-soft);
-  color: var(--gold);
+  background: var(--ocr-fact-bg);
+  color: var(--ocr-fact-fg);
   border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent);
 }
-.ocr-steps {
-  margin: 0;
-  padding: 0 0 0 4px;
-  list-style: none;
-  counter-reset: step;
+.ocr-step-card {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  font-size: 12.5px;
-  color: var(--text-sub);
-  line-height: 1.5;
+  gap: 8px;
+  min-width: 0;
+  border: 1.5px solid var(--ocr-card-border);
+  border-radius: 16px;
+  padding: 11px 12px;
+  background: var(--ocr-card-bg);
 }
-.ocr-steps li { position: relative; padding-left: 27px; counter-increment: step; }
-.ocr-steps li::before {
-  content: counter(step);
-  position: absolute; left: 0; top: 0;
-  width: 19px; height: 19px;
+.ocr-step-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.ocr-step-num {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ocr-num-bg);
+  color: var(--ocr-num-fg);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ocr-step-text {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--ocr-card-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ocr-step-text b { color: var(--ocr-card-strong); font-weight: 800; }
+.ocr-step-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.2px;
+  line-height: 1.4;
+  color: var(--ocr-card-sub);
+  font-weight: 500;
+}
+.ocr-link {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--ocr-link);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.ocr-panel-grid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ocr-panel {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--ocr-panel-border);
+  background: var(--ocr-panel-bg); /* 다크 모드에서도 흰 화면 위 빨간 박스가 선명하게 */
+  line-height: 0;
+}
+.ocr-panel img { display: block; width: 100%; height: auto; }
+.ocr-ann-box {
+  position: absolute;
+  border: 2.5px solid var(--ocr-ann);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+/* 실물 캡처(624px 원본)에서 잰 EMAIL 입력칸(9.6~90.4% · 34.8~50.4%)·SUBSCRIBE 버튼(9.6~50% · 55.4~75.4%) 바깥 6~9px 여유 */
+.ocr-ann-email { left: 8.5%; top: 33.2%; width: 83%; height: 19.3%; }
+.ocr-ann-subscribe { left: 8.5%; top: 53.6%; width: 43%; height: 23.8%; }
+.ocr-ann-tag {
+  position: absolute;
+  background: var(--ocr-ann);
+  color: var(--ocr-ann-fg);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  padding: 2px 8px;
   border-radius: 999px;
-  display: grid; place-items: center;
-  font-size: 11px; font-weight: 800;
-  color: var(--accent-ink);
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.3);
+  pointer-events: none;
 }
-.ocr-link { display: inline-block; font-size: 12px; font-weight: 700; margin-left: 2px; }
+.ocr-ann-tag-email { right: 10px; top: 10.5%; }
+.ocr-ann-tag-subscribe { left: 52%; top: 60%; }
+.ocr-skip-note {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--ocr-skip-bg);
+  color: var(--ocr-skip-fg);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ocr-mail-mock {
+  min-width: 0;
+  background: var(--ocr-mock-bg);
+  border: 1.5px solid var(--ocr-mock-border);
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+.ocr-mail-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ocr-card-border);
+  font-size: 10px;
+  color: var(--ocr-mock-meta);
+}
+.ocr-mail-subj { font-size: 11.8px; font-weight: 800; color: var(--ocr-mock-subj); margin-bottom: 5px; }
+.ocr-key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  background: var(--ocr-key-bg);
+  border: 2px solid var(--ocr-key-border);
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+.ocr-key-code {
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--ocr-key-fg);
+  overflow-wrap: anywhere;
+}
+.ocr-copy-pill {
+  flex: 0 0 auto;
+  background: var(--ocr-pill-bg);
+  color: var(--ocr-pill-fg);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.ocr-result-mock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  background: var(--ocr-mock-bg);
+  border: 1.5px solid var(--ocr-mock-border);
+  border-radius: 11px;
+  padding: 8px 10px;
+}
+.ocr-rf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  background: var(--ocr-rf-bg);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.ocr-rf span { flex: 0 0 auto; color: var(--ocr-rf-label); font-weight: 600; }
+.ocr-rf b { min-width: 0; color: var(--ocr-rf-val); font-weight: 800; text-align: right; overflow-wrap: anywhere; }
 .ocr-status {
   font-size: 12px;
   padding: 9px 11px;

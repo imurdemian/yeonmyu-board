@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv3-v88">
+<link rel="stylesheet" href="./css/app.css?v=ymv3-v89">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -401,7 +401,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 88차 수정</span>
+    <span>연뮤 정산판 v3 · 89차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
@@ -431,19 +431,63 @@
     </div>
     <div class="modal-body">
       <p class="ocr-lead">내역서 사진에서 작품·날짜·시간·좌석·금액을 자동으로 채워 주는 기능이에요.
-        <b>OCR.space 무료 개인 키</b>를 발급받아 넣으면 쓸 수 있어요.</p>
+        <b>OCR.space 무료 개인 키</b>를 넣으면 쓸 수 있어요.</p>
       <div class="ocr-facts">
         <span class="fact">월 25,000회 무료</span>
         <span class="fact">카드 등록 없음</span>
         <span class="fact">내 키는 내 기기에만</span>
       </div>
-      <ol class="ocr-steps">
-        <li><b>키 발급 페이지</b>를 열고 이메일만 입력해 무료 키를 받아요.
-          <a class="ocr-link" href="https://ocr.space/ocrapi/freekey" target="_blank" rel="noopener noreferrer">ocr.space/ocrapi/freekey 열기 ↗</a>
-        </li>
-        <li>받은 키를 아래에 붙여넣고 <b>키 저장</b>을 눌러요.</li>
-        <li>내역서를 올리면 작품 일시·금액·예매번호 칸이 자동으로 채워져요.</li>
-      </ol>
+      <div class="ocr-step-card">
+        <div class="ocr-step-head">
+          <span class="ocr-step-num" aria-hidden="true">1</span>
+          <div class="ocr-step-text">발급 페이지에서 <b>이메일만 입력</b> 후 <b>SUBSCRIBE</b>
+            <a class="ocr-link" href="https://ocr.space/ocrapi/freekey" target="_blank" rel="noopener noreferrer">ocr.space/ocrapi/freekey 열기 ↗</a>
+          </div>
+        </div>
+        <div class="ocr-panel-grid">
+          <div class="ocr-panel">
+            <img src="./assets/ocr/step1-email.webp" alt="OCR.space 무료 키 발급 페이지의 이메일 입력란" width="620" height="505" loading="lazy" decoding="async">
+            <span class="ocr-ann-box ocr-ann-email" aria-hidden="true"></span>
+            <span class="ocr-ann-tag ocr-ann-tag-email" aria-hidden="true">① 이메일 입력</span>
+          </div>
+          <div class="ocr-skip-note">중간의 First Name · Last Name · 사용 목적은 비워 두세요</div>
+          <div class="ocr-panel">
+            <img src="./assets/ocr/step1-subscribe.webp" alt="OCR.space 무료 키 발급 페이지의 SUBSCRIBE 버튼" width="620" height="396" loading="lazy" decoding="async">
+            <span class="ocr-ann-box ocr-ann-subscribe" aria-hidden="true"></span>
+            <span class="ocr-ann-tag ocr-ann-tag-subscribe" aria-hidden="true">② 클릭</span>
+          </div>
+        </div>
+      </div>
+      <div class="ocr-step-card">
+        <div class="ocr-step-head">
+          <span class="ocr-step-num" aria-hidden="true">2</span>
+          <div class="ocr-step-text">메일함에서 도착한 <b>API 키</b>를 복사해요
+            <small>안 보이면 스팸함·프로모션함도 확인해 주세요.</small>
+          </div>
+        </div>
+        <div class="ocr-mail-mock">
+          <div class="ocr-mail-meta"><span>보낸사람: OCR.Space</span><span>방금 전</span></div>
+          <div class="ocr-mail-subj">Your free OCR API key (예시 메일)</div>
+          <div class="ocr-key-row">
+            <span class="ocr-key-code">K8XXXXXXXXXXXXX</span>
+            <span class="ocr-copy-pill">복사</span>
+          </div>
+        </div>
+      </div>
+      <div class="ocr-step-card">
+        <div class="ocr-step-head">
+          <span class="ocr-step-num" aria-hidden="true">3</span>
+          <div class="ocr-step-text">아래 칸에 <b>붙여넣기 → 키 저장</b> 하면 끝!
+            <small>내역서를 올리면 작품·일시·좌석·금액이 자동 채워져요.</small>
+          </div>
+        </div>
+        <div class="ocr-result-mock">
+          <div class="ocr-rf"><span>작품명</span><b>달빛 편지</b></div>
+          <div class="ocr-rf"><span>일시</span><b>12/29(화) 20:00</b></div>
+          <div class="ocr-rf"><span>좌석</span><b>1층 A열 5번</b></div>
+          <div class="ocr-rf"><span>금액</span><b>66,000원</b></div>
+        </div>
+      </div>
       <div class="field">
         <label for="ocrKeyInput">무료 개인 키</label>
         <div class="input-with-btn">
@@ -521,7 +565,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv3-v88"></script>
+<script type="module" src="./js/app.js?v=ymv3-v89"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).

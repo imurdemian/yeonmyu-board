@@ -7699,6 +7699,8 @@ async function saveOcrKeyFromTutorial() {
     els.ocrStatus.hidden = false;
     els.ocrStatus.classList.add('err');
     els.ocrStatus.textContent = '키를 붙여넣거나, 아래에서 ‘건너뛰고 직접 입력’을 눌러 주세요.';
+    /* v3 · 89차 — 안내 카드가 길어져 스크롤 아래에 오류 안내가 가려지지 않게 보이도록 */
+    try { els.ocrStatus.scrollIntoView({ block: 'nearest' }); } catch (_) {}
     return;
   }
   await db.settingSet('ocr.key', raw);
