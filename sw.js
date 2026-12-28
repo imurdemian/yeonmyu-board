@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 91차 — 💮 도장판 연동·복합혜택 분리·🎁 배지: ① 도장판 통째 교환(tradeId) ↔ 받는 쪽 교환 도장 실시간 연동 — 받는 판 칸에 진행 중 금색 점선 `교환중`(!isTradeDone) · 교환 완료 빨간 `교환완`(isTradeDone · 거래 상세 토글 → renderAll 즉시 갱신) · ② 관극 카드에서 통째 교환 완료 도장판 제외(도장판 적립 막대 · 당일 혜택 중복 제거 · 모두 빠지면 `교환 완료된 도장판만 있어요`) + 활성 도장판이 2장↑이면 혜택 칩에 도장판 출처 표시(`도장판 1 · 누적 연동`) · ③ 쉼표로 이어 적은 복합 혜택 분리(`50% 할인권, 미니 실황 OST` → 2개 구간 · 괄호 안 쉼표·수량/안내 조각은 안 나눔 · 기존 IndexedDB 도장판 자동 마이그레이션 — 1매 상태 기록은 나뉜 항목 모두로 이동 · 공지 파서·OCR·폼 저장 공통) + 실물 굿즈 단위 `개`(OST·엽서·포토카드 등 / 할인권·티켓은 `매` 유지) · ④ 재관람 혜택 팝업 배지·제목 ♻️ → 🎁 · ⑤ 한 줄 공지 `공식 X · @yeonmyu_board · 가이드·DM/요청함`(notice-x-guide-v91 · 390/360 말줄임 0) + 공지 상세 모달 링크 2개 `공식 X @yeonmyu_board ↗`·`사용 가이드 보기 ↗`(links[] 선택 필드 · 기존 linkLabel/linkUrl 호환 · flex-wrap · 라이트 7.14/다크 7.19 대비) · catalog/notice.json·js/app.js·css/app.css·index.html·guide.html·sw.js 수정 · sw ymv3-v91
    v3 · 90차 — 🤖 guide.html에 「피클과 함께 쓰는 법」 섹션 추가: 개인 기록은 기기 안에만 저장돼 피클이 앱을 직접 열어 수정할 수 없다는 안내 + 활용 2가지(① 예매내역서 여러 장 한 번에 넣기 — 설정 → 백업 · 복원 → JSON 불러오기 → ➕ 병합 · 덮어쓰기 주의 콜아웃 ② 관극 일정·지출·양도 정리 맡기기 — 설정 → 백업 · 복원 → JSON 내보내기 · OCR 무료 키 포함 주의) + `복사해서 쓰는 요청 문구`·`JSON 백업 최소 양식`(가상 공연 달빛 편지 · validatePayload·병합 통과) details + 복사 버튼(clipboard·fallback) + 목차 「🤖 피클과 함께」 · guide.html 푸터 v3 · 90차 수정 · index.html 푸터 v3 · 90차 수정·?v=ymv3-v90 · sw ymv3-v90
    v3 · 89차 — 📖 OCR 무료 키 안내 모달(`#ocrOverlay`)을 승인된 단계별 예시 미리보기대로 개편: ①~③ `.ocr-step-card` 3단계 — 1단계 발급 페이지 링크(ocr.space/ocrapi/freekey) + 실물 캡처 2장(assets/ocr/step1-email.webp 10KB·step1-subscribe.webp 2.5KB · 620px wide q80 · loading=lazy decoding=async · CORE_ASSETS 미포함으로 초기 시작·검색 영향 0, 첫 요청 때 캐시) + 빨간 강조 박스(EMAIL 입력칸·SUBSCRIBE 버튼) + `① 이메일 입력`/`② 클릭` 배지 + 중간 안내 스트립(First Name·Last Name·사용 목적은 비워 두세요) · 2단계 예시 메일 카드(보낸사람 OCR.Space · Your free OCR API key (예시 메일) · 키 K8XXXXXXXXXXXXX · 복사 칩) · 3단계 2×2 예시 결과(달빛 편지 · 12/29(화) 20:00 · 1층 A열 5번 · 66,000원) · 라이트·다크 모드 대비(4.5:1↑) · 기존 ID·이벤트(#ocrKeyInput·#btnOcrPaste·#ocrStatus·#btnOcrSkip·#btnOcrSave·#btnOcrClose) 100% 유지 · js/app.js(빈 키 오류 안내 자동 스크롤)·css/app.css·index.html·guide.html·sw.js 수정 · sw ymv3-v89
    v3 · 88차 — 🔗 공식 X(@yeonmyu_board) 연결: 메인 한 줄 공지칸 초기 공지를 공식 X 안내로 교체(id notice-x-v88 · 공지·업데이트·권리 고지·게시중단 요청은 공식 X DM 또는 앱 내 업데이트 요청함 · 링크 https://x.com/yeonmyu_board) · guide.html 하단 `공지 · 문의 · 권리 안내`에 공식 X @yeonmyu_board 링크 반영·`준비 중` 문구 제거 · index.html 푸터 v3 · 88차 수정·?v=ymv3-v88 · guide.html 푸터 v3 · 88차 수정 · sw ymv3-v88
@@ -70,7 +71,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v90';
+const CACHE_VERSION = 'ymv3-v91';
 const CORE_ASSETS = [
   './',
   './index.html',

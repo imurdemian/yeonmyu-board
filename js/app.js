@@ -806,7 +806,9 @@ async function loadAll() {
   ]);
   state.records = records.sort((a, b) => `${a.date}${a.time || '99:99'}`.localeCompare(`${b.date}${b.time || '99:99'}`));
   state.shows = shows.sort((a, b) => String(a.title).localeCompare(String(b.title), 'ko'));
-  state.stamps = stamps;
+  /* v3 · 91차 — 저장된 도장판의 복합 혜택 이름(예: "50% 할인권, 미니 실황 OST")을
+     종류별 혜택 구간으로 나둔다(기존 1매 상태 기록은 그대로 옮겨 손실 0 · 바뀐 판만 저장) */
+  state.stamps = await migrateCompositeMilestones(stamps);
   state.settings = settings;
   /* 94차 — 도장판 칸 계산 결과는 state 가 바뀔 때마다 다시 계산한다 */
   stampPlanCache = null;
@@ -7922,6 +7924,31 @@ function tradedOutCompletionOf(board) {
   return { tradeId: t.tradeId, date, slot, dueAt, completed, manual };
 }
 
+/* v3 · 91차 — 도장판 통째 교환(tradeId) 상태 맵: 받는 쪽 도장판에 적립된 교환 도장 칸이
+   상대 판의 진행 상태(교환중 / 교환 완료)에 맞춰 실시간으로 바뀌게 한다.
+   Map<tradeId, { boardId, tradedOut, completed }> */
+function tradeOutCompletionMap() {
+  const map = new Map();
+  for (const b of (state.stamps || [])) {
+    const t = boardTradedOutOf(b);
+    if (!t) continue;
+    const c = tradedOutCompletionOf(b);
+    map.set(t.tradeId, { boardId: b.id, tradedOut: t, completed: !!(c && c.completed) });
+  }
+  return map;
+}
+
+/* v3 · 91차 — 통째 교환을 마친(`교환 완료`) 도장판인가 — 관극 카드·당일 혜택에서 뺄 때 쓴다 */
+function isBoardTradedOutDone(board) {
+  const c = tradedOutCompletionOf(board);
+  return !!(c && c.completed);
+}
+
+/* v3 · 91차 — 이 작품의 도장판 중 통째 교환을 마치지 않은(=지금 쓰는) 도장판만 */
+function activeStampBoardsForShow(showId, titleHint = '') {
+  return stampBoardsForShow(showId, titleHint).filter((b) => !isBoardTradedOutDone(b));
+}
+
 /* 통째 교환 완료 상태를 수동 지정(true/false)으로 저장 — 거래 상세 창 토글에서 호출 */
 async function setExchangeTradeCompleted(tradeId, completed) {
   const tid = String(tradeId || '').trim();
@@ -9216,6 +9243,95 @@ function benefitUsedCountFromUses(board, uses, keys) {
   return map;
 }
 
+/* v3 · 91차 — 혜택 이름 하나에 쉼표로 이어 적힌 여러 종류 혜택을 별도 구간으로 나눈다.
+   예) "50% 할인권, 미니 실황 OST" → ["50% 할인권", "미니 실황 OST"]
+   괄호 안 쉼표("할인권(1매, 본인)")나 수량·안내 조각("1인 1매", "본인 한정")은 자르지 않는다. */
+const BENEFIT_SEGMENT_RE = /(할인|쿠폰|티켓|관람권|예매|무료|증정|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|사인|실황|굿즈|선물|문답|음원|앨범|%)/i;
+const BENEFIT_NOTE_SEG_RE = /^(?:\d{1,2}\s*(?:매|장|개|권|인|회|번|세트|종)|1인|본인|한정|현장|수령|지참|필수|불가|가능|제외|포함|별도|중복)/;
+
+function splitCompositeBenefitLabel(raw) {
+  const label = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!label || !/[,，、]/.test(label)) return [label];
+  const parts = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of label) {
+    if (ch === '(' || ch === '[') depth += 1;
+    else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === ',' || ch === '，' || ch === '、')) { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  const segs = parts.map((s) => s.trim()).filter(Boolean);
+  if (segs.length < 2) return [label];
+  const ok = segs.every((s) => s.length >= 2 && s.length <= 40
+    && BENEFIT_SEGMENT_RE.test(s) && !BENEFIT_NOTE_SEG_RE.test(s));
+  return ok ? segs : [label];
+}
+
+/* 혜택 구간 목록에 복합 이름이 있으면 종류별 항목으로 펼친다(회차·수량·유효기간은 그대로 상속) */
+function splitMilestoneList(list) {
+  const out = [];
+  for (const m of (Array.isArray(list) ? list : [])) {
+    if (!m || typeof m !== 'object') continue;
+    const segs = splitCompositeBenefitLabel(m.label);
+    if (segs.length <= 1) { out.push(m); continue; }
+    for (const seg of segs) out.push({ ...m, label: seg });
+  }
+  return out;
+}
+
+/* v3 · 91차 — 혜택 수량 단위: 할인권·티켓 같은 매수형은 `매`, OST·엽서·포토카드 같은 실물 굿즈는 `개` */
+function benefitUnitOf(label) {
+  const s = String(label || '');
+  if (/(할인|쿠폰|관람권|티켓|예매)/.test(s)) return '매';
+  if (/(OST|폴라로이드|포토\s*카드|포토카드|포스터|키트|엽서|다이어리|프로그램북|굿즈|배지|스티커|키링|사인|앨범|음원|인형|홀더|파우치)/i.test(s)) return '개';
+  return '매';
+}
+
+/* v3 · 91차 — 이미 기기에 저장된 도장판의 복합 혜택 이름을 종류별 구간으로 옮긴다(손실 0).
+   나뉘기 전 1매 상태 기록(benefitUses)은 나뉜 항목 모두에 그대로 옮겨 적고,
+   실제로 바뀐 도장판만 IndexedDB 에 다시 저장한다. */
+async function migrateCompositeMilestones(stamps) {
+  const list = Array.isArray(stamps) ? stamps : [];
+  const out = [];
+  for (const board of list) {
+    const oldMs = board && Array.isArray(board.milestones) ? board.milestones : null;
+    if (!oldMs || !oldMs.length || !oldMs.some((m) => splitCompositeBenefitLabel(m && m.label).length > 1)) {
+      out.push(board);
+      continue;
+    }
+    const prevKeys = benefitUseKeysFor(board);
+    const prevUses = benefitUsesOf(board);
+    const newMs = [];
+    const srcKeys = [];
+    oldMs.forEach((m, i) => {
+      const segs = splitCompositeBenefitLabel(m && m.label);
+      if (segs.length <= 1) { newMs.push(m); srcKeys.push(prevKeys[i]); return; }
+      for (const seg of segs) { newMs.push({ ...m, label: seg }); srcKeys.push(prevKeys[i]); }
+    });
+    const nextKeys = benefitUseKeysFor({ milestones: newMs });
+    const nextUses = {};
+    newMs.forEach((m, i) => {
+      const count = benefitMsCountOf(m);
+      const src = prevUses[srcKeys[i]] || [];
+      nextUses[nextKeys[i]] = Array.from({ length: count }, (_, j) => normalizeBenefitUseItem(src[j] || null));
+    });
+    const usedCount = benefitUsedCountFromUses({ milestones: newMs }, nextUses, nextKeys);
+    const used = Object.keys(usedCount).map(Number).filter((k) => usedCount[k] > 0).sort((a, b) => a - b);
+    const nextBoard = { ...board, milestones: newMs, benefitUses: nextUses, usedCount, used, updatedAt: new Date().toISOString() };
+    try {
+      await db.put('stamps', nextBoard);
+    } catch (err) {
+      console.warn('[composite milestone migrate]', err);
+      out.push(board);
+      continue;
+    }
+    out.push(nextBoard);
+  }
+  return out;
+}
+
 async function saveBoardBenefitUses(board, uses) {
   if (!board) return null;
   const msList = Array.isArray(board.milestones) ? board.milestones : [];
@@ -9550,7 +9666,7 @@ async function onBenefitChipTap(board, key, idx, chipEl = null) {
 
 function benefitCollectionRowHTML(x, tab) {
   const it = x.item;
-  const ordTxt = x.total > 1 ? `<span class="bu-idx">${x.idx + 1}/${x.total}매</span>` : '';
+  const ordTxt = x.total > 1 ? `<span class="bu-idx">${x.idx + 1}/${x.total}${benefitUnitOf(x.label)}</span>` : '';
   if (tab === 'used') {
     const isTraded = it.status === 'traded';
     const badge = isTraded
@@ -9672,7 +9788,7 @@ function openBenefitUseSheet(boardId, key, idx, { fromCollection = false, collec
         <div class="bu-info-top">
           <span class="bu-show">🎭 ${esc(showTitle)}</span>
         </div>
-        <div class="bu-info-main"><span class="bu-at">${view.at}회</span><b>${esc(view.label)}</b><span class="bu-idx">${idx + 1}/${view.total}매</span></div>
+        <div class="bu-info-main"><span class="bu-at">${view.at}회</span><b>${esc(view.label)}</b><span class="bu-idx">${idx + 1}/${view.total}${benefitUnitOf(view.label)}</span></div>
         <div class="bu-info-sub">${esc(boardLabel)}</div>
       </div>
       <div id="buEditorFields">${benefitUseEditorHTML(draft, ctx, 'bu')}</div>
@@ -10294,7 +10410,7 @@ function openRevisitBenefitSheet(groupKey) {
     const tag = n.kind || '재관람 혜택 공지';
     return `<div class="rvb-card${on ? ' on' : ''}" data-notice-card="${esc(n.id || '')}">
       <div class="rvb-card-top">
-        <span class="sb-notice-tag">♻️ ${esc(tag)}</span>
+        <span class="sb-notice-tag">🎁 ${esc(tag)}</span>
         ${n.date ? `<span class="sb-notice-date">${esc(n.date)}</span>` : ''}
       </div>
       ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="${esc(n.title || '재관람 공지')} 크게 보기"><img src="${esc(firstImg)}" alt="${esc(n.title || '재관람 공지')}" loading="lazy" decoding="async"></button>` : ''}
@@ -10358,7 +10474,7 @@ function openRevisitBenefitSheet(groupKey) {
       : '<p class="field-hint" style="margin:0">이 작품에 보관된 재관람 혜택 공지가 없어요.<br>도장판 <b>수정</b>에서 도장판 이미지나 공지 문구를 직접 넣을 수 있어요.</p>'}
   </div>`;
   openModal({
-    title: '♻️ 재관람 혜택',
+    title: '🎁 재관람 혜택',
     body,
     foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
@@ -10493,6 +10609,8 @@ function renderStampsPanel() {
     || String(a.id).localeCompare(String(b.id)));
   const plan = computeStampPlan();
   const slotsMap = plan.slotsByBoard;
+  /* v3 · 91차 — 통째 교환(tradeId) 상태 맵 — 받는 쪽 교환 도장 칸 배지를 실시간으로 맞춘다 */
+  const tradeCompletion = tradeOutCompletionMap();
 
   const shows = new Set(boards.map((b) => boardShowKey(b) || b.showId || ''));
   let totalStamps = 0;
@@ -10609,12 +10727,18 @@ function renderStampsPanel() {
         </button>`;
       }
       if (slot.exchange) {
-        /* 188차 — 교환 도장: `교환` 배지 + `12/27 N` — 탭하면 메모 확인·수정·삭제 */
+        /* 188차 — 교환 도장: `교환` 배지 + `12/27 N` — 탭하면 메모 확인·수정·삭제
+           v3 · 91차 — 도장판 통째 교환(tradeId)으로 받은 도장은 상대 판이 아직 진행 중이면
+           금색 점선 `교환중`, 교환 완료면 빨간 `교환완` 배지로 실시간 바뀐다. */
         const ex = slot.exchange;
         const exDate = stampSlotDateLabel(ex.date, ex.slot);
-        const exTitle = `교환 도장${exDate ? ` · ${exDate}` : ''}${ex.note ? ` · ${ex.note}` : ''} — 눌러서 메모 수정·삭제`;
-        return `<button type="button" class="stamp-slot on ex" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" title="${esc(exTitle)}" aria-label="${esc(exTitle)}">
-          <span class="sn ex-badge">교환</span><span class="sd">${esc(exDate)}</span>
+        const linkedTrade = ex.tradeId ? tradeCompletion.get(ex.tradeId) : null;
+        const exState = linkedTrade ? (linkedTrade.completed ? 'done' : 'pending') : '';
+        const exBadge = exState === 'done' ? '교환완' : (exState === 'pending' ? '교환중' : '교환');
+        const exKind = exState === 'done' ? '교환완 도장' : (exState === 'pending' ? '교환중 도장' : '교환 도장');
+        const exTitle = `${exKind}${exDate ? ` · ${exDate}` : ''}${ex.note ? ` · ${ex.note}` : ''} — 눌러서 ${ex.tradeId ? '맞교환 거래 보기' : '메모 수정·삭제'}`;
+        return `<button type="button" class="stamp-slot on ex${exState ? ` is-${exState}` : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" title="${esc(exTitle)}" aria-label="${esc(exTitle)}">
+          <span class="sn ex-badge">${exBadge}</span><span class="sd">${esc(exDate)}</span>
         </button>`;
       }
       return `<span class="stamp-slot" aria-label="${slot.n}번 칸 비어 있음"><span class="sn">${slot.n}</span></span>`;
@@ -10680,7 +10804,7 @@ function renderStampsPanel() {
         return `<div class="ms-row${reached ? ' reached' : ' locked'}" data-ms-row="${v.at}">
           <div class="ms-row-head">
             <span class="ms-at">${v.at}회</span>
-            <span class="ms-label">${esc(v.label)}${benefitLabelHasCount(v.label, v.total) ? '' : `<span class="ms-total">${v.total}매</span>`}</span>
+            <span class="ms-label">${esc(v.label)}${benefitLabelHasCount(v.label, v.total) ? '' : `<span class="ms-total">${v.total}${benefitUnitOf(v.label)}</span>`}</span>
             <span class="ms-sum">${esc(summary)}</span>
           </div>
           <div class="ms-chips" role="group" aria-label="${v.at}회 ${esc(v.label)} 매수별 상태">${chips}</div>
@@ -10795,13 +10919,19 @@ function focusBoard(boardId) {
 /* ── 관극 카드의 `💮 도장판 적립` 칸 ─────────────────────────────────
    75차 — 도장판 진행 막대. 94차 — 좌석별로 적립/제외·적립 수·도장판을 바로 바꾼다. */
 function detailBoardBoxHTML(rec, showId) {
-  const boards = stampBoardsForShow(showId, (rec && rec.showTitle) || '');
-  if (!boards.length) {
+  const allBoards = stampBoardsForShow(showId, (rec && rec.showTitle) || '');
+  if (!allBoards.length) {
     return '<p class="field-hint">이 작품의 도장판을 만들면 지난 회차가 자동으로 찍혀요.</p>';
   }
+  /* v3 · 91차 — 통째 교환을 마친(`교환 완료`) 도장판은 관극 카드의 적립 막대에서 뺀다 */
+  const boards = allBoards.filter((b) => !isBoardTradedOutDone(b));
+  if (!boards.length) {
+    return '<p class="field-hint">교환 완료된 도장판만 있어요.</p>';
+  }
   const plan = computeStampPlan();
-  const labels = boardDisplayLabels(boards);
-  const multi = boards.length >= 2;
+  /* 이름·여러 장 표기는 원래 도장판 순서(allBoards) 기준 — 숨긴 판이 있어도 남은 판 이름이 바뀌지 않게 */
+  const labels = boardDisplayLabels(allBoards);
+  const multi = allBoards.length >= 2;
   const rows = boards.map((b) => {
     const slots = plan.slotsByBoard.get(b.id) || [];
     const filled = slots.filter(slotFilled).length;
@@ -11014,10 +11144,12 @@ function stampReadingFromNoticeText(raw, opts = {}) {
   /* v3 · 5차 — 사용기간·유효기간 끝 날짜를 할인·쿠폰 계열 혜택에만 채운다 */
   const expiresAt = parseNoticeExpiresAt(src, opts);
   if (expiresAt) found.forEach((m) => { if (isDiscountBenefitLabel(m.label)) m.expiresAt = expiresAt; });
+  /* v3 · 91차 — 한 줄에 쉼표로 이어 적은 복합 혜택(예: "6회 50% 할인권, 미니 실황 OST")은 종류별 구간으로 나눈다 */
+  const foundSplit = splitMilestoneList(found);
   const slotMatch = src.match(/(?:총|전체|합계)?\s*(\d{1,2})\s*(?:칸|스탬프)/) || src.match(/(?:총|전체)\s*(\d{1,2})\s*(?:개|장)/);
-  const lastAt = found.length ? found[found.length - 1].at : 0;
+  const lastAt = foundSplit.length ? foundSplit[foundSplit.length - 1].at : 0;
   const slots = Math.min(30, Math.max(slotMatch ? Number(slotMatch[1]) : 0, lastAt));
-  return { slots, milestones: found, bonusNote: '', expiresAt };
+  return { slots, milestones: foundSplit, bonusNote: '', expiresAt };
 }
 
 /* 75차 — 도장판 만들기/수정 모달. 상단의 `✨ 재관람 공지 이미지로 자동 채우기`,
@@ -11555,9 +11687,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         }
         /* 혜택 구간 — v3 · 5차: 수량 꼬리표 분리 + 공지에서 읽은 유효기간 반영 */
         if (Array.isArray(data && data.milestones) && data.milestones.length) {
-          const rows = data.milestones
+          const rows = splitMilestoneList(data.milestones
             .map((m) => normalizeScannedMilestone(m))
-            .filter((m) => m.at >= 1 && m.label)
+            .filter((m) => m.at >= 1 && m.label))
             .sort((a, b) => a.at - b.at);
           const readingExpiry = normalIsoDate(data && data.expiresAt);
           if (readingExpiry) rows.forEach((r) => { if (!r.expiresAt && isDiscountBenefitLabel(r.label)) r.expiresAt = readingExpiry; });
@@ -11596,7 +11728,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           if (label.length < 2) continue;
           if (!milestones.some((x) => x.at === at)) milestones.push({ at, label, count, expiresAt: '' });
         }
-        milestones.sort((a, b) => a.at - b.at);
+        /* v3 · 91차 — 쉼표로 이어 적은 복합 혜택은 종류별 구간으로 나눈 뒤 정렬한다 */
+        milestones.splice(0, milestones.length, ...splitMilestoneList(milestones).sort((a, b) => a.at - b.at));
         /* v3 · 5차 — OCR 글에서도 사용기간·유효기간 끝 날짜를 할인·쿠폰 계열에만 채운다 */
         const expiresAt = parseNoticeExpiresAt(raw, opts);
         if (expiresAt) milestones.forEach((x) => { if (isDiscountBenefitLabel(x.label)) x.expiresAt = expiresAt; });
@@ -11729,9 +11862,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       };
       const applyAutoNoticeReading = (reading) => {
         const slots = clamp(Number(reading && reading.slots) || 0, 0, 30);
-        const milestones = (Array.isArray(reading && reading.milestones) ? reading.milestones : [])
+        const milestones = splitMilestoneList((Array.isArray(reading && reading.milestones) ? reading.milestones : [])
           .map((m) => normalizeScannedMilestone(m))
-          .filter((m) => m.at >= 1 && m.label)
+          .filter((m) => m.at >= 1 && m.label))
           .sort((a, b) => a.at - b.at);
         if (!slots && !milestones.length) return;
         /* 칸 수·혜택만 반영한다(작품·도장판 이름은 건드리지 않음). force=false — 사용자가 만진 칸은 유지 */
@@ -11919,7 +12052,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           const ruleEl = $('#bSlotRule', bodyEl);
           const slotRule = ruleEl && ruleEl.value === 'none' ? 'none' : 'show';
           /* v3 · 5차 — 칸 수를 늘렸다 줄인 뒤 저장해도 새 칸 수보다 큰 혜택 구간은 남기지 않는다 */
-          const milestones = state.boardDraft.milestones
+          /* v3 · 91차 — 쉼표로 이어 적은 복합 혜택(예: "50% 할인권, 미니 실황 OST")은 종류별 구간으로 나눠 저장한다 */
+          const milestones = splitMilestoneList(state.boardDraft.milestones
             .filter((m) => m.at >= 1 && m.label && Math.round(Number(m.at) || 0) <= slots)
             .map((m) => ({
               at: clamp(m.at, 1, 99),
@@ -11927,7 +12061,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
               count: clamp(benefitMsCountOf(m) || 1, 1, 20),
               ...(m.countExplicit ? { countExplicit: true } : {}),
               ...(normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
-            }));
+            })));
           const title = ($('#bTitle', bodyEl).value || '').trim() || `${showTitle} 도장판`;
           /* 94차 — 수정 중에 적립 관리로 바뀐 값(assigned·skip 등)이 있으므로 최신 보드에서 읽는다 */
           const fresh = isEdit ? (state.stamps.find((b) => b.id === board.id) || board) : null;
@@ -13061,8 +13195,15 @@ function remapBenefitClaimsForSeats(existing, nextRec) {
 function benefitMilestoneItemsFor(rec) {
   const out = [];
   if (!rec) return out;
-  const boards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
+  const allBoards = stampBoardsForShow(recordShowId(rec), rec.showTitle || '');
+  if (!allBoards.length) return out;
+  /* v3 · 91차 — 통째 교환을 마친(`교환 완료`) 도장판은 당일 혜택에서 뺀다(중복 혜택 방지) */
+  const boards = allBoards.filter((b) => !isBoardTradedOutDone(b));
   if (!boards.length) return out;
+  /* 도장판이 2장 이상인 작품이면 혜택 칩에 어느 도장판에서 온 혜택인지 표시한다
+     (통째 교환 완료로 남은 판이 1장뿐이어도 출처를 알 수 있게 allBoards 기준) */
+  const boardLabels = boardDisplayLabels(allBoards);
+  const multiBoard = allBoards.length >= 2;
   const plan = computeStampPlan();
   for (const b of boards) {
     const slots = plan.slotsByBoard.get(b.id) || [];
@@ -13084,6 +13225,7 @@ function benefitMilestoneItemsFor(rec) {
         boardId: b.id,
         viewKey: view.key,
         boardTitle: b.title || b.showTitle || '',
+        boardLabel: multiBoard ? (boardLabels.get(b.id) || '') : '',
         boardShowId: b.showId || '',
         boardShowTitle: b.showTitle || '',
         at,
@@ -13349,7 +13491,9 @@ function benefitRowHTML(it, rec) {
   const icon = it.kind === 'milestone' ? '🎟️' : (it.kind === 'custom' ? '📝' : '🎉');
   /* 164차 — 수량 기준을 한눈에 구분: 자동·직접은 `이 회차`(그날 이 회차 내 좌석 기준),
      도장판 연동은 `도장판 누적`(누적 회차 기준). */
-  const chipText = it.kind === 'milestone' ? '도장판 누적 연동' : (it.kind === 'custom' ? '직접' : '자동');
+  const chipText = it.kind === 'milestone'
+    ? (it.boardLabel ? `${it.boardLabel} · 누적 연동` : '도장판 누적 연동')
+    : (it.kind === 'custom' ? '직접' : '자동');
   const atTag = it.kind === 'milestone' ? `<span class="bc-at">${it.at}회</span>` : '';
   const linkHTML = it.link
     ? `<a class="bc-link" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" title="공식 공지 원문 열기" aria-label="${esc(it.label)} 공식 공지 원문 열기">↗</a>`
@@ -13368,13 +13512,13 @@ function benefitRowHTML(it, rec) {
     ? `<button type="button" class="bc-mini" data-bc-slot-add="${key}" title="이 항목에 슬롯 하나 더 추가">＋ 슬롯</button>`
     : '';
   const msTotal = isMs && !benefitLabelHasCount(it.label, it.total)
-    ? `<span class="bc-ms-total">총 ${it.total}매</span>` : '';
+    ? `<span class="bc-ms-total">총 ${it.total}${benefitUnitOf(it.label)}</span>` : '';
   return `<div class="bc-row${done ? ' got' : ''}${isMs ? ' is-ms' : ''}" data-bc-row="${key}">
     <div class="bc-row-top">
       <span class="bc-label"><span class="bc-ico" aria-hidden="true">${icon}</span>${atTag}<span class="bc-name">${esc(it.label)}</span></span>
       ${linkHTML}
       ${msTotal}
-      <span class="bc-src ${it.kind}">${esc(chipText)}</span>
+      <span class="bc-src ${it.kind}${it.boardLabel ? ' is-board' : ''}">${esc(chipText)}</span>
       ${addSlotBtn}
       ${sideBtn}
     </div>
@@ -14995,13 +15139,28 @@ function dismissNotice(id) {
     localStorage.setItem(NOTICE_LS_KEY, JSON.stringify(list.slice(-20)));
   } catch (_) { /* 저장이 막힌 브라우저 */ }
 }
+function noticeLinksOf(n) {
+  const out = [];
+  const seen = new Set();
+  const push = (label, url) => {
+    const href = noticeSafeUrl(url);
+    if (!href || seen.has(href)) return;
+    seen.add(href);
+    out.push({ label: noticeTextOf(label) || '자세히 보기', url: href });
+  };
+  if (Array.isArray(n && n.links)) for (const it of n.links) push(it && it.label, it && it.url);
+  if (n && n.linkUrl) push(n.linkLabel, n.linkUrl);
+  return out;
+}
 function openNoticeModal() {
   const list = activeNotices();
   if (!list.length) return;
   const items = list.map((n) => {
     const body = n.body ? `<p class="notice-item-body">${esc(n.body).replace(/\n/g, '<br>')}</p>` : '';
-    const link = n.linkUrl
-      ? `<a class="btn soft sm notice-item-link" href="${esc(n.linkUrl)}" target="_blank" rel="noopener noreferrer">${esc(n.linkLabel || '자세히 보기')} ↗</a>`
+    /* v3 · 91차 — 링크 여러 개(links[])도 나란히(flex-wrap) 표시 · 기존 linkLabel/linkUrl 만 있는 공지는 그대로 1개 */
+    const links = noticeLinksOf(n);
+    const link = links.length
+      ? `<div class="notice-item-links">${links.map((l) => `<a class="btn soft sm notice-item-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join('')}</div>`
       : '';
     return `<article class="notice-item">
       <div class="notice-item-head"><span class="notice-badge">${esc(n.badge || '공지')}</span><h3 class="notice-item-title">${esc(n.text)}</h3></div>
@@ -15032,6 +15191,9 @@ async function loadNotices() {
       body: noticeTextOf(n && n.body),
       linkLabel: noticeTextOf(n && n.linkLabel),
       linkUrl: noticeSafeUrl(n && n.linkUrl),
+      links: (Array.isArray(n && n.links) ? n.links : [])
+        .map((it) => ({ label: noticeTextOf(it && it.label), url: noticeSafeUrl(it && it.url) }))
+        .filter((it) => it.url),
       active: !!(n && n.active === true),
     })).filter((n) => n.id && n.text && n.active);
   } catch (_) {
@@ -25540,6 +25702,16 @@ window.YMB = {
   exchangeInStampsOf,
   boardTradedOutOf,
   tradedOutCompletionOf,
+  /* v3 · 91차 — 통째 교환 ↔ 받는 쪽 교환 도장 연동 · 복합 혜택 분리 (검증용 손잡이) */
+  tradeOutCompletionMap,
+  isBoardTradedOutDone,
+  activeStampBoardsForShow,
+  splitCompositeBenefitLabel,
+  splitMilestoneList,
+  benefitUnitOf,
+  migrateCompositeMilestones,
+  detailBoardBoxHTML,
+  benefitMilestoneItemsFor,
   setExchangeTradeCompleted,
   exchangeOutTradeLabel,
   saveExchangeStamps,
