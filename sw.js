@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 88차 — 🔗 공식 X(@yeonmyu_board) 연결: 메인 한 줄 공지칸 초기 공지를 공식 X 안내로 교체(id notice-x-v88 · 공지·업데이트·권리 고지·게시중단 요청은 공식 X DM 또는 앱 내 업데이트 요청함 · 링크 https://x.com/yeonmyu_board) · guide.html 하단 `공지 · 문의 · 권리 안내`에 공식 X @yeonmyu_board 링크 반영·`준비 중` 문구 제거 · index.html 푸터 v3 · 88차 수정·?v=ymv3-v88 · guide.html 푸터 v3 · 88차 수정 · sw ymv3-v88
    v3 · 87차 — 🎭 2026-12-28 13시 공계 정기 확인: 공식 X 연결 63편(56계정) 2패스 교차 → 신규 이벤트 7건 · 갱신 1건 · 〈풍월주〉 캐스팅 변경 1/12 20:00 진성여왕 이경미→송문선(ev-pw-cast0128 · 회차 캐스트 갱신) · 〈사춘기〉 앵콜 데이 1/5~1/10(ev-sch-encore3) + 멜로디카드 증정 desc 보강(ev-sch-melodycard) · 〈리턴 투 햄릿〉 수다데이 1/20 16:00 장진 연출(ev-ham-talkday · times 16:00) · 〈여신님이 보고 계셔〉 공연 사진 엽서 증정 위크(ev-gd-photo-postcard · claimable true) · 〈설강화〉 럭키드로우 데이 12/30~1/1 14:00 회차(ev-sgh-luckydraw · claimable true) · 〈시카고〉 월요라이브 특가 20%/15%(ev-chi-mondaylive) · 〈앨런 튜링〉 그래이공 시야제한석 티켓오픈 50%(ev-al-gayrestricted) · IG 전용 순환 offset 0~24 25편 신규 0건(offset 25) · index.html 푸터 v3 · 87차 수정·?v=ymv3-v87 · sw ymv3-v87
    v3 · 86차 — 📢 메인 화면 한 줄 공지칸: catalog/notice.json 신설(active: true 1건 · 초기 안내) + 헤더/탭바 아래 메인 콘텐츠 최상단에 한 줄 공지 바(배지·말줄임 텍스트·›·×) — 본문 탭 시 active 공지 전체를 상세 모달(body·linkUrl)로 표시, × 탭 시 해당 id를 localStorage(`ymv2.notice.dismissed`)에 저장해 숨김(새 id는 자동 재노출), 읽기 실패·active 0건이면 콘솔 오류 없이 숨김 · sw CORE_ASSETS·NETWORK_FIRST에 catalog/notice.json 추가 · guide.html 하단 공지·문의 박스를 `공지 · 문의 · 권리 안내`로 확장: `현 연뮤덕이 사용하려고 만든 앱` · `비영리 목적, 개인적으로만 사용해 주세요` · 포스터·이미지 권리 귀속 및 권리자 요청 시 즉시 수정·게시중단(삭제) · 창구(앱 내 업데이트 요청함 또는 추후 공지 예정 공식 X 계정) · index.html 푸터에 비영리 문구 한 줄 추가 · index.html 푸터 v3 · 86차 수정·?v=ymv3-v86 · guide.html 푸터 v3 · 86차 수정 · sw ymv3-v86
    v3 · 85차 — 📘 guide.html 상단 히어로 버튼 `설치 방법 보기` → `홈 화면 추가 방법`(배지 `무료 웹앱 · 설치 없이 바로` 유지) · 도장판 통째 교환 배지 `⇄ 교환으로 넘김` → `⇄ 교환중`: 교환 완료 전(!tradeDone)에는 `⇄ 교환중`만, 교환 완료 후(tradeDone)에는 `⇄ 교환중` 숨기고 빨간 `교환 완료` 배지(+ 이름·도장칸 빨간 취소줄)만 표시 · guide.html 캡션·guide-stamps 캡처 갱신(교환 완료 도장판에 빨간 `교환 완료`만) · guide.html 푸터 v3 · 85차 수정 · index.html 푸터 v3 · 85차 수정·?v=ymv3-v85 · sw ymv3-v85
@@ -67,7 +68,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v87';
+const CACHE_VERSION = 'ymv3-v88';
 const CORE_ASSETS = [
   './',
   './index.html',

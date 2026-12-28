@@ -2,12 +2,12 @@
   "updatedAt": "2026-12-28",
   "notices": [
     {
-      "id": "notice-init",
-      "badge": "공지",
-      "text": "연뮤 정산판 공지 사항과 업데이트 소식이 이곳에 표시됩니다.",
-      "body": "운영 공지, 업데이트 안내, 권리 고지 및 문의 창구 소식이 이곳에 올라옵니다.",
-      "linkLabel": "",
-      "linkUrl": "",
+      "id": "notice-x-v88",
+      "badge": "공식 X",
+      "text": "@yeonmyu_board · DM 또는 앱 내 요청함",
+      "body": "새 소식과 업데이트, 권리 고지·게시중단 요청 안내를 공식 X(@yeonmyu_board)에서 전해 드려요.\n문의는 공식 X DM 또는 앱 내 업데이트 요청함으로 보내 주세요.",
+      "linkLabel": "공식 X @yeonmyu_board",
+      "linkUrl": "https://x.com/yeonmyu_board",
       "active": true
     }
   ]
