@@ -7827,7 +7827,7 @@ function stampSlotDateLabel(date, dn = '') {
    v3 · 43차 — 도장판 ↔ 도장 비대칭(N↔M) 맞교환.
      · direction 'out'(보냄) 기록은 내 도장판 빈 칸을 차지하지 않는다(슬롯은 'in' 만 채움).
      · 판 통째를 넘긴 도장판에는 board.tradedOut = { tradeId, date, note, toShowTitle, toBoardId, giveCount, takeCount, createdAt } 를 붙여
-       카드에 `⇄ 교환으로 넘김` 배지를 띄운다(판 자체·관극 기록은 삭제하지 않음).
+       카드에 `⇄ 교환중` 배지(교환 완료 뒤에는 빨간 `교환 완료` 배지)를 띄운다(판 자체·관극 기록은 삭제하지 않음).
      · 같은 tradeId 로 보낸 쪽/받은 쪽 기록을 묶어 `거래 전체 삭제` 로 한꺼번에 정리한다. */
 const EXCHANGE_SLOTS = ['', 'D', 'N', 'MD'];
 
@@ -8223,7 +8223,7 @@ function openTradeDetailSheet(tradeId) {
       footEl.querySelector('[data-act="tdel"]').addEventListener('click', () => {
         confirmDialog({
           title: '맞교환 거래를 전체 취소할까요?',
-          message: `보낸 쪽의 <b>${isBoardGive ? '⇄ 교환으로 넘김 표시와 ' : ''}넘김 기록</b>과 받는 쪽에 적립된 교환 도장 <b>${takeCount}개</b>가 함께 지워져요.`
+          message: `보낸 쪽의 <b>${isBoardGive ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받는 쪽에 적립된 교환 도장 <b>${takeCount}개</b>가 함께 지워져요.`
             + '<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 그대로 남아요.',
           confirmLabel: '전체 삭제',
           danger: true,
@@ -8388,7 +8388,7 @@ function openExchangeTradeSheet(boardId) {
         btn.addEventListener('click', () => {
           const next = btn.dataset.twGive === 'board' ? 'board' : 'stamp';
           if (next === 'board' && sendTraded) {
-            toast('이미 `⇄ 교환으로 넘김`으로 표시된 도장판이에요. 먼저 기존 거래를 취소해 주세요.', '⚠️');
+            toast('이미 `⇄ 교환중`으로 표시된 도장판이에요. 먼저 기존 거래를 취소해 주세요.', '⚠️');
             return;
           }
           if (giveType === 'stamp' && giveInput) giveN = clamp(giveInput.value, 0, 30);
@@ -8429,7 +8429,7 @@ function openExchangeTradeSheet(boardId) {
         const takeCount = nums.m;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('교환 날짜를 골라 주세요.', '📅'); return; }
         if (!toVal) { toast('받을 도장판을 골라 주세요.', '🎟️'); return; }
-        if (giveType === 'board' && sendTraded) { toast('이미 `⇄ 교환으로 넘김`으로 표시된 도장판이에요.', '⚠️'); return; }
+        if (giveType === 'board' && sendTraded) { toast('이미 `⇄ 교환중`으로 표시된 도장판이에요.', '⚠️'); return; }
         if (giveCount <= 0 && takeCount <= 0) { toast('보내거나 받을 도장을 1개 이상 정해 주세요.', '⇄'); return; }
         let newShowTitle = '';
         let newSlots = clamp(($('#twNewSlots', bodyEl) || {}).value, 1, 30);
@@ -10680,8 +10680,11 @@ function renderStampsPanel() {
       }).join('');
 
     const label = labels.get(board.id) || board.title || '도장판';
+    /* v3 · 85차 — 교환 완료 전(!isTradeDone)에는 `⇄ 교환중` 배지만, 완료 후에는 `⇄ 교환중`을 숨기고 빨간 `교환 완료` 배지만 */
     const tradedBadge = tradedOut
-      ? `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환으로 넘김</button>${isTradeDone ? '<span class="sb-done-badge" data-trade-done-badge title="교환 완료된 도장판">교환 완료</span>' : ''}`
+      ? (isTradeDone
+          ? '<span class="sb-done-badge" data-trade-done-badge title="교환 완료된 도장판">교환 완료</span>'
+          : `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환중</button>`)
       : '';
     const tradedLine = tradedOut
       ? `<div class="sb-traded-line">⇄ ${esc(tradedOut.toShowTitle || '상대 도장판')}에 넘김 · 보냄 ${tradedOut.giveCount} ↔ 받음 ${tradedOut.takeCount}${tradedOut.date ? ` · ${esc(stampSlotDateLabel(tradedOut.date, ''))}` : ''}</div>`

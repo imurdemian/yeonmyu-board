@@ -5194,7 +5194,7 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
 /* v3 · 81차 — 도장판 통째 교환 `교환 완료`: 빨간 배지 · 도장칸 행마다 빨간 취소줄 */
 .sb-done-badge {
   display: inline-flex; align-items: center;
-  margin-left: 4px; padding: 2px 7px 2.5px; border-radius: 999px;
+  margin-left: 6px; padding: 2px 7px 2.5px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--trade-done) 60%, transparent);
   background: var(--trade-done-soft); color: var(--trade-done);
   font-family: inherit; font-size: 9.5px; font-weight: 800; line-height: 1.3;
