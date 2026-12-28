@@ -6696,3 +6696,40 @@ html[data-theme="dark"] #panel-transfer {
 .sp-refresh-icon svg { display: block; width: 1em; height: 1em; }
 .sight-refresh-btn { display: inline-flex; align-items: center; gap: 5px; }
 .sight-refresh-btn .sp-refresh-icon { font-size: 15px; }
+
+/* ══ v3 · 94차 제안 미리 보기 — 혜택 유효기간 없음 · 만료 표시 · 달성 출처 구분 ══ */
+.bc-exp-field { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.bc-exp-field input[type="date"] { flex: 1 1 auto; min-width: 0; }
+.bc-pick-field .bc-exp-field input[type="date"] { width: 100%; }
+.bc-exp-none {
+  flex: 0 0 auto; height: 36px; padding: 0 8px; border-radius: 9px;
+  border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text-sub);
+  font-family: inherit; font-size: 10.5px; font-weight: 800; line-height: 1; cursor: pointer; white-space: nowrap;
+}
+.bc-exp-none.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bc-exp-field.is-off input[type="date"] { opacity: .42; }
+.bc-exp-state { color: var(--accent-ink); font-weight: 900; }
+.bc-pick-hint { color: var(--text-muted); }
+.ms-exp-none {
+  flex: 0 0 auto; min-height: 28px; padding: 2px 8px; border-radius: 8px;
+  border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text-sub);
+  font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.ms-exp-none.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ms-edit-exp.is-off input[type="date"] { opacity: .42; }
+.ms-chip.got.expired {
+  border-color: var(--border-strong); background: var(--surface); color: var(--text-muted);
+}
+.ms-chip.got.expired .ms-chip-exp { opacity: .9; font-weight: 700; }
+.ms-chip .ms-chip-exp.none { opacity: .78; font-weight: 700; }
+.bu-badge.expired { color: var(--text-muted); background: var(--surface); border-color: var(--border); }
+.bc-origin-note {
+  margin: -1px 0 0; padding: 3px 7px; border-radius: 7px;
+  font-size: 10px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere;
+  color: var(--gold); background: color-mix(in srgb, var(--gold-soft) 70%, var(--surface));
+  border: 1px dashed color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.bc-src.milestone.is-own {
+  color: var(--accent-ink); background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}

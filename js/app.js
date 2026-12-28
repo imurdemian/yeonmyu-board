@@ -4362,7 +4362,7 @@ function openDetail(id) {
       };
       const onBenefitClick = async (ev) => {
         const el = ev.target && ev.target.closest
-          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del],[data-bc-slot-add],[data-bc-slot],[data-bcp-seat],[data-bcp-status],[data-bcp-cancel],[data-bcp-save],[data-bcp-del],[data-bm-slot],[data-bmp-status],[data-bmp-book],[data-bmp-showall],[data-bmp-direct],[data-bmp-cancel],[data-bmp-save]')
+          ? ev.target.closest('[data-bc-add-toggle],[data-bc-add-cancel],[data-bc-toggle],[data-bc-inc],[data-bc-dec],[data-bc-hide],[data-bc-restore],[data-bc-hidden-toggle],[data-bc-del],[data-bc-slot-add],[data-bc-slot],[data-bcp-seat],[data-bcp-status],[data-bcp-cancel],[data-bcp-save],[data-bcp-del],[data-bm-slot],[data-bmp-status],[data-bmp-book],[data-bmp-showall],[data-bmp-direct],[data-bmp-expnone],[data-bmp-cancel],[data-bmp-save]')
           : null;
         if (!el) return;
         ev.preventDefault();
@@ -4393,6 +4393,7 @@ function openDetail(id) {
             usedDate: x.item.usedDate || '',
             usedRecordId: x.item.usedRecordId || '',
             expiresAt: x.item.expiresAt || '',
+            noExpiry: !!x.item.noExpiry,
             note: x.item.note || '',
             showAllShows: false,
           };
@@ -4436,6 +4437,13 @@ function openDetail(id) {
             refreshBenefitSec();
             return;
           }
+          if (el.dataset.bmpExpnone !== undefined) {
+            sync();
+            p.noExpiry = !p.noExpiry;
+            if (p.noExpiry) p.expiresAt = '';
+            refreshBenefitSec();
+            return;
+          }
           if (el.dataset.bmpCancel !== undefined) {
             benefitMsPickState = null;
             refreshBenefitSec();
@@ -4463,7 +4471,8 @@ function openDetail(id) {
               status,
               usedDate,
               usedRecordId,
-              expiresAt: normalIsoDate(p.expiresAt),
+              expiresAt: p.noExpiry ? '' : normalIsoDate(p.expiresAt),
+              noExpiry: !!p.noExpiry,
               note: String(p.note || '').trim().slice(0, 200),
               updatedAt: new Date().toISOString(),
             };
@@ -9036,7 +9045,8 @@ async function copyBoardEmpty(board) {
       label: String(m.label || ''),
       count: benefitMsCountOf(m),
       ...(m.countExplicit ? { countExplicit: true } : {}),
-      ...(normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
+      ...(m.noExpiry ? { noExpiry: true } : {}),
+      ...(!m.noExpiry && normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
     }))
     : [];
   const row = {
@@ -9090,11 +9100,15 @@ function benefitUseKey(at, label) {
 function normalizeBenefitUseItem(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const st = r.status === 'got' || r.status === 'used' || r.status === 'traded' ? r.status : 'pending';
+  const exp = normalIsoDate(r.expiresAt);
+  /* v3 · 94차 제안 — `noExpiry: true` 는 구간 기본 유효기간보다 우선하는 ‘유효기간 없음’ */
+  const noExpiry = !!r.noExpiry && !exp;
   return {
     status: st,
     usedDate: st === 'used' ? normalIsoDate(r.usedDate) : '',
     usedRecordId: st === 'used' ? String(r.usedRecordId || '').trim().slice(0, 80) : '',
-    expiresAt: normalIsoDate(r.expiresAt),
+    expiresAt: exp,
+    ...(noExpiry ? { noExpiry: true } : {}),
     note: String(r.note || '').trim().slice(0, 200),
     updatedAt: String(r.updatedAt || ''),
   };
@@ -9276,7 +9290,13 @@ function splitMilestoneList(list) {
     if (!m || typeof m !== 'object') continue;
     const segs = splitCompositeBenefitLabel(m.label);
     if (segs.length <= 1) { out.push(m); continue; }
-    for (const seg of segs) out.push({ ...m, label: seg });
+    for (const seg of segs) {
+      const copy = { ...m, label: seg };
+      /* v3 · 94차 제안 — ‘50% 할인권, 미니 실황 OST’ 를 나눌 때 할인권 유효기간이
+         OST 같은 실물 혜택 구간에 그대로 복사되지 않게 한다(지연 증정 대비). */
+      if (!isDiscountBenefitLabel(seg)) { delete copy.expiresAt; delete copy.noExpiry; }
+      out.push(copy);
+    }
   }
   return out;
 }
@@ -9352,7 +9372,10 @@ async function saveBoardBenefitUses(board, uses) {
 }
 
 function benefitExpiryOf(board, msIdx, item) {
+  /* v3 · 94차 제안 — 매수별 유효기간 없음이 구간 기본값보다 우선한다 */
+  if (item && item.noExpiry) return '';
   const ms = (board && Array.isArray(board.milestones) ? board.milestones[msIdx] : null) || {};
+  if (ms && ms.noExpiry) return '';
   return normalIsoDate(item && item.expiresAt) || normalIsoDate(ms.expiresAt) || '';
 }
 
@@ -9387,12 +9410,16 @@ function benefitMsViews(board) {
       const usedRecord = item.status === 'used' && item.usedRecordId
         ? (state.records.find((r) => r.id === item.usedRecordId) || null)
         : null;
+      /* v3 · 94차 제안 — 만료가 지난 보유 혜택은 임박(D-day 빨강)이 아니라 `만료`로 조용히 표시 */
+      const expired = item.status === 'got' && daysLeft != null && daysLeft < 0;
       return {
         item,
         idx: j,
         expiresAt,
         daysLeft,
-        urgent: item.status === 'got' && daysLeft != null && daysLeft <= 7,
+        expired,
+        noExpiry: !expiresAt,
+        urgent: item.status === 'got' && daysLeft != null && daysLeft >= 0 && daysLeft <= 7,
         usedRecord,
         usedRecordSummary: usedRecord ? benefitRecordBookingSummary(usedRecord, board) : '',
       };
@@ -9412,7 +9439,8 @@ function benefitMsViews(board) {
       traded: items.filter((x) => x.item.status === 'traded').length,
       held: items.filter((x) => x.item.status === 'got').length,
       pending: items.filter((x) => x.item.status === 'pending').length,
-      defaultExpiresAt: normalIsoDate(ms.expiresAt),
+      defaultExpiresAt: ms.noExpiry ? '' : normalIsoDate(ms.expiresAt),
+      defaultNoExpiry: !!ms.noExpiry,
     };
   });
 }
@@ -9452,7 +9480,7 @@ function benefitWalletSummary() {
   const held = items.filter((x) => x.item.status === 'got');
   const used = items.filter((x) => x.item.status === 'used');
   const traded = items.filter((x) => x.item.status === 'traded');
-  const urgent = held.filter((x) => x.daysLeft != null && x.daysLeft <= 7);
+  const urgent = held.filter((x) => x.daysLeft != null && x.daysLeft >= 0 && x.daysLeft <= 7);
   return { items, held, used, traded, urgent };
 }
 
@@ -9531,9 +9559,12 @@ function benefitBookingPickerHTML(board, draft, earnedInfo, expiresAt, prefix) {
 function benefitUseEditorHTML(draft, ctx, prefix) {
   const d = draft || {};
   const st = d.status === 'got' || d.status === 'used' || d.status === 'traded' ? d.status : 'pending';
-  const expiresAt = normalIsoDate(d.expiresAt) || '';
+  /* v3 · 94차 제안 — 매수별 `유효기간 없음`(noExpiry). 켜면 구간 기본값도 무시한다. */
+  const noExp = !!d.noExpiry;
+  const expiresAt = noExp ? '' : (normalIsoDate(d.expiresAt) || '');
+  const defaultExpiresAt = noExp ? '' : (normalIsoDate(ctx && ctx.defaultExpiresAt) || '');
   /* 사용한 예매 후보 범위는 매수별 덮어쓰기 유효기간이 없으면 혜택 구간 기본 유효기간을 쓴다 */
-  const effectiveExpiresAt = expiresAt || normalIsoDate(ctx && ctx.defaultExpiresAt) || '';
+  const effectiveExpiresAt = expiresAt || defaultExpiresAt || '';
   const usedDate = normalIsoDate(d.usedDate) || '';
   const statusBtn = (val, cls, txt) => `<button type="button" class="bc-pick-chip ${cls}${st === val ? ' is-on' : ''}" data-${prefix}-status="${val}" aria-pressed="${st === val ? 'true' : 'false'}">${txt}</button>`;
   const bookingBlock = st === 'used'
@@ -9553,9 +9584,11 @@ function benefitUseEditorHTML(draft, ctx, prefix) {
   const notePh = st === 'traded'
     ? '무엇과 교환했나요? (예: 12/27 낮 40% 할쿠와 교환)'
     : (st === 'used' ? '메모 (선택) — 예: 1/10 14:00 B12 예매에 사용' : '메모 (선택)');
-  const expHint = ctx.defaultExpiresAt
-    ? `비우면 혜택 구간 기본 유효기간(${ctx.defaultExpiresAt})을 써요.`
-    : '';
+  const expHint = noExp
+    ? '유효기간 없음 — 만료일·D-day 경고를 표시하지 않아요. 지연 증정·실물 굿즈에 써요.'
+    : (expiresAt ? '' : (defaultExpiresAt
+      ? `비우면 구간 기본 유효기간(${defaultExpiresAt})을 써요. 없음으로 하려면 [없음]을 누르세요.`
+      : '유효기간이 비어 있어요 — 없음으로 저장돼요.'));
   return `
     <div class="bc-pick-row"><span class="bc-pick-lab">상태</span><div class="bc-pick-chips" role="group" aria-label="혜택 상태">
       ${statusBtn('pending', 'pending', '○ 미수령')}
@@ -9567,10 +9600,15 @@ function benefitUseEditorHTML(draft, ctx, prefix) {
     <div class="bc-pick-dates">
       <label class="bc-pick-field"><span>사용일 (사용 시)</span>
         <input type="date" data-${prefix}-date value="${esc(usedDate)}"${st === 'used' ? '' : ' disabled'}></label>
-      <label class="bc-pick-field"><span>유효기간</span>
-        <input type="date" data-${prefix}-expires value="${esc(expiresAt)}"></label>
+      <div class="bc-pick-field">
+        <span>유효기간${noExp ? ' · <b class="bc-exp-state">없음</b>' : ''}</span>
+        <div class="bc-exp-field${noExp ? ' is-off' : ''}">
+          <input type="date" data-${prefix}-expires value="${esc(expiresAt)}" aria-label="유효기간 (없으면 비우기)"${noExp ? ' disabled' : ''}>
+          <button type="button" class="bc-exp-none${noExp ? ' is-on' : ''}" data-${prefix}-expnone aria-pressed="${noExp ? 'true' : 'false'}" title="이 매수의 유효기간을 없음으로 설정">없음</button>
+        </div>
+      </div>
     </div>
-    ${st === 'used' && expHint ? `<p class="bc-pick-hint">${esc(expHint)}</p>` : ''}
+    ${expHint ? `<p class="bc-pick-hint" data-${prefix}-exphint>${esc(expHint)}</p>` : ''}
     <div class="bc-pick-note">
       <input type="text" class="bc-pick-input" data-${prefix}-note maxlength="200" value="${esc(String(d.note || ''))}" placeholder="${esc(notePh)}" aria-label="혜택 메모">
     </div>`;
@@ -9582,7 +9620,10 @@ function readBenefitEditorDOM(root, prefix, draft) {
   const expEl = root.querySelector(`[data-${prefix}-expires]`);
   const noteEl = root.querySelector(`[data-${prefix}-note]`);
   if (dateEl && !dateEl.disabled) draft.usedDate = normalIsoDate(dateEl.value) || '';
-  if (expEl) draft.expiresAt = normalIsoDate(expEl.value) || '';
+  if (expEl && !expEl.disabled) {
+    draft.expiresAt = normalIsoDate(expEl.value) || '';
+    if (draft.expiresAt) draft.noExpiry = false;
+  }
   if (noteEl) draft.note = String(noteEl.value || '').slice(0, 200);
   if (draft.usedRecordId && draft.usedDate) {
     const rec = state.records.find((r) => r.id === draft.usedRecordId);
@@ -9684,9 +9725,10 @@ function benefitCollectionRowHTML(x, tab) {
       <span class="bu-row-sub">${esc(subBits.filter(Boolean).join(' · '))}</span>
     </button>`;
   }
-  const urgent = x.daysLeft != null && x.daysLeft <= 7;
+  const expired = x.daysLeft != null && x.daysLeft < 0;
+  const urgent = x.daysLeft != null && x.daysLeft >= 0 && x.daysLeft <= 7;
   const expBadge = x.expiresAt
-    ? `<span class="bu-badge${urgent ? ' urgent' : ''}">~${esc(fmtMonthDay(x.expiresAt))}${urgent ? ` · ${esc(benefitDDayLabel(x.daysLeft))}` : ''}</span>`
+    ? `<span class="bu-badge${urgent ? ' urgent' : (expired ? ' expired' : '')}">~${esc(fmtMonthDay(x.expiresAt))}${urgent ? ` · ${esc(benefitDDayLabel(x.daysLeft))}` : (expired ? ' · 만료' : '')}</span>`
     : '<span class="bu-badge">유효기간 없음</span>';
   return `<button type="button" class="bu-row" data-bu-open data-bu-board="${esc(x.boardId)}" data-bu-key="${esc(x.key)}" data-bu-idx="${x.idx}" data-bu-tab="held" aria-label="${esc(x.showTitle || x.boardLabel)} ${x.at}회 ${esc(x.label)} 사용 기록하기">
     <span class="bu-row-top">
@@ -9776,7 +9818,9 @@ function openBenefitUseSheet(boardId, key, idx, { fromCollection = false, collec
     status: it.status,
     usedDate: it.usedDate || '',
     usedRecordId: it.usedRecordId || '',
-    expiresAt: x.expiresAt || '',
+    /* v3 · 94차 제안 — 매수에 저장된 덮어쓰기 값만 채운다(비었으면 구간 기본값을 안내). */
+    expiresAt: it.expiresAt || '',
+    noExpiry: !!it.noExpiry,
     note: it.note || '',
     showAllShows: false,
   };
@@ -9830,6 +9874,13 @@ function openBenefitUseSheet(boardId, key, idx, { fromCollection = false, collec
           draft.usedRecordId = '';
           paint();
         }
+        if (ev.target.closest('[data-bu-expnone]')) {
+          sync();
+          draft.noExpiry = !draft.noExpiry;
+          if (draft.noExpiry) draft.expiresAt = '';
+          paint();
+          return;
+        }
       });
       bodyEl.addEventListener('input', sync);
       bodyEl.addEventListener('change', sync);
@@ -9849,7 +9900,8 @@ function openBenefitUseSheet(boardId, key, idx, { fromCollection = false, collec
           status,
           usedDate,
           usedRecordId,
-          expiresAt: normalIsoDate(draft.expiresAt),
+          expiresAt: draft.noExpiry ? '' : normalIsoDate(draft.expiresAt),
+          noExpiry: !!draft.noExpiry,
           note: String(draft.note || '').trim().slice(0, 200),
           updatedAt: new Date().toISOString(),
         };
@@ -10791,7 +10843,12 @@ function renderStampsPanel() {
           if (it.status === 'got') {
             const expTxt = x.expiresAt ? `~${fmtMonthDay(x.expiresAt)}` : '';
             const dayTxt = x.expiresAt ? benefitDDayLabel(x.daysLeft) : '';
-            return `<button type="button" class="ms-chip got${x.urgent ? ' urgent' : ''}" data-ms-chip="${esc(v.key)}" data-ms-idx="${x.idx}" title="${esc(`눌러서 사용 기록·유효기간·메모${x.expiresAt ? ` · 유효기간 ~${x.expiresAt}${dayTxt ? ` (${dayTxt})` : ''}` : ''}${it.note ? ` · ${it.note}` : ''}`)}" aria-label="${v.at}회 ${esc(v.label)} ${x.idx + 1}번째 매수 · 보유${x.expiresAt ? ` · 유효기간 ${x.expiresAt} ${dayTxt}` : ''}"><span class="ms-chip-ico" aria-hidden="true">●</span>${ord}보유${expTxt ? `<span class="ms-chip-exp">${expTxt}${x.urgent ? ` ${dayTxt}` : ''}</span>` : ''}</button>`;
+            /* v3 · 94차 제안 — 유효기간 없음은 `유효기간 없음`, 지난 날짜는 `만료`(D+n 임박 경고 대신) */
+            const expSpan = x.expiresAt
+              ? `<span class="ms-chip-exp">${expTxt}${x.expired ? ' 만료' : (x.urgent ? ` ${dayTxt}` : '')}</span>`
+              : '<span class="ms-chip-exp none">유효기간 없음</span>';
+            const expLong = x.expiresAt ? `~${x.expiresAt}${x.expired ? ' 만료' : (x.urgent ? ` (${dayTxt})` : '')}` : '유효기간 없음';
+            return `<button type="button" class="ms-chip got${x.urgent ? ' urgent' : ''}${x.expired ? ' expired' : ''}" data-ms-chip="${esc(v.key)}" data-ms-idx="${x.idx}" title="${esc(`눌러서 사용 기록·유효기간·메모 · ${expLong}${it.note ? ` · ${it.note}` : ''}`)}" aria-label="${v.at}회 ${esc(v.label)} ${x.idx + 1}번째 매수 · 보유 · ${esc(expLong)}"><span class="ms-chip-ico" aria-hidden="true">●</span>${ord}보유${expSpan}</button>`;
           }
           if (it.status === 'traded') {
             const memo = it.note || '';
@@ -11177,7 +11234,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           label: cleanBenefitMsLabelForCount(rawLabel, count) || rawLabel,
           count,
           ...(m.countExplicit ? { countExplicit: true } : {}),
-          expiresAt: normalIsoDate(m.expiresAt),
+          expiresAt: m.noExpiry ? '' : normalIsoDate(m.expiresAt),
+          ...(m.noExpiry ? { noExpiry: true } : {}),
         };
       })
     : [{ at: 3, label: '', count: 1, expiresAt: '' }];
@@ -11207,14 +11265,14 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
   };
 
   const msRowsHTML = (list) => list.map((m, i) => `
-    <div class="ms-edit-row" data-ms-row="${i}" data-count-explicit="${m.countExplicit ? '1' : '0'}">
+    <div class="ms-edit-row" data-ms-row="${i}" data-count-explicit="${m.countExplicit ? '1' : '0'}" data-exp-none="${m.noExpiry ? '1' : '0'}">
       <div class="ms-edit-main">
         <input type="number" class="ms-at-input" min="1" max="99" inputmode="numeric" value="${Number(m.at) || ''}" aria-label="혜택 회차">
         <input type="text" class="ms-label-input" maxlength="40" placeholder="혜택 이름 (예: 40% 할인권)" value="${esc(m.label)}">
         <input type="number" class="ms-count-input" min="1" max="20" inputmode="numeric" value="${benefitMsCountOf(m)}" aria-label="혜택 총 수량">
         <button type="button" class="icon-btn sm" data-ms-del="${i}" aria-label="이 혜택 구간 지우기">✕</button>
       </div>
-      <label class="ms-edit-exp"><span>유효기간</span><input type="date" class="ms-exp-input" value="${esc(normalIsoDate(m.expiresAt))}" aria-label="혜택 구간 기본 유효기간 (선택)"></label>
+      <div class="ms-edit-exp${m.noExpiry ? ' is-off' : ''}"><span>유효기간</span><input type="date" class="ms-exp-input" value="${esc(m.noExpiry ? '' : normalIsoDate(m.expiresAt))}" aria-label="혜택 구간 기본 유효기간 (선택)"${m.noExpiry ? ' disabled' : ''}><button type="button" class="ms-exp-none${m.noExpiry ? ' is-on' : ''}" data-ms-exp-none aria-pressed="${m.noExpiry ? 'true' : 'false'}" title="이 혜택 구간의 기본 유효기간을 없음으로">없음</button></div>
     </div>`).join('');
 
   openModal({
@@ -11312,16 +11370,30 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             redrawMs();
           });
         });
+        msList.querySelectorAll('[data-ms-exp-none]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            readMs();
+            const rowEl = btn.closest('.ms-edit-row');
+            const idx = Number(rowEl && rowEl.dataset.msRow) || 0;
+            const m = draft.milestones[idx];
+            if (!m) return;
+            m.noExpiry = !m.noExpiry;
+            if (m.noExpiry) m.expiresAt = '';
+            redrawMs();
+          });
+        });
       };
       const readMs = () => {
         draft.milestones = $$('.ms-edit-row', msList).map((row) => {
           const explicit = row.dataset.countExplicit === '1';
+          const noExpiry = row.dataset.expNone === '1';
           const base = {
             at: Number($('.ms-at-input', row).value) || 0,
             label: ($('.ms-label-input', row).value || '').trim(),
             count: Math.max(1, Math.min(20, Number(($('.ms-count-input', row) || {}).value) || 1)),
             ...(explicit ? { countExplicit: true } : {}),
-            expiresAt: normalIsoDate(($('.ms-exp-input', row) || {}).value),
+            expiresAt: noExpiry ? '' : normalIsoDate(($('.ms-exp-input', row) || {}).value),
+            ...(noExpiry ? { noExpiry: true } : {}),
           };
           base.count = benefitMsCountOf(base);
           return base;
@@ -12060,7 +12132,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
               label: m.label,
               count: clamp(benefitMsCountOf(m) || 1, 1, 20),
               ...(m.countExplicit ? { countExplicit: true } : {}),
-              ...(normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
+              ...(m.noExpiry ? { noExpiry: true } : {}),
+              ...(!m.noExpiry && normalIsoDate(m.expiresAt) ? { expiresAt: normalIsoDate(m.expiresAt) } : {}),
             })));
           const title = ($('#bTitle', bodyEl).value || '').trim() || `${showTitle} 도장판`;
           /* 94차 — 수정 중에 적립 관리로 바뀐 값(assigned·skip 등)이 있으므로 최신 보드에서 읽는다 */
@@ -13211,14 +13284,37 @@ function benefitMilestoneItemsFor(rec) {
     if (!mine.length) continue;
     const lo = Math.min(...mine);
     const hi = Math.max(...mine);
+    const filled = slots.filter(slotFilled).length;
     const views = benefitMsViews(b);
     for (const ms of (Array.isArray(b.milestones) ? b.milestones : []).slice().sort((a, b2) => Number(a.at) - Number(b2.at))) {
       const view = views[benefitMsIndex(b, ms)];
       if (!view) continue;
       const at = view.at;
-      if (!(at >= lo && at <= hi)) continue;
-      const atSlot = slots.find((s) => Number(s.n) === at && s.rec);
+      const own = at >= lo && at <= hi;
+      const atSlot = slots.find((s) => Number(s.n) === at);
+      const reached = atSlot ? slotFilled(atSlot) : (filled >= at);
+      /* v3 · 94차 제안 — 이 기록의 도장이 직접 채운 구간(own)뿐 아니라,
+         같은 도장판에서 이미 도달한 혜택(다른 회차 적립·교환 도장)도 도장판 탭과 같은 상태로 보여 준다.
+         대신 어디서 달성됐는지를 `origin` 으로 구분해 표시한다. */
+      if (!own && !reached) continue;
       const earnedRec = (atSlot && atSlot.rec) || rec;
+      let origin = 'own';
+      let originLabel = '이 관극일 달성';
+      let originDate = '';
+      if (!own) {
+        if (atSlot && atSlot.exchange) {
+          origin = 'exchange';
+          originDate = stampSlotDateLabel(atSlot.exchange.date, atSlot.exchange.slot);
+          originLabel = `교환 도장${originDate ? ` ${originDate}` : ''}`;
+        } else if (atSlot && atSlot.rec) {
+          origin = 'cumulative';
+          originDate = stampSlotDateLabel(atSlot.rec.date, stampSessionDnLabel(atSlot.rec));
+          originLabel = `${originDate || '다른 회차'} 적립`;
+        } else {
+          origin = 'cumulative';
+          originLabel = '도장판 누적 달성';
+        }
+      }
       out.push({
         kind: 'milestone',
         key: `ms:${b.id}:${at}:${view.key}`,
@@ -13239,12 +13335,19 @@ function benefitMilestoneItemsFor(rec) {
           expiresAt: x.expiresAt,
           daysLeft: x.daysLeft,
           urgent: x.urgent,
+          expired: x.expired,
           usedRecord: x.usedRecord || null,
           usedRecordSummary: x.usedRecordSummary || '',
         })),
         defaultExpiresAt: view.defaultExpiresAt || '',
-        earnedDate: (earnedRec && earnedRec.date) || '',
-        earnedRecId: (earnedRec && earnedRec.id) || '',
+        /* 교환·다른 회차로 달성한 혜택은 그 달성 날짜를 기준으로 사용한 예매 후보를 고른다 */
+        earnedDate: own
+          ? ((earnedRec && earnedRec.date) || '')
+          : (origin === 'exchange' ? (atSlot.exchange.date || '') : ((atSlot && atSlot.rec && atSlot.rec.date) || '')),
+        earnedRecId: own ? ((earnedRec && earnedRec.id) || '') : ((atSlot && atSlot.rec && atSlot.rec.id) || ''),
+        origin,
+        originLabel,
+        originDate,
         hidden: false,
         link: '',
       });
@@ -13490,10 +13593,19 @@ function benefitRowHTML(it, rec) {
   const key = esc(it.key);
   const icon = it.kind === 'milestone' ? '🎟️' : (it.kind === 'custom' ? '📝' : '🎉');
   /* 164차 — 수량 기준을 한눈에 구분: 자동·직접은 `이 회차`(그날 이 회차 내 좌석 기준),
-     도장판 연동은 `도장판 누적`(누적 회차 기준). */
+     도장판 연동은 `도장판 누적`(누적 회차 기준).
+     v3 · 94차 제안 — 도장판 혜택은 이 관극일 달성인지, 교환 도장·다른 회차 누적 달성인지 구분한다. */
+  const originShort = it.kind === 'milestone'
+    ? (it.origin === 'own' ? '이 관극일 달성' : (it.originLabel || '누적 연동'))
+    : '';
   const chipText = it.kind === 'milestone'
-    ? (it.boardLabel ? `${it.boardLabel} · 누적 연동` : '도장판 누적 연동')
+    ? (it.boardLabel ? `${it.boardLabel} · ${originShort}` : originShort)
     : (it.kind === 'custom' ? '직접' : '자동');
+  const originNote = it.kind === 'milestone' && it.origin && it.origin !== 'own'
+    ? `<div class="bc-origin-note ${esc(it.origin)}">↳ ${it.origin === 'exchange'
+        ? `교환 도장${it.originDate ? `(${esc(it.originDate)})` : ''}으로 채운 칸에서 달성 · 이 관극일 달성 아님`
+        : `${esc(it.originLabel || '도장판 누적')} · 이 관극일 달성 아님`}</div>`
+    : '';
   const atTag = it.kind === 'milestone' ? `<span class="bc-at">${it.at}회</span>` : '';
   const linkHTML = it.link
     ? `<a class="bc-link" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" title="공식 공지 원문 열기" aria-label="${esc(it.label)} 공식 공지 원문 열기">↗</a>`
@@ -13518,10 +13630,11 @@ function benefitRowHTML(it, rec) {
       <span class="bc-label"><span class="bc-ico" aria-hidden="true">${icon}</span>${atTag}<span class="bc-name">${esc(it.label)}</span></span>
       ${linkHTML}
       ${msTotal}
-      <span class="bc-src ${it.kind}${it.boardLabel ? ' is-board' : ''}">${esc(chipText)}</span>
+      <span class="bc-src ${it.kind}${it.boardLabel ? ' is-board' : ''}${isMs && it.origin === 'own' ? ' is-own' : ''}">${esc(chipText)}</span>
       ${addSlotBtn}
       ${sideBtn}
     </div>
+    ${originNote}
     <div class="bc-row-bot">
       ${isMs ? benefitMsChecksHTML(it) : (slotItem ? benefitSlotChecksHTML(it) : benefitItemControlHTML(it))}
     </div>
