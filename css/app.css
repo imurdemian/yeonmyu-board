@@ -931,7 +931,30 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
   color: var(--text-muted);
 }
 .dot-sep { opacity: 0.6; }
+.footer-src {
+  flex: 1 0 100%;
+  text-align: center;
+  line-height: 1.5;
+}
 .footer-src a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.footer-rights {
+  flex: 1 0 100%;
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-sub);
+  letter-spacing: -0.01em;
+}
+.footer-guide {
+  flex: 1 0 100%;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .footer-legal {
   flex: 1 0 100%;
   text-align: center;
