@@ -24509,10 +24509,44 @@ function bindSightEvents() {
    · 시각은 `timeText` 의 실제 오픈 날짜·시각을 파싱(선예매·사전인증·일반예매 분리).
    · 같은 작품·같은 날짜의 오픈 공지 + 캐스팅 스케줄 동반 공지는 한 카드로 합친다. */
 const TICKETING_DAYS = 14;
-const TICKETING_POS_RE = /(티켓\s*오픈|티켓오픈|ticket\s*open|선\s*예매|사전\s*인증|일반\s*예매|추가\s*좌석|추가좌석|예매\s*오픈|추가\s*티켓\s*오픈)/i;
-const TICKETING_NEG_RE = /(할인|타임\s*세일|타임세일|특가|얼리버드|수험생|패키지|포토타임|굿즈|후기|리뷰|개막\s*기념|개막기념|오픈\s*기념|변경\s*안내|연기|추후\s*공지|오픈\s*리허설|오픈\s*스테이지|무대인사|증정|커튼콜)/i;
+/* v3 · 93차 — 티켓오픈·전관·리딩공 오픈 포함
+   · 강한 오픈 표현(티켓오픈·선예매·일반예매·추가좌석…)은 제목 또는 timeText 어디에 있어도 후보
+   · 전관·그래이공·피처링·슈가데이·타티네쇼·시야제한석·리딩·낭독·쇼케이스는 timeText 에 실제 오픈/판매 일시가 있을 때만 인정 */
+const TICKETING_POS_RE = /(티켓\s*오픈|티켓오픈|ticket\s*open|콘서트\s*티켓\s*오픈|선\s*예매|사전\s*인증|일반\s*예매|일반예매|예매\s*오픈|예매오픈|추가\s*좌석|추가좌석|추가\s*티켓\s*오픈|추가\s*회차\s*오픈|판매\s*보류석\s*추가\s*오픈|비지정석\s*오픈|[A-Z]\s*석\s*추가\s*오픈|전관|그래이공|피처링|슈가데이|타티네쇼|시야제한석|리딩|낭독|쇼케이스)/i;
+const TICKETING_STRONG_POS_RE = /(티켓\s*오픈|티켓오픈|ticket\s*open|콘서트\s*티켓\s*오픈|선\s*예매|사전\s*인증|일반\s*예매|일반예매|예매\s*오픈|예매오픈|추가\s*좌석|추가좌석|추가\s*티켓\s*오픈|추가\s*회차\s*오픈|판매\s*보류석\s*추가\s*오픈|비지정석\s*오픈|[A-Z]\s*석\s*추가\s*오픈)/i;
+const TICKETING_SALE_CTX_RE = /(티켓\s*오픈|티켓오픈|ticket\s*open|오픈|예매|판매|사전\s*인증)/i;
+const TICKETING_OPEN_EXEMPT_RE = /(?:전관|그래이공|피처링|슈가데이|시야제한석).*(?:티켓\s*오픈|티켓오픈|오픈)|(?:티켓\s*오픈|티켓오픈|오픈).*(?:전관|그래이공|피처링|슈가데이|시야제한석)/i;
+const TICKETING_NEG_RE = /(할인|타임\s*세일|타임세일|TIME\s*SALE|특가|얼리버드|조기\s*예매|수험생|패키지|포토타임|굿즈|후기|(?<!프)리뷰|개막\s*기념|개막기념|오픈\s*기념|변경\s*안내|연기|추후\s*공지|오픈\s*리허설|오픈\s*스테이지|무대인사|증정|커튼콜|쿠폰|응모)/i;
+const TICKETING_RATE_NEG_RE = /(?:할인|타임\s*세일|타임세일|TIME\s*SALE|특가|얼리버드|조기\s*예매)/gi;
 const TICKETING_SCHEDULE_RE = /(캐스팅\s*스케줄|캐스트\s*스케줄|스케줄\s*(?:포함|첨부|안내|공개))/;
-const TICKETING_SKIP_SEG_RE = /^\s*(?:대상|오픈\s*회차|오픈\s*기간|공연\s*기간|적용|무통장)/;
+/* 공연 일정·대상 회차·현장판매·응모는 오픈 일정이 아니므로 건너뛴다 */
+const TICKETING_SKIP_SEG_RE = /^\s*(?:대상|전\s*회차|단독\s*회차|(?:오픈|공연|예매|판매|할인)\s*(?:회차|기간|일정)|공연|회차|콘서트|적용|무통장|현장\s*판매|응모|제외)/;
+const TICKETING_SKIP_ANY_RE = /(?:현장\s*판매|응모|추후\s*오픈)/;
+const TICKETING_PERF_SEG_RE = /^\s*(?:공연|회차|콘서트)/;
+/* 오픈 문맥 — 이 말이 있는 구간의 날짜만 오픈일로 본다(공연일과 구분) */
+const TICKETING_TIME_CTX_RE = /(티켓\s*오픈|티켓오픈|ticket\s*open|오픈|예매|판매|사전\s*인증|일반|선\s*예매)/i;
+function ticketingSegHasCtx(seg) {
+  /* 조기예매(할인) 구간은 오픈 문맥으로 보지 않는다 */
+  return TICKETING_TIME_CTX_RE.test(String(seg || '').replace(/조기\s*예매/g, (m) => ' '.repeat(m.length)));
+}
+/* 괄호 안이 회차·공연·적용·대상이면 오픈일이 아니므로 같은 길이의 공백으로 지운다(위치 유지) */
+function ticketingBlankNonOpenParens(seg) {
+  const s = String(seg || '');
+  if (!/[()（）]/.test(s)) return s;
+  const chars = s.split('');
+  const stack = [];
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (ch === '(' || ch === '（') stack.push(i);
+    else if ((ch === ')' || ch === '）') && stack.length) {
+      const open = stack.pop();
+      if (/(?:회차|공연|적용|대상)/.test(s.slice(open, i + 1))) {
+        for (let j = open; j <= i; j += 1) chars[j] = ' ';
+      }
+    }
+  }
+  return chars.join('');
+}
 const ticketingState = { filter: 'all', hideEmpty: false, expanded: new Set(), items: [], today: '' };
 
 function ticketingISO(year, month, day, baseIso) {
@@ -24551,33 +24585,68 @@ function ticketingLabelOf(ctx) {
   if (/선\s*예매/.test(t)) return '선예매';
   if (/일반\s*예매|일반예매/.test(t)) return '일반예매';
   if (/추가\s*좌석|추가\s*오픈/.test(t)) return '추가좌석';
+  if (/전관|피처링|그래이공|슈가데이|타티네쇼/.test(t)) return '전관';
+  if (/시야제한석/.test(t)) return '시야제한석';
+  if (/쇼케이스/.test(t)) return '쇼케이스';
+  if (/리딩/.test(t)) return '리딩';
+  if (/낭독/.test(t)) return '낭독';
   return '';
 }
 
 /* 이벤트 timeText → [{ date, time, label }] — 선예매·일반예매·사전인증을 날짜별로 나눈다
    예: "12/29(화) 선예매 12:00~14:00 (예스24 단독) · 일반예매 16:00"
    → 날짜 없는 뒤 구간은 바로 앞 날짜(또는 dateStart)를 이어받아 16:00 일반예매로 분리 */
-function ticketingParseTimes(ev) {
+function ticketingParseTimes(ev, strict = false) {
   const text = String((ev && ev.timeText) || '').trim();
   if (!text) return [];
   const baseIso = String((ev && (ev.dateStart || (Array.isArray(ev.dates) && ev.dates[0]))) || '');
+  const dateSrc = /(20\d{2})[-./](\d{1,2})[-./](\d{1,2})|(?<!\d)(\d{1,2})[/.](\d{1,2})(?!\d)/.source;
+  /* 공연 일정·대상 회차·현장판매·응모 구간은 오픈일이 아니므로 건너뛴다 */
+  const segs = text.split(/[·•\n]/).map((s) => s.trim());
+  /* strict(제목에 강한 오픈 표현이 없는 이벤트): 오픈 문맥 키워드가 한 구간이라도 있으면
+     키워드 없는 날짜 구간(예: 티켓오픈 옆 공연일)은 오픈일로 보지 않는다 */
+  const hasCtx = segs.some((seg) => seg && !TICKETING_SKIP_SEG_RE.test(seg) && !TICKETING_SKIP_ANY_RE.test(seg) && ticketingSegHasCtx(seg));
   const out = [];
   let lastIso = '';
-  for (const rawSeg of text.split(/[·•\n]/)) {
-    const seg = rawSeg.trim();
-    if (!seg || TICKETING_SKIP_SEG_RE.test(seg)) continue;
-    const re = /(20\d{2})[-./](\d{1,2})[-./](\d{1,2})|(?<!\d)(\d{1,2})[/.](\d{1,2})(?!\d)/g;
+  let perfCont = false;
+  let prevSkipped = false;
+  for (const seg of segs) {
+    if (!seg) continue;
+    if (TICKETING_SKIP_SEG_RE.test(seg) || TICKETING_SKIP_ANY_RE.test(seg)) {
+      /* '공연 … · 1/16(토) 15:00'처럼 공연 일정 구간 뒤에 이어지는 날짜 목록도 건너뛴다 */
+      if (TICKETING_PERF_SEG_RE.test(seg)) perfCont = true;
+      prevSkipped = true;
+      continue;
+    }
+    /* 건너뛴 구간 뒤에 '·'로 이어진 시각만 있는 조각(예: '18:00 / 12/22 19:30')도 건너뛴다 */
+    if (prevSkipped && /^\s*\d{1,2}\s*:\s*\d{2}/.test(seg)) continue;
+    prevSkipped = false;
+    const ctxText = seg.replace(/조기\s*예매/g, (m) => ' '.repeat(m.length));
+    const scanText = ticketingBlankNonOpenParens(ctxText);
+    const segHasCtx = ticketingSegHasCtx(seg);
+    if (perfCont && !segHasCtx) continue;
+    if (strict && hasCtx && !segHasCtx) continue;
+    perfCont = false;
+    const kw = ctxText.match(TICKETING_TIME_CTX_RE);
+    const kwIdx = kw ? kw.index : -1;
+    const re = new RegExp(dateSrc, 'g');
     let m;
     let foundDate = false;
-    while ((m = re.exec(seg))) {
+    const matches = [];
+    while ((m = re.exec(scanText))) {
       const iso = m[1]
         ? ticketingISO(m[1], Number(m[2]), Number(m[3]), baseIso)
         : ticketingISO(0, Number(m[4]), Number(m[5]), baseIso);
       if (!iso) continue;
+      const tail = seg.slice(m.index + m[0].length, m.index + m[0].length + 24);
+      matches.push({ m, iso, time: ticketingClock(tail) });
+    }
+    /* 같은 구간에 키워드 뒤 '날짜+시각'이 있으면 그 날짜만(예: '12/31 20:00 (티켓오픈 12/7 13:00)' → 12/7) */
+    const afterKw = kwIdx >= 0 ? matches.filter((x) => x.m.index >= kwIdx && x.time) : [];
+    const useMatches = afterKw.length ? afterKw : matches;
+    for (const { m, iso, time } of useMatches) {
       foundDate = true;
       lastIso = iso;
-      const tail = seg.slice(m.index + m[0].length, m.index + m[0].length + 24);
-      const time = ticketingClock(tail);
       if (!time) continue;
       const ctx = seg.slice(Math.max(0, m.index - 12), m.index + m[0].length + 14);
       out.push({ date: iso, time, label: ticketingLabelOf(ctx) || '오픈' });
@@ -24595,9 +24664,23 @@ function ticketingParseTimes(ev) {
 /* 이벤트 하나 → 티켓오픈 일정 목록(아니면 빈 배열) */
 function ticketingEventEntries(ev) {
   const title = String((ev && ev.title) || '');
-  if (!title || !TICKETING_POS_RE.test(title) || TICKETING_NEG_RE.test(title)) return [];
+  const timeText = String((ev && ev.timeText) || '');
+  if (!title) return [];
+  const blob = `${title} ${timeText}`;
+  if (!TICKETING_POS_RE.test(blob)) return [];
+  /* 제외 표현은 제목 기준. 단 전관·그래이공·시야제한석 등 + 티켓오픈/오픈 제목에 한해,
+     timeText 에 오픈/판매 일시가 있을 때는 할인율 표기(예: '그래이공 시야제한석 티켓오픈 — 50% 할인')를 허용 */
+  let negHit = TICKETING_NEG_RE.test(title);
+  if (negHit && TICKETING_OPEN_EXEMPT_RE.test(title) && TICKETING_SALE_CTX_RE.test(timeText)) {
+    negHit = TICKETING_NEG_RE.test(title.replace(TICKETING_RATE_NEG_RE, ''));
+  }
+  if (negHit) return [];
+  let entries = ticketingParseTimes(ev, !TICKETING_STRONG_POS_RE.test(title));
+  /* 전관·리딩·낭독·쇼케이스 같은 행사 표현뿐이고 실제 오픈/판매/예매 일시가 timeText 에 없으면 제외 */
+  if (!TICKETING_STRONG_POS_RE.test(blob)) {
+    if (!TICKETING_SALE_CTX_RE.test(timeText) || !entries.length) return [];
+  }
   const dates = (Array.isArray(ev.dates) ? ev.dates : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-  let entries = ticketingParseTimes(ev);
   if (!entries.length) {
     const start = ev.dateStart || dates[0] || '';
     const end = ev.dateEnd || dates[dates.length - 1] || '';
@@ -24626,6 +24709,11 @@ function ticketingRoundLabels(text) {
   const round = t.match(/(\d{1,2})\s*차/);
   if (round) out.push(`${round[1]}차`);
   else if (/프리뷰|preview/i.test(t)) out.push('프리뷰');
+  if (/(?:전관|피처링|그래이공|슈가데이|타티네쇼)/.test(t)) out.push('전관');
+  if (/시야제한석/.test(t)) out.push('시야제한석');
+  if (/리딩/.test(t)) out.push('리딩');
+  if (/낭독/.test(t)) out.push('낭독');
+  if (/쇼케이스/.test(t)) out.push('쇼케이스');
   if (/추가\s*좌석|추가좌석|추가\s*오픈|추가\s*티켓\s*오픈/.test(t)) out.push('추가좌석');
   if (/마지막|LAST\s*TICKET|final\s*open/i.test(t)) out.push('마지막');
   return out;
@@ -24667,7 +24755,7 @@ function ticketingCardFromGroup(g) {
   /* 사전인증과 선예매가 같은 카드에 들어오는 경우 이 카드의 구분 배지는 첫 항목 것만 쓴다 */
   if (labels.length > 1) labels.length = 1;
   const roundLabels = [];
-  pairs.forEach(({ ev }) => ticketingRoundLabels(ev.title).forEach((b) => { if (!roundLabels.includes(b)) roundLabels.push(b); }));
+  pairs.forEach(({ ev }) => ticketingRoundLabels(ev.title).forEach((b) => { if (!roundLabels.includes(b) && !labels.includes(b)) roundLabels.push(b); }));
   const places = [];
   const periods = [];
   const notes = [];
@@ -24728,9 +24816,9 @@ function buildTicketingItems(nowIso = todayISO(), days = TICKETING_DAYS) {
       if (!entries.length) continue;
       entries.forEach((ent) => {
         if (!ent.date || ent.date < lo || ent.date > hi) return;
-        /* 같은 작품·같은 날짜·같은 구분(선예매/일반예매/사전인증/오픈)만 한 카드로 — 선예매·일반예매는
-           시각이 달라 따로 보여 줘야 한다(〈앨런 튜링〉 12/29 12:00 선예매 · 16:00 일반예매) */
-        const key = `${show.id}|${ent.date}|${ent.label || '오픈'}`;
+        /* 같은 작품·같은 날짜·같은 시각·같은 구분(선예매/일반예매/사전인증/오픈)만 한 카드로 — 같은 날
+           시각이 다르면(예: 〈앨런 튜링〉 12/28 11:00 시야제한석 · 16:00 그래이공) 따로 보여 준다 */
+        const key = `${show.id}|${ent.date}|${ent.time || ''}|${ent.label || '오픈'}`;
         let g = groups.get(key);
         if (!g) { g = { key, date: ent.date, showId: show.id, show, entries: [], pairs: [] }; groups.set(key, g); }
         g.entries.push(ent);
