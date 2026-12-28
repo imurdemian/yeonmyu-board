@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv3-v85">
+<link rel="stylesheet" href="./css/app.css?v=ymv3-v86">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -70,6 +70,16 @@
       <span class="tab-ico" aria-hidden="true">🤝</span><span class="tab-label">양도·양수</span>
     </button>
   </nav>
+
+  <!-- v3 · 86차 — 메인 화면 한 줄 공지칸 (catalog/notice.json · active 항목이 있을 때만 표시) -->
+  <section class="notice-bar" id="noticeBar" aria-label="공지" hidden>
+    <button type="button" class="notice-open" id="btnNoticeOpen" aria-haspopup="dialog" aria-controls="overlay">
+      <span class="notice-badge" id="noticeBadge">공지</span>
+      <span class="notice-text" id="noticeText"></span>
+      <span class="notice-arrow" aria-hidden="true">›</span>
+    </button>
+    <button type="button" class="notice-close" id="btnNoticeClose" aria-label="이 공지 닫기" title="닫기">×</button>
+  </section>
 
   <main class="main">
     <!-- ── 달력 ─────────────────────────────────────────────────── -->
@@ -391,11 +401,12 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v3 · 85차 수정</span>
+    <span>연뮤 정산판 v3 · 86차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span class="footer-src">공연정보 자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a></span>
+    <span class="footer-legal">현 연뮤덕이 사용하려고 만든 앱 · 비영리 목적, 개인적으로만 사용해 주세요</span>
   </footer>
 </div>
 
@@ -510,7 +521,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv3-v85"></script>
+<script type="module" src="./js/app.js?v=ymv3-v86"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).

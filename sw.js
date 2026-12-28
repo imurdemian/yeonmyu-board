@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 86차 — 📢 메인 화면 한 줄 공지칸: catalog/notice.json 신설(active: true 1건 · 초기 안내) + 헤더/탭바 아래 메인 콘텐츠 최상단에 한 줄 공지 바(배지·말줄임 텍스트·›·×) — 본문 탭 시 active 공지 전체를 상세 모달(body·linkUrl)로 표시, × 탭 시 해당 id를 localStorage(`ymv2.notice.dismissed`)에 저장해 숨김(새 id는 자동 재노출), 읽기 실패·active 0건이면 콘솔 오류 없이 숨김 · sw CORE_ASSETS·NETWORK_FIRST에 catalog/notice.json 추가 · guide.html 하단 공지·문의 박스를 `공지 · 문의 · 권리 안내`로 확장: `현 연뮤덕이 사용하려고 만든 앱` · `비영리 목적, 개인적으로만 사용해 주세요` · 포스터·이미지 권리 귀속 및 권리자 요청 시 즉시 수정·게시중단(삭제) · 창구(앱 내 업데이트 요청함 또는 추후 공지 예정 공식 X 계정) · index.html 푸터에 비영리 문구 한 줄 추가 · index.html 푸터 v3 · 86차 수정·?v=ymv3-v86 · guide.html 푸터 v3 · 86차 수정 · sw ymv3-v86
    v3 · 85차 — 📘 guide.html 상단 히어로 버튼 `설치 방법 보기` → `홈 화면 추가 방법`(배지 `무료 웹앱 · 설치 없이 바로` 유지) · 도장판 통째 교환 배지 `⇄ 교환으로 넘김` → `⇄ 교환중`: 교환 완료 전(!tradeDone)에는 `⇄ 교환중`만, 교환 완료 후(tradeDone)에는 `⇄ 교환중` 숨기고 빨간 `교환 완료` 배지(+ 이름·도장칸 빨간 취소줄)만 표시 · guide.html 캡션·guide-stamps 캡처 갱신(교환 완료 도장판에 빨간 `교환 완료`만) · guide.html 푸터 v3 · 85차 수정 · index.html 푸터 v3 · 85차 수정·?v=ymv3-v85 · sw ymv3-v85
    v3 · 84차 — 🎭 2026-12-28 10시 공계 정기 확인: 공식 X 연결 63편(54계정+예매처 2) 12/27 21:00 KST 이후 게시물 3패스 교차 확인 → 신규 이벤트 11건 〈바닷마을 다이어리〉 SBS 유민상의 배고픈 라디오 출연 기념 타임세일 R·A석 40%(ev-sea-radiosale · 12/28~31 판매) · 〈하트셉수트〉 예스24 엔젤티켓 전석 40%(ev-hs-angel · 12/28~1/3) · 〈언더 문보우〉 해피뉴이어 타임세일 전석 40%(ev-um-nytimesale) · 〈앨런 튜링〉 신년이 오면 모든 게 제로 전석 25%(ev-al-nyzero) + ev-al-postcard desc 보강 · 〈콰이어 오브 맨〉 Goodbye! 타임세일 전석 50%(ev-qom-goodbyesale) · 〈피장파장의 오류〉 집들이 드레스코드 할인 전석 45%(ev-pp-dresscode-sale) · 〈두 번째 아이〉 NOLDAY 특가 일반석 40%(ev-2nd-nolday2) · 〈꽃의 비밀〉 2027 신년맞이 TIME SALE R석 30%·S석 35%(ev-fl-nysale · 10:30 정정 게시 기준) · 〈여신님이 보고 계셔〉 NOLDAY 겨울 프로모션 타임세일 전석 40%(ev-gd-nolday-winter) · 〈포쉬〉 GOOD BYE 2026 타임세일 일반석 30,000원(ev-pos-goodbye2026) · 〈인간실격: 사양 편〉 신년맞이 타임세일 전석 40%(ev-hs-nytimesale) · IG 전용 순환 offset 75~95 21편 완주·offset 0 → 〈투셰〉 링크어택 비지정 특가(ev-touche-linkattack) · 증명사진 증정 이벤트(ev-touche-idphoto · claimable true) · 스페셜 안내원 데이(ev-touche-guide · session evening · times 18:00/20:00) 3건 추가 · 제외: mbz_company 2027 LINE UP 5 · seoulart 신과 함께 저승편 뉴 캐스트 포스터 5 · shownote·Junsu 세이렌 프로필 11 · 스위니토드 COUPLE CUT 2 · 닥터 두리틀 MBN 생방송 · 아리랑 막공 사진 · 풍월주 피처링(기반영) 등 · 예매처 전관 신규 없음 · 이벤트 5,127→5,141 · 회차 22,298 유지 · validate-check-30/37/45/46 문제 0·경고 0 · catalog/shows.json·catalog/notice-index.json·index.html·sw.js 수정 · sw ymv3-v84
    v3 · 81차 — 🎨 화면 문구·표시 정리: 일정 달력 하단 범례 `관람 예정 · 흑백` → `미정 · 흑백` · 월 요약 알약 `관람 예정 N건` → `미정 N건`(테두리·글씨 색상 등 CSS 스타일은 그대로 · 다른 곳의 `관람 예정` 표기는 유지) · 도장판 보낸 도장 목록 `⇄ 넘김 12/27 N · 도장판 통째` → `⇄ 12/27N 도장과 교환` / `⇄ 12/27N 도장판과 교환`(날짜·회차 붙여쓰기 · 날짜 없으면 `도장과 교환`/`도장판과 교환`) · 도장판 통째 교환(`board.tradedOut`) `교환 완료` 자동/수동 판정: 수동 `tradedOut.completed`(boolean) 우선 → 없으면 교환 날짜·회차 경과로 자동 판정(Asia/Seoul · D/MD 14:00 · N 19:00 · 회차 없음 23:59 · 날짜 없으면 자동 완료 아님) → 완료된 도장판은 이름·도장칸 행마다 빨간 취소줄 + `⇄ 교환으로 넘김` 옆 빨간 `교환 완료` 배지 · `⇄ 맞교환 거래` 상세 창에 `교환 완료로 표시`/`교환 완료 해제` 1탭 토글(즉시 저장·재렌더) · 다크 모드 대비 포함 · js/app.js·css/app.css·index.html·sw.js 4개만 수정 · sw ymv3-v81
@@ -65,7 +66,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v85';
+const CACHE_VERSION = 'ymv3-v86';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -82,6 +83,7 @@ const CORE_ASSETS = [
   './catalog/shows.json',
   './catalog/venues.json',
   './catalog/revisit-cards.json',
+  './catalog/notice.json',
   './assets/actors/faces.json',
   './manifest.webmanifest',
   './icons/icon-32.png',
@@ -90,7 +92,7 @@ const CORE_ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
 ];
-const NETWORK_FIRST = [/\/catalog\/shows\.json$/, /\/catalog\/venues\.json$/, /\/catalog\/revisit-cards\.json$/];
+const NETWORK_FIRST = [/\/catalog\/shows\.json$/, /\/catalog\/venues\.json$/, /\/catalog\/revisit-cards\.json$/, /\/catalog\/notice\.json$/];
 /* v3 · 27차 — 앱 셸(코드·스타일·문서)은 전부 네트워크 우선. 이미지·아이콘은 캐시 우선(아래 기본 분기). */
 const APP_SHELL = [
   /\/index\.html$/,

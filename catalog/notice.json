@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-28",
+  "notices": [
+    {
+      "id": "notice-init",
+      "badge": "공지",
+      "text": "연뮤 정산판 공지 사항과 업데이트 소식이 이곳에 표시됩니다.",
+      "body": "운영 공지, 업데이트 안내, 권리 고지 및 문의 창구 소식이 이곳에 올라옵니다.",
+      "linkLabel": "",
+      "linkUrl": "",
+      "active": true
+    }
+  ]
+}

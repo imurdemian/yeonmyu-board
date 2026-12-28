@@ -512,6 +512,12 @@ const state = {
 /* ── DOM ──────────────────────────────────────────────────────────── */
 const els = {
   brandSub: $('#brandSub'),
+  /* v3 · 86차 — 메인 화면 한 줄 공지칸 */
+  noticeBar: $('#noticeBar'),
+  noticeBadge: $('#noticeBadge'),
+  noticeText: $('#noticeText'),
+  btnNoticeOpen: $('#btnNoticeOpen'),
+  btnNoticeClose: $('#btnNoticeClose'),
   overlay: $('#overlay'),
   modal: $('#modal'),
   modalTitle: $('#modalTitle'),
@@ -14936,6 +14942,103 @@ async function loadRevisits({ bust = false, quiet = true } = {}) {
   }
 }
 
+/* ── v3 · 86차 — 메인 화면 한 줄 공지칸 (catalog/notice.json) ─────────
+   notices[] 중 active: true 항목의 최신(배열 앞쪽) 1건을 한 줄로 보여 준다.
+   본문을 누르면 상세 모달에서 active 공지 전체의 body 와 링크를 보여 주고,
+   × 를 누르면 그 id 를 localStorage 에 기억해 다시 뜨지 않게 한다.
+   비어 있거나 active 항목이 없거나 읽기에 실패하면 콘솔 오류 없이 숨긴다. */
+const NOTICE_LS_KEY = 'ymv2.notice.dismissed';
+let noticeList = [];
+
+function noticeTextOf(value) {
+  return String(value == null ? '' : value).trim();
+}
+function noticeSafeUrl(value) {
+  const u = noticeTextOf(value);
+  if (!u || /^(?:javascript|data|vbscript):/i.test(u)) return '';
+  return u;
+}
+function noticeDismissedIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NOTICE_LS_KEY) || '[]');
+    return Array.isArray(raw) ? raw.map((v) => String(v)) : [];
+  } catch (_) {
+    return [];
+  }
+}
+function activeNotices() {
+  return noticeList.filter((n) => n.active);
+}
+function renderNoticeBar() {
+  if (!els.noticeBar) return;
+  const dismissed = noticeDismissedIds();
+  const current = activeNotices().find((n) => !dismissed.includes(n.id));
+  if (!current) {
+    els.noticeBar.hidden = true;
+    delete els.noticeBar.dataset.noticeId;
+    return;
+  }
+  els.noticeBar.dataset.noticeId = current.id;
+  if (els.noticeBadge) els.noticeBadge.textContent = current.badge || '공지';
+  if (els.noticeText) els.noticeText.textContent = current.text;
+  if (els.btnNoticeOpen) els.btnNoticeOpen.setAttribute('aria-label', `공지 보기: ${current.text}`);
+  els.noticeBar.hidden = false;
+}
+function dismissNotice(id) {
+  const target = noticeTextOf(id);
+  if (!target) return;
+  try {
+    const list = noticeDismissedIds();
+    if (!list.includes(target)) list.push(target);
+    localStorage.setItem(NOTICE_LS_KEY, JSON.stringify(list.slice(-20)));
+  } catch (_) { /* 저장이 막힌 브라우저 */ }
+}
+function openNoticeModal() {
+  const list = activeNotices();
+  if (!list.length) return;
+  const items = list.map((n) => {
+    const body = n.body ? `<p class="notice-item-body">${esc(n.body).replace(/\n/g, '<br>')}</p>` : '';
+    const link = n.linkUrl
+      ? `<a class="btn soft sm notice-item-link" href="${esc(n.linkUrl)}" target="_blank" rel="noopener noreferrer">${esc(n.linkLabel || '자세히 보기')} ↗</a>`
+      : '';
+    return `<article class="notice-item">
+      <div class="notice-item-head"><span class="notice-badge">${esc(n.badge || '공지')}</span><h3 class="notice-item-title">${esc(n.text)}</h3></div>
+      ${body}
+      ${link}
+    </article>`;
+  }).join('');
+  openModal({
+    title: '📢 공지',
+    body: `<div class="notice-modal-list">${items}</div>`,
+    foot: '<button type="button" class="btn ghost" data-notice-modal-close>닫기</button>',
+    onMount: ({ footEl }) => {
+      const btn = footEl.querySelector('[data-notice-modal-close]');
+      if (btn) btn.addEventListener('click', closeModal);
+    },
+  });
+}
+async function loadNotices() {
+  try {
+    const res = await fetch('./catalog/notice.json', { cache: 'no-cache' });
+    if (!res || !res.ok) throw new Error('notice unavailable');
+    const data = await res.json();
+    const rows = Array.isArray(data && data.notices) ? data.notices : [];
+    noticeList = rows.map((n) => ({
+      id: noticeTextOf(n && n.id),
+      badge: noticeTextOf(n && n.badge) || '공지',
+      text: noticeTextOf(n && n.text),
+      body: noticeTextOf(n && n.body),
+      linkLabel: noticeTextOf(n && n.linkLabel),
+      linkUrl: noticeSafeUrl(n && n.linkUrl),
+      active: !!(n && n.active === true),
+    })).filter((n) => n.id && n.text && n.active);
+  } catch (_) {
+    noticeList = [];
+  }
+  renderNoticeBar();
+  return activeNotices();
+}
+
 /* `🔄 최신 정보 동기화` — 서비스워커·HTTP 캐시를 건너뛰고 공용 DB(작품 정보·
    극장 좌석배치도)를 새로 받아 화면(달력·회차·이벤트·좌석배치도)을 바로 갱신한다.
    **내 관극 기록·좌석·금액은 건드리지 않는다** — 공용 정보만 새로 받는다.
@@ -24834,6 +24937,13 @@ function bindEvents() {
   const brandEl = $('.brand');
   if (brandEl) brandEl.addEventListener('click', onBrandTap);
   $('#btnFriends').addEventListener('click', openFriendsSheet);
+  /* v3 · 86차 — 메인 화면 한 줄 공지칸: 본문 → 상세 모달 · × → 이 공지 닫기 */
+  if (els.btnNoticeOpen) els.btnNoticeOpen.addEventListener('click', openNoticeModal);
+  if (els.btnNoticeClose) els.btnNoticeClose.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    dismissNotice(els.noticeBar && els.noticeBar.dataset.noticeId);
+    renderNoticeBar();
+  });
   /* 56차 — 친구 일정 모달의 버튼·색 선택은 `els.modalBody` 에 한 번만 붙인다.
      (모달을 열 때마다 붙이면 같은 클릭이 두 번 처리된다) */
   els.modalBody.addEventListener('click', onFriendsSheetClick);
@@ -25201,6 +25311,8 @@ async function init() {
   watchVisualViewport();
   renderAll();
   updateBrandSub();
+  /* v3 · 86차 — 메인 화면 한 줄 공지칸은 화면을 띄운 뒤 조용히 읽는다(실패해도 숨김) */
+  loadNotices();
   registerServiceWorker();
   /* 56차 — 친구 일정은 앱을 열 때 한 번(5분 캐시가 지났으면) 조용히 받아 온다 */
   friendsFetchAll().catch(() => {});
@@ -25345,6 +25457,13 @@ window.YMB = {
   friendsByDate,
   friendEventsNow,
   loadVenues,
+  /* v3 · 86차 — 메인 화면 한 줄 공지칸 (검증용 손잡이) */
+  loadNotices,
+  openNoticeModal,
+  dismissNotice,
+  renderNoticeBar,
+  noticeActiveList: activeNotices,
+  NOTICE_LS_KEY,
   refreshLatest,
   /* v3 · 65차 — 새로고침 버전 확인 (검증용 손잡이) */
   currentAppVersion,
