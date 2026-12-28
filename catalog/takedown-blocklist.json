@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-29",
+  "description": "권리자 요청으로 게시중단·삭제된 작품 ID, 이미지 경로, URL 목록. 자동 수집 및 푸시 전 validate-rights-sources.py 검증 시 재유입을 차단합니다.",
+  "shows": [],
+  "images": [],
+  "urls": []
+}

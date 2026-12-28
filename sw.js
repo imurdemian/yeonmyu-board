@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 97차 — 🔒 출처·권리 재발 방지 + 2-A: ① catalog/shows.json 이벤트 sourceUrl 누락 424건(80편) 일괄 보강 — 모두 공식 url(x.com 354·놀 24 등) → sourceUrl=url (기존 sourceUrl 4,736건 불변 · 이벤트 5,160건 유지 · 추가 424줄/삭제 0줄) ② catalog/takedown-blocklist.json 신규(작품 ID·이미지 경로·URL 차단 목록 v1) ③ scripts/validate-rights-sources.py 신규 — 이벤트 url·sourceUrl 누락 · 차단목록 재유입은 오류(exit 1), 제3자 도메인 URL 398건 요약 + scripts/third-party-baseline.json 대비 신규 유입은 경고(exit 0) ④ 버전 v3 · 97차 · ?v=ymv3-v97 · index.html·guide.html·sw.js·catalog/shows.json·catalog/takedown-blocklist.json·scripts/validate-rights-sources.py·scripts/third-party-baseline.json 수정 · sw ymv3-v97
    v3 · 96차 — 📜 출처·권리·게시중단 안내 문구 보강: ① index.html 푸터 — 출처 줄 `공연정보 자료 제공: KOPIS 공연예술통합전산망 · 각 예매처 및 제작사 공개 자료·일부 참고 출처 포함`(KOPIS 링크 유지) · 권리 줄 `포스터·좌석배치도·배우 프로필 등 이미지의 권리는 각 권리자에게 있으며, 요청 시 즉시 수정·삭제합니다.` · 안내 링크 `출처·권리·게시중단 안내(@yeonmyu_board DM / 요청함) ↗` → guide.html#rightsNotice · 비영리 문구 유지 ② guide.html `공지 · 문의 · 권리 안내` 박스 id=rightsNotice(scroll-margin-top 68px) + rights-note 2줄(KOPIS 기본·공식 예매처/제작사·공연장 공식 계정·공개 참고 자료 / 포스터·재관람 공지·좌석배치도·배우 프로필 사진 권리·요청 시 즉시 수정·게시중단) ③ 버전 v3 · 96차 · ?v=ymv3-v96 · css/app.css 푸터 3줄 스타일 · css/app.css·index.html·guide.html·sw.js 수정 · sw ymv3-v96
    v3 · 95차 — 🎭 2026-12-28 19시 공계 정기 확인(부분 스캔 — xsearch 크레딧 소진): 신규 이벤트 1건·갱신 2건·회차 +29 — 〈하트셉수트〉 스페셜 데이 티켓오픈 12/31 14:00 · 1/14~1/15 20:00(ev-hs-specialday-open) + 스페셜 데이 갱신(전석 30% 특가·응원봉+실루엣 포토카드 세트 증정·포토타임&Q&A·럭키드로우 · 1/14 아문 「태양을 지키는 달」·1/15 하트셉수트 「달을 지키는 태양」 캐스팅 채움 → claimable true) · 〈언더 문보우〉 3RD CASTING SCHEDULE 1/19~2/9 29회차 추가(49→78 · 1/30~1/31 4회차 전관 note)·ev-um-open3 scheduleUrl · 이벤트 5,159→5,160 · 회차 22,368→22,397 · validate-check-30/37/45/46 문제 0·경고 0 · notice-index 재생성(주소 9,088) · catalog/shows.json·catalog/notice-index.json·index.html·guide.html·sw.js·scripts/apply-v3-95.py 수정 · sw ymv3-v95
    v3 · 94차 — 🎁 도장판 혜택 표시 일치·유효기간 없음: ① 관극 카드 혜택에 `이 관극일 달성`(파란 칩) vs 교환 도장·다른 회차 누적 달성(금색 칩 `교환 도장 12/27 N` + 안내줄) 구분 표시, 도달한 혜택 전부 표시(도장판 탭과 같은 3/3 완료) ② 매수별·구간 기본 유효기간 `[없음]`(noExpiry) 토글 — 혜택 사용 기록 모달·관극 카드 인라인 편집기·도장판 만들기/수정 폼 ③ 복합 혜택 분리 시 할인권이 아닌 구간(OST·실물 굿즈 등)에 유효기간 미상속 ④ 지난 유효기간은 회색 `~MM/DD 만료`(D+n 경고 없음)·보유 유효기간 없음은 `● 보유 유효기간 없음` · js/app.js·css/app.css·index.html·sw.js 수정 · sw ymv3-v94
@@ -76,7 +77,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v96';
+const CACHE_VERSION = 'ymv3-v97';
 const CORE_ASSETS = [
   './',
   './index.html',
