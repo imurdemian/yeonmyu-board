@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v9';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v10';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -3745,7 +3745,8 @@ function sightWatchedBadgeOf(rec) {
 
 function sightReviewPayload(rec, rv, seatInfo, photos = null) {
   const show = (typeof showFor === 'function' && showFor(rec)) || {};
-  const showId = String(recordShowId(rec) || rec.showId || '').trim().slice(0, 80);
+  /* v4 · 10차 — 로컬/구 show_* ID 여도 저장은 정규 카탈로그 ID(show_cat_*)로 통일 */
+  const showId = String(sightCanonicalShowId(recordShowId(rec) || rec.showId || '') || '').trim().slice(0, 80);
   const showTitle = String(rec.showTitle || show.title || '').trim().slice(0, 120);
   const payload = {
     showId,
@@ -15443,28 +15444,30 @@ function refreshButtons() {
    `🔄` 버튼을 누르면 공용 DB 동기화와 함께 새 웹앱 차수(sw.js · index.html 의
    app.js?v=ymv3-vNN)를 확인해, 새 버전이 있으면 안내 토스트 뒤 새로고침 1회로
    바로 적용한다. **내 기록·도장판·설정(IndexedDB)은 그대로 보존**된다. */
-const YM_VERSION_RE = /ymv3-v(\d+)/;
+/* v4 · 10차 — v4 태그(`ymv4-v9`, `ymv4-v10`)를 인식하지 못하던 `/ymv3-v(\d+)/` 버그 수정.
+   버전 번호는 `버전(주)`와 `차수`를 함께 비교한다(예: ymv4-v9 < ymv4-v10 · ymv3-v100 < ymv4-v1). */
+const YM_VERSION_RE = /ymv(\d+)-v(\d+)/;
 
 /* 지금 이 페이지에서 실행 중인 차수 — 모듈 URL 의 ?v= (없으면 module script 의 src) */
 function currentAppVersion() {
   try {
-    const m = /[?&]v=(ymv3-v\d+)\b/.exec(String(import.meta.url || ''));
+    const m = /[?&]v=(ymv\d+-v\d+)\b/.exec(String(import.meta.url || ''));
     if (m) return m[1];
   } catch (_) { /* noop */ }
   try {
     const s = document.querySelector('script[type="module"][src*="app.js"]');
-    const m = s && /[?&]v=(ymv3-v\d+)\b/.exec(s.getAttribute('src') || '');
+    const m = s && /[?&]v=(ymv\d+-v\d+)\b/.exec(s.getAttribute('src') || '');
     if (m) return m[1];
   } catch (_) { /* noop */ }
   return '';
 }
 function appVersionNumber(v) {
   const m = YM_VERSION_RE.exec(String(v || ''));
-  return m ? Number(m[1]) : NaN;
+  return m ? (Number(m[1]) * 100000 + Number(m[2])) : NaN;
 }
 function appVersionLabel(v) {
   const m = YM_VERSION_RE.exec(String(v || ''));
-  return m ? `v${m[1]}` : '';
+  return m ? `v${m[1]} · ${m[2]}차` : '';
 }
 
 /* 서버의 index.html 을 캐시 없이 한 번 받아 `app.js?v=ymv3-vNN` 차수를 읽는다.
@@ -15480,7 +15483,7 @@ async function fetchLatestAppVersion(timeoutMs = 3500) {
     const res = await fetch(`./index.html?_=${Date.now()}`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
     if (!res || !res.ok) return '';
     const html = await res.text();
-    const m = /app\.js\?v=(ymv3-v\d+)/.exec(html) || /CACHE_VERSION\s*=\s*['"](ymv3-v\d+)['"]/.exec(html);
+    const m = /app\.js\?v=(ymv\d+-v\d+)/.exec(html) || /CACHE_VERSION\s*=\s*['"](ymv\d+-v\d+)['"]/.exec(html);
     return m ? m[1] : '';
   } catch (_) {
     return '';
@@ -23749,6 +23752,138 @@ function applySettleView() {
 const SIGHT_PAGE_LIMIT = 10;
 const SIGHT_STANDALONE_KEY = 'sightStandaloneReviews';
 
+/* ── v4 · 10차 — 시야 후기 정규 카탈로그 ID(show_cat_*) 통일 ─────────────
+   기기에 남은 로컬/구 `show_*` ID(예: show_mxm5hvxcbdzkg · show_mxly2ywge57b8)로
+   작품을 골라도 시야 후기 조회·저장·수정·삭제는 언제나 공용 카탈로그의 정규 ID
+   (`show_cat_*`)로 한다.
+     ① 이미 `show_cat_*` → 그대로
+     ② `show.catalogSlug` → `show_cat_<slug>` (로컬 작품이 카탈로그와 합쳐진 경우)
+     ③ `show.catalogId` · `show.kopisId` → 같은 값을 가진 `show_cat_*` 작품
+     ④ 정규화 제목 + 공연장(또는 공연 기간 겹침)으로 `show_cat_*` 작품 찾기
+        — 같은 제목의 다른 시즌(2026·2027 〈오셀로와 이아고〉)은 공연장·기간으로
+          갈라 오매칭하지 않고, 구분이 안 되면 옮기지 않는다.
+   맞는 카탈로그 작품이 없으면 원래 ID를 그대로 돌려준다.
+   카탈로그 작품이 2천 편이 넘어 매번 훑지 않도록 제목·KOPIS ID·slug 색인을 한 번만
+   만들어 두고(state.shows 가 바뀌면 다시 만든다), 같은 작품 객체는 결과를 기억한다. */
+let sightCanonIndex = null;
+let sightCanonVersion = 0;
+const sightCanonMemo = new WeakMap();
+function sightCatalogIndex() {
+  const shows = Array.isArray(state.shows) ? state.shows : [];
+  if (sightCanonIndex && sightCanonIndex.shows === shows && sightCanonIndex.len === shows.length) return sightCanonIndex;
+  const idx = { shows, len: shows.length, exact: new Map(), loose: new Map(), bare: new Map(), kopis: new Map(), slug: new Map() };
+  const push = (map, key, show) => {
+    if (!key) return;
+    const arr = map.get(key);
+    if (arr) { if (arr.indexOf(show) < 0) arr.push(show); }
+    else map.set(key, [show]);
+  };
+  for (const x of shows) {
+    if (!x || typeof x.id !== 'string' || x.id.indexOf('show_cat_') !== 0) continue;
+    if (x.catalogSlug) push(idx.slug, String(x.catalogSlug), x);
+    if (x.kopisId) push(idx.kopis, String(x.kopisId).trim(), x);
+    for (const name of [x.title, x.shortTitle, ...(Array.isArray(x.aliases) ? x.aliases : [])]) {
+      if (!name) continue;
+      push(idx.exact, cat.normalizeTitle(name), x);
+      push(idx.loose, cat.looseTitle(name), x);
+      push(idx.bare, cat.bareTitle(name), x);
+    }
+  }
+  sightCanonIndex = idx;
+  sightCanonVersion += 1;
+  return idx;
+}
+function sightShowPeriodOf(show) {
+  const start = String((show && show.periodStart) || '').trim();
+  const end = String((show && show.periodEnd) || '').trim();
+  const a = start || end;
+  const b = end || start;
+  return /^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b) ? [a, b] : null;
+}
+function sightPeriodsOverlap(a, b) {
+  if (!a || !b) return null;
+  return !(a[1] < b[0] || b[1] < a[0]);
+}
+function sightVenueKeyOf(venue) {
+  return cat.normalizeTitle(venue || '');
+}
+function sightVenueMatch(localKey, catalogVenue) {
+  if (!localKey) return null;
+  const ck = sightVenueKeyOf(catalogVenue);
+  if (!ck) return null;
+  if (localKey === ck) return true;
+  return localKey.length >= 2 && ck.length >= 2 && (ck.includes(localKey) || localKey.includes(ck));
+}
+function sightResolveCanonicalShowId(show, rawId) {
+  /* ② 카탈로그와 합쳐진 로컬 작품 — catalogSlug 가 정규 ID의 근거 */
+  const slug = String(show.catalogSlug || '').trim();
+  if (slug) return `show_cat_${slug}`;
+  const idx = sightCatalogIndex();
+  /* ③ catalogId · kopisId */
+  const catalogId = String(show.catalogId || '').trim();
+  if (catalogId) {
+    if (catalogId.indexOf('show_cat_') === 0) {
+      if (typeof showById === 'function' && showById(catalogId)) return catalogId;
+    } else {
+      const bySlug = idx.slug.get(catalogId) || [];
+      if (bySlug.length === 1) return bySlug[0].id;
+      if (typeof showById === 'function') {
+        const byId = showById(`show_cat_${catalogId}`);
+        if (byId) return byId.id;
+      }
+    }
+  }
+  const kopisId = String(show.kopisId || '').trim();
+  if (kopisId) {
+    const hits = idx.kopis.get(kopisId) || [];
+    if (hits.length === 1) return hits[0].id;
+  }
+  /* ④ 정규화 제목 — 정확 → 띄어쓰기·장르 말머리 무시 → 괄호 부제 무시 */
+  const title = String(show.title || '').trim();
+  if (!title) return rawId;
+  const norm = cat.normalizeTitle(title);
+  const loose = cat.looseTitle(title);
+  const bare = cat.bareTitle(title);
+  let pool = norm ? (idx.exact.get(norm) || []) : [];
+  if (!pool.length && loose) pool = idx.loose.get(loose) || [];
+  if (!pool.length && bare) {
+    const seen = new Set();
+    pool = [];
+    for (const x of [...(idx.bare.get(bare) || []), ...(idx.exact.get(bare) || [])]) {
+      if (!seen.has(x.id)) { seen.add(x.id); pool.push(x); }
+    }
+  }
+  if (!pool.length) return rawId;
+  /* 공연장·기간으로 후보 거르기 — 확실히 다른 후보(불일치)는 버린다 */
+  const localVenue = sightVenueKeyOf(show.venue || '');
+  const localPeriod = sightShowPeriodOf(show);
+  let fits = pool.map((x) => ({
+    show: x,
+    venue: sightVenueMatch(localVenue, x.venue),
+    period: sightPeriodsOverlap(localPeriod, sightShowPeriodOf(x)),
+  })).filter((c) => c.venue !== false && c.period !== false);
+  if (!fits.length) return rawId;
+  if (fits.length > 1) {
+    const hit = fits.filter((c) => c.venue === true || c.period === true);
+    if (hit.length) fits = hit;
+  }
+  return fits.length === 1 ? fits[0].show.id : rawId;
+}
+function sightCanonicalShowId(showOrId) {
+  const rawShow = showOrId && typeof showOrId === 'object' ? showOrId : null;
+  const rawId = String(rawShow ? (rawShow.id || '') : (showOrId == null ? '' : showOrId)).trim();
+  if (!rawId) return '';
+  if (rawId.indexOf('show_cat_') === 0) return rawId;
+  const show = rawShow || (typeof showById === 'function' ? showById(rawId) : null);
+  if (!show) return rawId;
+  sightCatalogIndex();
+  const memo = sightCanonMemo.get(show);
+  if (memo && memo.ver === sightCanonVersion && memo.id === rawId) return memo.canonical;
+  const canonical = sightResolveCanonicalShowId(show, rawId);
+  sightCanonMemo.set(show, { ver: sightCanonVersion, id: rawId, canonical });
+  return canonical;
+}
+
 /* v3 · 15차 — 시야 탭 인메모리 캐시(60초 TTL + 쓰기 성공 시 즉시 무효화).
    같은 작품/좌석/페이지로 60초 안에 돌아오면 네트워크 대기 없이 즉시 캐시로 그린다. */
 const SIGHT_CACHE_TTL = 60000;
@@ -23766,18 +23901,24 @@ function sightReviewsCacheKey(showId, seatKey, page) {
 }
 
 function sightCacheGetSummary(showId) {
-  const hit = sightCache.summary.get(showId);
+  const id = sightCanonicalShowId(showId) || String(showId || '').trim();
+  if (!id) return null;
+  const hit = sightCache.summary.get(id);
   if (!hit) return null;
-  if (!sightCacheFresh(hit)) { sightCache.summary.delete(showId); return null; }
+  if (!sightCacheFresh(hit)) { sightCache.summary.delete(id); return null; }
   return hit.data;
 }
 
 function sightCacheSetSummary(showId, data) {
-  sightCache.summary.set(showId, { ts: Date.now(), data });
+  const id = sightCanonicalShowId(showId) || String(showId || '').trim();
+  if (!id) return;
+  sightCache.summary.set(id, { ts: Date.now(), data });
 }
 
 function sightCacheGetReviews(showId, seatKey, page) {
-  const key = sightReviewsCacheKey(showId, seatKey, page);
+  const id = sightCanonicalShowId(showId) || String(showId || '').trim();
+  if (!id) return null;
+  const key = sightReviewsCacheKey(id, seatKey, page);
   const hit = sightCache.reviews.get(key);
   if (!hit) return null;
   if (!sightCacheFresh(hit)) { sightCache.reviews.delete(key); return null; }
@@ -23785,12 +23926,15 @@ function sightCacheGetReviews(showId, seatKey, page) {
 }
 
 function sightCacheSetReviews(showId, seatKey, page, data) {
-  sightCache.reviews.set(sightReviewsCacheKey(showId, seatKey, page), { ts: Date.now(), data });
+  const id = sightCanonicalShowId(showId) || String(showId || '').trim();
+  if (!id) return;
+  sightCache.reviews.set(sightReviewsCacheKey(id, seatKey, page), { ts: Date.now(), data });
 }
 
 /* 쓰기(POST·PUT·DELETE) 성공 시 해당 작품의 summary·reviews 캐시를 즉시 비운다 */
 function sightCacheInvalidate(showId) {
-  const id = String(showId || '').trim();
+  /* v4 · 10차 — 캐시 키도 정규 카탈로그 ID 기준(로컬/구 show_* ID 로 들어와도 같은 키) */
+  const id = sightCanonicalShowId(showId) || String(showId || '').trim();
   if (!id) return;
   sightCache.summary.delete(id);
   const prefix = `${id}|`;
@@ -23833,8 +23977,11 @@ function sightRecommendedShows() {
   const out = [];
   const seen = new Set();
   const add = (show, tag) => {
-    if (!show || !show.id || seen.has(show.id)) return;
-    seen.add(show.id);
+    if (!show || !show.id) return;
+    /* v4 · 10차 — 로컬/구 show_* 와 카탈로그 show_cat_* 가 같은 작품이면 한 번만 노출 */
+    const key = sightCanonicalShowId(show) || show.id;
+    if (seen.has(key)) return;
+    seen.add(key);
     out.push({ show, tag });
   };
   for (const id of favoriteShowIds()) add(showById(id), '★ 즐겨찾기');
@@ -23850,7 +23997,8 @@ function sightRecommendedShows() {
 
 /* ── 작품 선택 드롭다운 ─────────────────────────────────────────────── */
 function sightShowOptionHTML(show, tag) {
-  const on = show.id === state.sight.showId;
+  /* v4 · 10차 — 선택 표시도 정규 ID 로 비교(로컬/카탈로그 어느 쪽을 눌러도 같은 작품) */
+  const on = sightCanonicalShowId(show) === sightCanonicalShowId(state.sight.showId);
   return `<button type="button" class="sight-show-opt${on ? ' is-on' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-sight-opt="${esc(show.id)}">
       <span class="sso-title">${esc(show.title || '')}</span>
       <span class="sso-sub">${tag ? `<span class="sso-tag">${esc(tag)}</span>` : ''}${show.venue ? esc(show.venue) : ''}</span>
@@ -23864,7 +24012,16 @@ function sightShowOptionsHTML() {
     if (!recs.length) return '<p class="sight-opt-empty">즐겨찾기·관극 기록이 아직 없어요. 작품명이나 공연장으로 검색해 주세요.</p>';
     return `<p class="sight-opt-head">추천 작품 (즐겨찾기 · 최근 관극)</p>${recs.map((r) => sightShowOptionHTML(r.show, r.tag)).join('')}`;
   }
-  const rows = searchShowRows(q).slice(0, 20);
+  /* v4 · 10차 — 검색 결과에서도 같은 정규 ID 로 귀결되는 로컬/카탈로그 중복은 한 줄만 */
+  const seenIds = new Set();
+  const rows = [];
+  for (const r of searchShowRows(q)) {
+    const key = sightCanonicalShowId(r.show) || (r.show && r.show.id) || '';
+    if (!key || seenIds.has(key)) continue;
+    seenIds.add(key);
+    rows.push(r);
+    if (rows.length >= 20) break;
+  }
   if (!rows.length) return `<p class="sight-opt-empty">‘${esc(state.sight.searchQuery)}’와 맞는 작품이 없어요.</p>`;
   return rows.map((r) => sightShowOptionHTML(r.show, r.mine ? `내 관극 ${r.mine}` : '')).join('');
 }
@@ -24267,25 +24424,27 @@ function sightApplyReviews(st, data) {
 
 /* summary·reviews 요청 한 건 — 캐시 적중이면 네트워크 없이 즉시 반환하고, 받은 값은 캐시에 적립한다 */
 async function sightRequestSummary(showId, force = false) {
+  const canonicalId = sightCanonicalShowId(showId) || String(showId || '').trim();
   if (!force) {
-    const cached = sightCacheGetSummary(showId);
+    const cached = sightCacheGetSummary(canonicalId);
     if (cached) return { ok: true, cached: true, data: cached };
   }
-  const res = await sightFetch(`/sight/summary?showId=${encodeURIComponent(showId)}`);
+  const res = await sightFetch(`/sight/summary?showId=${encodeURIComponent(canonicalId)}`);
   if (!res.ok || !res.data || !res.data.ok) throw new Error((res.data && res.data.error) || `HTTP ${res.status}`);
   const seats = Array.isArray(res.data.seats) ? res.data.seats : [];
   const data = { seats, total: Number(res.data.total) || 0 };
-  sightCacheSetSummary(showId, data);
+  sightCacheSetSummary(canonicalId, data);
   return { ok: true, cached: false, data };
 }
 
 async function sightRequestReviews(showId, seatKey, page, force = false) {
+  const canonicalId = sightCanonicalShowId(showId) || String(showId || '').trim();
   if (!force) {
-    const cached = sightCacheGetReviews(showId, seatKey, page);
+    const cached = sightCacheGetReviews(canonicalId, seatKey, page);
     if (cached) return { ok: true, cached: true, data: cached };
   }
   const params = new URLSearchParams();
-  params.set('showId', showId);
+  params.set('showId', canonicalId);
   if (seatKey) params.set('seatKey', seatKey);
   params.set('page', String(page));
   params.set('limit', String(SIGHT_PAGE_LIMIT));
@@ -24297,7 +24456,7 @@ async function sightRequestReviews(showId, seatKey, page, force = false) {
     totalPages: Math.max(1, Number(res.data.totalPages) || 1),
     page: Math.max(1, Number(res.data.page) || 1),
   };
-  sightCacheSetReviews(showId, seatKey, page, data);
+  sightCacheSetReviews(canonicalId, seatKey, page, data);
   return { ok: true, cached: false, data };
 }
 
@@ -24747,8 +24906,10 @@ function openSightStandaloneModal({ review = null } = {}) {
 async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seatLabel, starSight, starSeat, starSound, memo, photos = [] }) {
   const editKey = sightNewEditKey();
   const photoList = sightPhotoListClean(photos);
+  /* v4 · 10차 — 로컬/구 show_* ID 로 골라도 업로드는 정규 카탈로그 ID(show_cat_*)로 저장 */
+  const canonicalShowId = sightCanonicalShowId(showId) || showId;
   const payload = {
-    showId, showTitle, venueId: venueId || '', seatKey, seatLabel,
+    showId: canonicalShowId, showTitle, venueId: venueId || '', seatKey, seatLabel,
     starSight, starSeat, starSound, memo, watchedBadge: null, editKey,
     photos: photoList,
   };
@@ -24763,7 +24924,7 @@ async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seat
   }
   const id = String(res.data.id || '');
   const entry = {
-    id, editKey, showId, showTitle, seatKey, seatLabel,
+    id, editKey, showId: canonicalShowId, showTitle, seatKey, seatLabel,
     anonName: String(res.data.anonName || ''), seq: Number(res.data.seq) || 0,
     photoCount: Number(res.data.photoCount) || photoList.length,
     createdAt: String(res.data.createdAt || new Date().toISOString()),
@@ -24774,7 +24935,7 @@ async function sightStandaloneCreate({ showId, showTitle, venueId, seatKey, seat
   await sightStandaloneSet(map);
   sightPhotoCacheSet(id, photoList);
   sightBoardPhotoState.delete(id);
-  sightCacheInvalidate(showId);
+  sightCacheInvalidate(canonicalShowId);
   toast(`시야 후기를 등록했어요${entry.anonName ? ` · ${entry.anonName}` : ''}`, '🔭');
   if (state.sight.showId !== showId) {
     state.sight.showId = showId;
@@ -24789,7 +24950,13 @@ async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, st
   if (!mine || !mine.editKey) throw new Error('이 후기의 수정 키를 찾지 못했어요.');
   const id = String(review.id);
   const photoList = sightPhotoListClean(photos);
+  /* v4 · 10차 — 수정 시에도 정규 카탈로그 ID 로 통일(옛 show_id 후기는 워커 2.13.0 배포 후 다시 저장하면 이관) */
+  const canonicalShowId = sightCanonicalShowId(state.sight.showId) || sightCanonicalShowId(review.showId) || String(review.showId || '');
   const payload = { starSight, starSeat, starSound, memo, seatKey, seatLabel };
+  if (canonicalShowId) {
+    payload.showId = canonicalShowId;
+    if (review.showTitle) payload.showTitle = String(review.showTitle);
+  }
   /* v3 · 39차 — 사진을 바꿨을 때만 photos 를 실어 교체(`[]`면 서버 사진 전체 삭제). 생략이면 기존 사진 유지 */
   if (photosTouched) payload.photos = photoList;
   let res;
@@ -24802,7 +24969,7 @@ async function sightStandaloneUpdate(review, { seatKey, seatLabel, starSight, st
     if (res.status === 404) throw new Error('이미 지워진 후기예요.');
     throw new Error((res.data && res.data.error) || `수정하지 못했어요 (HTTP ${res.status})`);
   }
-  sightCacheInvalidate(review.showId || state.sight.showId);
+  sightCacheInvalidate(canonicalShowId || review.showId || state.sight.showId);
   if (photosTouched || photosFetched) sightPhotoCacheSet(id, photoList);
   if (photosTouched) sightBoardPhotoState.delete(id);
   if (mine.kind === 'standalone') {
@@ -26389,6 +26556,7 @@ window.YMB = {
   sightFmtDateTime,
   sightStandaloneMap,
   sightRecommendedShows,
+  sightCanonicalShowId,
   sightSelectShow,
   sightSelectSeat,
   sightLoadShow,

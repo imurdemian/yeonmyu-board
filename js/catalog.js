@@ -163,6 +163,8 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     id: `show_cat_${entry.slug}`,
     catalogSlug: entry.slug,
     catalogUpdatedAt: entry.updatedAt || '',
+    /* v4 · 10차 — 시야 후기 정규 ID 매칭용 KOPIS 공연 ID(로컬 작품의 kopisId 와 잇는다) */
+    kopisId: String(entry.kopisId || ''),
     origin: 'catalog',
     title: entry.title,
     subtitle: entry.subtitle || '',
@@ -377,6 +379,8 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
   fill('periodEnd', entry.periodEnd || '');
   fill('runtimeText', entry.runtimeText || '');
   fill('runtimeMin', entry.runtimeMin ? Number(entry.runtimeMin) : null);
+  /* v4 · 10차 — 카탈로그 작품에 KOPIS 공연 ID 를 남긴다(시야 후기 정규 ID 매칭 · 기존 저장본에도 채움) */
+  fill('kopisId', String(entry.kopisId || ''));
 
   /* 포스터 — 사용자가 올린 이미지(Blob)가 있으면 그대로 둔다.
      v4 · 3차 — 저장소 catalog/posters/ 로컬 이미지를 없앴다. 기기에 남아 있던
