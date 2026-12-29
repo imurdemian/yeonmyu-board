@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 6차 수정 — 🎭 2026-12-29 13시 공계 정기 확인: 신규 이벤트 6건·갱신 2건 — 〈돌아온다〉 막걸리 증정 이벤트 1/2~1/3 각 공연 종료 후 전원(미성년자 제외)·신분증 확인(ev-dol-makgeolli-0102) · 〈수레바퀴 아래서〉 커튼콜 데이 12/29~12/31 20:00·1/1 18:00 4회차(ev-swl-curtainday 갱신 · session evening · times 18:00/20:00) · 〈수레바퀴 아래서〉 막공 무대 인사 1/1 14:00(ev-swl-finalgreet-0101 matinee) · 1/2~1/3 14:00/18:00(ev-swl-finalgreet-0102) 5회차 캐스팅 판독 · 〈렛미플라이〉 Good-bye 타임세일 R석 40%·S석 50%·판매 12/28~12/31·적용 12/29~1/3(ev-lmf-goodbyesale) · 〈설강화〉 연장 이벤트 캘린더 — 하이터치회 1/4·1/6~1/8 20:00(ev-sgh-hightouch) · 막공 무대 인사 1/9~1/10(ev-sgh-finalgreet) · 〈리플리〉 커튼콜 위크 상세 12/29~1/3(ev-rep-curtainweek 갱신) · 메인 하단 footer 줄바꿈 정리(.footer word-break keep-all · footer-src/footer-rights <br>) · sw ymv4-v6
    v4 · 5차 수정 — ⭐ 공연정보 목록(.sl-row) 즐겨찾기 별 위치 수정: 검색 목록·즐겨찾기 목록의 별(☆/★)이 제목과 연도 배지 사이(`공연명 ☆ (연도)`)에 끼어 있던 것을 배지 뒤(`공연명 (연도) [시즌] ☆`)로 옮김(js/app.js renderShowListInto rowHTML — badges 를 sl-title-name 뒤·star 앞으로, 전 작품 공통) · 타 화면(일정 요약 카드 .rc-fav · 관극 카드 .df-fav · 공연 상세 .sp-fav)은 이미 제목·연도 뒤 별 위치 확인 · sw ymv4-v5
    v4 · 4차 수정 — 🎨 초연·앵콜 분리 + 이미지 개편 2단계(assets/actors 제거 · BYO · ZIP 팩 불러오기): ① js/catalog.js consolidateShows·mergeCatalog·sameShow — 서로 다른 catalogSlug(2026·2027 〈오셀로와 이아고〉) 동명 작품 병합 버그 수정(같은 slug 중복·미연결 사용자 작품만 병합 → 2,436편 전수 consolidateRemoved 0 · 2026 27건 + 2027 2건 모두 노출) ② assets/actors 8,000 webp + faces.json 삭제(.gitkeep) · shows.json actorPhotos `./assets/actors/…` → packKey `assets/actors/…`(7,149개) · 기본 포스터 3편 posterKey · validate-rights-sources.py 5개 폴더 전부 차단 + actorPhotos 로컬 경로 오류 ③ js/pack.js 신규 — 외부 라이브러리 0 ZIP 파서(Blob.slice + DecompressionStream deflate-raw · STORED) · IndexedDB personalAssets(9,288장) · 시작 시 키 목록만·화면에 보일 때 한 장씩 지연 로딩(objectURL LRU 150) · 설정 → 내 기기 이미지 팩[불러오기(ZIP)·진행률·삭제] ④ BYO 개별 배우 사진 등록·변경·삭제 — IndexedDB byoPhotos · 긴 변 256px WebP/JPEG · 출연진 영역 `📷 배우 사진` 시트 + 공식 X·홈페이지 링크 안내 ⑤ packKey 자동 복원 — 배우 칩·좌석배치도·재관람 공지·프로그램 목차·기본 포스터(없으면 기본 칩·원문 링크) ⑥ 실제 yeonmyu-personal-pack.zip(162.5MiB) 브라우저 불러오기 검증 10.0초 · 9,288장 저장 · 재방문 부팅 0.22초 · 화면 표시분만 로드 ⑦ 로컬 390×844 콘솔 오류 0·깨진 이미지 0·가로 넘침 0 · sw ymv4-v4
    v4 · 3차 수정 — 🖼️ 이미지 개편 1단계(저장소 이미지 → 원문 링크·개인 팩 키): ① 삭제 전 개인 이미지 백업 팩(yeonmyu-personal-pack.zip · 5개 폴더 9,288파일 · manifest.json) 생성·검증(unzip CRC·파일 수 100% 일치) ② 좌석배치도 280장(catalog/seatmaps/) 삭제 — seatMapImages `src`→`packKey`(개인 팩 키) · `원본 좌석배치도 보기 ↗` 링크 버튼(openOfficialSeatMapModal·탭 전환·시야 탭·✏️ 시트) ③ 포스터 428장(catalog/posters/) 삭제 — KOPIS 원격 URL 425편 전환(sync-kopis 백필) · 포스터 없는 3편(청산고 가을수련회·마하고니_REPEAT·밤에 먹는 무화과) 기본 그래픽 카드(posterUrl '') · 기기 저장본의 옛 로컬 posterUrl 도 mergeShow 에서 정리 ④ 재관람 공지 이미지 577장(assets/revisit/ · 580참조) 삭제 — `packKey`만 남기고 텍스트 카드 + `원문 보기 ↗` ⑤ 프로그램 목차 2장(catalog/programs/) 삭제 — 원문 링크 카드 ⑥ validate-rights-sources.py: 4개 폴더 신규 이미지 파일·로컬 경로 참조 0 검사(assets/actors 는 v4 · 4차) ⑦ 로컬 390×844 콘솔 오류 0·깨진 이미지 0·가로 넘침 0 · sw ymv4-v3
@@ -85,7 +86,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v5';
+const CACHE_VERSION = 'ymv4-v6';
 const CORE_ASSETS = [
   './',
   './index.html',

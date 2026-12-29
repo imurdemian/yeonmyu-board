@@ -929,6 +929,7 @@ html[data-theme="dark"] .cell.today .num { color: #14140f; }
   padding: 10px 0 4px;
   font-size: 11px;
   color: var(--text-muted);
+  word-break: keep-all;
 }
 .dot-sep { opacity: 0.6; }
 .footer-src {
