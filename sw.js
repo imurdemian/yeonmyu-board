@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 100차 — 🧰 방어 코드·guide 문구·4편 종연일 정리: ① js/app.js showCastNames(show) 첫 줄 `if (!show) return [];` null 방어(JSON 백업 shows 누락·null 시 TypeError 방지) ② guide.html `가상` 10곳 문맥 정리 — 자체 제작 그래픽 포스터·예시 데이터(태하·예하)·예시 공연 '달빛 편지'·예시 극장 → guide.html `가상` 0건 ③ 4편 예매처 판매 기간 확인(2026-12-29 · NOL 일정 API·티켓링크 datesByUtc·네이버 예약) — 〈김종욱 찾기〉 2027-01-31(1월 104회차 판매 · 티켓링크 113회차) · 〈내가 하면 로맨스〉 NOL 오픈런(1월 29회차 · 1/31까지 판매 · 2월 회차 미등록) · 〈너의 목소리가 들려〉 NOL 오픈런(1월 53회차) · 〈남사친 여사친〉 NOL 오픈런(1월 9회차 12/29 09:00 판매 오픈 · 1월 출연 스케줄 미게시 → periodEnd 2027-01-31·performances 12/31까지 유지) → catalog/shows.json 변경 0 ④ 버전 v3 · 100차 · ?v=ymv3-v100 · js/app.js·guide.html·index.html·sw.js 수정 · sw ymv3-v100
    v3 · 99차 — 🎭 2026-12-29 10시 공계 정기 확인: 신규 이벤트 3건·갱신 1건 — 〈미드나잇: 액터뮤지션 THE FINAL〉 굿바이 타임세일 전석 30,000원 · 판매 12/29 10:00~12/30 23:59 · 적용 12/29~1/3(ev-mn-goodbyesale) · 〈FATED〉 신년 타임 세일 전석 50% · 12/29 10:00~23:59 · 적용 12/29~1/10(ev-fat-nysale) · 〈돌아온다〉 연말 특별 할인 전석 50% · 판매 12/29 10:00~12/31 18:00 · 적용 12/29~12/31(ev-dol-yearendsale) · 〈얼음나무 숲〉 3차 티켓 오픈 재공지 갱신 — 전관 2/10 20:00·2/11 20:00 별도 오픈 · 무통장 입금 제한 12/29 11:00~12/31 23:59(ev-ice-open3 desc·url) · IG 순환 offset 25→50(신규 0) · 이벤트 5,165→5,168 · 회차 22,482 유지 · validate-check-30/37/45/46·validate-rights-sources 문제 0·경고 0 · notice-index 재생성(주소 9,107) · catalog/shows.json·catalog/notice-index.json·index.html·guide.html·sw.js·scripts/apply-v3-99.py 수정 · sw ymv3-v99
    v3 · 98차 — 🎭 2026-12-29 04시 보충 확인(2026-12-28 19시 미확인 18계정 + 23시 미실행분 · 57계정 전원 확인): 신규 이벤트 5건·갱신 2건 — 〈앨런 튜링〉 주민진 앨런 데뷔 20주년 기념 타임세일 12/29 00:00~23:59 · 전석 45% · 적용 12/29~1/24(그래이공 제외)(ev-al-minjin20) · 〈피장파장의 오류〉 3차 티켓오픈 EVENT CALENDAR — 2차 스페셜 커튼콜 위크 1/19~1/24(ev-pp-curtain2-0119) · 페어 폴라로이드 증정 위크 1/26~1/31(ev-pp-pairpolaroid · claimable true) · 개인 포토카드 증정 데이 2/2 20:00·2/3 16:00·2/6(ev-pp-postcardday · claimable true) · 사인회 데이 2/3~2/5 20:00(ev-pp-signing) + ev-pp-open3 desc·schedule.note · 〈설강화〉 굿바이 포토카드 12/28 공연 종료 후 티켓부스 증정 변경(ev-sgh-goodbye-card 갱신) · 이벤트 5,160→5,165 · 회차 22,397 유지 · validate-check-30/37/45/46·validate-rights-sources 문제 0·경고 0 · notice-index 재생성(주소 9,090) · catalog/shows.json·catalog/notice-index.json·index.html·guide.html·sw.js·scripts/apply-v3-98.py 수정 · sw ymv3-v98
    v3 · 97차 — 🔒 출처·권리 재발 방지 + 2-A: ① catalog/shows.json 이벤트 sourceUrl 누락 424건(80편) 일괄 보강 — 모두 공식 url(x.com 354·놀 24 등) → sourceUrl=url (기존 sourceUrl 4,736건 불변 · 이벤트 5,160건 유지 · 추가 424줄/삭제 0줄) ② catalog/takedown-blocklist.json 신규(작품 ID·이미지 경로·URL 차단 목록 v1) ③ scripts/validate-rights-sources.py 신규 — 이벤트 url·sourceUrl 누락 · 차단목록 재유입은 오류(exit 1), 제3자 도메인 URL 398건 요약 + scripts/third-party-baseline.json 대비 신규 유입은 경고(exit 0) ④ 버전 v3 · 97차 · ?v=ymv3-v97 · index.html·guide.html·sw.js·catalog/shows.json·catalog/takedown-blocklist.json·scripts/validate-rights-sources.py·scripts/third-party-baseline.json 수정 · sw ymv3-v97
@@ -79,7 +80,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v99';
+const CACHE_VERSION = 'ymv3-v100';
 const CORE_ASSETS = [
   './',
   './index.html',

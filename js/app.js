@@ -12450,6 +12450,7 @@ function showRuntimeText(show) {
 }
 
 function showCastNames(show) {
+  if (!show) return [];
   const out = [];
   const push = (value) => {
     const name = String(typeof value === 'string' ? value : (value && value.name) || '').trim();
