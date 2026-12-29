@@ -15166,11 +15166,12 @@ function renderShowListInto(bodyEl) {
       const noEvents = !(Array.isArray(show.events) && show.events.length);
       const badges = showListBadgesHTML(show, latestRec);
       const titleText = `${show.title || ''}${show.subtitle ? ` ${show.subtitle}` : ''}`;
+      /* v4 · 5차 — 별(☆/★)은 제목·연도 배지 뒤(`공연명 (연도) [시즌] ☆`)에 오도록 badges 를 pre 끝에 붙인다 */
       parts = {
         pre: `<span class="sl-poster">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '<span aria-hidden="true">🎭</span>'}</span>`
           + '<span class="sl-main"><span class="sl-title">'
-          + `<span class="sl-title-name" title="${esc(titleText)}">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>`,
-        post: `${badges}</span>`
+          + `<span class="sl-title-name" title="${esc(titleText)}">${esc(show.title)}${show.subtitle ? ` <small>${esc(show.subtitle)}</small>` : ''}</span>${badges}`,
+        post: '</span>'
           + `<span class="sl-sub">${esc(bits.join(' · ') || '정보 없음')}</span></span>`
           + `<span class="sl-side">${noEvents ? '<span class="sl-badge is-warn">⚠️ 이벤트 없음</span>' : ''}${mine ? `<span class="sl-badge">내 기록 ${mine}</span>` : (show.catalogSlug ? '<span class="sl-badge is-empty">공식 정보</span>' : '<span class="sl-badge is-empty">정보 없음</span>')}${show.catalogSlug ? '' : '<span class="sl-badge is-user">직접 등록</span>'}</span>`,
       };
