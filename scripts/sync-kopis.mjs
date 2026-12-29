@@ -9,21 +9,21 @@
      · 인증키는 오직 환경변수 `KOPIS_API_KEY` 로만 받는다. 출력·파일·로그에
        절대 남기지 않는다 (이 스크립트는 키를 print 하지 않는다).
      · 이미 있는 작품(직접 정리한 9개 작품 포함)의 `events`·`performances`·
-       `castRoles`·`actorBirthYear`·`officialLinks`·로컬 포스터는 **건드리지
+       `castRoles`·`actorBirthYear`·`officialLinks`·포스터는 **건드리지
        않는다.** KOPIS 는 `kopisId`·`kopisState`(공연중·공연예정일 때만)를
        채우고, 종연일 `periodEnd` 는 KOPIS 종연일이 **더 늦을 때만** 늘려
        반영한다(연장 자동 반영 — 축소·수동 보정값은 건드리지 않는다).
      · 새 작품만 상세 API(`pblprfr/{mt20id}`)로 출연진·러닝타임·예매처 링크·
        포스터를 받는다. 요청 사이에 짧은 간격을 둔다.
-     · 포스터는 `https://kopis.or.kr/...` 로 정규화한 주소에서 내려받아
-       `catalog/posters/<slug>.jpg` (가로 400px) 로 줄여 둔다. 줄이지 못하면
-       원격 HTTPS 주소를 그대로 쓴다 (혼합 콘텐츠 없음).
+     · 포스터는 내려받아 저장하지 않고 KOPIS 원격 HTTPS 주소를 그대로 쓴다
+       (v4 · 3차 — 저장소 `catalog/posters/` 신규 이미지 금지). 예전에 로컬
+       경로(`./catalog/posters/…`)로 남아 있던 posterUrl 도 상세 API 의 원격
+       poster 주소로 바꿔 준다.
 
    쓰임
      node scripts/sync-kopis.mjs                 # 수집 + 카탈로그 병합
      node scripts/sync-kopis.mjs --dry-run       # 세기만 (파일 안 씀)
      node scripts/sync-kopis.mjs --max-new=5     # 새 작품 수 제한 (시험용)
-     node scripts/sync-kopis.mjs --no-posters    # 포스터 내려받기 생략
      node scripts/sync-kopis.mjs --days=30       # 조회 창 (KOPIS 최대 31일)
    ========================================================================= */
 
@@ -42,7 +42,6 @@ import { matchVenue, linkShowVenues, validateVenues } from '../js/venues.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const CATALOG_PATH = process.env.CATALOG_PATH || path.join(ROOT, 'catalog', 'shows.json');
-const POSTER_DIR = path.join(ROOT, 'catalog', 'posters');
 const WORK_DIR = process.env.SYNC_WORK_DIR || path.join(os.tmpdir(), 'yeonmyu-sync');
 
 const BASE = 'https://kopis.or.kr/openApi/restful';
@@ -51,7 +50,6 @@ const SOURCE_URL = 'https://www.kopis.or.kr';
 const PAGE_ROWS = 100;
 const MAX_PAGES = 12;
 const REQ_GAP_MS = 130;
-const POSTER_MAX_W = 400;
 const MAX_LINKS = 5;
 
 const argv = process.argv.slice(2);
@@ -61,7 +59,6 @@ const valueOf = (name, fallback) => {
   return hit ? hit.slice(name.length + 3) : fallback;
 };
 const DRY_RUN = flag('dry-run');
-const NO_POSTERS = flag('no-posters');
 const DAYS = Math.min(31, Math.max(1, Number(valueOf('days', 30)) || 30));
 const MAX_NEW = Number(valueOf('max-new', 0)) || 0;
 const DUMP_PATH = valueOf('dump', '');
@@ -386,37 +383,26 @@ function buildEntry(detail, row) {
   return entry;
 }
 
-/* ── 포스터 내려받기 (Pillow 있으면 축소, 없으면 원격 주소 유지) ───── */
-function downloadPosters(entries) {
-  const work = [];
-  for (const e of entries) {
-    const remote = httpsPoster(e.posterUrl);
-    if (!remote || !/kopis\.or\.kr/i.test(remote)) continue;
-    work.push({ slug: e.slug, url: remote, out: path.join('catalog', 'posters', `${e.slug}.jpg`) });
+/* ── v4 · 3차 — 예전 로컬 포스터 경로를 KOPIS 원격 주소로 바꾼다 ──────
+   저장소에 `catalog/posters/` 이미지를 더 두지 않는다. `./catalog/posters/…`
+   로 남아 있는 posterUrl 은 KOPIS 상세 API 의 poster 주소(HTTPS)로 바꾼다.
+   kopisId 가 없거나 KOPIS 에 포스터가 없으면 그대로 둔다(화면은 기본 포스터 카드). */
+async function backfillRemotePosters(list) {
+  const out = { fixed: 0, failed: 0, noPoster: 0 };
+  for (const s of list) {
+    if (!s || !/^\.\/catalog\/posters\//.test(String(s.posterUrl || ''))) continue;
+    if (!s.kopisId) { out.noPoster += 1; continue; }
+    const detail = await fetchDetail(String(s.kopisId));
+    const remote = detail ? httpsPoster(detail.poster) : '';
+    if (/^https?:\/\//i.test(remote)) {
+      s.posterUrl = remote;
+      out.fixed += 1;
+    } else {
+      out.failed += 1;
+    }
+    await sleep(REQ_GAP_MS);
   }
-  if (!work.length) return new Map();
-  fs.mkdirSync(WORK_DIR, { recursive: true });
-  fs.mkdirSync(POSTER_DIR, { recursive: true });
-  const listPath = path.join(WORK_DIR, 'posters.json');
-  fs.writeFileSync(listPath, JSON.stringify(work, null, 0), 'utf8');
-  const py = spawnSync('python3', [path.join(ROOT, 'scripts', 'resize-posters.py'), listPath], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  });
-  let payload = null;
-  try { payload = JSON.parse(String(py.stdout || '').trim().split('\n').pop() || 'null'); } catch (_) { payload = null; }
-  if (!payload || !payload.ok) {
-    console.error(`포스터 축소를 건너뜁니다 (${py.status === 3 ? 'Pillow 없음' : (py.stderr || 'algo').slice(0, 200)}). 포스터는 원격 주소로 둡니다.`);
-    return new Map();
-  }
-  const done = new Map();
-  for (const [slug, res] of Object.entries(payload.results || {})) {
-    if (res && res.ok) done.set(slug, `./catalog/posters/${slug}.jpg`);
-    else stats.posterFail += 1;
-  }
-  stats.posters = done.size;
-  return done;
+  return out;
 }
 
 /* ── 실행 ─────────────────────────────────────────────────────────── */
@@ -553,6 +539,15 @@ async function main() {
     if (!show.updatedAt) show.updatedAt = new Date().toISOString();
   }
 
+  /* v4 · 3차 — 로컬 포스터 경로(`./catalog/posters/…`)로 남은 작품을 원격 주소로 */
+  let posterFixed = 0;
+  if (!DRY_RUN) {
+    const bf = await backfillRemotePosters(shows);
+    posterFixed = bf.fixed;
+    stats.posterFail += bf.failed;
+    console.log(`로컬 포스터 → KOPIS 원격 URL 전환 ${bf.fixed}편 (실패 ${bf.failed} · KOPIS 없음 ${bf.noPoster})`);
+  }
+
   const targets = MAX_NEW > 0 ? fresh.slice(0, MAX_NEW) : fresh;
   const created = [];
   let childSkipped = 0;
@@ -591,15 +586,6 @@ async function main() {
   const sameTitleDropped = created.length - unique.length;
   created.length = 0;
   created.push(...unique);
-
-  if (!NO_POSTERS && created.length && !DRY_RUN) {
-    const done = downloadPosters(created);
-    for (const e of created) {
-      const local = done.get(e.slug);
-      if (local) e.posterUrl = local;
-    }
-    console.log(`포스터 ${done.size}장 축소 저장 (실패 ${stats.posterFail})`);
-  }
 
   created.sort((a, b) => String(a.periodStart).localeCompare(String(b.periodStart)) || a.title.localeCompare(b.title, 'ko'));
 
@@ -643,7 +629,7 @@ async function main() {
     detailFailures: stats.detailFail,
     childSkipped,
     sameTitleDropped,
-    posters: stats.posters,
+    posterFixed,
     posterFailures: stats.posterFail,
     venueLinked,
     totalShowsAfter: next.shows.length,
@@ -660,7 +646,7 @@ async function main() {
 
   /* 새 작품도 없고 기존 작품에 채울 값도 없으면 파일을 건드리지 않는다 —
      `sources.collectedAt` 만 바뀌어 매일 빈 커밋이 생기는 것을 막는다. */
-  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && periodFixed === 0 && venueLinked === 0 && childSet.size === childBefore;
+  const nothingNew = created.length === 0 && linked === 0 && stateFixed === 0 && periodFixed === 0 && posterFixed === 0 && venueLinked === 0 && childSet.size === childBefore;
   if (nothingNew) {
     console.log(`변경 없음 — 카탈로그 ${shows.length}편 그대로 (파일을 건드리지 않았습니다)`);
     return;
@@ -676,7 +662,7 @@ async function main() {
         '',
         `- 조회 창: ${report.window} · 서울 · 연극/뮤지컬 · 공연중·공연예정`,
         `- KOPIS 목록 ${report.listed}편 · 새 작품 **${report.newShows}**편 · 기존 연결 ${report.linkedKopisId}편 · 상태 갱신 ${report.stateFixed}편 · 기간 연장 **${report.periodFixed}**편`,
-        `- 상세 조회 ${report.detailCalls}회 (실패 ${report.detailFailures}) · 포스터 ${report.posters}장`,
+        `- 상세 조회 ${report.detailCalls}회 (실패 ${report.detailFailures}) · 로컬 포스터 → 원격 URL ${report.posterFixed}편`,
         `- 극장 좌석배치도 연결 ${report.venueLinked}편`,
         `- 카탈로그 전체 **${report.totalShowsAfter}**편`,
         '',

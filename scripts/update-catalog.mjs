@@ -88,8 +88,10 @@ function validate(data) {
     if (s.periodEnd && !isDate(s.periodEnd)) fail(`${tag}: periodEnd 형식 오류 (${s.periodEnd})`);
     if (s.periodStart && s.periodEnd && s.periodEnd < s.periodStart) fail(`${tag}: periodEnd 가 periodStart 보다 앞입니다.`);
     if (s.runtimeMin != null && !(Number(s.runtimeMin) > 0)) fail(`${tag}: runtimeMin 이 올바르지 않습니다.`);
-    if (s.posterUrl && !/^\.\/catalog\/posters\/[\w.-]+$/.test(s.posterUrl) && !isHttp(s.posterUrl)) {
-      fail(`${tag}: posterUrl 은 ./catalog/posters/… 또는 https 주소여야 합니다 (${s.posterUrl})`);
+    /* v4 · 3차 — 포스터는 원격 HTTPS 주소만 쓴다. 저장소 catalog/posters/ 는 비웠고 신규 파일 금지. */
+    if (s.posterUrl && !isHttp(s.posterUrl)) {
+      if (/^\.\/catalog\/posters\//.test(s.posterUrl)) warn(`${tag}: posterUrl 이 로컬 포스터 경로입니다 — 원격 URL 로 바꿔야 합니다 (${s.posterUrl})`);
+      else fail(`${tag}: posterUrl 은 https 주소여야 합니다 (${s.posterUrl})`);
     }
     for (const link of asArray(s.officialLinks)) {
       if (!isHttp(link.url)) fail(`${tag}: 공식 링크 주소 오류 (${link.url})`);
@@ -245,20 +247,19 @@ export function normalize(data) {
 
 /* ── 포스터 파일 ──────────────────────────────────────────────────── */
 function checkPosters(data) {
+  /* v4 · 3차 — 저장소에 포스터 이미지를 두지 않는다. 원격 URL 이면 통과, 로컬 경로는 경고만. */
+  let remote = 0;
+  let local = 0;
+  let none = 0;
   for (const s of asArray(data.shows)) {
     const url = s.posterUrl || '';
-    if (!url) { warn(`${s.slug}: 포스터가 없습니다 (앱에서 작품명 배지로 표시).`); continue; }
-    if (isHttp(url)) continue;
-    const file = path.join(ROOT, url.replace(/^\.\//, ''));
-    if (!fs.existsSync(file)) { fail(`${s.slug}: 포스터 파일이 없습니다 (${url})`); continue; }
-    const size = fs.statSync(file).size;
-    if (size > MAX_POSTER_BYTES) warn(`${s.slug}: 포스터가 큽니다 (${Math.round(size / 1024)}KB) — 480px 이하로 줄이세요.`);
-    const head = fs.readFileSync(file).subarray(0, 4);
-    const isJpeg = head[0] === 0xff && head[1] === 0xd8;
-    const isPng = head[0] === 0x89 && head.toString('ascii', 1, 4) === 'PNG';
-    if (!isJpeg && !isPng) fail(`${s.slug}: 포스터 파일이 JPEG/PNG 가 아닙니다 (${url})`);
-    notes.push(`포스터 ${s.slug}: ${url} · ${Math.round(size / 1024)}KB`);
+    if (!url) { none += 1; continue; }
+    if (isHttp(url)) { remote += 1; continue; }
+    local += 1;
+    if (/^\.\/catalog\/posters\//.test(url)) warn(`${s.slug}: 로컬 포스터 경로는 쓰지 않습니다 — 원격 URL 로 바꿔 주세요 (${url})`);
+    else fail(`${s.slug}: posterUrl 형식 오류 (${url})`);
   }
+  notes.push(`포스터: 원격 ${remote}편 · 로컬 경로 ${local}편 · 없음 ${none}편`);
 }
 
 /* ── 링크 응답 확인 (경고만) ──────────────────────────────────────── */
