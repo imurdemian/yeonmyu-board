@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-28T21:31:40.301Z",
+  "generatedAt": "2026-12-29T03:26:40.087Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -133,7 +133,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 100,
       "runtimeText": "100분 (인터미션 없음)",
-      "posterUrl": "./catalog/posters/wilsam.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304963_261030_145717.jpeg",
       "officialLinks": [
         {
           "label": "X @thebestplays",
@@ -1196,7 +1196,7 @@
       "periodEnd": "2027-05-02",
       "runtimeMin": 170,
       "runtimeText": "170분 (인터미션 20분)",
-      "posterUrl": "./catalog/posters/sweeney.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303043_261012_171201.gif",
       "officialLinks": [
         {
           "label": "X @od_musical",
@@ -3105,7 +3105,7 @@
       "periodEnd": "2027-02-14",
       "runtimeMin": 120,
       "runtimeText": "120분 (인터미션 없음)",
-      "posterUrl": "./catalog/posters/intra.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303133_261013_105306.gif",
       "officialLinks": [
         {
           "label": "X @mbz_company",
@@ -5321,7 +5321,7 @@
       "periodEnd": "2027-03-07",
       "runtimeMin": 90,
       "runtimeText": "90분",
-      "posterUrl": "./catalog/posters/shining.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306205_261112_111604.jpg",
       "officialLinks": [
         {
           "label": "X @newpro_shining",
@@ -6422,7 +6422,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "90분",
-      "posterUrl": "./catalog/posters/surewheel.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF300598_260910_131601.jpg",
       "officialLinks": [
         {
           "label": "X @nepcontents",
@@ -7860,7 +7860,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 100,
       "runtimeText": "100분",
-      "posterUrl": "./catalog/posters/narcissus.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306985_261119_142956.jpg",
       "officialLinks": [
         {
           "label": "X @sum_navi",
@@ -8693,7 +8693,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 135,
       "runtimeText": "135분 (인터미션 15분 포함)",
-      "posterUrl": "./catalog/posters/agatha.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305507_261105_103416.gif",
       "officialLinks": [
         {
           "label": "X @ninestory9",
@@ -9915,7 +9915,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "100분",
-      "posterUrl": "./catalog/posters/sachungi.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF300941_260915_104351.gif",
       "officialLinks": [
         {
           "label": "X @welcomefunny_",
@@ -11281,7 +11281,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 110,
       "runtimeText": "110분",
-      "posterUrl": "./catalog/posters/mahagoni.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301746_260928_114407.jpg",
       "officialLinks": [
         {
           "label": "X @m_mahagonny",
@@ -12271,7 +12271,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf185428.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF185428_250416_111227.gif",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -12990,7 +12990,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf241378.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF241378_260618_130555.gif",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -13842,7 +13842,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf175093.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF175093_261119_155035.gif",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -14532,7 +14532,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf170941.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF170941_210106_102633.gif",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -15776,7 +15776,7 @@
       "periodEnd": "2027-03-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf235543.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF235543_251014_140238.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -16140,7 +16140,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf186819.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF186819_261210_125747.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -17170,7 +17170,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf215020.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF215020_230315_130848.gif",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -17762,7 +17762,7 @@
       "periodEnd": "2027-03-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf220426.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF220426_260331_102545.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -20287,7 +20287,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf233263.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF233263_240102_124103.jpg",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -20584,7 +20584,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf234521.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF234521_260811_152624.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -20875,7 +20875,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf234123.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF234123_260626_134241.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -21384,7 +21384,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf235344.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF235344_250915_085637.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -22362,10 +22362,10 @@
       "aliases": [],
       "venue": "제나아트홀 (구. 룸씨어터) (제나아트홀 (구. 룸씨어터) )",
       "periodStart": "2024-03-15",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf235885.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF235885_261210_133004.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -23098,7 +23098,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf236674.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF236674_250602_133202.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -23979,7 +23979,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf238631.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF238631_250609_134228.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -25130,10 +25130,10 @@
       ],
       "venue": "봄날아트홀 (구. 아리랑소극장) (1관 (지하1층) )",
       "periodStart": "2024-04-24",
-      "periodEnd": "2026-12-31",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf239850.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF239850_260629_131205.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -25370,7 +25370,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf241439.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF241439_261102_164328.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -25653,7 +25653,7 @@
       "periodEnd": "2027-03-28",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf242666.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF242666_260810_141710.gif",
       "officialLinks": [
         {
           "label": "CJ올리브네트웍스 예매",
@@ -25905,7 +25905,7 @@
       "periodEnd": "2027-01-23",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf247055.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF247055_240816_092251.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -26092,7 +26092,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf247938.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF247938_240829_104022.gif",
       "officialLinks": [
         {
           "label": "2TM(우리은행) 예매",
@@ -26771,7 +26771,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf249529.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF249529_250213_110549.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -27219,7 +27219,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf251017.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF251017_260706_104403.gif",
       "officialLinks": [
         {
           "label": "공기 예매",
@@ -27720,7 +27720,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf252877.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF252877_260409_131846.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -27865,7 +27865,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf259779.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF259779_260223_160526.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -28145,7 +28145,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf255313.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF255313_241205_143818.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -28803,7 +28803,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf272938.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF272938_260506_110502.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -28965,7 +28965,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf265271.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF265271_250519_160940.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -29259,7 +29259,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf276055.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF276055_251014_105639.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -30549,7 +30549,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf264855.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF264855_250514_105144.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -30964,7 +30964,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 180,
       "runtimeText": "3시간",
-      "posterUrl": "./catalog/posters/k-pf267104.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF267104_260204_101123.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -31249,7 +31249,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf273014.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF273014_260702_163452.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -31395,7 +31395,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf280368.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF280368_261222_160818.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -31930,7 +31930,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf276681.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF276681_261215_130634.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -32140,7 +32140,7 @@
       "periodEnd": "2027-02-07",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf278194.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF278194_251105_103707.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -32292,7 +32292,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf285694.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF285694_260813_111840.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -32634,7 +32634,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf286497.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF286497_260306_173930.gif",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -34228,7 +34228,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf286003.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF286003_260825_152838.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -34355,10 +34355,10 @@
       "aliases": [],
       "venue": "레드루즈씨어터",
       "periodStart": "2026-03-20",
-      "periodEnd": "2026-12-27",
+      "periodEnd": "2027-01-31",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf287509.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF287509_260629_130750.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -34532,7 +34532,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf285349.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF285349_261221_150345.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -35175,7 +35175,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf285839.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF285839_260908_161105.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -35910,7 +35910,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf286543.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF286543_260820_111402.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -36097,7 +36097,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 115,
       "runtimeText": "1시간 55분",
-      "posterUrl": "./catalog/posters/k-pf285591.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF285591_260403_162724.jpg",
       "officialLinks": [
         {
           "label": "광야아트센터 예매",
@@ -36169,7 +36169,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf289265.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF289265_260413_153203.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -36301,7 +36301,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf288040.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF288040_260708_170047.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -37058,7 +37058,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf289294.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF289294_260414_101835.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -37637,7 +37637,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf291607.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF291607_260518_123128.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -38818,7 +38818,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf291833.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF291833_260520_121535.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -39511,7 +39511,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf291062.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF291062_260807_100238.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -40330,7 +40330,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf293074.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF293074_260608_135000.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -41244,7 +41244,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf293705.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF293705_260615_130802.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -43034,7 +43034,7 @@
       "periodEnd": "2027-02-21",
       "runtimeMin": 165,
       "runtimeText": "2시간 45분",
-      "posterUrl": "./catalog/posters/k-pf291533.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF291533_260515_150927.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -43954,10 +43954,10 @@
       "aliases": [],
       "venue": "레드루즈씨어터",
       "periodStart": "2026-07-01",
-      "periodEnd": "2027-01-31",
+      "periodEnd": "2027-02-28",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf294961.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF294961_261120_133856.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -44503,7 +44503,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf293558.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF293558_261008_113442.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -44843,7 +44843,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf295172.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF295172_260702_145427.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -44993,7 +44993,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf296698.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF296698_260807_111221.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -45319,7 +45319,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf295113.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF295113_260702_130609.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -46472,7 +46472,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 135,
       "runtimeText": "2시간 15분",
-      "posterUrl": "./catalog/posters/k-pf292160.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF292160_260601_111455.gif",
       "officialLinks": [
         {
           "label": "29CM 예매",
@@ -47587,7 +47587,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf296265.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF296265_261116_140111.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -47701,7 +47701,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf296104.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF296104_260715_104510.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -48341,7 +48341,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf299346.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF299346_260825_140107.jpg",
       "officialLinks": [
         {
           "label": "X @letmefly_m",
@@ -49082,7 +49082,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf300616.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF300616_260910_135817.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -49610,7 +49610,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf299695.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF299695_261221_145841.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -50526,7 +50526,7 @@
       "periodEnd": "2027-01-02",
       "runtimeMin": 40,
       "runtimeText": "40분",
-      "posterUrl": "./catalog/posters/k-pf301985.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301985_260929_140516.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -50712,7 +50712,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf302374.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302374_261002_142012.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -51139,7 +51139,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf301117.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301117_260916_160922.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -51504,7 +51504,7 @@
       "periodEnd": "2027-02-14",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf301771.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301771_260928_130743.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -51783,7 +51783,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf301308.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301308_260918_134912.jpg",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -52527,7 +52527,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf302270.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302270_261001_150418.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -53781,7 +53781,7 @@
       "periodEnd": "2027-12-31",
       "runtimeMin": 45,
       "runtimeText": "45분",
-      "posterUrl": "./catalog/posters/k-pf305084.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305084_261102_140307.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -53949,7 +53949,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 45,
       "runtimeText": "45분",
-      "posterUrl": "./catalog/posters/k-pf304943.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304943_261030_140958.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -54147,7 +54147,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf302924.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302924_261012_131605.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -55682,7 +55682,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf301565.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301565_260922_133248.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -56178,7 +56178,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf303036.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303036_261012_165250.gif",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -56470,7 +56470,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 125,
       "runtimeText": "2시간 5분",
-      "posterUrl": "./catalog/posters/k-pf294534.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF294534_260624_132649.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -56843,7 +56843,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 99,
       "runtimeText": "1시간 39분",
-      "posterUrl": "./catalog/posters/k-pf300790.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF300790_261214_151357.gif",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -57518,7 +57518,7 @@
       "periodEnd": "2027-02-08",
       "runtimeMin": 170,
       "runtimeText": "2시간 50분",
-      "posterUrl": "./catalog/posters/k-pf300974.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF300974_260915_132402.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -58706,7 +58706,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 140,
       "runtimeText": "2시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305735.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305735_261109_122839.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -58960,7 +58960,7 @@
       "periodEnd": "2027-02-07",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf303594.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303594_261016_134745.jpg",
       "officialLinks": [
         {
           "label": "공식 X (@nangman_b20)",
@@ -60425,7 +60425,7 @@
       "periodEnd": "2026-12-30",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305847.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305847_261109_155709.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -60562,7 +60562,7 @@
       "periodEnd": "2027-01-30",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf302037.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302037_260929_163533.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -60859,7 +60859,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf305551.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305551_261105_131753.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -61171,7 +61171,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304882.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304882_261030_104339.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -61854,7 +61854,7 @@
       "periodEnd": "2027-04-25",
       "runtimeMin": 140,
       "runtimeText": "2시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305142.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305142_261102_161057.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -63271,7 +63271,7 @@
       "periodEnd": "2027-12-31",
       "runtimeMin": 45,
       "runtimeText": "45분",
-      "posterUrl": "./catalog/posters/k-pf308211.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308211_261204_134337.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -63471,7 +63471,7 @@
       "periodEnd": "2027-03-21",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305110.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305110_261102_150104.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -63890,7 +63890,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 170,
       "runtimeText": "2시간 50분",
-      "posterUrl": "./catalog/posters/k-pf302516.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302516_261006_134804.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -65416,7 +65416,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf303673.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303673_261019_104705.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -66914,7 +66914,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf304086.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304086_261021_171131.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -68231,7 +68231,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf306558.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306558_261116_153452.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -68631,7 +68631,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf295977.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF295977_261104_130521.gif",
       "officialLinks": [
         {
           "label": "국립극장 예매",
@@ -69305,7 +69305,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf304638.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304638_261028_102406.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -69912,7 +69912,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf305831.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305831_261109_152518.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -70422,7 +70422,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf302413.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302413_261002_153333.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -70963,7 +70963,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf305670.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305670_261106_131225.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -72487,7 +72487,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306377.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306377_261113_142528.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -73617,6 +73617,22 @@
           "claimable": false
         },
         {
+          "id": "ev-mn-goodbyesale",
+          "title": "굿바이 타임세일 — 전석 30,000원",
+          "place": "NOL·티켓링크",
+          "timeText": "판매 12/29(화) 10:00~12/30(수) 23:59 · 적용 12/29(화)~1/3(일)",
+          "desc": "굿바이 타임세일 · 전석 30,000원 · 적용 회차 12/29(화)~1/3(일) · 판매 기간 12/29(화) 10:00~12/30(수) 23:59 · 예매처 NOL·티켓링크 · 예매 시 [환상은 아니었어!] 권종 선택 시 할인 적용 · 타 할인과 중복 적용 불가 (공식 X @Midnight_M2017 12/29 10:00 게시 이미지 판독)",
+          "url": "https://x.com/Midnight_M2017/status/2137715227948904715",
+          "sourceUrl": "https://x.com/Midnight_M2017/status/2137715227948904715",
+          "dates": [
+            "2026-12-29",
+            "2026-12-30"
+          ],
+          "dateStart": "2026-12-29",
+          "dateEnd": "2026-12-30",
+          "claimable": false
+        },
+        {
           "id": "ev-mn-open3",
           "title": "3차 티켓 오픈 (1/5~1/31 회차)",
           "place": "네이버 예약·티켓링크·NOL",
@@ -73652,22 +73668,6 @@
           ],
           "dateStart": "2027-01-05",
           "dateEnd": "2027-01-31",
-          "claimable": false
-        },
-        {
-          "id": "ev-mn-goodbyesale",
-          "title": "굿바이 타임세일 — 전석 30,000원",
-          "place": "NOL·티켓링크",
-          "timeText": "판매 12/29(화) 10:00~12/30(수) 23:59 · 적용 12/29(화)~1/3(일)",
-          "desc": "굿바이 타임세일 · 전석 30,000원 · 적용 회차 12/29(화)~1/3(일) · 판매 기간 12/29(화) 10:00~12/30(수) 23:59 · 예매처 NOL·티켓링크 · 예매 시 [환상은 아니었어!] 권종 선택 시 할인 적용 · 타 할인과 중복 적용 불가 (공식 X @Midnight_M2017 12/29 10:00 게시 이미지 판독)",
-          "url": "https://x.com/Midnight_M2017/status/2137715227948904715",
-          "sourceUrl": "https://x.com/Midnight_M2017/status/2137715227948904715",
-          "dates": [
-            "2026-12-29",
-            "2026-12-30"
-          ],
-          "dateStart": "2026-12-29",
-          "dateEnd": "2026-12-30",
           "claimable": false
         }
       ],
@@ -73776,7 +73776,7 @@
       "periodEnd": "2026-12-26",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304705.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304705_261030_131840.gif",
       "officialLinks": [
         {
           "label": "국립극단 예매",
@@ -74185,7 +74185,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf282162.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF282162_251224_140222.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -74587,7 +74587,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf304960.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304960_261030_144835.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -74753,7 +74753,7 @@
       "periodEnd": "2027-02-21",
       "runtimeMin": 175,
       "runtimeText": "2시간 55분",
-      "posterUrl": "./catalog/posters/k-pf302677.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302677_261007_113759.jpg",
       "officialLinks": [
         {
           "label": "2TM(우리은행) 예매",
@@ -75862,7 +75862,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf305851.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305851_261109_160657.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -76586,7 +76586,7 @@
       "periodEnd": "2026-12-26",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf304792.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304792_261029_110038.jpg",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -76792,7 +76792,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf300672.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF300672_261112_121115.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -77173,7 +77173,7 @@
       "periodEnd": "2027-02-26",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308532.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308532_261209_103541.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -77311,7 +77311,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf304931.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304931_261030_132909.jpg",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -77570,7 +77570,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf305676.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305676_261106_132405.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -77919,7 +77919,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 145,
       "runtimeText": "2시간 25분",
-      "posterUrl": "./catalog/posters/k-pf302015.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302015_260929_151431.gif",
       "officialLinks": [
         {
           "label": "LG아트센터 예매",
@@ -79283,7 +79283,7 @@
       "periodEnd": "2027-03-07",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf303908.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303908_261020_142951.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -80007,7 +80007,7 @@
       "periodEnd": "2027-01-30",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf306618.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306618_261116_172357.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -80054,7 +80054,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf305855.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305855_261109_161609.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -80338,7 +80338,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf304015.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304015_261021_135141.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -80532,7 +80532,7 @@
       "periodEnd": "2027-03-28",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf305728.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305728_261109_114350.gif",
       "officialLinks": [
         {
           "label": "LG아트센터 예매",
@@ -81415,7 +81415,7 @@
       "periodEnd": "2027-01-11",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf308052.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308052_261202_154351.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -81659,7 +81659,7 @@
       "periodEnd": "2027-03-07",
       "runtimeMin": 105,
       "runtimeText": "1시간 45분",
-      "posterUrl": "./catalog/posters/k-pf305968.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305968_261110_134826.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -82338,7 +82338,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf304551.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304551_261027_104319.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -83337,7 +83337,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf305019.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305019_261102_111529.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -84696,7 +84696,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf304403.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304403_261202_110733.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -85646,7 +85646,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308190.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308190_261204_124001.jpg",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -85857,7 +85857,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf308302.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308302_261207_122935.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -86068,7 +86068,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf305499.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305499_261105_101442.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -87080,7 +87080,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf307918.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307918_261201_132545.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -87298,7 +87298,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf306702.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306702_261117_134834.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -87430,7 +87430,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307203.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307203_261123_140125.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -87580,7 +87580,7 @@
       "periodEnd": "2027-02-14",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf307088.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307088_261217_140329.gif",
       "officialLinks": [
         {
           "label": "나눔티켓 예매",
@@ -88855,7 +88855,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf306583.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306583_261116_162256.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -89016,7 +89016,7 @@
       "periodEnd": "2027-03-07",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304574.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304574_261027_130640.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -89810,7 +89810,7 @@
       "periodEnd": "2027-03-07",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf306732.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306732_261117_150807.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -91323,7 +91323,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306251.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306251_261127_160906.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -91515,7 +91515,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308287.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308287_261207_112158.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -91593,7 +91593,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf305850.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305850_261109_160302.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -92991,7 +92991,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf302399.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302399_261002_145907.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -93269,7 +93269,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306822.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306822_261118_140431.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -94383,7 +94383,7 @@
       "periodEnd": "2026-12-14",
       "runtimeMin": 160,
       "runtimeText": "2시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307553.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307553_261126_143917.jpeg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -94422,7 +94422,7 @@
       "periodEnd": "2026-12-14",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307443.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307443_261125_135941.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -94461,7 +94461,7 @@
       "periodEnd": "2026-12-15",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306726.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306726_261117_145014.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -94532,7 +94532,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf302744.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302744_261007_145953.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -96027,7 +96027,7 @@
       "periodEnd": "2026-12-15",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306954.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306954_261119_125001.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -96163,7 +96163,7 @@
       "periodEnd": "2026-12-29",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308012.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308012_261202_134643.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -96233,7 +96233,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308046.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308046_261202_152002.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -96314,7 +96314,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307187.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307187_261123_132856.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -96495,7 +96495,7 @@
       "periodEnd": "2026-12-16",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf307381.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307381_261125_103329.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -96603,7 +96603,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf306845.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306845_261118_150350.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -96731,7 +96731,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf308926.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308926_261214_160845.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -96974,7 +96974,7 @@
       "periodEnd": "2026-12-16",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306694.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306694_261117_132727.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -97053,7 +97053,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304068.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304068_261021_154834.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -98589,7 +98589,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf308445.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308445_261208_105313.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -98761,7 +98761,7 @@
       "periodStart": "2026-12-16",
       "periodEnd": "2026-12-20",
       "runtimeText": "50분(공연별 상이)",
-      "posterUrl": "./catalog/posters/k-pf307556.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307556_261126_144735.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -98852,7 +98852,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf308228.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308228_261204_143230.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -98963,7 +98963,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 65,
       "runtimeText": "1시간 5분",
-      "posterUrl": "./catalog/posters/k-pf307489.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307489_261126_102653.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -99072,7 +99072,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306259.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306259_261112_141028.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -99226,7 +99226,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307267.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307267_261123_163414.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -99620,7 +99620,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf308126.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308126_261203_135524.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -99708,7 +99708,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf303566.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF303566_261016_125220.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -99961,7 +99961,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf307864.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307864_261130_175508.jpg",
       "officialLinks": [
         {
           "label": "대학로티켓닷컴 예매",
@@ -100084,7 +100084,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf307896.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307896_261201_111639.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -100216,7 +100216,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf295951.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF295951_261207_112957.gif",
       "officialLinks": [
         {
           "label": "국립극장 예매",
@@ -100428,7 +100428,7 @@
       "periodEnd": "2026-12-17",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf307378.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307378_261125_102521.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -100494,7 +100494,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf305155.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305155_261102_164106.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -100851,7 +100851,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf306900.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306900_261118_171422.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -100963,7 +100963,7 @@
       "periodEnd": "2026-12-17",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308301.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308301_261207_122151.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -101110,7 +101110,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf307703.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307703_261127_153403.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -102259,7 +102259,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306955.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306955_261119_125809.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -102381,7 +102381,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307103.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307103_261120_142735.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -102630,7 +102630,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf307962.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307962_261202_105250.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -102751,7 +102751,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307974.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307974_261202_111925.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -102879,7 +102879,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 65,
       "runtimeText": "1시간 5분",
-      "posterUrl": "./catalog/posters/k-pf306689.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306689_261117_132129.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -102984,7 +102984,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306608.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306608_261116_170819.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -103321,7 +103321,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308809.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308809_261211_173948.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -103470,7 +103470,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307663.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307663_261127_133153.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -103646,7 +103646,7 @@
       "periodEnd": "2026-12-18",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf308550.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308550_261209_112643.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -103691,7 +103691,7 @@
       "periodEnd": "2026-12-18",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308520.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308520_261208_152221.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -103727,7 +103727,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf304711.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304711_261028_141722.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -103866,7 +103866,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307307.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307307_261125_120106.png",
       "officialLinks": [
         {
           "label": "공기 예매",
@@ -104043,7 +104043,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf306392.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306392_261113_151139.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -104262,7 +104262,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307810.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307810_261130_151901.jpg",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -104369,7 +104369,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf307082.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307082_261120_133305.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -104635,7 +104635,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308116.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308116_261203_133234.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -104834,7 +104834,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf308919.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308919_261214_152705.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -104896,7 +104896,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307160.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307160_261123_113927.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -104998,7 +104998,7 @@
       "periodEnd": "2026-12-18",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304758.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304758_261028_155856.jpg",
       "officialLinks": [
         {
           "label": "강동아트센터(강동문화재단) 예매",
@@ -105079,7 +105079,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf306827.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306827_261228_132949.gif",
       "officialLinks": [
         {
           "label": "공기 예매",
@@ -105780,7 +105780,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308506.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308506_261208_141828.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -105899,7 +105899,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307475.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307475_261125_153743.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -106051,7 +106051,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf307353.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307353_261124_135924.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -106211,7 +106211,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf307874.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307874_261201_101451.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -106305,7 +106305,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307741.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307741_261130_122733.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -106489,7 +106489,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306492.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306492_261116_132318.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -107499,7 +107499,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308575.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308575_261209_133546.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -107616,7 +107616,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf305936.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305936_261110_111118.jpg",
       "officialLinks": [
         {
           "label": "예스24 예매",
@@ -107721,7 +107721,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf308371.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308371_261207_150331.jpg",
       "officialLinks": [
         {
           "label": "예스24 예매",
@@ -107760,7 +107760,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308133.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308133_261203_141025.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -107896,7 +107896,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308419.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308419_261207_170706.jpg",
       "officialLinks": [
         {
           "label": "세종문화회관 예매",
@@ -107936,7 +107936,7 @@
       "periodEnd": "2026-12-19",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304755.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304755_261028_155241.gif",
       "officialLinks": [
         {
           "label": "강동아트센터(강동문화재단) 예매",
@@ -108000,7 +108000,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307109.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307109_261120_144613.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -108225,7 +108225,7 @@
       "periodEnd": "2027-03-21",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306851.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306851_261118_152353.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -109822,7 +109822,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf307289.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307289_261124_095620.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -109938,7 +109938,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf308131.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308131_261203_140837.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -110159,7 +110159,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304687.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304687_261028_132412.gif",
       "officialLinks": [
         {
           "label": "강동아트센터(강동문화재단) 예매",
@@ -110293,7 +110293,7 @@
       "periodEnd": "2026-12-21",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308758.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308758_261211_134726.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -110403,7 +110403,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307133.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307133_261208_180204.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -110906,7 +110906,7 @@
       "periodEnd": "2026-12-28",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308544.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308544_261209_111245.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -110947,7 +110947,7 @@
       "periodEnd": "2026-12-21",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308860.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308860_261214_130858.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -111063,7 +111063,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306341.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306341_261113_112624.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -111824,7 +111824,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf306722.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306722_261117_144154.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -111987,7 +111987,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf302842.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302842_261008_143949.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -113314,7 +113314,7 @@
       "periodEnd": "2026-12-29",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306823.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306823_261118_140524.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -113785,7 +113785,7 @@
       "periodEnd": "2026-12-23",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307761.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307761_261130_131539.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -113893,7 +113893,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306847.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306847_261118_151024.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -114939,7 +114939,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307967.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307967_261202_110232.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -115053,7 +115053,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307408.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307408_261125_121157.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -115671,7 +115671,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf305999.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305999_261110_150237.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -116216,6 +116216,131 @@
             "장준우",
             "김지호"
           ]
+        },
+        {
+          "date": "2027-01-26",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-27",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-28",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-29",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-29",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-30",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-30",
+          "time": "19:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-31",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-01-31",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-02",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-03",
+          "time": "16:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-03",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-04",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-05",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-06",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-06",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-08",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-08",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-09",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-09",
+          "time": "18:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-12",
+          "time": "20:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-13",
+          "time": "15:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-13",
+          "time": "19:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-14",
+          "time": "14:00",
+          "cast": []
+        },
+        {
+          "date": "2027-02-14",
+          "time": "18:00",
+          "cast": []
         }
       ],
       "events": [
@@ -116469,7 +116594,7 @@
       "kopisId": "PF305999",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-10T18:00:03+09:00",
-      "updatedAt": "2026-12-29T02:50:00.000Z",
+      "updatedAt": "2026-12-29T03:25:42.741Z",
       "castRoles": {
         "아나토제 바옐": [
           "김종구",
@@ -116544,7 +116669,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 65,
       "runtimeText": "1시간 5분",
-      "posterUrl": "./catalog/posters/k-pf307863.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307863_261130_175508.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -117034,7 +117159,7 @@
       "periodEnd": "2026-12-25",
       "runtimeMin": 65,
       "runtimeText": "1시간 5분",
-      "posterUrl": "./catalog/posters/k-pf307626.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307626_261127_101924.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -117167,7 +117292,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306161.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306161_261111_161948.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -117316,7 +117441,7 @@
       "periodEnd": "2026-12-23",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308540.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308540_261209_105711.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -117500,7 +117625,7 @@
       "periodEnd": "2026-12-23",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308063.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308063_261203_102003.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -117593,7 +117718,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 50,
       "runtimeText": "50분",
-      "posterUrl": "./catalog/posters/k-pf307937.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307937_261201_142007.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -117759,7 +117884,7 @@
       "periodEnd": "2027-02-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307130.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307130_261120_161154.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -118719,7 +118844,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308878.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308878_261214_134722.jpg",
       "officialLinks": [
         {
           "label": "모두예술극장 예매",
@@ -118808,7 +118933,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf308388.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308388_261207_153921.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -119108,7 +119233,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308688.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308688_261210_144744.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -119361,7 +119486,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308760.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308760_261211_140142.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -119657,7 +119782,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf308710.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308710_261210_160605.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -120709,7 +120834,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307467.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307467_261125_150739.jpg",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -121106,7 +121231,7 @@
       "periodEnd": "2026-12-25",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307776.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307776_261211_155329.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -121290,7 +121415,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307976.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307976_261202_112705.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -121569,7 +121694,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf307623.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307623_261127_101023.jpg",
       "officialLinks": [
         {
           "label": "예스24 예매",
@@ -121635,7 +121760,7 @@
       "periodEnd": "2026-12-26",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf308792.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308792_261211_161130.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -121739,7 +121864,7 @@
       "venue": "코엑스 (오디토리움)",
       "periodStart": "2026-12-26",
       "periodEnd": "2026-12-27",
-      "posterUrl": "./catalog/posters/k-pf304935.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304935_261030_134445.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -121835,7 +121960,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf308356.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308356_261207_143223.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -122370,7 +122495,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308847.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308847_261214_114221.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -122437,7 +122562,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf308686.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308686_261210_144328.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -122732,7 +122857,7 @@
       "periodEnd": "2026-12-26",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306837.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306837_261118_144127.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -122774,7 +122899,7 @@
       "periodEnd": "2026-12-29",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308658.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308658_261210_125747.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -122827,7 +122952,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304631.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304631_261028_101204.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -122876,7 +123001,7 @@
       "periodEnd": "2026-12-27",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307975.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307975_261202_112626.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -122918,7 +123043,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308786.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308786_261211_153635.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -123099,7 +123224,7 @@
       "periodEnd": "2026-12-30",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308392.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308392_261207_154557.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -123159,7 +123284,7 @@
       "periodEnd": "2026-12-29",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf308666.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308666_261210_131638.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -123296,7 +123421,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307894.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307894_261201_111442.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -123571,7 +123696,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306671.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306671_261117_111602.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -123681,7 +123806,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306714.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306714_261117_141626.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -124025,7 +124150,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf307325.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307325_261124_122947.gif",
       "officialLinks": [
         {
           "label": "세종문화회관 예매",
@@ -124091,7 +124216,7 @@
       "periodEnd": "2026-12-30",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307792.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307792_261130_142452.jpg",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -124201,7 +124326,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf307881.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307881_261215_141425.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -124468,7 +124593,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf306459.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306459_261116_111027.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -124584,7 +124709,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf308678.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308678_261210_141229.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -124772,7 +124897,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308545.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308545_261209_111654.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -124951,7 +125076,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf308670.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308670_261210_133003.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -125066,7 +125191,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308796.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308796_261211_162247.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -125517,7 +125642,7 @@
       "periodEnd": "2027-01-14",
       "runtimeMin": 155,
       "runtimeText": "2시간 35분",
-      "posterUrl": "./catalog/posters/k-pf308924.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308924_261214_155621.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -125912,7 +126037,7 @@
       "periodEnd": "2027-03-07",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf306600.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306600_261209_162918.gif",
       "officialLinks": [
         {
           "label": "국립극장 예매",
@@ -127095,7 +127220,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf308222.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308222_261204_140951.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -127282,7 +127407,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf307705.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307705_261127_153634.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -127610,7 +127735,7 @@
       "periodEnd": "2027-03-01",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308653.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308653_261210_112629.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -128298,7 +128423,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308439.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308439_261208_103416.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -128595,7 +128720,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308005.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308005_261202_132902.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -128669,7 +128794,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307000.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307000_261119_151115.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -129000,7 +129125,7 @@
       "periodEnd": "2027-01-09",
       "runtimeMin": 105,
       "runtimeText": "1시간 45분",
-      "posterUrl": "./catalog/posters/k-pf308738.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308738_261211_112545.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -129251,7 +129376,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308570.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308570_261209_132528.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -129645,7 +129770,7 @@
       "periodEnd": "2027-02-07",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf307143.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307143_261123_105107.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -129871,7 +129996,7 @@
       "periodEnd": "2027-01-09",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf308866.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308866_261214_131955.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -129915,7 +130040,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308079.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308079_261203_104700.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -130142,7 +130267,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 105,
       "runtimeText": "1시간 45분",
-      "posterUrl": "./catalog/posters/k-pf172538.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF172538_261126_132346.jpg",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -131023,7 +131148,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf214941.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF214941_260514_122605.gif",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -132126,7 +132251,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf216355.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF216355_260122_123340.gif",
       "officialLinks": [
         {
           "label": "11번가 예매",
@@ -156600,7 +156725,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf298593.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF298593_260814_161438.jpg",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -158641,7 +158766,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf298745.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF298745_260818_154141.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -166899,7 +167024,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf298289.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF298289_260812_103259.jpg",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -168186,7 +168311,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf297794.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF297794_260805_153337.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -171056,7 +171181,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf299855.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF299855_260902_100757.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -180372,7 +180497,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf301677.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301677_260923_131557.jpg",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -180690,7 +180815,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf301208.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF301208_260917_135546.jpg",
       "officialLinks": [
         {
           "label": "L티켓 예매",
@@ -184209,7 +184334,7 @@
       "periodEnd": "2026-12-11",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf304512.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304512_261026_155846.png",
       "officialLinks": [
         {
           "label": "멜론티켓 예매",
@@ -185403,7 +185528,7 @@
       "periodEnd": "2026-12-02",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf302368.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302368_261002_140512.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -187545,7 +187670,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf302012.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302012_260929_150833.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -190897,7 +191022,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304765.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304765_261028_163235.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -194163,7 +194288,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 190,
       "runtimeText": "3시간 10분",
-      "posterUrl": "./catalog/posters/k-pf302437.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302437_261002_165449.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -195465,7 +195590,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf304832.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304832_261029_133849.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -197635,7 +197760,7 @@
       "periodEnd": "2026-12-02",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306367.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306367_261113_134816.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -198888,7 +199013,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304757.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304757_261028_155856.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -199241,7 +199366,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf304577.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304577_261027_131502.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -199974,7 +200099,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 130,
       "runtimeText": "2시간 10분",
-      "posterUrl": "./catalog/posters/k-pf305214.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305214_261103_111418.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -200345,7 +200470,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf302748.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF302748_261007_151330.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -200898,7 +201023,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305827.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305827_261109_151644.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -201239,7 +201364,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf305900.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305900_261109_174805.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -201903,7 +202028,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306839.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306839_261118_144651.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202101,7 +202226,7 @@
       "periodEnd": "2026-12-01",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf306469.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306469_261116_113944.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -202140,7 +202265,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf305450.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305450_261104_134945.jpg",
       "officialLinks": [
         {
           "label": "국립극단 예매",
@@ -202431,7 +202556,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf306287.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306287_261112_151614.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202470,7 +202595,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 65,
       "runtimeText": "1시간 5분",
-      "posterUrl": "./catalog/posters/k-pf306812.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306812_261118_133151.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202511,7 +202636,7 @@
       "periodEnd": "2026-12-05",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf304784.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304784_261029_103858.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202556,7 +202681,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306551.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306551_261116_152007.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -202590,7 +202715,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307204.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307204_261123_140125.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202656,7 +202781,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf304479.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304479_261026_145038.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202694,7 +202819,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306633.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306633_261116_174901.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202738,7 +202863,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306919.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306919_261119_100311.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -202787,7 +202912,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf306488.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306488_261116_131020.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202833,7 +202958,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306976.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306976_261119_135301.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202906,7 +203031,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf306885.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306885_261123_153431.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -202970,7 +203095,7 @@
       "periodEnd": "2026-12-04",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf305485.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305485_261104_151125.jpg",
       "officialLinks": [
         {
           "label": "국립극단 예매",
@@ -203009,7 +203134,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf305833.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305833_261109_152827.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -203053,7 +203178,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307711.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307711_261127_161931.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -203091,7 +203216,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf305800.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305800_261109_143514.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -203177,7 +203302,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 140,
       "runtimeText": "2시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306556.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306556_261116_152853.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -203390,7 +203515,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307259.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307259_261123_161122.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -203429,7 +203554,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305517.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305517_261105_105809.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -203492,7 +203617,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306547.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306547_261116_151233.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -203981,7 +204106,7 @@
       "periodEnd": "2026-12-04",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf305940.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305940_261110_111941.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -204021,7 +204146,7 @@
       "periodEnd": "2026-12-03",
       "runtimeMin": 130,
       "runtimeText": "2시간 10분",
-      "posterUrl": "./catalog/posters/k-pf306330.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306330_261113_105132.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -204061,7 +204186,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf304785.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304785_261029_104432.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204095,7 +204220,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306814.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306814_261118_133716.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204130,7 +204255,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf305515.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305515_261105_105439.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204167,7 +204292,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf305282.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305282_261103_142836.jpg",
       "officialLinks": [
         {
           "label": "공기 예매",
@@ -204226,7 +204351,7 @@
       "periodEnd": "2026-12-04",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306137.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306137_261111_152229.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -204262,7 +204387,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306717.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306717_261117_142721.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204407,7 +204532,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306948.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306948_261119_114021.jpg",
       "officialLinks": [
         {
           "label": "모두예술극장 예매",
@@ -204448,7 +204573,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306986.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306986_261119_143207.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204494,7 +204619,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf305093.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305093_261102_142308.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204528,7 +204653,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307217.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307217_261123_143949.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204759,7 +204884,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf306494.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306494_261116_132412.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -204915,7 +205040,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf305887.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305887_261109_171617.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -205203,7 +205328,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308043.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308043_261202_150241.png",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -205234,7 +205359,7 @@
       "periodEnd": "2026-12-05",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf305946.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305946_261110_114200.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -205265,7 +205390,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf305824.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305824_261109_151421.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -205627,7 +205752,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 115,
       "runtimeText": "1시간 55분",
-      "posterUrl": "./catalog/posters/k-pf305056.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305056_261102_131537.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -205665,7 +205790,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf306826.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306826_261118_141328.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -205699,7 +205824,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf305949.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305949_261110_124200.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -205740,7 +205865,7 @@
       "periodEnd": "2026-12-09",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf305577.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305577_261105_141302.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -205787,7 +205912,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306720.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306720_261117_143710.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -205841,7 +205966,7 @@
       "periodEnd": "2026-12-08",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306710.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306710_261117_140559.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -205877,7 +206002,7 @@
       "periodEnd": "2026-12-09",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307451.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307451_261125_141439.jpeg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -205922,7 +206047,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307855.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307855_261130_170849.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -205955,7 +206080,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306926.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306926_261119_102702.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206034,7 +206159,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf307037.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307037_261120_104513.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206070,7 +206195,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf306963.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306963_261119_132342.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206143,7 +206268,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306504.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306504_261116_135033.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -206204,7 +206329,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 180,
       "runtimeText": "3시간",
-      "posterUrl": "./catalog/posters/k-pf305029.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305029_261102_113530.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206254,7 +206379,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf304889.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF304889_261030_105757.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206443,7 +206568,7 @@
       "periodEnd": "2026-12-11",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf305471.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305471_261104_143248.jpg",
       "officialLinks": [
         {
           "label": "국립극단 예매",
@@ -206482,7 +206607,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306581.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306581_261116_162106.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206519,7 +206644,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf307790.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307790_261130_142241.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206562,7 +206687,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf307557.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307557_261126_144736.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206625,7 +206750,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306094.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306094_261111_135203.gif",
       "officialLinks": [
         {
           "label": "공기 예매",
@@ -206674,7 +206799,7 @@
       "periodEnd": "2026-12-10",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf307887.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307887_261201_105047.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206708,7 +206833,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf307340.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307340_261124_132517.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -206742,7 +206867,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307234.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307234_261123_151734.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206821,7 +206946,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 50,
       "runtimeText": "50분",
-      "posterUrl": "./catalog/posters/k-pf308059.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308059_261203_100524.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206855,7 +206980,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf307491.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307491_261126_103100.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206888,7 +207013,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306283.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306283_261112_150727.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -206927,7 +207052,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf307079.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307079_261120_132724.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -206971,7 +207096,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 40,
       "runtimeText": "40분",
-      "posterUrl": "./catalog/posters/k-pf307590.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307590_261126_162006.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -207008,7 +207133,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 110,
       "runtimeText": "1시간 50분",
-      "posterUrl": "./catalog/posters/k-pf306774.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306774_261118_105741.png",
       "officialLinks": [
         {
           "label": "강동아트센터(강동문화재단) 예매",
@@ -207052,7 +207177,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306647.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306647_261117_100423.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -207089,7 +207214,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf308061.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308061_261203_101332.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207124,7 +207249,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf307488.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307488_261126_102333.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207155,7 +207280,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf307492.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307492_261126_185209.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207186,7 +207311,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307505.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307505_261126_111453.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207217,7 +207342,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 55,
       "runtimeText": "55분",
-      "posterUrl": "./catalog/posters/k-pf307507.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307507_261126_112033.jpg",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207248,7 +207373,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf307508.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307508_261126_112330.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207279,7 +207404,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf307509.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307509_261126_112648.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207310,7 +207435,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf306009.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306009_261110_152433.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207349,7 +207474,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 180,
       "runtimeText": "3시간",
-      "posterUrl": "./catalog/posters/k-pf307546.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF307546_261126_141234.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -207387,7 +207512,7 @@
       "periodEnd": "2026-12-13",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf306156.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306156_261111_160530.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -207420,7 +207545,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf306345.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306345_261113_114155.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -207455,7 +207580,7 @@
       "periodEnd": "2026-12-12",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308317.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308317_261207_131524.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -291670,7 +291795,7 @@
       "periodEnd": "2026-12-06",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf306570.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306570_261116_155546.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -483932,7 +484057,7 @@
       "periodEnd": "2026-12-24",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf309012.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309012_261215_144413.jpeg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -483970,7 +484095,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308948.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308948_261217_173625.jpg",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -484163,7 +484288,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf309000.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309000_261215_141114.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -484230,7 +484355,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309007.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309007_261215_143149.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -484364,7 +484489,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf308153.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308153_261203_150804.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -484439,7 +484564,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309078.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309078_261216_140756.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -484595,7 +484720,7 @@
       "periodEnd": "2027-04-04",
       "runtimeMin": 100,
       "runtimeText": "100분",
-      "posterUrl": "./catalog/posters/bsagam.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309358_261221_144739.jpg",
       "officialLinks": [
         {
           "label": "X @mbz_company",
@@ -484856,7 +484981,7 @@
       "periodEnd": "2026-12-20",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf309130.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309130_261217_130311.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -484922,7 +485047,7 @@
       "periodEnd": "2026-12-30",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf309100.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309100_261217_102754.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -484977,7 +485102,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309154.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309154_261217_140954.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -485157,7 +485282,7 @@
       "periodEnd": "2027-01-16",
       "runtimeMin": 95,
       "runtimeText": "1시간 35분",
-      "posterUrl": "./catalog/posters/k-pf309186.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309186_261217_151846.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -485217,7 +485342,7 @@
       "periodEnd": "2027-02-03",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309153.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309153_261217_140827.jpg",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -485541,7 +485666,7 @@
       "periodEnd": "2026-12-26",
       "runtimeMin": 140,
       "runtimeText": "2시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309261.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309261_261218_142430.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -485619,7 +485744,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 105,
       "runtimeText": "1시간 45분",
-      "posterUrl": "./catalog/posters/k-pf309247.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309247_261218_132022.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -485690,7 +485815,7 @@
       "periodEnd": "2027-03-14",
       "runtimeMin": 170,
       "runtimeText": "2시간 50분",
-      "posterUrl": "./catalog/posters/k-pf308634.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308634_261210_105428.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -486095,7 +486220,7 @@
       "periodEnd": "2027-02-06",
       "runtimeMin": 160,
       "runtimeText": "2시간 40분",
-      "posterUrl": "./catalog/posters/k-pf308733.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308733_261211_105556.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -486415,7 +486540,7 @@
       "periodEnd": "2026-12-28",
       "runtimeMin": 120,
       "runtimeText": "2시간 (인터미션 15분 포함)",
-      "posterUrl": "./catalog/posters/k-pf305666.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF305666_261106_130053.jpg",
       "officialLinks": [
         {
           "label": "X @Library_artists",
@@ -486583,7 +486708,7 @@
       "periodEnd": "2027-04-04",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309292.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309292_261221_105154.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -486876,7 +487001,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf309295.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309295_261221_110217.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -486985,7 +487110,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf309305.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309305_261221_113235.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487066,7 +487191,7 @@
       "periodEnd": "2027-01-03",
       "runtimeMin": 70,
       "runtimeText": "1시간 10분",
-      "posterUrl": "./catalog/posters/k-pf309338.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309338_261221_135557.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487154,7 +487279,7 @@
       "periodEnd": "2027-01-02",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf309301.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309301_261221_111435.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -487209,7 +487334,7 @@
       "periodEnd": "2026-12-30",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf309396.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309396_261222_101422.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487274,7 +487399,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309441.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309441_261222_143136.jpg",
       "officialLinks": [
         {
           "label": "공기 예매",
@@ -487345,7 +487470,7 @@
       "periodEnd": "2027-01-18",
       "runtimeMin": 120,
       "runtimeText": "2시간",
-      "posterUrl": "./catalog/posters/k-pf309438.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309438_261222_140424.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487395,7 +487520,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf309115.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309115_261217_111627.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -487466,7 +487591,7 @@
       "periodEnd": "2027-01-25",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf309499.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309499_261223_133833.png",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -487561,7 +487686,7 @@
       "periodEnd": "2026-12-30",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309448.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309448_261223_095746.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -487603,7 +487728,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 150,
       "runtimeText": "2시간 30분",
-      "posterUrl": "./catalog/posters/k-pf308470.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308470_261208_123556.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487713,7 +487838,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309340.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309340_261221_140040.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487788,7 +487913,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309454.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309454_261223_101624.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -487853,7 +487978,7 @@
       "periodEnd": "2027-01-23",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf309152.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309152_261217_140329.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -487911,7 +488036,7 @@
       "periodEnd": "2027-03-20",
       "runtimeMin": 170,
       "runtimeText": "2시간 50분",
-      "posterUrl": "./catalog/posters/k-pf306119.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF306119_261111_144716.png",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -488214,7 +488339,7 @@
       "periodEnd": "2027-04-04",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf309028.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309028_261216_104139.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -488427,7 +488552,7 @@
       "periodEnd": "2026-12-29",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf309521.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309521_261224_130341.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -488479,7 +488604,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf309530.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309530_261224_133517.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488586,7 +488711,7 @@
       "periodEnd": "2027-01-17",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309560.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309560_261224_152742.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488656,7 +488781,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf309050.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309050_261216_115530.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488724,7 +488849,7 @@
       "periodEnd": "2027-01-31",
       "runtimeMin": 100,
       "runtimeText": "1시간 40분",
-      "posterUrl": "./catalog/posters/k-pf309497.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309497_261223_133050.jpg",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488813,7 +488938,7 @@
       "periodEnd": "2026-12-31",
       "runtimeMin": 60,
       "runtimeText": "1시간",
-      "posterUrl": "./catalog/posters/k-pf309685.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309685_261228_151108.png",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -488848,7 +488973,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf309659.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309659_261228_141132.jpg",
       "officialLinks": [
         {
           "label": "플레이티켓 예매",
@@ -488887,7 +489012,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309674.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309674_261228_144314.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488925,7 +489050,7 @@
       "periodEnd": "2027-01-10",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309675.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309675_261228_144433.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488964,7 +489089,7 @@
       "periodEnd": "2027-01-20",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309686.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309686_261228_151115.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -488995,7 +489120,7 @@
       "periodEnd": "2027-01-20",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309604.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309604_261228_104426.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -489026,7 +489151,7 @@
       "periodEnd": "2027-01-20",
       "runtimeMin": 85,
       "runtimeText": "1시간 25분",
-      "posterUrl": "./catalog/posters/k-pf309683.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309683_261228_150545.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -489057,7 +489182,7 @@
       "periodEnd": "2027-01-24",
       "runtimeMin": 75,
       "runtimeText": "1시간 15분",
-      "posterUrl": "./catalog/posters/k-pf309640.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309640_261228_132133.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -489094,7 +489219,7 @@
       "periodEnd": "2027-01-19",
       "runtimeMin": 80,
       "runtimeText": "1시간 20분",
-      "posterUrl": "./catalog/posters/k-pf309600.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309600_261228_103818.gif",
       "officialLinks": [
         {
           "label": "놀유니버스 예매",
@@ -489125,7 +489250,7 @@
       "periodEnd": "2027-04-04",
       "runtimeMin": 90,
       "runtimeText": "1시간 30분",
-      "posterUrl": "./catalog/posters/k-pf309624.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF309624_261228_115104.gif",
       "officialLinks": [
         {
           "label": "네이버N예약 예매",
@@ -489170,7 +489295,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 170,
       "runtimeText": "2시간 50분",
-      "posterUrl": "./catalog/posters/k-pf308829.jpg",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308829_261214_104913.gif",
       "officialLinks": [
         {
           "label": "NHN티켓링크 예매",
@@ -489753,6 +489878,40 @@
         }
       ],
       "updatedAt": "2026-12-29T02:00:00.000Z"
+    },
+    {
+      "id": "show_cat_k-pf308562",
+      "slug": "k-pf308562",
+      "origin": "catalog",
+      "title": "인간",
+      "subtitle": "",
+      "shortTitle": "",
+      "aliases": [],
+      "venue": "소극장 혜화당 (구. 까망소극장) (소극장 혜화당 (구. 까망소극장) )",
+      "periodStart": "2027-01-27",
+      "periodEnd": "2027-01-31",
+      "runtimeMin": 85,
+      "runtimeText": "1시간 25분",
+      "posterUrl": "https://kopis.or.kr/upload/pfmPoster/PF_PF308562_261209_130745.jpeg",
+      "officialLinks": [
+        {
+          "label": "플레이티켓 예매",
+          "kind": "ticket",
+          "url": "http://playticket.co.kr/nav/detail.html?idx=4814"
+        }
+      ],
+      "roles": [],
+      "cast": [
+        "조재상",
+        "김연실"
+      ],
+      "schedule": null,
+      "performances": [],
+      "events": [],
+      "kopisId": "PF308562",
+      "kopisState": "공연예정",
+      "kopisUpdatedAt": "2026-12-09T18:00:03+09:00",
+      "updatedAt": "2026-12-09T18:00:03+09:00"
     }
   ],
   "sources": [
@@ -489760,8 +489919,8 @@
       "name": "KOPIS 공연예술통합전산망",
       "url": "https://www.kopis.or.kr",
       "kind": "public-api",
-      "collectedAt": "2026-12-28T21:29:55.299Z",
-      "window": "2026-12-28 ~ 2027-01-26"
+      "collectedAt": "2026-12-29T03:24:49.193Z",
+      "window": "2026-12-29 ~ 2027-01-27"
     }
   ],
   "kopisSkippedChild": [
