@@ -4420,6 +4420,40 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .sp-program-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .sp-program-card .sm-zoom { right: 7px; bottom: 7px; }
 
+/* ══ v4 · 3차 — 좌석배치도·프로그램 목차 원문 링크 버튼 ═══════════════
+   저장소(catalog/seatmaps · catalog/programs) 이미지를 없애고 원본 좌석배치도·원문
+   링크로 연다. 개인 이미지 팩(v4 · 4차)이 그림을 붙여 주면 기존 .sm-open 그림으로 보인다. */
+.sm-fig-main { min-width: 0; }
+.sm-open-link {
+  cursor: pointer; line-height: 1.4; text-decoration: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 20px 12px; min-height: 108px;
+  border: 1px dashed var(--border-strong); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+}
+.sm-open-link:hover { background: var(--surface-2); border-color: var(--accent); }
+.sm-open-link .vm-link-ico { font-size: 22px; line-height: 1; }
+.sm-open-link .vm-link-label { font-size: 12.5px; font-weight: 800; color: var(--text); word-break: keep-all; text-align: center; }
+.sm-open-link .vm-link-go {
+  font-size: 12px; font-weight: 800; color: var(--accent-ink);
+  padding: 5px 11px; border-radius: 999px; background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.sp-program-card.is-link {
+  cursor: pointer; line-height: 1.4; text-decoration: none;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  min-height: 88px; background: var(--surface);
+}
+.sp-program-card.is-link .sp-program-label { border-bottom: 0; }
+.sp-program-link {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 16px 8px 18px; font-size: 11.5px; font-weight: 800; color: var(--accent-ink);
+  text-align: center; word-break: keep-all; white-space: nowrap;
+}
+.sp-program-card.is-link:hover { border-color: var(--accent); }
+.smr-thumb-link { cursor: pointer; text-decoration: none; color: var(--accent-ink); font-size: 18px; font-weight: 800; }
+.smr-thumb-link:hover { background: var(--accent-soft); }
+
 /* ── 42차 — 좌석표·지출 2차 탭 (좌석표 정산 · 지출 정산) ─────────────── */
 .settle-sub-tabs {
   display: flex; gap: 6px; margin: 2px 0 10px;

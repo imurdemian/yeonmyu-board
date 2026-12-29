@@ -138,14 +138,16 @@ export function validateCatalog(data) {
       bad(`${s.slug}: seatMapImages 형식이 올바르지 않습니다.`);
     }
     for (const m of asArray(s.seatMapImages)) {
-      if (!m || !m.src) bad(`${s.slug}: 좌석배치도 이미지 주소가 없습니다.`);
+      /* v4 · 3차 — 저장소 이미지(src) 대신 개인 팩 키(packKey)와 원문 링크(sourceUrl)를 쓴다 */
+      if (!m || (!m.packKey && !m.src)) bad(`${s.slug}: 좌석배치도 packKey 가 없습니다.`);
+      if (m && !m.sourceUrl) bad(`${s.slug}: 좌석배치도 원문 링크(sourceUrl)가 없습니다.`);
     }
     /* v3 · 9차 — 프로그램 목차 이미지(programImages) */
     if (s.programImages != null && !Array.isArray(s.programImages)) {
       bad(`${s.slug}: programImages 형식이 올바르지 않습니다.`);
     }
     for (const m of asArray(s.programImages)) {
-      if (!m || !m.src) bad(`${s.slug}: 프로그램 목차 이미지 주소가 없습니다.`);
+      if (!m || (!m.packKey && !m.src)) bad(`${s.slug}: 프로그램 목차 packKey 가 없습니다.`);
     }
   });
   return true;
@@ -225,35 +227,38 @@ function catalogEvent(e) {
   };
 }
 
-/* 공식 좌석배치도 이미지 — 예매처·등급별로 여러 장을 담는다.
-   `src` 는 저장소 안 경로(./catalog/seatmaps/…)이고 `sourceUrl` 은 그 배치도를 올린
-   공식 게시물·예매처 주소다. 없는 작품은 빈 배열. */
+/* 공식 좌석배치도 — 예매처·등급별로 여러 장을 담는다.
+   v4 · 3차 — 저장소 이미지(catalog/seatmaps/)를 없앴다. `packKey` 는 개인 이미지 팩
+   (v4 · 4차 IndexedDB) 안의 상대경로 키이고, `sourceUrl` 은 그 배치도를 올린 공식
+   게시물·예매처 주소다. 개인 팩에서 읽어 오면 런타임에 `src` 가 붙는다. 없는 작품은 빈 배열. */
 function seatMapImagesOf(entry) {
   return asArray(entry && entry.seatMapImages)
-    .filter((m) => m && m.src)
+    .filter((m) => m && (m.packKey || m.src))
     .map((m, i) => ({
       id: String(m.id || `seatmap-${i + 1}`),
       label: String(m.label || '좌석배치도'),
       kind: String(m.kind || 'grade'),
       vendor: String(m.vendor || ''),
       grades: String(m.grades || ''),
-      src: String(m.src),
+      packKey: String(m.packKey || ''),
+      ...(m.src ? { src: String(m.src) } : {}),
       sourceUrl: String(m.sourceUrl || ''),
       sourceLabel: String(m.sourceLabel || ''),
       note: String(m.note || ''),
     }));
 }
 
-/* v3 · 9차 — 프로그램 목차 이미지 — 공식 X·공지에 올라온 1부·2부 목차 이미지를 담는다.
-   `src` 는 저장소 안 경로(./catalog/programs/…)이고 `sourceUrl` 은 그 이미지를 올린
-   공식 게시물 주소다. 없는 작품은 빈 배열. */
+/* v3 · 9차 — 프로그램 목차 — 공식 X·공지에 올라온 1부·2부 목차.
+   v4 · 3차 — 저장소 이미지(catalog/programs/)를 없앴다. `packKey`(개인 팩 키)와
+   `sourceUrl`(원문 게시물)만 둔다. 없는 작품은 빈 배열. */
 function programImagesOf(entry) {
   return asArray(entry && entry.programImages)
-    .filter((m) => m && m.src)
+    .filter((m) => m && (m.packKey || m.src))
     .map((m, i) => ({
       id: String(m.id || `program-${i + 1}`),
       label: String(m.label || '프로그램 목차'),
-      src: String(m.src),
+      packKey: String(m.packKey || ''),
+      ...(m.src ? { src: String(m.src) } : {}),
       sourceUrl: String(m.sourceUrl || ''),
       sourceLabel: String(m.sourceLabel || ''),
       note: String(m.note || ''),
@@ -367,8 +372,14 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
   fill('runtimeText', entry.runtimeText || '');
   fill('runtimeMin', entry.runtimeMin ? Number(entry.runtimeMin) : null);
 
-  /* 포스터 — 사용자가 올린 이미지(Blob)가 있으면 그대로 둔다 */
-  if (!show.poster && !show.posterUrl && entry.posterUrl) { show.posterUrl = entry.posterUrl; changed = true; }
+  /* 포스터 — 사용자가 올린 이미지(Blob)가 있으면 그대로 둔다.
+     v4 · 3차 — 저장소 catalog/posters/ 로컬 이미지를 없앴다. 기기에 남아 있던
+     `./catalog/posters/…` 경로는 원격 URL(entry.posterUrl)로 바꾸거나 비운다. */
+  if (!show.poster) {
+    const staleLocalPoster = /^\.\/catalog\/posters\//.test(String(show.posterUrl || ''));
+    if (entry.posterUrl && (staleLocalPoster || !show.posterUrl)) { show.posterUrl = entry.posterUrl; changed = true; }
+    else if (staleLocalPoster) { show.posterUrl = ''; changed = true; }
+  }
 
   const aliases = uniq([...asArray(show.aliases), ...asArray(entry.aliases)]);
   if (aliases.length !== asArray(show.aliases).length) { show.aliases = aliases; changed = true; }

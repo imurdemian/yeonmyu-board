@@ -32,7 +32,7 @@
       "periodEnd": "2026-10-31",
       "runtimeMin": 60,
       "runtimeText": "60분",
-      "posterUrl": "./catalog/posters/cheongsan-retreat.jpg",
+      "posterUrl": "",
       "officialLinks": [
         {
           "label": "X @sucompany_art",
@@ -1173,7 +1173,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24 · 티켓링크 · 연극열전",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/wilsam-seatmap.jpg",
+          "packKey": "catalog/seatmaps/wilsam-seatmap.jpg",
           "sourceUrl": "https://x.com/thebestplays/status/2114175116519076262",
           "sourceLabel": "연극열전 공식 X (2026-10-25)",
           "note": "A~R열, 예매처(예스24/티켓링크/연극열전)와 등급 색 구분, 판매보류석 포함."
@@ -3072,7 +3072,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP · R · S · A · 휠체어석",
-          "src": "./catalog/seatmaps/sweeney-grade.jpg",
+          "packKey": "catalog/seatmaps/sweeney-grade.jpg",
           "sourceUrl": "https://x.com/od_musical/status/2107697997329109131",
           "sourceLabel": "오디컴퍼니 공식 X · 1차 티켓오픈 (2026-10-13)",
           "note": "디큐브 링크아트센터 1F A·B·C구역 1~20열 / 2F A·B·C구역 1~12열."
@@ -3083,7 +3083,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "휠체어석 포함",
-          "src": "./catalog/seatmaps/sweeney-vendor.jpg",
+          "packKey": "catalog/seatmaps/sweeney-vendor.jpg",
           "sourceUrl": "https://x.com/od_musical/status/2107697997329109131",
           "sourceLabel": "오디컴퍼니 공식 X · 1차 티켓오픈 (2026-10-13)",
           "note": "예매처별 배정 색 구분(티켓링크 / NOL티켓), 일부 좌석은 판매 보류."
@@ -5299,7 +5299,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24 · NOL · 충무아트센터 선예매",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/intra-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/intra-vendor-grade.jpg",
           "sourceUrl": "https://x.com/mbz_company/status/2122555455486804293",
           "sourceLabel": "X @mbz_company · 3차 티켓오픈 안내 (2026-11-17) 이미지",
           "note": "충무아트센터 중극장 블랙. 구역 A·B·C. 예매처(YES24·NOL·충무아트센터 선예매)와 등급(R·S)을 함께 표시한 좌석도."
@@ -6400,7 +6400,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/shining-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/shining-vendor-grade.jpg",
           "sourceUrl": "https://x.com/newpro_shining/status/2118214238372348375",
           "sourceLabel": "뮤지컬 샤이닝 공식 X · 1차 티켓오픈 (2026-11-05)",
           "note": "대학로 TOM 2관. B구역(좌)·C구역(중앙)·D구역(우). 티켓링크 R석(빨강)·S석(초록), 예스24 R석(보라)·S석(파랑)."
@@ -7838,7 +7838,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/subaseo-seatmap.png",
+          "packKey": "catalog/seatmaps/subaseo-seatmap.png",
           "sourceUrl": "https://pickspot.kr/information/%EC%88%98%EB%A0%88%EB%B0%94%ED%80%B4-%EC%95%84%EB%9E%98%EC%84%9C-2/",
           "sourceLabel": "픽스포트 공연 큐레이션 노트(SH아트홀 SEATING CHART)",
           "note": "1층 A·B·C구역(R석) / 2층 D·E구역(S석) / 판매보류석 포함 · 판매보류석은 추후 좌석 상황에 따라 오픈될 수 있음"
@@ -8660,7 +8660,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 보유석 · 휠체어석 · 사석",
-          "src": "./catalog/seatmaps/narcissus-grade.jpg",
+          "packKey": "catalog/seatmaps/narcissus-grade.jpg",
           "sourceUrl": "https://x.com/sum_navi/status/2120321074412057003",
           "sourceLabel": "섬으로 간 나비 공식 X · 1차 티켓오픈 할인 및 좌석배치도 안내 (2026-11-11)",
           "note": "예스24 스테이지 1관. 1층 A~N열(R석·S석·보유석·휠체어석), 2층 O~T열(A석), 사석 일부. R석 70,000원 · S석 50,000원 · A석 40,000원."
@@ -8671,7 +8671,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24 티켓",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/narcissus-vendor.jpg",
+          "packKey": "catalog/seatmaps/narcissus-vendor.jpg",
           "sourceUrl": "https://x.com/sum_navi/status/2120321074412057003",
           "sourceLabel": "섬으로 간 나비 공식 X · 1차 티켓오픈 할인 및 좌석배치도 안내 (2026-11-11)",
           "note": "예매처별 배정 좌석. 티켓링크(분홍)·예스24티켓(파랑), 보유석(연두)·휠체어석(민트)·사석(회색)."
@@ -9893,7 +9893,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL · 예스24",
           "grades": "R · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/agatha-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/agatha-vendor-grade.jpg",
           "sourceUrl": "https://x.com/risoriusman/status/2125601272564961767",
           "sourceLabel": "X @risoriusman · 2차 티켓오픈 안내 (2026-11-25)",
           "note": "NOL 서경스퀘어 스콘 1관. 2차 티켓오픈(12/22~1/10) 기준."
@@ -11245,7 +11245,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL",
           "grades": "",
-          "src": "./catalog/seatmaps/sachungi-vendor.jpg",
+          "packKey": "catalog/seatmaps/sachungi-vendor.jpg",
           "sourceUrl": "https://x.com/welcomefunny_/status/2130482690742972638",
           "sourceLabel": "뮤지컬 사춘기 공식 X · 마지막 티켓오픈 (2026-12-09)",
           "note": "예그린씨어터. 티켓링크/NOL 예매처별 좌석 구분(등급 구분 없음)."
@@ -12250,7 +12250,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/mahagoni-seatmap.jpg",
+          "packKey": "catalog/seatmaps/mahagoni-seatmap.jpg",
           "sourceUrl": "https://x.com/m_mahagonny/status/2100851762018337144",
           "sourceLabel": "뮤지컬 마하고니 공식 X · 1차 티켓 오픈 안내 (2026-09-18)",
           "note": "링크아트센터 페이코홀. A~S열 좌·중·우 3블록(좌 1~6번·중 5~18번·우 17~26번). 티켓링크 R석(빨강)·S석(분홍)·A석(연노랑), 예스24티켓 R석(파랑)·S석(청록)·A석(초록). R석 77,000원 · S석 66,000원 · A석 55,000원. B열 좌측에는 W(휠체어) 표시 좌석이 있습니다."
@@ -20561,7 +20561,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "일반석 (전석 50,000원 · 등급 구분 없음)",
-          "src": "./catalog/seatmaps/inside-me-seatmap.jpg",
+          "packKey": "catalog/seatmaps/inside-me-seatmap.jpg",
           "sourceUrl": "https://www.jtnarthall.com/",
           "sourceLabel": "JTN 아트홀 공식 홈페이지 · 공간안내 2관 좌석배치도",
           "note": "JTN 아트홀 2관(2층, 210석). 1~12열이 왼쪽 블록 1~10번·오른쪽 블록 11~18번 두 블록으로 나뉜 단층 구조입니다. 맨 뒤 12열 왼쪽은 7~10번 4석만 있고 그 옆은 음향 콘솔(CONSOLE) 자리입니다. 좌석 등급 색 구분은 없으며 전석 50,000원, 휠체어석은 1열 좌석으로 배정됩니다(공식 예매 공지). 출입구는 오른쪽 앞·뒤에 있습니다."
@@ -27682,7 +27682,7 @@
           "kind": "grade",
           "vendor": "NOL(놀) · 공연 공식",
           "grades": "SPECIAL ROOM · VVIP EVENT석 · VIP석 · R석 · BALCONY(STANDING)",
-          "src": "./catalog/seatmaps/touchfive-seatmap.jpg",
+          "packKey": "catalog/seatmaps/touchfive-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/24014659",
           "sourceLabel": "NOL(놀) 상품 상세 · 터치 파이브 공식 좌석배치도 (SEAT INFO)",
           "note": "TOUCH FIVE 전용관. 1층은 무대 앞 중앙 블록과 좌·우 블록(각 블록 A~D열·1~6번대)으로 구성되고, 2층은 로비 쪽 SPECIAL ROOM과 BALCONY(STANDING)입니다. SPECIAL ROOM(주황)·VVIP EVENT(분홍)·VIP(청록)·R(보라)·BALCONY STANDING(노랑) 색 구분. 스탠딩존은 좌석번호와 관계없이 현장 선착순 입장이며, SPECIAL ROOM은 1매로 4명까지 입장합니다(공식 예매 안내)."
@@ -30528,7 +30528,7 @@
           "kind": "grade",
           "vendor": "NOL(놀) · 공연 공식",
           "grades": "VIP석 · R석",
-          "src": "./catalog/seatmaps/hunkyshow-seatmap.jpg",
+          "packKey": "catalog/seatmaps/hunkyshow-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/25003978",
           "sourceLabel": "NOL(놀) 상품 상세 · 헝키쇼 공식 좌석배치도",
           "note": "스타스테이지. A~F열이 VIP석(주황), G~L열이 R석(초록)이며 A~F열은 가운데 블록과 좌·우 사이드 블록으로 나뉩니다. A열 1번·20번 좌석은 다른 A열 좌석보다 무대와의 공간이 좁다고 안내되어 있고, 이로 인한 관람 당일 변경·환불은 불가합니다."
@@ -30943,7 +30943,7 @@
           "kind": "grade",
           "vendor": "NOL(놀) · 공연 공식",
           "grades": "WILD EVENT석 · WILD WILD석 · 시야방해석 · WILD석 · R석",
-          "src": "./catalog/seatmaps/wildwild-seatmap.jpg",
+          "packKey": "catalog/seatmaps/wildwild-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/25006677",
           "sourceLabel": "NOL(놀) 상품 상세 · 와일드 와일드 공식 좌석배치도 (SEATING PLAN)",
           "note": "명보아트홀 와일드와일드 전용관. 1~5열(WILD WILD석·WILD EVENT석·시야방해석)과 6~9열(WILD석), 10~18열(R석, 16~18열은 좌·우 사이드 블록) 구조입니다. WILD EVENT석(분홍)·WILD WILD석(빨강)·시야방해석(주황)·WILD석(남색)·R석(하늘색) 색 구분."
@@ -48318,7 +48318,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 (좌석도 등급 구분 없음)",
-          "src": "./catalog/seatmaps/choir-seatmap.jpg",
+          "packKey": "catalog/seatmaps/choir-seatmap.jpg",
           "sourceUrl": "https://www.noltheater-daehakro.com/venue/facilities?tab=woori-securities",
           "sourceLabel": "NOL 씨어터 대학로 공식 홈페이지 · 우리투자증권홀 좌석배치도 (2026-12-20 확인)",
           "note": "NOL 씨어터 대학로 우리투자증권홀. 1층 1~14열(D1~D5석 포함), 2층 1~5열. 좌석 등급 색상 구분은 없으며, 공연 등급은 R석 99,000원 · S석 77,000원 · A석 66,000원입니다."
@@ -49048,7 +49048,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/letmefly-grade.jpg",
+          "packKey": "catalog/seatmaps/letmefly-grade.jpg",
           "sourceUrl": "https://x.com/letmefly_m/status/2109980058203172888",
           "sourceLabel": "렛미플라이 공식 X · 3차 티켓오픈 (2026-10-13)",
           "note": "두산아트센터 연강홀 등급별 배치도."
@@ -49059,7 +49059,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24 · NOL · 두산아트센터",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/letmefly-vendor.jpg",
+          "packKey": "catalog/seatmaps/letmefly-vendor.jpg",
           "sourceUrl": "https://x.com/letmefly_m/status/2109980058203172888",
           "sourceLabel": "렛미플라이 공식 X · 3차 티켓오픈 (2026-10-13)",
           "note": "예매처별 배정 구역. 일부 좌석은 판매 보류."
@@ -52504,7 +52504,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "전석 동일가 (66,000원) · 판매보류석",
-          "src": "./catalog/seatmaps/heartbit-seatmap.jpg",
+          "packKey": "catalog/seatmaps/heartbit-seatmap.jpg",
           "sourceUrl": "https://x.com/nangman_b20/status/2107350224129970192",
           "sourceLabel": "낭만바리케이트 공식 X · 2차 티켓 오픈 상세 안내 (2026-10-06)",
           "note": "링크아트센터드림 드림3관. A~D열 좌 1~10번·우 11~20번, E~G열 좌 1~7번·우 8~17번, H~K열 좌 1~9번·우 10~19번(K열은 우측 18번까지). 전석 66,000원 · 티켓링크 단독. 진한 색 판매보류석은 추후 오픈될 수 있습니다."
@@ -55611,7 +55611,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "일반석 · 시야제한석 · 판매보류석",
-          "src": "./catalog/seatmaps/posh-grade.jpg",
+          "packKey": "catalog/seatmaps/posh-grade.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/2106007289257984423",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 안내 (2026-10-02)",
           "note": "더굿씨어터. A구역(좌)·B구역(하단 중앙)·C구역(우) 3구역, 번호 1~145번. 일반석(보라)·시야제한석(청보라)·판매보류석(진회색). 각 구역 2열은 앞좌석과 단차가 없어 앞자리 관객에 의해 일부 시야가 방해될 수 있습니다."
@@ -55622,7 +55622,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · 티켓링크",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/posh-vendor.jpg",
+          "packKey": "catalog/seatmaps/posh-vendor.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/2106007289257984423",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 안내 (2026-10-02)",
           "note": "예매처별 배정 좌석. YES24(금색)·티켓링크(초록). A구역(좌)·B구역(하단 중앙)·C구역(우) 3구역, 번호 1~145번."
@@ -56145,7 +56145,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "R석 · 미판매석",
-          "src": "./catalog/seatmaps/fated-seatmap.jpg",
+          "packKey": "catalog/seatmaps/fated-seatmap.jpg",
           "sourceUrl": "https://x.com/Knowerscompany/status/2100087555480011232",
           "sourceLabel": "뮤지컬 페이티드 공식 X · 1차 티켓 오픈 안내 (2026-09-16)",
           "note": "링크아트센터드림 드림2관. A~L열 좌·우 2블록(A~D열 1~10번/11~20번, E~K열 1~9번/10~19번, L열 1~7번 단일 블록). 전석 R석 66,000원, 밝은 색은 미판매석입니다."
@@ -56449,7 +56449,7 @@
           "kind": "grade",
           "vendor": "NOL",
           "grades": "VIP석 · R석 · S석 · 판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/loveletter-seatmap.jpg",
+          "packKey": "catalog/seatmaps/loveletter-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26014165",
           "sourceLabel": "NOL 티켓 상품 상세 공지 이미지 (2026-12-20 확인)",
           "note": "KT&G 상상마당 대치아트홀. 좌·중·우 3블록 1~13열(각 열 1~19번대). VIP석(하늘색)·R석(주황)·S석(초록)·판매보류석(진회색)·휠체어석(흰색). NOL 단독 판매."
@@ -58672,7 +58672,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP · R · S · A석 · 휠체어석(R)",
-          "src": "./catalog/seatmaps/twocities-grade.jpg",
+          "packKey": "catalog/seatmaps/twocities-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2128715927780729149",
           "sourceLabel": "쇼노트 공식 X · 4차 티켓오픈 (2026-12-04)",
           "note": "광림아트센터 BBCH홀 등급별 좌석."
@@ -58683,7 +58683,7 @@
           "kind": "vendor",
           "vendor": "NOL · 멜론티켓 · 예스24 · 쇼노트",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/twocities-vendor.jpg",
+          "packKey": "catalog/seatmaps/twocities-vendor.jpg",
           "sourceUrl": "https://x.com/shownote/status/2128715927780729149",
           "sourceLabel": "쇼노트 공식 X · 4차 티켓오픈 (2026-12-04)",
           "note": "예매처별 배정 구역."
@@ -60402,7 +60402,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "기억석 · 기록석 · 존재석 · 판매보류석",
-          "src": "./catalog/seatmaps/broken-numbers-grade.jpg",
+          "packKey": "catalog/seatmaps/broken-numbers-grade.jpg",
           "sourceUrl": "https://x.com/nangman_b20/status/2132717288625193426",
           "sourceLabel": "X @nangman_b20 · 마지막 티켓오픈 상세 안내 (2026-12-15) 이미지",
           "note": "링크더스페이스 1관. 1층 A~J열 182석 · 2층 A~E열 97석. 기억석(분홍)·기록석(초록)·존재석(연보라)·판매보류석(회색). 티켓링크 단독 판매라 예매처별 배치도는 따로 없습니다."
@@ -61814,7 +61814,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · YES24티켓",
           "grades": "R석 · S석 · 시야방해석 · 관찰일지석 · 판매보류석",
-          "src": "./catalog/seatmaps/seolganghwa-seatmap.jpg",
+          "packKey": "catalog/seatmaps/seolganghwa-seatmap.jpg",
           "sourceUrl": "https://www.ticketlink.co.kr/product/66592",
           "sourceLabel": "티켓링크 상품 공지사항 · 음악극 〈설강화〉 좌석배치도 (seat1026.jpg)",
           "note": "큐씨어터. 1층 A~K열(예매처별 R석·S석 배정 — 왼쪽 티켓링크 R석·S석, 오른쪽 YES24 R석·S석, 무대 오른쪽 사이드 블록 포함)과 2층 A열(1~10번)·B열(1~20번)·C열(1~19번). 2층은 티켓링크·YES24 시야방해석과 관찰일지석으로 나뉘며, 일부 판매보류석(회색)이 있습니다."
@@ -65382,7 +65382,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP · R · S · A석 · 할인R · 할인S석",
-          "src": "./catalog/seatmaps/rebecca-grade.jpg",
+          "packKey": "catalog/seatmaps/rebecca-grade.jpg",
           "sourceUrl": "https://x.com/emk_musical/status/2131217410409836656",
           "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 4차 티켓오픈 (2026-12-11)",
           "note": "충무아트센터 대극장 1F~3F 등급 색 구분. 4차 티켓오픈(1/26~2/19) 기준."
@@ -65393,7 +65393,7 @@
           "kind": "vendor",
           "vendor": "충무아트센터 · 멜론티켓 · NOL",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/rebecca-vendor.jpg",
+          "packKey": "catalog/seatmaps/rebecca-vendor.jpg",
           "sourceUrl": "https://x.com/emk_musical/status/2131217410409836656",
           "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 4차 티켓오픈 (2026-12-11)",
           "note": "예매처별 배정 구역 색 구분. 회차 판매 상황에 따라 좌석은 이동될 수 있음."
@@ -66891,7 +66891,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP · R · S · 시야제한석 · 미판매석 · 휠체어석",
-          "src": "./catalog/seatmaps/goddess-grade.jpg",
+          "packKey": "catalog/seatmaps/goddess-grade.jpg",
           "sourceUrl": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26014511",
           "sourceLabel": "NOL티켓 상품 상세 (2026-12-15 확인)",
           "note": "유니플렉스 1관 1F·2F 등급 배치도. NOL 상세페이지 이미지."
@@ -68199,7 +68199,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP석 · VIP석 · R석 · S석 · 휠체어석",
-          "src": "./catalog/seatmaps/doolittle-grade.jpg",
+          "packKey": "catalog/seatmaps/doolittle-grade.jpg",
           "sourceUrl": "https://x.com/drdolittle2026/status/2110601602742759760",
           "sourceLabel": "뮤지컬 닥터 두리틀 공식 X · 1차 티켓 오픈 안내 (2026-10-15)",
           "note": "NOL 씨어터 대학로 우리카드홀. 1층 OP석(무대 앞 1열) + 1~20열 3블록, 2층 1~10열. OP석(노랑)·VIP석(보라)·R석(파랑)·S석(초록)·휠체어석 표시."
@@ -68210,7 +68210,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/doolittle-vendor.jpg",
+          "packKey": "catalog/seatmaps/doolittle-vendor.jpg",
           "sourceUrl": "https://x.com/drdolittle2026/status/2110601602742759760",
           "sourceLabel": "뮤지컬 닥터 두리틀 공식 X · 1차 티켓 오픈 안내 (2026-10-15)",
           "note": "예매처별 배정 좌석. NOL티켓(연두)·티켓링크(보라). NOL 씨어터 대학로 우리카드홀 1층 OP석·1~20열, 2층 1~10열."
@@ -69283,7 +69283,7 @@
           "kind": "grade",
           "vendor": "국립극장 · NOL",
           "grades": "전석 동일가 (좌석 등급 구분 없음) · 미판매석",
-          "src": "./catalog/seatmaps/madang-seatmap.jpg",
+          "packKey": "catalog/seatmaps/madang-seatmap.jpg",
           "sourceUrl": "https://www.ntok.go.kr/ntok/pm/prfmng/performanceDetail.do?mi=21008&perfId=267149",
           "sourceLabel": "국립극장 공식 홈페이지 · 마당놀이 <춘풍처도 온다> 좌석배치도",
           "note": "국립극장 하늘극장. A~H구역이 무대를 둘러싼 형태. H구역은 공연 특성에 맞춰 설치한 가변석(4열 뒤 연주 악단석)입니다. 전석(노랑)·미판매석(회색), NOL 판매 좌석은 빨간 테두리, E·F구역 2열 앞은 휠체어석 공간입니다. 티켓 판매처 국립극장·NOL."
@@ -72456,7 +72456,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 사석",
-          "src": "./catalog/seatmaps/rnj-grade.jpg",
+          "packKey": "catalog/seatmaps/rnj-grade.jpg",
           "sourceUrl": "https://x.com/musical_rnj/status/2115039913557336418",
           "sourceLabel": "뮤지컬 로미오와 줄리엣 공식 X · 1st TICKET OPEN 안내 (2026-10-27)",
           "note": "한전아트센터. 1층 A~R열(5블록)과 양 측면 J·K박스(1~8), 2층 A~I열. 1층 좌·중앙·우 장애우석 표시. VIP석(연두)·R석(하늘색)·S석(분홍)·A석(노랑)·사석(회색)."
@@ -72467,7 +72467,7 @@
           "kind": "vendor",
           "vendor": "NOL · 티켓링크 · 예스24티켓",
           "grades": "예매처별 좌석 구분 · 사석",
-          "src": "./catalog/seatmaps/rnj-vendor.jpg",
+          "packKey": "catalog/seatmaps/rnj-vendor.jpg",
           "sourceUrl": "https://x.com/musical_rnj/status/2115039913557336418",
           "sourceLabel": "뮤지컬 로미오와 줄리엣 공식 X · 1st TICKET OPEN 안내 (2026-10-27)",
           "note": "예매처별 배정 좌석. NOL(노랑)·티켓링크(분홍)·예스24(초록), 사석(회색). 1층 A~R열·2층 A~I열."
@@ -73755,7 +73755,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · 티켓링크",
           "grades": "전석 동일가 (70,000원)",
-          "src": "./catalog/seatmaps/midnight-seatmap.jpg",
+          "packKey": "catalog/seatmaps/midnight-seatmap.jpg",
           "sourceUrl": "https://x.com/Midnight_M2017/status/2127281478803365903",
           "sourceLabel": "뮤지컬 미드나잇 공식 X · 3차 티켓 오픈 안내 (2026-11-30)",
           "note": "NOL 유니플렉스 3관. 1층 1~14열(2~14열 각 1~18번대, 1열은 좌우 4석씩). 예스24티켓(하늘색)·티켓링크(파랑) 색 구분. 전석 70,000원."
@@ -74142,7 +74142,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/antigone-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/antigone-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업 (명동예술극장)",
           "note": "국립극단 명동예술극장 1층 좌석배치도(328석 — 일반석 278석·오케스트라석(OP) 37석·BOX석 10석·휠체어석 3석). 빨간 표시 좌석은 시야사진 제공 좌석. 공연 입장권은 R석 60,000원 · S석 45,000원 · A석 30,000원(공식 공연 페이지)."
@@ -74153,7 +74153,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/antigone-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/antigone-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업 (명동예술극장)",
           "note": "국립극단 명동예술극장 2층 좌석배치도(116석 — 일반석 98석·BOX석 12석·휠체어석 6석)."
@@ -74164,7 +74164,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/antigone-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/antigone-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업 (명동예술극장)",
           "note": "국립극단 명동예술극장 3층 좌석배치도(103석 — 일반석 97석·BOX석 6석)."
@@ -77548,7 +77548,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 예스24티켓",
           "grades": "전석 동일가 (50,000원) · 예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/sanletter-seatmap.jpg",
+          "packKey": "catalog/seatmaps/sanletter-seatmap.jpg",
           "sourceUrl": "https://x.com/tcSanwoollim/status/2115644957533049143",
           "sourceLabel": "극단 소극장 산울림 공식 X · 티켓 오픈 안내 (2026-10-29)",
           "note": "소극장 산울림. 무대를 둘러싼 A~E열(A 1~20번, B 1~23번, C 1~24번, D 1~21번, E 1~2번). NOL 티켓(분홍)은 무대 기준 왼쪽~중앙, YES24 티켓(연두)은 중앙~오른쪽 좌석입니다."
@@ -77893,7 +77893,7 @@
           "kind": "grade",
           "vendor": "티켓링크 · 공연 공식",
           "grades": "전석 동일가 (A블록 · B블록)",
-          "src": "./catalog/seatmaps/space-seatmap.jpg",
+          "packKey": "catalog/seatmaps/space-seatmap.jpg",
           "sourceUrl": "https://www.ticketlink.co.kr/product/66775",
           "sourceLabel": "티켓링크 상품 공지사항 · 뮤지컬 〈우주보다 멀고 빛보다 가까운〉 좌석배치도 (space_seat_1103.jpg)",
           "note": "연우소극장. 무대를 ㄱ자로 둘러싼 두 블록 구조입니다 — A블록은 무대 앞 1~5열(열당 8석, 가운데 통로), B블록은 무대 왼쪽 옆 11열(열당 4석, 무대 쪽부터 1~4번, 가운데 한 열은 1석만 배치). 색·등급 구분이 없는 단일 등급입니다."
@@ -79260,7 +79260,7 @@
           "kind": "vendor",
           "vendor": "NOL · LG아트센터 서울 · 티켓링크 · 신시컴퍼니",
           "grades": "OP1~3열 시카고석 · 판매보류석 포함",
-          "src": "./catalog/seatmaps/chicago-seatmap.jpg",
+          "packKey": "catalog/seatmaps/chicago-seatmap.jpg",
           "sourceUrl": "https://x.com/i_seensee/status/2117059150631022723",
           "sourceLabel": "신시컴퍼니 공식 X · 2차 티켓 오픈 안내 (2026-11-02)",
           "note": "LG아트센터 서울 LG SIGNATURE 홀. 1~3층(1층 OP1~5열·1~16열, 2층 17~23열, 3층 1~8열). 예매처별 색 구분 — NOL·LG아트센터 서울(연두), 티켓링크(파랑), 신시컴퍼니(빨강), 판매보류석(회색). OP1~3열은 무대와 매우 가까워 장면에 따라 시야 간섭이 있을 수 있는 시카고석이며, 홀쇼핑 판매 좌석 운영으로 2차 티켓 오픈 회차에 한해 이 배치가 적용됩니다."
@@ -79986,7 +79986,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24 · NOL · 판매보류석",
           "grades": "예매처별 좌석 구분 · 판매보류석",
-          "src": "./catalog/seatmaps/openthedoor-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/openthedoor-vendor-grade.jpg",
           "sourceUrl": "https://x.com/kwaksunyoung511/status/2112006321285591536",
           "sourceLabel": "X @kwaksunyoung511 · 캐스팅 스케줄·좌석배치도 (2026-10-19)",
           "note": "예스24 아트원 3관. 배우 팬 계정이 올린 예매처 공식 좌석도를 그대로 저장."
@@ -80304,7 +80304,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (20,000원) · 휠체어석",
-          "src": "./catalog/seatmaps/melo-seatmap.jpg",
+          "packKey": "catalog/seatmaps/melo-seatmap.jpg",
           "sourceUrl": "https://www.jeongdong.or.kr/portal/main/contents.do?menuNo=200109",
           "sourceLabel": "국립정동극장 공식 홈페이지 · 국립정동극장 세실 좌석배치도 (2026-12-20 확인)",
           "note": "국립정동극장 세실. A열 1~64번, B열 1~106번, C열 1~64번(43·44·49번 자리는 휠체어석 1석 공간). 총 232석. 전석 20,000원."
@@ -81394,7 +81394,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "무대석(바스톨·타이벌릭·일립석) · 일반석 · 발코니석 · 판매보류석",
-          "src": "./catalog/seatmaps/twochildren-seatmap.jpg",
+          "packKey": "catalog/seatmaps/twochildren-seatmap.jpg",
           "sourceUrl": "https://www.lgart.com/product/performance/252990",
           "sourceLabel": "LG아트센터 공식 홈페이지 (2026-12-15 확인)",
           "note": "LG아트센터 서울 U+스테이지 1F·2F. 무대 위 무대석 좌석 포함."
@@ -82303,7 +82303,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "VIP석 · R석 · S석",
-          "src": "./catalog/seatmaps/shoot-the-crow-seatmap.jpg",
+          "packKey": "catalog/seatmaps/shoot-the-crow-seatmap.jpg",
           "sourceUrl": "https://x.com/ShootTheCrow_KR/status/2118209480215425253",
           "sourceLabel": "연극 슛 더 크로우 공식 X · 1차 티켓 오픈 안내 (2026-11-05)",
           "note": "링크아트센터 벅스홀. A~O열 3블록(A~M열 좌·중·우 3블록, N·O열 2블록). 티켓링크 VIP석(주황)·R석(연주황)·S석(노랑), 예스24티켓 VIP석(짙은 청록)·R석(초록)·S석(연두). VIP석 77,000원 · R석 66,000원 · S석 55,000원. B열 우측에 휠체어석 표시가 있습니다."
@@ -84637,7 +84637,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24 · 판매보류석",
           "grades": "",
-          "src": "./catalog/seatmaps/pijang-vendor.jpg",
+          "packKey": "catalog/seatmaps/pijang-vendor.jpg",
           "sourceUrl": "https://x.com/kontentz/status/2125144934563131886",
           "sourceLabel": "피장파장의 오류 공식 X · 2차 티켓오픈 (2026-11-24)",
           "note": "브릭스씨어터 A~K열. 예매처별 좌석 구분. A열은 무대와 눈높이가 달라 관람 시 불편할 수 있음."
@@ -87047,7 +87047,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/feng-grade.jpg",
+          "packKey": "catalog/seatmaps/feng-grade.jpg",
           "sourceUrl": "https://x.com/companyrang/status/2115307922842583289",
           "sourceLabel": "주식회사 랑 공식 X · 프리뷰 티켓오픈 안내 (2026-10-28)",
           "note": "플러스씨어터. 1F A~O열, 2F P~T열. R석(1F, 보라)·S석(2F, 연두)·휠체어석(주황 W, A열 3·4·16·17번)·판매보류석(회색). 판매보류석은 무대 설치 상황에 따라 추후 오픈될 수 있습니다."
@@ -87058,7 +87058,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "예매처별 좌석 구분 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/feng-vendor.jpg",
+          "packKey": "catalog/seatmaps/feng-vendor.jpg",
           "sourceUrl": "https://x.com/companyrang/status/2115307922842583289",
           "sourceLabel": "주식회사 랑 공식 X · 프리뷰 티켓오픈 안내 (2026-10-28)",
           "note": "예매처별 배정 좌석. 티켓링크(분홍)·예스24(하늘색), 휠체어석(주황 W, A열 3·4·16·17번), 판매보류석(회색). 1F A~O열, 2F P~T열."
@@ -88821,7 +88821,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/flower-grade.jpg",
+          "packKey": "catalog/seatmaps/flower-grade.jpg",
           "sourceUrl": "https://x.com/parkcompany1/status/2122843478824513804",
           "sourceLabel": "박컴퍼니 공식 X · 앵콜 1차 티켓오픈 안내 (2026-11-18)",
           "note": "예스24 스테이지 2관. 1층 A~L열(R석, 1~20번대) — L열 중앙은 콘솔이고 8·9번은 판매보류석. 2층 M~O열(S석, 1~18번대). 판매보류석(회색)은 추후 오픈될 수 있습니다."
@@ -88832,7 +88832,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · NOL티켓",
           "grades": "예매처별 좌석 구분 (R석 · S석)",
-          "src": "./catalog/seatmaps/flower-vendor.jpg",
+          "packKey": "catalog/seatmaps/flower-vendor.jpg",
           "sourceUrl": "https://x.com/parkcompany1/status/2122843478824513804",
           "sourceLabel": "박컴퍼니 공식 X · 앵콜 1차 티켓오픈 안내 (2026-11-18)",
           "note": "예매처별 배정 좌석. 예스24티켓 R석(주황)·S석(보라), NOL티켓 R석(파랑)·S석(청록), 판매보류석(회색). 1층 A~L열·2층 M~O열, L열 중앙 콘솔."
@@ -89759,7 +89759,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24 · 티켓링크 · 판매보류석",
           "grades": "예매처별 좌석 구분 · 판매보류석",
-          "src": "./catalog/seatmaps/human-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/human-vendor-grade.jpg",
           "sourceUrl": "https://x.com/arthus_initium/status/2120336069677990304",
           "sourceLabel": "아더스 이니티움 공식 X · 좌석배치도 안내 (2026-11-11)",
           "note": "예스24 스테이지 3관. 예매처별 좌석이 변경된 최종 배치도."
@@ -91250,7 +91250,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 관람우의석",
-          "src": "./catalog/seatmaps/wbb-seatmap.jpg",
+          "packKey": "catalog/seatmaps/wbb-seatmap.jpg",
           "sourceUrl": "https://x.com/tank_of_fire/status/2118569067372314745",
           "sourceLabel": "WBB 공식 X · 1차 티켓오픈 (2026-11-06)",
           "note": "링크더스페이스 2관 A~K열. 파란 칸은 관람우의석(무대 위 좌석)."
@@ -94362,7 +94362,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "예매처별 좌석 구분 · 판매보류석",
-          "src": "./catalog/seatmaps/doraonda-seatmap.jpg",
+          "packKey": "catalog/seatmaps/doraonda-seatmap.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/2120744648054546789",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 (2026-11-12)",
           "note": "링크아트센터드림 드림4관. A~D열 1~19번, E~G열 출입구 좌측 제외 1~7·8~17번, H~K열 1~9·10~19번(K열 우측 18번까지), L열 1~5번. NOL티켓(연살구)·티켓링크(민트)·판매보류석(회색). 판매보류석은 추후 무대 설치 후 판매석으로 전환될 수 있습니다."
@@ -95995,7 +95995,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP구역 · 일반석 · 휠체어석 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/six-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/six-seat-1f.jpg",
           "sourceUrl": "https://artscenter.hongik.ac.kr/artcenter/010303.do",
           "sourceLabel": "홍익대 대학로 아트센터 공식 홈페이지 · 좌석배치도",
           "note": "홍익대 대학로 아트센터 대극장 1층 좌석배치도(449석, OP구역 32석·휠체어석 8석 포함). A·B·C구역 1~17열, 무대 바로 앞 OP구역. 좌석 등급 색상 구분은 없습니다."
@@ -96006,7 +96006,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "일반석 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/six-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/six-seat-2f.jpg",
           "sourceUrl": "https://artscenter.hongik.ac.kr/artcenter/010303.do",
           "sourceLabel": "홍익대 대학로 아트센터 공식 홈페이지 · 좌석배치도",
           "note": "홍익대 대학로 아트센터 대극장 2층 좌석배치도(253석). A·B·C구역 1~11열. 좌석 등급 색상 구분은 없습니다."
@@ -98559,7 +98559,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24 · 놀티켓",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/alanturing-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/alanturing-vendor-grade.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26014988",
           "sourceLabel": "예매처(놀) 상세 안내 이미지 — 예스24아트원 1관 일반예매 좌석배치도",
           "note": "A~M열(1F)·N~Q열(2F), 예매처(예스24/놀티켓)와 등급 색 구분, 미판매석 포함."
@@ -100397,7 +100397,7 @@
           "kind": "grade",
           "vendor": "국립극장 · NOL 티켓",
           "grades": "R석 · S석 · 장애인선예매석 · 미판매석",
-          "src": "./catalog/seatmaps/dajeong-seatmap.jpg",
+          "packKey": "catalog/seatmaps/dajeong-seatmap.jpg",
           "sourceUrl": "https://www.ntok.go.kr/ntok/pm/prfmng/performanceDetail.do?mi=21008&perfId=267148",
           "sourceLabel": "국립극장 공식 홈페이지 · 음악극 <다정히 세상을 누리면> 좌석배치도",
           "note": "국립극장 달오름극장. 1층 A~M열(좌·우 A·C구역과 가운데 B구역, 1~30번대), 2층 A~F열(1~30번대). R석(주황)·S석(파랑)·장애인선예매석(보라)·미판매석(회색). NOL 티켓 판매 좌석은 빨간 테두리이며 나머지는 국립극장 홈페이지에서 판매합니다."
@@ -102238,7 +102238,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 미판매석",
-          "src": "./catalog/seatmaps/umimachi-seatmap.jpg",
+          "packKey": "catalog/seatmaps/umimachi-seatmap.jpg",
           "sourceUrl": "https://x.com/Librarytheatre_/status/2125116238049493369",
           "sourceLabel": "라이브러리컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-11-24)",
           "note": "예술의전당 자유소극장. 1층 A·B블록(각 열 1~10번대), 2층·3층 사이드 좌석(45~75번대). R석(초록)·S석(파랑)·A석(주황)·미판매석(회색), 휠체어석(노랑) 표시. 예술의전당 홈페이지와 NOL 예매 좌석이 연동되며, 휠체어석은 NOL(1544-1555)로 예매합니다."
@@ -103845,7 +103845,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · 휠체어석",
-          "src": "./catalog/seatmaps/hwinter-seatmap.jpg",
+          "packKey": "catalog/seatmaps/hwinter-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26015557",
           "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 이미지",
           "note": "구름아래소극장. A~J열(1~26번), A·B열은 단차 없음, C열부터 J열까지 계단식 좌석. 휠체어석 표시."
@@ -106191,7 +106191,7 @@
           "kind": "grade",
           "vendor": "NOL(놀) · 공연 공식",
           "grades": "VIP석 · R석 · 휠체어석 (전 좌석 지정석)",
-          "src": "./catalog/seatmaps/xia-vol9-seatmap.jpg",
+          "packKey": "catalog/seatmaps/xia-vol9-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26016270",
           "sourceLabel": "NOL(놀) 상품 상세 · 2026 XIA Musical Concert with Orchestra Vol.9 좌석배치도",
           "note": "올림픽공원 티켓링크 라이브 아레나(핸드볼경기장). 무대 앞 FLOOR A·B·C구역과 1층 1~15번, 2층 F1~F3·30~43번 구역으로 구성됩니다. VIP석(노랑)·R석(분홍, 4·31·32번 구역)·휠체어석(초록) 색 구분이며 CONSOLE·SKY 구역은 별도입니다. 전 좌석 지정석으로, Floor 구역은 단차 없는 평지에 의자를 설치하고 그 외 구역은 계단식 좌석입니다. 3·30구역 일부는 시야제한석(154,000원)으로 추가 오픈했습니다."
@@ -107462,7 +107462,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "VIP석 · R석",
-          "src": "./catalog/seatmaps/purloinedbook-seatmap.jpg",
+          "packKey": "catalog/seatmaps/purloinedbook-seatmap.jpg",
           "sourceUrl": "https://x.com/mhicon_musical/status/2132732691330281823",
           "sourceLabel": "뮤지컬 도둑맞은 책 공식 X · 2차 티켓 오픈 안내 (2026-12-15)",
           "note": "세우아트센터 1관. A~L열(VIP석) 좌·우 2블록(1~17번대), 출입통로 아래 M~P열(R석, 1~15번대). 티켓링크 VIP석(하늘색)·R석(보라), NOL티켓 VIP석(초록)·R석(주황). 1차 오픈(2026-11-12)에는 티켓링크 좌석만 있었고 2차부터 NOL티켓 좌석이 추가됐습니다."
@@ -109777,7 +109777,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/heartsep-grade.jpg",
+          "packKey": "catalog/seatmaps/heartsep-grade.jpg",
           "sourceUrl": "https://x.com/gleam__company/status/2129818185478348880",
           "sourceLabel": "글림컴퍼니 공식 X · 2차 티켓 오픈 (2026-12-07)",
           "note": "예스24아트원 2관. 1F 가~J열(R석, 1~22번, I·J열 중앙 CONTROL BOOTH), 2F K~M열(S석, 1~23번). 판매보류석(회색)은 추후 무대 상황에 따라 추가 오픈될 수 있습니다."
@@ -109788,7 +109788,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "예매처별 좌석 구분",
-          "src": "./catalog/seatmaps/heartsep-vendor.jpg",
+          "packKey": "catalog/seatmaps/heartsep-vendor.jpg",
           "sourceUrl": "https://x.com/gleam__company/status/2129818185478348880",
           "sourceLabel": "글림컴퍼니 공식 X · 2차 티켓 오픈 (2026-12-07)",
           "note": "예매처별 배정 좌석. 티켓링크(주황)·예스24티켓(초록)·판매보류석(회색). 1F 가~J열·2F K~M열."
@@ -111043,7 +111043,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "전석 동일가 (77,000원)",
-          "src": "./catalog/seatmaps/welcome-christmas-seatmap.jpg",
+          "packKey": "catalog/seatmaps/welcome-christmas-seatmap.jpg",
           "sourceUrl": "https://www.ticketlink.co.kr/product/67542",
           "sourceLabel": "티켓링크 상품 상세 (2026-12-20 확인)",
           "note": "예그린씨어터. 1~8열은 좌·우 2개 블록(좌 1~11번·우 1~10번), 9~10열은 중앙 블록. 전석 77,000원 단일 등급."
@@ -114918,7 +114918,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "전석 동일가 (65,000원)",
-          "src": "./catalog/seatmaps/ripley-seatmap.jpg",
+          "packKey": "catalog/seatmaps/ripley-seatmap.jpg",
           "sourceUrl": "https://x.com/nepcontents/status/2120698597994037488",
           "sourceLabel": "네버엔딩플레이 공식 X · 프리뷰 티켓 오픈 안내 (2026-11-12)",
           "note": "홍익대 대학로 아트센터 소극장. A~I열 9줄, 좌측 01~07번·우측 08~14번(A열은 01~06·07~12번). 전석 65,000원 · 티켓링크 단독 판매."
@@ -116630,7 +116630,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/iceforest-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/iceforest-vendor-grade.jpg",
           "sourceUrl": "https://x.com/beautifulway21/status/2117074230424793279",
           "sourceLabel": "(주)뷰티풀웨이 공식 X · 1차 티켓 오픈 안내 (2026-11-02)",
           "note": "동덕여자대학교 공연예술센터 코튼홀. 좌·중·우 3개 블록(좌 1~107번·중 1~187번·우 1~107번). 티켓링크 R석(분홍)·S석(보라), 예스24티켓 R석(파랑)·S석(민트). R석 77,000원 · S석 55,000원."
@@ -117604,7 +117604,7 @@
           "kind": "grade",
           "vendor": "NOL",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/hyeonhok-seatmap.jpg",
+          "packKey": "catalog/seatmaps/hyeonhok-seatmap.jpg",
           "sourceUrl": "https://x.com/Librarytheatre_/status/2129863486805278919",
           "sourceLabel": "라이브러리씨어터 공식 X · 티켓 오픈 안내 (2026-12-07)",
           "note": "성수아트홀. 1층 가·나·다구역(R석), 2층 가·나·다구역(S석), 일부 미판매석(실황 촬영으로 사전 마감). R석 20,000원 · S석 15,000원 · NOL 단독 판매."
@@ -138309,7 +138309,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매보류석",
-          "src": "./catalog/seatmaps/jukeume-grade.jpg",
+          "packKey": "catalog/seatmaps/jukeume-grade.jpg",
           "sourceUrl": "https://x.com/nangman_b20/status/2074372881375711394",
           "sourceLabel": "낭만바리케이트 공식 X · 2차 티켓 오픈 좌석배치도 (2026-07-07)",
           "note": "링크아트센터드림 드림3관. A~D열 1~20번, E~G열 1~7/8~17번, H~J열 1~9/10~19번, K열 1~9/10~18번. 판매보류석은 A열 1·2·19·20번. 예매처는 티켓링크 단독이며, 프리뷰&1차 오픈 때 공개된 좌석배치도와 동일합니다."
@@ -140238,7 +140238,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/widerstand-grade.jpg",
+          "packKey": "catalog/seatmaps/widerstand-grade.jpg",
           "sourceUrl": "https://x.com/Librarytheatre_/status/2066385401292709956",
           "sourceLabel": "라이브러리컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-06-15)",
           "note": "링크아트센터드림 드림1관. 1층 A~M열, 2층 A~G열. 판매보류석은 추후 오픈될 수 있음."
@@ -143751,7 +143751,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/boysportrait-seatmap.jpg",
+          "packKey": "catalog/seatmaps/boysportrait-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26008698",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석 배치도",
           "note": "티오엠씨어터 2관. B구역(좌측 사선)·C구역(중앙)·D구역(우측 사선) 3구역. B·D구역 1~7열(최대 11번), C구역 1~6열(최대 21번). R석(진청록)·S석(하늘색)·A석(보라)."
@@ -146858,7 +146858,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (1층 2~14열 · 장애인석 14열 3석)",
-          "src": "./catalog/seatmaps/thechoice-seatmap.jpg",
+          "packKey": "catalog/seatmaps/thechoice-seatmap.jpg",
           "sourceUrl": "http://www.uniplex.co.kr/green.php",
           "sourceLabel": "NOL 유니플렉스 공식 홈페이지 · Theater GREEN(3관) 좌석배치",
           "note": "NOL 유니플렉스 3관(200석, 단층 2~14열). 공연별 등급 구분 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도 사용."
@@ -148567,7 +148567,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석",
-          "src": "./catalog/seatmaps/blueflower-grade.jpg",
+          "packKey": "catalog/seatmaps/blueflower-grade.jpg",
           "sourceUrl": "https://x.com/nepcontents/status/2072215460330999814",
           "sourceLabel": "네버엔딩플레이 공식 X · 좌석배치도 안내 (2026-07-01)",
           "note": "충무아트센터 중극장 블랙. A·C구역(무대 좌우) 1~15번, B구역(무대 앞) 1~34번, 각 7열과 콘솔테크. R석(앞쪽)·S석(뒤쪽), 휠체어석 W1~W4는 B구역 왼쪽입니다."
@@ -148578,7 +148578,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL · 충무 선예매",
           "grades": "티켓링크 · NOL · 충무 선예매",
-          "src": "./catalog/seatmaps/blueflower-vendor.jpg",
+          "packKey": "catalog/seatmaps/blueflower-vendor.jpg",
           "sourceUrl": "https://x.com/nepcontents/status/2072215460330999814",
           "sourceLabel": "네버엔딩플레이 공식 X · 좌석배치도 안내 (2026-07-01)",
           "note": "충무아트센터 중극장 블랙. 예매처(티켓링크/NOL/충무 선예매)별 판매 좌석 구분."
@@ -149458,7 +149458,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석",
-          "src": "./catalog/seatmaps/karamazov-grade.jpg",
+          "packKey": "catalog/seatmaps/karamazov-grade.jpg",
           "sourceUrl": "https://x.com/nepcontents/status/2085643720322593125",
           "sourceLabel": "네버엔딩플레이 공식 X · 프리뷰 티켓오픈 안내 (2026-08-07)",
           "note": "더 서울라이티움 G층 전용관. A·B·C블록."
@@ -150600,7 +150600,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/sachanmi2-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/sachanmi2-vendor-grade.jpg",
           "sourceUrl": "https://x.com/NeoGloomyday/status/2085546649267646666",
           "sourceLabel": "뮤지컬 사의찬미 공식 X · 2ND STAGE 1차 티켓 오픈 안내 (2026-08-07)",
           "note": "링크아트센터 페이코홀. A~S열 3블록, 예매처(티켓링크/예스24티켓)·등급(R석/S석/A석)별 좌석 구분."
@@ -152145,7 +152145,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/othello-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/othello-vendor-grade.jpg",
           "sourceUrl": "https://x.com/newpro_OI/status/2084874555882082479",
           "sourceLabel": "뮤지컬 오셀로와 이아고 공식 X · 1차 티켓 오픈 안내 (2026-08-05)",
           "note": "대학로 자유극장. A~L열, 예매처(NOL티켓/티켓링크)·등급(R석/S석)별 좌석 구분."
@@ -154759,7 +154759,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/socrates-presale.jpg",
+          "packKey": "catalog/seatmaps/socrates-presale.jpg",
           "sourceUrl": "https://x.com/HJCULTURE/status/2074731669500887541",
           "sourceLabel": "HJ컬쳐 공식 X · 변경된 좌석배치도 안내 (2026-07-08)",
           "note": "NOL 서경스퀘어 스콘1관. 1F 1~13열·2F 14~19열(CONTROL ROOM), 0열 좌석은 운영되지 않음. 선예매는 예스24 단독으로 일반 예매와 좌석 구분이 다름. 선예매 기간 종료 후 남은 좌석은 모두 일반예매 좌석으로 전환."
@@ -154770,7 +154770,7 @@
           "kind": "vendor-grade",
           "vendor": "YES24티켓 · NOL티켓",
           "grades": "R석 · S석 · A석 · 미판매석 · 휠체어석",
-          "src": "./catalog/seatmaps/socrates-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/socrates-vendor-grade.jpg",
           "sourceUrl": "https://x.com/HJCULTURE/status/2074731669500887541",
           "sourceLabel": "HJ컬쳐 공식 X · 변경된 좌석배치도 안내 (2026-07-08)",
           "note": "NOL 서경스퀘어 스콘1관. 1F 1~13열·2F 14~19열, 예매처(YES24티켓/NOL티켓)와 등급(R석/S석/A석)별 좌석 구분, 미판매석·휠체어석 표시. 0열 좌석은 운영되지 않음."
@@ -156646,7 +156646,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · OP석 · R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/gone-tomorrow-grade.jpg",
+          "packKey": "catalog/seatmaps/gone-tomorrow-grade.jpg",
           "sourceUrl": "https://x.com/page1company/status/2084187559048200220",
           "sourceLabel": "PAGE1 공식 X · 1차 티켓오픈 좌석배치도 (2026-08-03)",
           "note": "홍익대 대학로 아트센터 대극장. OP구역·A~C구역 1층·2층. 일부 사이드 좌석은 판매보류 후 추후 오픈 예정."
@@ -156657,7 +156657,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24 · NOL티켓",
           "grades": "",
-          "src": "./catalog/seatmaps/gone-tomorrow-vendor.jpg",
+          "packKey": "catalog/seatmaps/gone-tomorrow-vendor.jpg",
           "sourceUrl": "https://x.com/page1company/status/2084187559048200220",
           "sourceLabel": "PAGE1 공식 X · 1차 티켓오픈 좌석배치도 (2026-08-03)",
           "note": "홍익대 대학로 아트센터 대극장. 예매처별 좌석 구분, 일부 사이드 좌석은 판매보류."
@@ -158643,7 +158643,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/anarchist-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/anarchist-vendor-grade.jpg",
           "sourceUrl": "https://x.com/mbz_anarchist/status/2104451472125743220",
           "sourceLabel": "2026 아나키스트 공식 X · 3차 티켓오픈 안내 (2026-09-28)",
           "note": "예스24아트원 1관(B2F 1층·B1F 2층). A~M열/N~Q열, 예매처(티켓링크/예스24티켓)·등급(R석/S석)별 좌석 구분, 판매보류석 표시."
@@ -160624,7 +160624,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/closer-grade.jpg",
+          "packKey": "catalog/seatmaps/closer-grade.jpg",
           "sourceUrl": "https://x.com/rnbtheatre_kr/status/2084806608107049102",
           "sourceLabel": "레드앤블루 공식 X · 프리뷰 & 1차 티켓 오픈 안내 (2026-08-05)",
           "note": "예스24 스테이지 2관. 객석 1층 A~L열, 객석 2층 M~O열. 등급(R석/S석)과 예매처(예스24/NOL)를 함께 색으로 구분."
@@ -162217,7 +162217,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL티켓 · 예스24티켓",
           "grades": "R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/yeonpyeonji-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/yeonpyeonji-vendor-grade.jpg",
           "sourceUrl": "https://x.com/sucompany_art/status/2084459869089013828",
           "sourceLabel": "주식회사 수컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-08-04)",
           "note": "플러스씨어터. 1F A~O열·2F P~T열, 예매처(NOL티켓/예스24티켓)·등급(R석/S석)별 좌석 구분, 휠체어석·판매보류석 표시."
@@ -164341,7 +164341,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/nature-grade.jpg",
+          "packKey": "catalog/seatmaps/nature-grade.jpg",
           "sourceUrl": "https://x.com/thebestplays/status/2079763369368691002",
           "sourceLabel": "연극열전 공식 X · 프리뷰 티켓오픈 등급별/선예매 좌석배치도 안내 (2026-07-22)",
           "note": "세종문화회관 S씨어터. 1F L열·R열(1~22번)과 중앙 스테이지 앞뒤 블록, 2F 5열(1~20번). R석(분홍)·S석(연두)·A석(파랑) 표시. 휠체어석은 중앙 블록 1열 앞쪽에 배치. 판매보류 좌석은 추후 극장 리허설을 통해 시야 확인 후 오픈될 수 있고, 2층 1열 앞에는 안전을 위한 난간이 설치되어 있습니다."
@@ -164352,7 +164352,7 @@
           "kind": "vendor-grade",
           "vendor": "연극열전 선예매",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/nature-presale.jpg",
+          "packKey": "catalog/seatmaps/nature-presale.jpg",
           "sourceUrl": "https://x.com/thebestplays/status/2079763369368691002",
           "sourceLabel": "연극열전 공식 X · 프리뷰 티켓오픈 등급별/선예매 좌석배치도 안내 (2026-07-22)",
           "note": "세종문화회관 S씨어터. 선예매 오픈 좌석만 등급별로 색칠한 배치도(선예매 대상 좌석 구분). 판매보류 좌석은 추후 오픈될 수 있습니다."
@@ -165218,7 +165218,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · 휠체어석 · 미지정석",
-          "src": "./catalog/seatmaps/brahms-seatmap.jpg",
+          "packKey": "catalog/seatmaps/brahms-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26012097",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 안내",
           "note": "KT&G 상상마당 대치아트홀. 무대 앞 1~13열 3블록, 11~13열 일부 미지정석."
@@ -167000,7 +167000,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매석/미판매석",
-          "src": "./catalog/seatmaps/seom-seatmap.jpg",
+          "packKey": "catalog/seatmaps/seom-seatmap.jpg",
           "sourceUrl": "https://x.com/jd_theater/status/2088075712096067812",
           "sourceLabel": "국립정동극장 공식 X · 1차 티켓 오픈 안내 (2026-08-14)",
           "note": "국립정동극장. A~F구역 1~13열, 판매석(파랑)·미판매석(회색) 표시. OP석(D·E·F열 전석) 및 A열 1~7번, B열 1~8번, C열 1~7번은 무대보다 낮은 좌석구역이자 객석 간 단차 없음."
@@ -168261,7 +168261,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/starcrossed-grade.jpg",
+          "packKey": "catalog/seatmaps/starcrossed-grade.jpg",
           "sourceUrl": "https://x.com/heavenmania_/status/2101590673183133757",
           "sourceLabel": "해븐마니아 공식 X · 2차 티켓 오픈 안내 (2026-09-20)",
           "note": "예스24아트원 2관. 1F A~J열·2F K~M열, R석·S석, 미판매석(회색) 표시. 1차 티켓 오픈(2026-08-07) 이후 판매보류석 일부가 판매석으로 전환된 2차 기준 좌석배치도."
@@ -170249,7 +170249,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL티켓 · 예스24티켓 · 연극열전",
           "grades": "R석 · S석 · A석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/mbutterfly-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/mbutterfly-vendor-grade.jpg",
           "sourceUrl": "https://x.com/thebestplays/status/2084164864814289106",
           "sourceLabel": "연극열전 공식 X · 좌석배치도 안내 (2026-08-03)",
           "note": "YES24 스테이지 1관. 1F A~N열·2F O~T열, 예매처(NOL티켓/예스24티켓/연극열전)와 등급(R석/S석/A석)을 함께 표시. 판매보류석은 추후 극장 리허설을 통해 시야 확인 후 오픈될 수 있으며, 예매처별 배정석은 수시로 변동됩니다."
@@ -173071,7 +173071,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/mossforest-grade.jpg",
+          "packKey": "catalog/seatmaps/mossforest-grade.jpg",
           "sourceUrl": "https://x.com/_LIVECONNECTION/status/2092839605913768312",
           "sourceLabel": "라이브커넥션 공식 X · 프리뷰&1차 티켓 오픈 안내 (2026-08-27)",
           "note": "백암아트홀. 1층 A~M열, 2층 N~R열, R석(청록)·S석(주황)·판매보류석(회색) 표시."
@@ -173960,7 +173960,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매보류석",
-          "src": "./catalog/seatmaps/desertrain-grade.jpg",
+          "packKey": "catalog/seatmaps/desertrain-grade.jpg",
           "sourceUrl": "https://x.com/seoreun_company/status/2097544818440499389",
           "sourceLabel": "공연제작사 서른 공식 X · 티켓오픈 안내 (2026-09-09)",
           "note": "예그린씨어터. A·B구역 1~8열(1~11번/1~10번) 및 뒤쪽 좌석. 판매보류석 표시."
@@ -174563,7 +174563,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 1석",
-          "src": "./catalog/seatmaps/dolsoejeon-seatmap.jpg",
+          "packKey": "catalog/seatmaps/dolsoejeon-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
           "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
           "note": "돌쇠전 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
@@ -175978,7 +175978,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 판매보류석",
-          "src": "./catalog/seatmaps/antlers-grade.jpg",
+          "packKey": "catalog/seatmaps/antlers-grade.jpg",
           "sourceUrl": "https://x.com/Midnight_M2017/status/2089533590958940618",
           "sourceLabel": "뮤지컬 미드나잇 공식 X · 프리뷰 티켓오픈 안내 (2026-08-18)",
           "note": "NOL 유니플렉스 1관. 1층 1~20열·2층 1~10열, 3개 블록. 판매보류석 표시."
@@ -175989,7 +175989,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "판매보류석",
-          "src": "./catalog/seatmaps/antlers-vendor.jpg",
+          "packKey": "catalog/seatmaps/antlers-vendor.jpg",
           "sourceUrl": "https://x.com/Midnight_M2017/status/2089533590958940618",
           "sourceLabel": "뮤지컬 미드나잇 공식 X · 프리뷰 티켓오픈 안내 (2026-08-18)",
           "note": "NOL 유니플렉스 1관. 1층·2층 예매처별 좌석 구분. 판매보류석은 예매 상황에 따라 추후 오픈될 수 있음."
@@ -177442,7 +177442,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 휠체어석",
-          "src": "./catalog/seatmaps/chunja-seatmap.jpg",
+          "packKey": "catalog/seatmaps/chunja-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26013144",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 (2026-10-15)",
           "note": "더 줌 아트센터. A~E열(1~14/1~18번), A열 1~2번 자리에 휠체어석 표시."
@@ -181745,7 +181745,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 66,000원 · 미판매석",
-          "src": "./catalog/seatmaps/trophyboys-grade.jpg",
+          "packKey": "catalog/seatmaps/trophyboys-grade.jpg",
           "sourceUrl": "https://x.com/TrophyBoys_KR/status/2099401551559422281",
           "sourceLabel": "트로피 보이즈 공식 X · 1차 티켓오픈 (2026-09-14)",
           "note": "링크아트센터드림 드림4관. A~L열 2블록, L열은 왼쪽 1~4번·오른쪽 10~11번. 회색 미판매석(A열 1번·19번 등)은 추후 별도 공지로 오픈될 수 있습니다. 전석 단일 등급입니다."
@@ -182634,7 +182634,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/iocaste-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/iocaste-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -182645,7 +182645,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/iocaste-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/iocaste-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -182656,7 +182656,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/iocaste-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/iocaste-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -192691,7 +192691,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 1석",
-          "src": "./catalog/seatmaps/jangso-seatmap.jpg",
+          "packKey": "catalog/seatmaps/jangso-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
           "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
           "note": "장소 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
@@ -193071,7 +193071,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "1층 622석 (A~C구역 · OP석 61석 · 휠체어석 12석)",
-          "src": "./catalog/seatmaps/tushin-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/tushin-seat-1f.jpg",
           "sourceUrl": "https://www.mfac.or.kr/performance/seat_artmac.jsp",
           "sourceLabel": "마포문화재단 공식 홈페이지 · 아트홀 맥 좌석배치도 (2026-12-20 확인)",
           "note": "마포아트센터 아트홀 맥. 전 좌석 1,004석(1층 622석·2층 382석). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용했습니다. OP석(오케스트라피트석) 운영 여부는 공연별 협의에 따라 달라집니다."
@@ -193082,7 +193082,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "2층 382석 (D~F구역)",
-          "src": "./catalog/seatmaps/tushin-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/tushin-seat-2f.jpg",
           "sourceUrl": "https://www.mfac.or.kr/performance/seat_artmac.jsp",
           "sourceLabel": "마포문화재단 공식 홈페이지 · 아트홀 맥 좌석배치도 (2026-12-20 확인)",
           "note": "마포아트센터 아트홀 맥 2층(382석, D~F구역). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용했습니다."
@@ -200936,7 +200936,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 44,000원 · 판매석 · 판매보류석 · 미판매석",
-          "src": "./catalog/seatmaps/jikso-grade.jpg",
+          "packKey": "catalog/seatmaps/jikso-grade.jpg",
           "sourceUrl": "https://x.com/prodtooyoung/status/2110606968754995660",
           "sourceLabel": "투영 프로덕션 공식 X · 2차 티켓 오픈 안내 (2026-10-15)",
           "note": "대학로 브이씨어터. 가~다열(각 1~15번 상단 3블록)과 라~아열(각 1~9번 하단 4블록). 판매보류석(노랑)은 무대 설치 상황에 따라 추후 오픈될 수 있습니다."
@@ -205282,7 +205282,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 미판매",
-          "src": "./catalog/seatmaps/eolim-grade.jpg",
+          "packKey": "catalog/seatmaps/eolim-grade.jpg",
           "sourceUrl": "https://x.com/art_in_ception/status/2118191578451787802",
           "sourceLabel": "아트인셉션 공식 X · 좌석배치도 변경 안내 (2026-11-05)",
           "note": "한예극장. 1층 특C~E열·A~G열(R석), 2층 H~J열(S석)·K열(미판매). 기존 특A~C열이 특C~E열로 명칭 변경된 최종 배치도이며, 특C~E열·A열은 무단차 객석, 2층은 상부구조물로 시야가 일부 제한될 수 있습니다."
@@ -205685,7 +205685,7 @@
           "kind": "vendor",
           "vendor": "아르코·대학로예술극장 · NOL티켓",
           "grades": "가구역 · 나구역 1~6열 · 시야제한석 · 미판매석",
-          "src": "./catalog/seatmaps/johnx-vendor.jpg",
+          "packKey": "catalog/seatmaps/johnx-vendor.jpg",
           "sourceUrl": "https://x.com/BabacircusTC/status/2119986943333486719",
           "sourceLabel": "극단 바바서커스 공식 X · 좌석 배치도·캐스팅 스케줄 안내 (2026-11-10)",
           "note": "아르코예술극장 소극장. 가구역·나구역 2블록 1~6열(1~55번). 보라색_아르코·대학로예술극장, 주황색_NOL티켓, 검정_미판매석. 시야제한좌석은 가구역 18·27·36·45·55번, 나구역 10·19·28·37·46번."
@@ -205696,7 +205696,7 @@
           "kind": "vendor",
           "vendor": "대학로티켓",
           "grades": "가구역 · 나구역 1~6열 · 시야제한석 · 미판매석",
-          "src": "./catalog/seatmaps/johnx-night.jpg",
+          "packKey": "catalog/seatmaps/johnx-night.jpg",
           "sourceUrl": "https://x.com/BabacircusTC/status/2119986943333486719",
           "sourceLabel": "극단 바바서커스 공식 X · 좌석 배치도·캐스팅 스케줄 안내 (2026-11-10)",
           "note": "아르코예술극장 소극장. 야간 공연 관람권(대학로티켓) 판매 좌석 기준 좌석 배치도(연두색_대학로티켓). 대학로티켓은 야간 공연 관람권 예매 안내를 참고."
@@ -213419,7 +213419,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (1층 2~14열 · 장애인석 14열 3석)",
-          "src": "./catalog/seatmaps/actormusician-seatmap.jpg",
+          "packKey": "catalog/seatmaps/actormusician-seatmap.jpg",
           "sourceUrl": "http://www.uniplex.co.kr/green.php",
           "sourceLabel": "NOL 유니플렉스 공식 홈페이지 · Theater GREEN(3관) 좌석배치",
           "note": "NOL 유니플렉스 3관(200석, 단층 2~14열). 공연별 등급 구분 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도 사용."
@@ -216012,7 +216012,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/karamazov-seatmap.jpg",
+          "packKey": "catalog/seatmaps/karamazov-seatmap.jpg",
           "sourceUrl": "https://x.com/orchardmusical/status/2040248313438711907",
           "sourceLabel": "오차드뮤지컬컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-04-04)",
           "note": "NOL 씨어터 대학로 우리투자증권홀. 1F·2F 구역별 등급 좌석배치도."
@@ -217897,7 +217897,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 시야제한석 · 판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/sidereus-grade.jpg",
+          "packKey": "catalog/seatmaps/sidereus-grade.jpg",
           "sourceUrl": "https://x.com/companyrang/status/2048629039112585712",
           "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2026-04-27)",
           "note": "플러스씨어터. 1층·2층 등급별 좌석배치도. 시야제한석·판매보류석·휠체어석 표시."
@@ -217908,7 +217908,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 예스24티켓",
           "grades": "판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/sidereus-vendor.jpg",
+          "packKey": "catalog/seatmaps/sidereus-vendor.jpg",
           "sourceUrl": "https://x.com/companyrang/status/2048629039112585712",
           "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2026-04-27)",
           "note": "플러스씨어터. 1층·2층 예매처(NOL티켓/예스24티켓)별 좌석 구분."
@@ -220312,7 +220312,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · OP구역",
-          "src": "./catalog/seatmaps/thedays-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/thedays-seat-1f.jpg",
           "sourceUrl": "http://www.d3art.co.kr/oart/OAFRDcube.droafr?goTo=acting2",
           "sourceLabel": "디큐브 링크아트센터 공식 홈페이지 · 좌석배치도",
           "note": "디큐브씨어터 1층 A~C구역·OP구역, 1~20열. 공연장 공식 시설 좌석배치도(등급 표시 없음)."
@@ -220323,7 +220323,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "2층 A~C구역",
-          "src": "./catalog/seatmaps/thedays-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/thedays-seat-2f.jpg",
           "sourceUrl": "http://www.d3art.co.kr/oart/OAFRDcube.droafr?goTo=acting2",
           "sourceLabel": "디큐브 링크아트센터 공식 홈페이지 · 좌석배치도",
           "note": "디큐브씨어터 2층 A~C구역, 1~12열."
@@ -221481,7 +221481,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · B석 · 휠체어R석 · 휠체어A석",
-          "src": "./catalog/seatmaps/beethoven-grade.jpg",
+          "packKey": "catalog/seatmaps/beethoven-grade.jpg",
           "sourceUrl": "https://x.com/emk_musical/status/2066702483213386135",
           "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 3차 티켓 오픈 캐스팅 스케줄·좌석배치도 (2026-06-16)",
           "note": "세종문화회관 대극장. 1F·2F·3F 구역별 등급 좌석배치도."
@@ -223251,7 +223251,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/madhatter-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/madhatter-vendor-grade.jpg",
           "sourceUrl": "https://x.com/HONGcompany/status/2059491397892448670",
           "sourceLabel": "홍컴퍼니 공식 X · 좌석배치도 안내 (재공지) (2026-05-27)",
           "note": "티오엠씨어터 1관(TOM 1관). A~R열 3블록. 예매처(NOL티켓/티켓링크)와 등급(R·S석)을 함께 구분, 휠체어석(보라)·판매보류석(회색) 표시. 기존 좌석배치도 오류를 바로잡아 재공지한 최종본입니다."
@@ -224792,7 +224792,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "",
-          "src": "./catalog/seatmaps/parkyeol-seatmap.jpg",
+          "packKey": "catalog/seatmaps/parkyeol-seatmap.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/2051165060261974056",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 안내 (2026-05-04)",
           "note": "링크아트센터드림 드림4관. 1층 A~K열(좌·중앙·우 블록) 예매처별 좌석 구분, 등급 표시 없음."
@@ -226120,7 +226120,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · OP석 (D·E·F구역) · 휠체어석 2석",
-          "src": "./catalog/seatmaps/piedpiper-seatmap.jpg",
+          "packKey": "catalog/seatmaps/piedpiper-seatmap.jpg",
           "sourceUrl": "https://x.com/jd_theater/status/2047103161559633947",
           "sourceLabel": "국립정동극장 공식 X · 1st TICKET OPEN (2026-04-23)",
           "note": "국립정동극장. A·B·C구역 1~6열과 D·E·F구역(OP석). 1층 좌우 끝에 휠체어석 2석(클립서비스 전화예매). 국립정동극장 홈페이지와 NOL티켓 예매 좌석이 연동되며, OP석(D·E·F) 전석 및 A열 1~7번·B열 1~8번·C열 1~7번은 무대보다 낮아 좌석 간 단차가 없습니다."
@@ -228178,7 +228178,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · 티켓링크",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/unchain-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/unchain-vendor-grade.jpg",
           "sourceUrl": "https://x.com/kontentz/status/2051851948853444775",
           "sourceLabel": "콘텐츠플래닝 공식 X · 1st TICKET OPEN 공연 개요 & 좌석 배치도 (2026-05-06)",
           "note": "예스24 스테이지 2관. 1층 A~L열·2층 M~O열, 예매처(예스24티켓/티켓링크)·등급(R석/S석)별 좌석 구분, 판매보류석(회색) 표시. 판매보류석은 추후 무대 상황에 따라 오픈·추가될 수 있습니다."
@@ -229831,7 +229831,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 사석",
-          "src": "./catalog/seatmaps/blackmary-grade.jpg",
+          "packKey": "catalog/seatmaps/blackmary-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2049353238881939752",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2026-04-29)",
           "note": "링크아트센터 벅스홀. A~O열(1층), 3개 블록. 일부 회차·좌석은 협의에 따라 판매되지 않을 수 있음."
@@ -229842,7 +229842,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓 · 쇼노트",
           "grades": "휠체어석",
-          "src": "./catalog/seatmaps/blackmary-vendor.jpg",
+          "packKey": "catalog/seatmaps/blackmary-vendor.jpg",
           "sourceUrl": "https://x.com/shownote/status/2049353238881939752",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2026-04-29)",
           "note": "링크아트센터 벅스홀. A~O열 예매처별 좌석 구분과 휠체어석 표시."
@@ -230954,7 +230954,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "1층 389석 (A~C구역) · 2층 231석 (D~F구역)",
-          "src": "./catalog/seatmaps/fleabag-seatmap.jpg",
+          "packKey": "catalog/seatmaps/fleabag-seatmap.jpg",
           "sourceUrl": "https://www.doosanartcenter.com/ko/performance/1694",
           "sourceLabel": "두산아트센터 공식 홈페이지 · 좌석배치도 (연강홀)",
           "note": "두산아트센터 연강홀(1층 389석·2층 231석). 공식 공연 페이지의 좌석배치도 버튼(PERF_SEAT_MAP_YONKANG)으로 제공되는 공연장 도면입니다. 공연별 등급 좌석배치도는 공식 X·NOL티켓 상품 상세에 게시되지 않았습니다."
@@ -233240,7 +233240,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · NOL티켓",
           "grades": "OP석 · VIP석 · R석 · S석 · 휠체어석 · 미판매석",
-          "src": "./catalog/seatmaps/paganini-grade.jpg",
+          "packKey": "catalog/seatmaps/paganini-grade.jpg",
           "sourceUrl": "https://x.com/HJCULTURE/status/2046380897495093272",
           "sourceLabel": "HJ컬쳐 공식 X · 프리뷰 티켓 오픈 안내 (2026-04-21)",
           "note": "홍익대 대학로 아트센터 대극장. OP구역(무대 앞 1~2열)과 1층 A·B·C구역 1~17열, 2층 1~11열. 예매처(예스24티켓/NOL티켓)와 등급(OP·VIP·R·S석)을 함께 색으로 구분하고, W1~W8은 휠체어석, 회색은 미판매석입니다."
@@ -233251,7 +233251,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓",
           "grades": "OP석 · VIP석 · R석 · S석 (선예매)",
-          "src": "./catalog/seatmaps/paganini-presale.jpg",
+          "packKey": "catalog/seatmaps/paganini-presale.jpg",
           "sourceUrl": "https://x.com/HJCULTURE/status/2046380897495093272",
           "sourceLabel": "HJ컬쳐 공식 X · 프리뷰 티켓 오픈 안내 (2026-04-21)",
           "note": "홍익대 대학로 아트센터 대극장. 예스24티켓 단독 선예매 좌석으로, 등급별 좌석을 선예매(진한 색)와 일반예매(연한 색)로 나눠 표시했습니다. 선예매 기간이 끝나면 남은 좌석은 모두 일반예매로 전환됩니다."
@@ -235092,7 +235092,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · 티켓링크",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/brokeback-seatmap.jpg",
+          "packKey": "catalog/seatmaps/brokeback-seatmap.jpg",
           "sourceUrl": "https://x.com/newpro_BM/status/2055166418098978952",
           "sourceLabel": "음악극 브로크백 마운틴 공식 X · 1차 티켓 오픈 안내 (2026-05-15)",
           "note": "예스24아트원 1관. 예매처(예스24티켓/티켓링크)와 등급(R석/S석), 판매보류석 색 구분."
@@ -237068,7 +237068,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/jonguigiwon-grade.jpg",
+          "packKey": "catalog/seatmaps/jonguigiwon-grade.jpg",
           "sourceUrl": "https://x.com/beautifulway21/status/2051852344112099810",
           "sourceLabel": "뷰티풀웨이 공식 X · 1차 티켓 오픈 안내 (2026-05-06)",
           "note": "동덕여자대학교 공연예술센터 코튼홀. 가열·나열·다열 3블록(가열 1~107번, 나열 1~187번, 다열 1~107번). 예매처(티켓링크/NOL티켓)와 등급(R석/S석)을 함께 색으로 구분."
@@ -238806,7 +238806,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/haemongga-grade.jpg",
+          "packKey": "catalog/seatmaps/haemongga-grade.jpg",
           "sourceUrl": "https://x.com/ninestory9/status/2056601558696251841",
           "sourceLabel": "나인스토리 공식 X · 좌석배치도 안내 (2026-05-19)",
           "note": "예스24 스테이지 1관. 1층 A~N열, 2층 O~T열 모두 좌·중앙·우 3블록. R석(앞쪽)·S석(중간)·A석(뒤쪽) 구분입니다."
@@ -238817,7 +238817,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 예스24티켓",
           "grades": "NOL티켓 R/S/A석 · 예스24 R/S/A석",
-          "src": "./catalog/seatmaps/haemongga-vendor.jpg",
+          "packKey": "catalog/seatmaps/haemongga-vendor.jpg",
           "sourceUrl": "https://x.com/ninestory9/status/2056601558696251841",
           "sourceLabel": "나인스토리 공식 X · 좌석배치도 안내 (2026-05-19)",
           "note": "예스24 스테이지 1관. 예매처(NOL티켓/예스24티켓)와 등급(R·S·A석)을 함께 색으로 구분했습니다."
@@ -240594,7 +240594,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/stravinsky-grade.jpg",
+          "packKey": "catalog/seatmaps/stravinsky-grade.jpg",
           "sourceUrl": "https://x.com/showplay/status/2072908248219553971",
           "sourceLabel": "쇼플레이 공식 X · 3차 티켓 오픈 (2026-07-03)",
           "note": "예스24아트원 2관. 1층 가~J열, 2층 K~M열, CONTROL BOOTH. *해당 좌석 배치는 현장 상황에 따라 예고 없이 변동될 수 있습니다."
@@ -240605,7 +240605,7 @@
           "kind": "vendor",
           "vendor": "YES24티켓 · NOL티켓",
           "grades": "판매보류석",
-          "src": "./catalog/seatmaps/stravinsky-vendor.jpg",
+          "packKey": "catalog/seatmaps/stravinsky-vendor.jpg",
           "sourceUrl": "https://x.com/showplay/status/2072908248219553971",
           "sourceLabel": "쇼플레이 공식 X · 3차 티켓 오픈 (2026-07-03)",
           "note": "예스24아트원 2관. 1층·2층 예매처(YES24티켓/NOL티켓)별 좌석 구분과 판매보류석 표시."
@@ -244301,7 +244301,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP석 · VIP석 · R석 · S석 · A석 · 사석 · 휠체어석",
-          "src": "./catalog/seatmaps/dracula-grade.jpg",
+          "packKey": "catalog/seatmaps/dracula-grade.jpg",
           "sourceUrl": "https://x.com/od_musical/status/2052252118812438983",
           "sourceLabel": "오디컴퍼니 공식 X · 1ST TICKET OPEN 좌석배치도 (2026-05-07)",
           "note": "LG아트센터 서울 LG SIGNATURE 홀. 1F~3F 등급별 좌석배치도. 일부 좌석은 판매 보류되며 무대 상황에 따라 추후 오픈될 예정."
@@ -244312,7 +244312,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓/LG아트센터 서울",
           "grades": "",
-          "src": "./catalog/seatmaps/dracula-vendor.jpg",
+          "packKey": "catalog/seatmaps/dracula-vendor.jpg",
           "sourceUrl": "https://x.com/od_musical/status/2052252118812438983",
           "sourceLabel": "오디컴퍼니 공식 X · 1ST TICKET OPEN 좌석배치도 (2026-05-07)",
           "note": "LG아트센터 서울 LG SIGNATURE 홀. 1F~3F 예매처별 좌석 구분. 일부 좌석 판매 보류."
@@ -245154,7 +245154,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 판매보류석",
-          "src": "./catalog/seatmaps/badmagnet-grade.jpg",
+          "packKey": "catalog/seatmaps/badmagnet-grade.jpg",
           "sourceUrl": "https://x.com/nallo_better/status/2064588373491392599",
           "sourceLabel": "극단 날로 공식 X · 1차 티켓 오픈 안내 (2026-06-10)",
           "note": "나인진홀 2관. A~J열, 전석 동일가이며 판매보류석(회색)은 추후 오픈될 수 있습니다."
@@ -245848,7 +245848,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 시야제한석(미판매석)",
-          "src": "./catalog/seatmaps/shook-grade.jpg",
+          "packKey": "catalog/seatmaps/shook-grade.jpg",
           "sourceUrl": "https://x.com/ARRi_theatre/status/2069669464342458740",
           "sourceLabel": "극단 아리 공식 X · 좌석배치도 (재공지) (2026-06-24)",
           "note": "대학로 업스테이지. A~F열 3블록. R석(앞쪽)·S석(뒤쪽), 회색은 시야제한석(미판매석)입니다. 기존 좌석배치도의 통로·미판매석 표기 오류를 바로잡아 재공지한 최종본입니다."
@@ -248723,7 +248723,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매석 · 판매보류석",
-          "src": "./catalog/seatmaps/cheongsaechi-grade.jpg",
+          "packKey": "catalog/seatmaps/cheongsaechi-grade.jpg",
           "sourceUrl": "https://x.com/nepcontents/status/2060936054170173825",
           "sourceLabel": "네버엔딩플레이 공식 X · 프리뷰 티켓 오픈 안내 (2026-05-31)",
           "note": "et theatre 1(구. 눈빛극장). A~J열 2블록. 판매보류석(회색)은 추후 오픈될 수 있습니다."
@@ -249605,7 +249605,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/gallmae-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/gallmae-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -249616,7 +249616,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/gallmae-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/gallmae-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -249627,7 +249627,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/gallmae-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/gallmae-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -250787,7 +250787,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매석 · 미판매석",
-          "src": "./catalog/seatmaps/ilhotunnel-grade.jpg",
+          "packKey": "catalog/seatmaps/ilhotunnel-grade.jpg",
           "sourceUrl": "https://x.com/DoodoongProject/status/2080541646429843896",
           "sourceLabel": "두둥프로젝트 공식 X · 좌석배치도 변경 안내 (2026-07-24)",
           "note": "신촌 극장 PLOT. A·B·C 3구역, 판매석(녹색)·미판매석(회색). 무대 설치 후 판매보류석 중 일부가 최종 제외되어 변경된 좌석배치도이며 입장 게이트 위치도 변경되었습니다."
@@ -253402,7 +253402,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (1~9열)",
-          "src": "./catalog/seatmaps/collarbone-grade.jpg",
+          "packKey": "catalog/seatmaps/collarbone-grade.jpg",
           "sourceUrl": "https://x.com/tank_of_fire/status/2069298953724875175",
           "sourceLabel": "극단 불의전차 공식 X · 1차 티켓 예매 안내 (2026-06-23)",
           "note": "예그린씨어터. 1~7열 2블록(1~11번/1~10번), 8~9열."
@@ -254086,7 +254086,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "가·나·다구역 · 휠체어석",
-          "src": "./catalog/seatmaps/gorae-seatmap.jpg",
+          "packKey": "catalog/seatmaps/gorae-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26009638",
           "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 이미지",
           "note": "KT&G 상상마당 대치아트홀. 가·나·다 3구역 1~13열, 좌석 등급 색 구분과 휠체어석 포함. NOL 상세의 공연 안내 이미지에서 좌석배치도 부분만 잘라 저장."
@@ -256759,7 +256759,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/playwithhamlet-grade.jpg",
+          "packKey": "catalog/seatmaps/playwithhamlet-grade.jpg",
           "sourceUrl": "https://x.com/tcSanwoollim/status/2074671141999009846",
           "sourceLabel": "극단 소극장 산울림 공식 X · 티켓 오픈 안내 (2026-07-08)",
           "note": "소극장 산울림. 반원형 무대를 둘러싼 A~D열(무대 앞 좌·중앙·우 블록)과 왼쪽 뒤 E열 3석 구조입니다. 등급 구분 없는 단일 색상 좌석배치도입니다."
@@ -261118,7 +261118,7 @@
           "kind": "grade",
           "vendor": "국립극장",
           "grades": "좌석 등급 구분 없음 (달오름극장 좌석배치도)",
-          "src": "./catalog/seatmaps/galmaegi-dal-seatmap.png",
+          "packKey": "catalog/seatmaps/galmaegi-dal-seatmap.png",
           "sourceUrl": "https://www.ntok.go.kr/ntok/cm/cntnts/cntntsView.do?mi=21235&cntntsId=2547",
           "sourceLabel": "국립극장 공식 홈페이지 · 달오름극장 좌석배치도",
           "note": "국립극장 달오름극장. 1층 좌·중앙·우 3블록(가운데 A~M열, 좌우 A~L열), 2층 A~F열과 좌우 측면석(1~10). 1층 350석·2층 162석 총 512석(휠체어석 6석 포함). 좌석 등급 색상 구분은 없습니다."
@@ -266381,7 +266381,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "A~F구역 · 휠체어석 2석",
-          "src": "./catalog/seatmaps/cheongsachorong-seatmap.jpg",
+          "packKey": "catalog/seatmaps/cheongsachorong-seatmap.jpg",
           "sourceUrl": "https://www.jeongdong.or.kr/portal/main/contents.do?menuNo=200011",
           "sourceLabel": "국립정동극장 공식 홈페이지 · 공간 소개",
           "note": "국립정동극장. A~F구역(A·B·C구역 1~13열, D·E·F구역 1~3열), B구역 뒤편 휠체어석 2석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용."
@@ -270418,7 +270418,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 장애인 선예매석 · 미판매석",
-          "src": "./catalog/seatmaps/ongong-seatmap.jpg",
+          "packKey": "catalog/seatmaps/ongong-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26010000",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석 운영 안내",
           "note": "국립극장 달오름극장 1~2층 좌석배치도(A~M열 / A~F열). 일부 좌석 사전 마감 가능."
@@ -270997,7 +270997,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/yeonghaenggi-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/yeonghaenggi-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 역행기 공연 페이지의 좌석배치도 팝업과 같은 도면."
@@ -271008,7 +271008,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/yeonghaenggi-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/yeonghaenggi-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 역행기 공연 페이지의 좌석배치도 팝업과 같은 도면."
@@ -271019,7 +271019,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/yeonghaenggi-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/yeonghaenggi-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 역행기 공연 페이지의 좌석배치도 팝업과 같은 도면."
@@ -273092,7 +273092,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 1석",
-          "src": "./catalog/seatmaps/gocheoseo-seatmap.jpg",
+          "packKey": "catalog/seatmaps/gocheoseo-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
           "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
           "note": "고쳐서 나가는 곳 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
@@ -280081,7 +280081,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/oedipus-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/oedipus-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -280092,7 +280092,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/oedipus-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/oedipus-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -280103,7 +280103,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/oedipus-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/oedipus-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -291135,7 +291135,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "A~G구역 627석 · 휠체어석 6석 (전석 40,000원)",
-          "src": "./catalog/seatmaps/moonlight-seatmap.jpg",
+          "packKey": "catalog/seatmaps/moonlight-seatmap.jpg",
           "sourceUrl": "https://www.ntok.go.kr/ntok/cm/cntnts/cntntsView.do?cntntsId=2540&mi=21228",
           "sourceLabel": "국립극장 공식 홈페이지 · 하늘극장 좌석배치도 PDF",
           "note": "국립극장 하늘극장(627석, 휠체어석 6석 포함). 원형 무대를 둘러싼 1층 A~G구역 객석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용했습니다."
@@ -295880,7 +295880,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어석 · 사석",
-          "src": "./catalog/seatmaps/deathnote-grade.jpg",
+          "packKey": "catalog/seatmaps/deathnote-grade.jpg",
           "sourceUrl": "https://x.com/od_musical/status/1960145243401261319",
           "sourceLabel": "오디컴퍼니 공식 X · PREVIEW/1ST TICKET OPEN 좌석배치도 (2025-08-26)",
           "note": "디큐브 링크아트센터. A~C구역 1층 1~20열·2층 1~12열. 일부 좌석 판매보류 후 추가 오픈 가능."
@@ -295891,7 +295891,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "휠체어석 · 사석 포함",
-          "src": "./catalog/seatmaps/deathnote-vendor.jpg",
+          "packKey": "catalog/seatmaps/deathnote-vendor.jpg",
           "sourceUrl": "https://x.com/od_musical/status/1960145243401261319",
           "sourceLabel": "오디컴퍼니 공식 X · PREVIEW/1ST TICKET OPEN 좌석배치도 (2025-08-26)",
           "note": "디큐브 링크아트센터. 예매처별 좌석 구분(NOL티켓·티켓링크)."
@@ -297867,7 +297867,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "티켓링크 · NOL티켓 · 판매보류석",
-          "src": "./catalog/seatmaps/ayeogo-vendor.jpg",
+          "packKey": "catalog/seatmaps/ayeogo-vendor.jpg",
           "sourceUrl": "https://x.com/HONGcompany/status/1998996742872961233",
           "sourceLabel": "홍컴퍼니 공식 X · 1차 티켓 오픈 안내 (2025-12-11)",
           "note": "링크아트센터드림 드림2관. A~L열 3블록. 예매처(티켓링크/NOL티켓)별 판매 좌석 구분, 회색은 판매보류석으로 추후 오픈될 수 있습니다."
@@ -300161,7 +300161,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP · R석 · S석 · A석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/secretly-grade.jpg",
+          "packKey": "catalog/seatmaps/secretly-grade.jpg",
           "sourceUrl": "https://x.com/joodacul/status/1999431046572703921",
           "sourceLabel": "제작사 주다컬쳐 공식 X · 할인율 및 좌석배치도 안내 (2025-12-12)",
           "note": "NOL 씨어터 대학로 우리카드홀. 1F 1~19열·2F 1~10열, VIP·R석·S석·A석·휠체어석·판매보류석 표시. 1차 티켓 오픈 전 변경 사항을 반영해 재안내된 좌석배치도."
@@ -301350,7 +301350,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매보류석",
-          "src": "./catalog/seatmaps/stone-grade.jpg",
+          "packKey": "catalog/seatmaps/stone-grade.jpg",
           "sourceUrl": "https://x.com/MJ_Starfish/status/2010939872958431674",
           "sourceLabel": "엠제이스타피시 공식 X · PREVIEW TICKET OPEN (2026-01-13)",
           "note": "예그린씨어터. A·B구역 1~8열(1~11번/1~10번), 9~10열. 판매보류석 표시."
@@ -304170,7 +304170,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "R석 · S석 · 휠체어석 · 사석",
-          "src": "./catalog/seatmaps/ppangya-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/ppangya-vendor-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2010970348351865274",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓오픈 안내 (2026-01-13)",
           "note": "두산아트센터 연강홀. 3블록, 예매처(NOL티켓/티켓링크)·등급(R석/S석)별 좌석 구분, 휠체어석·사석 표시."
@@ -305691,7 +305691,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "미판매석 포함",
-          "src": "./catalog/seatmaps/geulja-vendor.jpg",
+          "packKey": "catalog/seatmaps/geulja-vendor.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/2018565899205439589",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓오픈 (2026-02-03)",
           "note": "링크아트센터드림 4관. A~L열, 예매처별 좌석 구분·미판매석. 일부 좌석 리허설 후 추가 오픈 가능."
@@ -307565,7 +307565,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/frenchvault-seatmap.jpg",
+          "packKey": "catalog/seatmaps/frenchvault-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26000405",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 안내",
           "note": "NOL 서경스퀘어 스콘1관. 1층 B구역 0열·1열은 단차 없음, 1층 A구역 6열 2~4번은 앞쪽 난간 있음."
@@ -309142,7 +309142,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/littlehoops-grade.jpg",
+          "packKey": "catalog/seatmaps/littlehoops-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2015968142611366171",
           "sourceLabel": "쇼노트 공식 X · 프리뷰&1차 티켓 오픈 안내 (2026-01-27)",
           "note": "플러스씨어터(구. 컬처스페이스 엔유). A~O열(R석)·P~T열(S석), 좌·중앙·우 3블록, M~O열 중앙 CONTROL BOOTH."
@@ -309153,7 +309153,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · NOL티켓",
           "grades": "예스24티켓 · NOL티켓",
-          "src": "./catalog/seatmaps/littlehoops-vendor.jpg",
+          "packKey": "catalog/seatmaps/littlehoops-vendor.jpg",
           "sourceUrl": "https://x.com/shownote/status/2015968142611366171",
           "sourceLabel": "쇼노트 공식 X · 프리뷰&1차 티켓 오픈 안내 (2026-01-27)",
           "note": "플러스씨어터. A~T열 3블록, 예매처(예스24티켓/NOL티켓)별 판매 좌석 구분."
@@ -310958,7 +310958,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 보유석 · 사석",
-          "src": "./catalog/seatmaps/punk-grade.jpg",
+          "packKey": "catalog/seatmaps/punk-grade.jpg",
           "sourceUrl": "https://x.com/sum_navi/status/2019690400752234687",
           "sourceLabel": "섬으로간나비 공식 X · 프리뷰 할인 및 좌석배치도 안내 (2026-02-06)",
           "note": "대학로 자유극장. A~L열 3블록. R석(앞쪽)·S석(뒤쪽), 보유석(하늘색, I열 일부)과 사석(회색)이 별도로 표시되어 있습니다."
@@ -310969,7 +310969,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "티켓링크 R/S석 · 예스24 R/S석 · 사석",
-          "src": "./catalog/seatmaps/punk-vendor.jpg",
+          "packKey": "catalog/seatmaps/punk-vendor.jpg",
           "sourceUrl": "https://x.com/sum_navi/status/2019690400752234687",
           "sourceLabel": "섬으로간나비 공식 X · 프리뷰 할인 및 좌석배치도 안내 (2026-02-06)",
           "note": "대학로 자유극장. 예매처(티켓링크/예스24티켓)별 판매 좌석 구분."
@@ -312852,7 +312852,7 @@
           "kind": "vendor-grade",
           "vendor": "티켓링크 · 예스24티켓",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/beastie-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/beastie-vendor-grade.jpg",
           "sourceUrl": "https://x.com/NeoBeastieBoys/status/2018587710353768869",
           "sourceLabel": "뮤지컬 비스티 공식 X · 1차 티켓오픈 안내 (2026-02-03)",
           "note": "링크아트센터 벅스홀. A~O열 3블록, 예매처(티켓링크/예스24티켓)·등급(R석/S석)별 좌석 구분."
@@ -314281,7 +314281,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 추가판매석",
-          "src": "./catalog/seatmaps/inhwa-grade.jpg",
+          "packKey": "catalog/seatmaps/inhwa-grade.jpg",
           "sourceUrl": "https://x.com/nepcontents/status/2034088767569662031",
           "sourceLabel": "네버엔딩플레이 공식 X · 2차 티켓 오픈 안내 (2026-03-18)",
           "note": "홍익대 대학로 아트센터 소극장. A·C구역(1~11열)과 B구역, R석(흰색)·S석(회색)·추가판매석(노랑) 표시. 추가 오픈 좌석은 2차 오픈 시부터 웹·앱 예매가 가능하고 프리뷰·1차 오픈 기간에는 현장에서 구매할 수 있습니다."
@@ -316926,7 +316926,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP석 · VIP석 · R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/fanletter-grade.jpg",
+          "packKey": "catalog/seatmaps/fanletter-grade.jpg",
           "sourceUrl": "https://x.com/livecorp2011/status/2016738075020284029",
           "sourceLabel": "라이브㈜ 공식 X · 앵콜 1차 티켓오픈 공지 (2026-01-29)",
           "note": "홍익대 대학로 아트센터 대극장. OP구역 1~2열, 1층 A·B·C구역 1~17열, 2층 1~11열. W1~W8은 휠체어석, 회색은 판매보류석입니다."
@@ -316937,7 +316937,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · YES24티켓 · 티켓링크",
           "grades": "NOL티켓 · YES24티켓 · 티켓링크",
-          "src": "./catalog/seatmaps/fanletter-vendor.jpg",
+          "packKey": "catalog/seatmaps/fanletter-vendor.jpg",
           "sourceUrl": "https://x.com/livecorp2011/status/2016738075020284029",
           "sourceLabel": "라이브㈜ 공식 X · 앵콜 1차 티켓오픈 공지 (2026-01-29)",
           "note": "홍익대 대학로 아트센터 대극장. 예매처(NOL티켓/YES24티켓/티켓링크)별 판매 좌석 구분."
@@ -320130,7 +320130,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · 티켓링크",
           "grades": "R석 · S석 · A석 · 판매보류석 · 미판매석",
-          "src": "./catalog/seatmaps/historyboys-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/historyboys-vendor-grade.jpg",
           "sourceUrl": "https://x.com/playhistoryboys/status/2029059263067504809",
           "sourceLabel": "연극 히스토리보이즈 공식 X · 2차 티켓오픈 안내 (2026-03-04)",
           "note": "링크아트센터 페이코홀. A~S열 3블록. 예매처(예스24/티켓링크)와 등급(R·S·A석)을 함께 구분. 노란색 R·S석 판매보류석과 회색 미판매석, B열 1번 옆 휠체어석 표시."
@@ -321539,7 +321539,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/aprilfools-grade.jpg",
+          "packKey": "catalog/seatmaps/aprilfools-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2018912400213451152",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2026-02-04)",
           "note": "예스24 스테이지 2관. 1층 A~L열 / 2층 M~O열. 일부 좌석 판매보류."
@@ -321550,7 +321550,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · NOL티켓 · 쇼노트",
           "grades": "판매보류석 포함",
-          "src": "./catalog/seatmaps/aprilfools-vendor.jpg",
+          "packKey": "catalog/seatmaps/aprilfools-vendor.jpg",
           "sourceUrl": "https://x.com/shownote/status/2018912400213451152",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2026-02-04)",
           "note": "예스24 스테이지 2관. 예매처별 좌석 구분."
@@ -322607,7 +322607,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "A석 60,000원 · B석 50,000원",
-          "src": "./catalog/seatmaps/jongeon-grade.jpg",
+          "packKey": "catalog/seatmaps/jongeon-grade.jpg",
           "sourceUrl": "https://x.com/tank_of_fire/status/2024666621563035684",
           "sourceLabel": "극단 불의전차 공식 X · TICKET OPEN & INFORMATION 공개 (2026-02-20)",
           "note": "소극장 산울림. 스테이지 앞 A석, 둘레 B석. A석·B석 등급별 좌석 운영 안내."
@@ -324390,7 +324390,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 단독",
           "grades": "선예매석 · 일반석 · 미판매석",
-          "src": "./catalog/seatmaps/unbenannt-presale.jpg",
+          "packKey": "catalog/seatmaps/unbenannt-presale.jpg",
           "sourceUrl": "https://x.com/HJCULTURE/status/2024783037544948142",
           "sourceLabel": "HJ컬쳐 공식 X · 프리뷰 티켓 오픈 안내 (2026-02-20)",
           "note": "예스24 스테이지 3관. 1~14열. 선예매는 YES24에서만 가능하며, 선예매 기간이 끝난 뒤 남은 좌석은 모두 일반예매 좌석으로 전환됩니다. 미판매석(회색)은 추후 오픈될 수 있습니다."
@@ -324401,7 +324401,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · NOL티켓",
           "grades": "예스24티켓 · NOL티켓 · 미판매석",
-          "src": "./catalog/seatmaps/unbenannt-vendor.jpg",
+          "packKey": "catalog/seatmaps/unbenannt-vendor.jpg",
           "sourceUrl": "https://x.com/HJCULTURE/status/2024783037544948142",
           "sourceLabel": "HJ컬쳐 공식 X · 프리뷰 티켓 오픈 안내 (2026-02-20)",
           "note": "예스24 스테이지 3관. 1~14열, 일반예매 기준 예매처(YES24/NOL티켓)별 좌석 구분, 미판매석(회색) 표시."
@@ -327096,7 +327096,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/diaghilev-grade.jpg",
+          "packKey": "catalog/seatmaps/diaghilev-grade.jpg",
           "sourceUrl": "https://x.com/showplay/status/2015955791371792428",
           "sourceLabel": "쇼플레이 공식 X · 1차 티켓 오픈 안내 (2026-01-27)",
           "note": "예스24아트원 1관. 1층 A~M열·2층 N~R열, 중앙 CONTROL BOOTH."
@@ -327107,7 +327107,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · YES24티켓",
           "grades": "",
-          "src": "./catalog/seatmaps/diaghilev-vendor.jpg",
+          "packKey": "catalog/seatmaps/diaghilev-vendor.jpg",
           "sourceUrl": "https://x.com/showplay/status/2015955791371792428",
           "sourceLabel": "쇼플레이 공식 X · 1차 티켓 오픈 안내 (2026-01-27)",
           "note": "예스24아트원 1관. 1층 A~M열·2층 N~R열 예매처별 좌석 구분."
@@ -328827,7 +328827,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · 티켓링크 · NOL티켓",
           "grades": "R석 · S석 · 휠체어석",
-          "src": "./catalog/seatmaps/art-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/art-vendor-grade.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/2026884933793550387",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓 오픈 안내 (2026-02-26)",
           "note": "예스24스테이지 1관. 1층 A~N열·2층 O~T열, 예매처(예스24티켓/티켓링크/NOL티켓)·등급(R석/S석)별 좌석 구분, 휠체어석 표시."
@@ -330991,7 +330991,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "NOL티켓 · 티켓링크 · 판매보류석",
-          "src": "./catalog/seatmaps/hague-vendor.jpg",
+          "packKey": "catalog/seatmaps/hague-vendor.jpg",
           "sourceUrl": "https://x.com/gleam__company/status/2022175094488150231",
           "sourceLabel": "글림아티스트 공식 X · 좌석 배치도 안내 (2026-02-13)",
           "note": "NOL 유니플렉스 1관. 1·2층 좌·중앙·우 3블록, Gate1~4와 휠체어석 표시. 예매처(NOL티켓/티켓링크)별 판매 좌석 구분, 회색은 판매보류석입니다."
@@ -331002,7 +331002,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 판매보류석",
-          "src": "./catalog/seatmaps/hague-grade.jpg",
+          "packKey": "catalog/seatmaps/hague-grade.jpg",
           "sourceUrl": "https://x.com/gleam__company/status/2022175094488150231",
           "sourceLabel": "글림아티스트 공식 X · 좌석 배치도 안내 (2026-02-13)",
           "note": "NOL 유니플렉스 1관. 1층 R석, 2층 S석·A석, 회색은 판매보류석입니다. 판매보류석은 추후 무대 상황에 따라 오픈 및 추가될 수 있습니다."
@@ -332921,7 +332921,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/mouthpiece-seatmap.jpg",
+          "packKey": "catalog/seatmaps/mouthpiece-seatmap.jpg",
           "sourceUrl": "https://yes24stage.com/libs/file/YES24_ARTONE_2%EA%B4%80_%EC%A2%8C%EC%84%9D%EB%B0%B0%EC%B9%98%EB%8F%84.pdf?ver250814",
           "sourceLabel": "예스24아트원 공식 홈페이지 · 2관 좌석배치도 (2025-08판)",
           "note": "예스24아트원 2관. 1층 A~J열 188석 + 2층 K~M열 62석 = 250석, I·J열 중앙 CONTROL BOOTH. 공연별 등급 구분 좌석배치도가 공식 X·예매처 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용(공식 PDF를 이미지로 변환)."
@@ -335315,7 +335315,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (등급 구분 없음) · 판매보류석",
-          "src": "./catalog/seatmaps/herzklang-grade.jpg",
+          "packKey": "catalog/seatmaps/herzklang-grade.jpg",
           "sourceUrl": "https://x.com/mbz_company/status/2026205858036875493",
           "sourceLabel": "엠비제트컴퍼니 공식 X · 1차 티켓오픈 안내 (2026-02-24)",
           "note": "링크아트센터드림 드림3관. A1~L8 표기 열, A~D·E~K·L 3블록. 회색 판매보류석은 추후 무대 상황에 따라 오픈 및 추가될 수 있습니다."
@@ -336789,7 +336789,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/pen-grade.jpg",
+          "packKey": "catalog/seatmaps/pen-grade.jpg",
           "sourceUrl": "https://x.com/andyoucompany/status/2026522665411117065",
           "sourceLabel": "앤유컴퍼니 공식 X · 1차 티켓 오픈 안내 (2026-02-25)",
           "note": "SH아트홀. A~E구역 1층·2층. 판매보류석 포함."
@@ -337293,7 +337293,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석(구역별 좌석배치) · 시야제한석 · 휠체어석",
-          "src": "./catalog/seatmaps/jangryesik-seatmap.jpg",
+          "packKey": "catalog/seatmaps/jangryesik-seatmap.jpg",
           "sourceUrl": "https://www.lgart.com/product/performance/252958",
           "sourceLabel": "LG아트센터 공식 홈페이지 · 좌석배치도",
           "note": "LG아트센터 서울 U+ 스테이지. A~D구역 1층·2층 SEAT GUIDE."
@@ -337994,7 +337994,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어석",
-          "src": "./catalog/seatmaps/dreamroad-grade.jpg",
+          "packKey": "catalog/seatmaps/dreamroad-grade.jpg",
           "sourceUrl": "https://x.com/ACOMMUSICAL/status/2019622863259766798",
           "sourceLabel": "에이콤 공식 X · 샤롯데씨어터 1차 티켓 오픈 (2026-02-06)",
           "note": "샤롯데씨어터. 1층 A·B·C구역 1~20열, 2층 A·B·C구역 1~10열."
@@ -338005,7 +338005,7 @@
           "kind": "vendor",
           "vendor": "샤롯데씨어터 · NOL티켓(인터파크) · 샤롯데패키지",
           "grades": "VIP석 · R석 · 휠체어석",
-          "src": "./catalog/seatmaps/dreamroad-vendor.jpg",
+          "packKey": "catalog/seatmaps/dreamroad-vendor.jpg",
           "sourceUrl": "https://x.com/ACOMMUSICAL/status/2019622863259766798",
           "sourceLabel": "에이콤 공식 X · 샤롯데씨어터 1차 티켓 오픈 (2026-02-06)",
           "note": "샤롯데씨어터. 예매처별 좌석 구분(샤롯데씨어터/인터파크)과 샤롯데패키지 VIP·R석, 휠체어석 표시."
@@ -340840,7 +340840,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 신시컴퍼니",
           "grades": "휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/billy-vendor.jpg",
+          "packKey": "catalog/seatmaps/billy-vendor.jpg",
           "sourceUrl": "https://x.com/i_seensee/status/2016390787332722825",
           "sourceLabel": "신시컴퍼니 공식 X · 프리뷰 티켓 오픈 D-1 안내 (2026-01-28)",
           "note": "블루스퀘어 우리은행홀. 1층·2층·3층 예매처(NOL티켓/신시컴퍼니)별 좌석 구분, 휠체어석·판매보류석 표시. 판매보류석은 무대 상황에 따라 추후 오픈될 수 있으며 예매처별 배정은 변동될 수 있음."
@@ -341784,7 +341784,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/eomeoni-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/eomeoni-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -341795,7 +341795,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/eomeoni-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/eomeoni-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -341806,7 +341806,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/eomeoni-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/eomeoni-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -343447,7 +343447,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어R석 · 휠체어S석 · 판매보류석 · 충무 선예매",
-          "src": "./catalog/seatmaps/swingdays-grade.jpg",
+          "packKey": "catalog/seatmaps/swingdays-grade.jpg",
           "sourceUrl": "https://x.com/m_swingdays/status/2015655823725519030",
           "sourceLabel": "뮤지컬 스윙 데이즈 공식 X · 좌석배치도 안내 (2026-01-26)",
           "note": "충무아트센터 대극장. 1F·2F·3F A·B·C구역, 등급별 좌석배치도. 휠체어R석·휠체어S석, 판매보류석, 충무 선예매 좌석 별도 표시."
@@ -346240,7 +346240,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "비지정석 (1~7열 · 전석 동일가)",
-          "src": "./catalog/seatmaps/morelife-seatmap.jpg",
+          "packKey": "catalog/seatmaps/morelife-seatmap.jpg",
           "sourceUrl": "https://www.doosanartcenter.com/ko/performance/1680",
           "sourceLabel": "두산아트센터 공식 홈페이지 · 공연 안내",
           "note": "두산아트센터 Space111 비지정석. 무대 앞 1~7열 배치, 4~7열은 한글자막해설이 잘 보이는 자리. 공식 페이지 좌석배치도 버튼은 비활성(PERF_SEAT_MAP_NONE)이고 공연 안내 이미지로 제공."
@@ -349526,7 +349526,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · OP석 · S석 · A석 · 사석/휠체어석 · 휠체어석",
-          "src": "./catalog/seatmaps/seopyeonje-grade.jpg",
+          "packKey": "catalog/seatmaps/seopyeonje-grade.jpg",
           "sourceUrl": "https://x.com/page1company/status/2027247796584378791",
           "sourceLabel": "PAGE1 공식 X · 1차 티켓 오픈 좌석배치도 (2026-02-27)",
           "note": "광림아트센터 BBCH홀. 1층 A~P열·2층 A~P열. OP석은 출연자의 연기·무대연출을 정면에서 관람할 수 있는 좌석이며, 무대 및 연출에 따라 일부 판매되지 않을 수 있음."
@@ -349537,7 +349537,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · YES24티켓",
           "grades": "판매보류석",
-          "src": "./catalog/seatmaps/seopyeonje-vendor.jpg",
+          "packKey": "catalog/seatmaps/seopyeonje-vendor.jpg",
           "sourceUrl": "https://x.com/page1company/status/2027247796584378791",
           "sourceLabel": "PAGE1 공식 X · 1차 티켓 오픈 좌석배치도 (2026-02-27)",
           "note": "광림아트센터 BBCH홀. 1층·2층 예매처(NOL티켓/YES24티켓)별 좌석 구분."
@@ -351783,7 +351783,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 티켓링크",
           "grades": "NOL티켓 · 티켓링크 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sixpm-vendor.jpg",
+          "packKey": "catalog/seatmaps/sixpm-vendor.jpg",
           "sourceUrl": "https://x.com/welcomefunny_/status/2036669521407447146",
           "sourceLabel": "웰컴퍼니 공식 X · 프리뷰 & 1차 티켓 오픈 공지 (2026-03-25)",
           "note": "예그린씨어터. 1~8열 좌·우 블록(1~11번·1~10번), 9~10열 뒷줄. 예매처별로 NOL티켓·티켓링크 좌석이 나뉘며, 10열 8~10번은 미판매석입니다."
@@ -354639,7 +354639,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "R석 · 판매보류석",
-          "src": "./catalog/seatmaps/naibyeol-grade.jpg",
+          "packKey": "catalog/seatmaps/naibyeol-grade.jpg",
           "sourceUrl": "https://x.com/MUSEatOfficial/status/2041082248003473590",
           "sourceLabel": "MUSEat 공식 X · 프리뷰 티켓오픈 (2026-04-06)",
           "note": "대학로 스카이씨어터 2관. 1구역(중앙)·2구역(좌)·3구역(우), A~I열."
@@ -355530,7 +355530,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 휴대폰석 · 예술의전당 선예매 좌석 · 장애인석(휠체어)",
-          "src": "./catalog/seatmaps/navillera-grade.jpg",
+          "packKey": "catalog/seatmaps/navillera-grade.jpg",
           "sourceUrl": "https://x.com/seoulart/status/2034168688044347874",
           "sourceLabel": "서울예술단 공식 X · 캐스팅스케줄 & 공연정보 안내 (2026-03-18)",
           "note": "예술의전당 CJ 토월극장. 1층 A~M열·2층 A~J열·3층 A~H열, ORCHESTRA PIT 표시. 휴대폰석·예술의전당 선예매 좌석·장애인석 별도 표시."
@@ -358585,7 +358585,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매석/판매보류석",
-          "src": "./catalog/seatmaps/outcast-grade.jpg",
+          "packKey": "catalog/seatmaps/outcast-grade.jpg",
           "sourceUrl": "https://x.com/MJ_Starfish/status/2062459341576237512",
           "sourceLabel": "엠제이스타피시 공식 X · 4TH TICKET OPEN (2026-06-04)",
           "note": "링크아트센터드림 드림2관. A~L열 2블록, 판매석·판매보류석 표시. 2차 티켓 오픈(2026-05-12) 변경 안내로 판매보류석 일부가 판매석으로 전환됨."
@@ -362415,7 +362415,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 국립극장",
           "grades": "전석 동일가 · 휠체어석 · 미판매석",
-          "src": "./catalog/seatmaps/gasina-vendor.jpg",
+          "packKey": "catalog/seatmaps/gasina-vendor.jpg",
           "sourceUrl": "https://x.com/livecorp2011/status/2047178656582431053",
           "sourceLabel": "라이브(주) 공식 X · 2차 티켓 오픈 안내 (2026-04-23)",
           "note": "국립극장 하늘극장. A~G구역, 예매처(NOL티켓/국립극장)별 좌석 구분, 휠체어석(초록)·미판매석(회색) 표시."
@@ -363741,7 +363741,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어석 · 시야제한석",
-          "src": "./catalog/seatmaps/banya-seatmap.jpg",
+          "packKey": "catalog/seatmaps/banya-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/25016687",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 안내",
           "note": "국립극장 해오름극장 1~3층 좌석배치도(A~E구역, BOX석). NOL 상품 상세 이미지."
@@ -364304,7 +364304,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 20,000원 · 장애인석",
-          "src": "./catalog/seatmaps/sheepranch-seatmap.jpg",
+          "packKey": "catalog/seatmaps/sheepranch-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26006305",
           "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
           "note": "국립정동극장 세실. A열 1~64번, B열 1~106번, C열 1~64번, 장애인석 1석. 전석 20,000원."
@@ -366049,7 +366049,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 66,000원 · S석 44,000원",
-          "src": "./catalog/seatmaps/lungs-seatmap.jpg",
+          "packKey": "catalog/seatmaps/lungs-seatmap.jpg",
           "sourceUrl": "https://www.caci.or.kr/home/display/region/content/JSVFK1R4Z2RlMlFoWE1LZlM5U1VraU0rVkxwcGxJMnRNQkhpeUlTSng1Tzl5QT0=",
           "sourceLabel": "중구문화재단 충무아트센터 공식 홈페이지 · 중극장 블랙 좌석배치도 (2026-12-20 확인)",
           "note": "충무아트센터 중극장 블랙(332석, 원형 구조 객석). A·B·C 3구역(블록) 1~7열. 공연별 등급 구분 좌석배치도가 공식 X·예매처 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용."
@@ -367234,7 +367234,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 장애인 선예매석 · 미판매석",
-          "src": "./catalog/seatmaps/dangsin-seatmap.jpg",
+          "packKey": "catalog/seatmaps/dangsin-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/25016227",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석 운영 안내",
           "note": "국립극장 달오름극장 1~2층 좌석배치도(A~M열 / A~F열). 일부 좌석 사전 마감 가능."
@@ -370249,7 +370249,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "판매보류석",
-          "src": "./catalog/seatmaps/learsreverse-vendor.jpg",
+          "packKey": "catalog/seatmaps/learsreverse-vendor.jpg",
           "sourceUrl": "https://x.com/joodacul/status/2053777140534104094",
           "sourceLabel": "주다컬쳐 공식 X · 1차 티켓 오픈 안내 (2026-05-11)",
           "note": "대학로 자유극장. 1층 A~L열 3블록, 예매처별 좌석 구분과 판매보류석 표시."
@@ -375005,7 +375005,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 등급 운영 (1F·2F · OP석·BOX석 · 휠체어석 포함)",
-          "src": "./catalog/seatmaps/shingwa-seatmap.jpg",
+          "packKey": "catalog/seatmaps/shingwa-seatmap.jpg",
           "sourceUrl": "https://www.noltheater-daehakro.com/venue/facilities?tab=woori-card",
           "sourceLabel": "NOL 씨어터 대학로 공식 홈페이지 · 공연 시설(우리카드홀)",
           "note": "NOL 씨어터 대학로 우리카드홀(935석: 1층 618석·2층 317석, 오케스트라 피트석 17석·휠체어석 10석 포함). 1층 1~20열·2층 1~10열, OP석과 좌우 BOX석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용(투명 배경을 흰색으로 합성). 공연별 등급·판매 좌석은 예매 페이지 참고."
@@ -378470,7 +378470,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 1석",
-          "src": "./catalog/seatmaps/dawntouch-seatmap.jpg",
+          "packKey": "catalog/seatmaps/dawntouch-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
           "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
           "note": "던터치 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
@@ -378891,7 +378891,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sasaseo-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/sasaseo-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -378902,7 +378902,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sasaseo-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/sasaseo-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -378913,7 +378913,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sasaseo-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/sasaseo-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -380283,7 +380283,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "비지정석 (1~7열 · 전석 동일가)",
-          "src": "./catalog/seatmaps/wife-seatmap.jpg",
+          "packKey": "catalog/seatmaps/wife-seatmap.jpg",
           "sourceUrl": "https://www.doosanartcenter.com/ko/performance/1682",
           "sourceLabel": "두산아트센터 공식 홈페이지 · 공연 관람 안내",
           "note": "두산아트센터 Space111 비지정석. 무대 앞 1~7열 배치, 수어통역 회차(7.9~7.11) 수어통역 잘 보이는 좌석 별도 표시. 공식 페이지 좌석배치도 버튼은 비활성(PERF_SEAT_MAP_NONE)이고 공연 안내 이미지로 제공."
@@ -382663,7 +382663,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석",
-          "src": "./catalog/seatmaps/blackmaryreturns-grade.jpg",
+          "packKey": "catalog/seatmaps/blackmaryreturns-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/2060230853163454697",
           "sourceLabel": "쇼노트 공식 X · RETURNS DAY 티켓 오픈 안내 (2026-05-29)",
           "note": "링크아트센터 벅스홀. 리턴즈 데이(2026-06-30~07-01, 3회차)는 <블랙메리포핀스>를 3회 이상 관람한 관객 대상 회차로, 좌석 배치는 본 공연과 같은 등급별 좌석 운영 안내를 사용. 일부 좌석은 주최·제작사, 공연장, 배우 및 소속사 간의 협의에 따라 판매되지 않을 수 있음."
@@ -384451,7 +384451,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓",
           "grades": "휠체어석 (1열 1~4)",
-          "src": "./catalog/seatmaps/dongbaekdang-seatmap.jpg",
+          "packKey": "catalog/seatmaps/dongbaekdang-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26007626",
           "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 이미지",
           "note": "한국콘텐츠진흥원 CKL스테이지. 1~10열(1~19번), 1열 1~4번 휠체어석. NOL티켓 좌석 구분."
@@ -386787,7 +386787,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석 · 시야제한석 · 미판매석",
-          "src": "./catalog/seatmaps/oedipus-grade.jpg",
+          "packKey": "catalog/seatmaps/oedipus-grade.jpg",
           "sourceUrl": "https://www.sejongpac.or.kr/portal/performance/performance/performTicket.do?performIdx=37291&menuNo=200320",
           "sourceLabel": "세종문화회관 공식 홈페이지 · 공연좌석배치도 (2026-07-09)",
           "note": "세종문화회관 M씨어터. 1F·2F, R석(분홍)·S석(연두)·미판매석(회색)·시야제한석·휠체어석 표시."
@@ -388937,7 +388937,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP석 · VIP석 · R석 · S석 · A석 · 판매보류석",
-          "src": "./catalog/seatmaps/venice-seatmap.jpg",
+          "packKey": "catalog/seatmaps/venice-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26005135",
           "sourceLabel": "NOL티켓 상품 상세 · 좌석배치도 안내",
           "note": "국립극장 해오름극장. 1~3층, A~E구역·BOX석·사석. 판매보류석은 무대 상황에 따라 추후 오픈될 수 있음."
@@ -392320,7 +392320,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "1층 일반석 · 2층 발코니석 · 휠체어석",
-          "src": "./catalog/seatmaps/immigration-seatmap.jpg",
+          "packKey": "catalog/seatmaps/immigration-seatmap.jpg",
           "sourceUrl": "https://maryhall.kr/maintheatre/",
           "sourceLabel": "서강대학교 메리홀 공식 홈페이지 · 대극장개요 좌석배치도 (2026-12-20 확인)",
           "note": "서강대학교 메리홀 대극장(428석). 1층 1~16열·2층(발코니) 1~11열, 스테이지 앞쪽 좌우 출입구·휠체어석. 공연별 좌석배치도가 공식 X·예매처 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용."
@@ -397301,7 +397301,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/borderline-seatmap.jpg",
+          "packKey": "catalog/seatmaps/borderline-seatmap.jpg",
           "sourceUrl": "https://x.com/m_borderline_/status/1960507622206878056",
           "sourceLabel": "뮤지컬 보더라인 공식 X · 1차 티켓 오픈 안내 (2025-08-27)",
           "note": "대학로 TOM 2관. A~D구역, C구역 1~6열(1~21번), B·D구역 1~7열(1~11번), A구역."
@@ -400487,7 +400487,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (등급 구분 없음) · 판매보류석",
-          "src": "./catalog/seatmaps/fraternite-grade.jpg",
+          "packKey": "catalog/seatmaps/fraternite-grade.jpg",
           "sourceUrl": "https://x.com/mbz_company/status/1988517423981416821",
           "sourceLabel": "엠비제트컴퍼니 공식 X · 3차 티켓오픈 안내 (2025-11-12)",
           "note": "링크아트센터드림 드림3관. A~L열. 일부 좌석은 무대 설치 후 시야 제한이 없음을 확인할 때까지 판매 보류되며, 별도 공지 없이 추가 오픈될 수 있습니다. 2차·마지막 티켓오픈 공지에서도 같은 좌석배치도가 게시되었습니다."
@@ -403227,7 +403227,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 판매보류석",
-          "src": "./catalog/seatmaps/nanjangi-grade.jpg",
+          "packKey": "catalog/seatmaps/nanjangi-grade.jpg",
           "sourceUrl": "https://x.com/companyrang/status/1967816433544597956",
           "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2025-09-16)",
           "note": "플러스씨어터(구 컬처스페이스 엔유). 1층·2층 등급별 배치도."
@@ -403238,7 +403238,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 예스24 · 네이버예약",
           "grades": "",
-          "src": "./catalog/seatmaps/nanjangi-vendor.jpg",
+          "packKey": "catalog/seatmaps/nanjangi-vendor.jpg",
           "sourceUrl": "https://x.com/companyrang/status/1967816433544597956",
           "sourceLabel": "주식회사 랑 공식 X · 좌석배치도 안내 (2025-09-16)",
           "note": "플러스씨어터. 예매처별 좌석 구분, 일부 좌석 판매보류."
@@ -405428,7 +405428,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 신시컴퍼니",
           "grades": "휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/rent-vendor.jpg",
+          "packKey": "catalog/seatmaps/rent-vendor.jpg",
           "sourceUrl": "https://x.com/i_seensee/status/1968197061247164883",
           "sourceLabel": "신시컴퍼니 공식 X · 1차 티켓 오픈 D-1 안내 (2025-09-17)",
           "note": "코엑스아티움. 1층 OP구역·A~C구역, 2층 A~C구역. 예매처별 좌석 구분과 휠체어석·판매보류석 표시."
@@ -406275,7 +406275,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "일반석 · 발코니석 · 휠체어석",
-          "src": "./catalog/seatmaps/tajmahal-grade.jpg",
+          "packKey": "catalog/seatmaps/tajmahal-grade.jpg",
           "sourceUrl": "https://x.com/heavenmania_/status/1991476728045400078",
           "sourceLabel": "해븐마니아 공식 X · 마지막 티켓 오픈 안내 (2025-11-20)",
           "note": "LG아트센터 서울 U+ 스테이지. A~Q열 일반석과 BL·BR 발코니석(각 1~12번). B·D·F·H·J·L·N열 일부 번호(16번)는 없습니다."
@@ -406286,7 +406286,7 @@
           "kind": "vendor",
           "vendor": "예스24 · LG아트센터 서울",
           "grades": "일반석 · 발코니석",
-          "src": "./catalog/seatmaps/tajmahal-vendor.jpg",
+          "packKey": "catalog/seatmaps/tajmahal-vendor.jpg",
           "sourceUrl": "https://x.com/heavenmania_/status/1991476728045400078",
           "sourceLabel": "해븐마니아 공식 X · 마지막 티켓 오픈 안내 (2025-11-20)",
           "note": "LG아트센터 서울 U+ 스테이지. 예매처(예스24/LG아트센터 서울)별 판매 좌석 구분. 발코니석은 난간과 공연장 바로 인해 일부 장면에서 관람에 불편을 느끼실 수 있습니다."
@@ -408233,7 +408233,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가",
-          "src": "./catalog/seatmaps/takeoff-seatmap.jpg",
+          "packKey": "catalog/seatmaps/takeoff-seatmap.jpg",
           "sourceUrl": "https://x.com/M_Take_Off/status/1978340069581668604",
           "sourceLabel": "뮤지컬 테이크 오프 공식 X · 좌석배치도 안내 (NOL티켓 단독) (2025-10-15)",
           "note": "대학로 스타시티. A~L열 2블록(A~K열 좌 1~5/6번·우 6~10/12번, L열 우측 1~6번). NOL티켓 단독 판매 좌석배치도입니다."
@@ -410664,7 +410664,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/anne-grade.jpg",
+          "packKey": "catalog/seatmaps/anne-grade.jpg",
           "sourceUrl": "https://x.com/GulpanTheatre/status/1976513026686648614",
           "sourceLabel": "극단 걸판 공식 X · 10th Anniversary 1차 티켓오픈 안내 (2025-10-10)",
           "note": "대학로 자유극장. A~L열, R석(하늘색)·S석(보라)·판매보류석(회색) 표시."
@@ -412864,7 +412864,7 @@
           "kind": "vendor",
           "vendor": "예스24티켓 · NOL티켓",
           "grades": "전석 동일가 · 시야제한석",
-          "src": "./catalog/seatmaps/elephant-vendor.jpg",
+          "packKey": "catalog/seatmaps/elephant-vendor.jpg",
           "sourceUrl": "https://x.com/ninestory9/status/1983037299652022620",
           "sourceLabel": "나인스토리 공식 X · 예매처별 좌석배치도 안내 (2025-10-28)",
           "note": "예스24 스테이지 3관. 1~14열 3블록, 예매처(예스24티켓/NOL티켓)별 좌석 구분. 1열 2·18번, 2열 1·18번, 3열 19번, 8열 1번은 공연장 구조·스피커로 시야방해가 있을 수 있고, 1~2열 2~4·16~18번은 스피커가 가까워 음향 체감이 다를 수 있습니다."
@@ -415034,7 +415034,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "예스24티켓 · 인터파크 · 미오픈석",
-          "src": "./catalog/seatmaps/cabin-grade.jpg",
+          "packKey": "catalog/seatmaps/cabin-grade.jpg",
           "sourceUrl": "https://x.com/et_moments/status/1988475085284663452",
           "sourceLabel": "이모셔널 공식 X · 2차 티켓 오픈 안내 (2025-11-12)",
           "note": "et theatre 1(구. 눈빛극장). A~J열 2블록, F열 우측 EXIT. 예매처(예스24/인터파크)별 좌석 구분, 미오픈석은 추후 좌석 상황에 따라 오픈될 수 있습니다."
@@ -416445,7 +416445,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 사석 · 휠체어석",
-          "src": "./catalog/seatmaps/robin-grade.jpg",
+          "packKey": "catalog/seatmaps/robin-grade.jpg",
           "sourceUrl": "https://x.com/showplay/status/1973577378824892863",
           "sourceLabel": "쇼플레이 공식 X · PREVIEW & 1ST TICKET OPEN 안내 (2025-10-02)",
           "note": "티오엠씨어터 1관. A~R열, 장애인석·사석 포함. *해당 좌석배치는 현장 상황에 따라 예고 없이 변동될 수 있습니다."
@@ -416456,7 +416456,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · YES24티켓",
           "grades": "",
-          "src": "./catalog/seatmaps/robin-vendor.jpg",
+          "packKey": "catalog/seatmaps/robin-vendor.jpg",
           "sourceUrl": "https://x.com/showplay/status/1973577378824892863",
           "sourceLabel": "쇼플레이 공식 X · PREVIEW & 1ST TICKET OPEN 안내 (2025-10-02)",
           "note": "티오엠씨어터 1관. A~R열 예매처별 좌석 구분."
@@ -419126,7 +419126,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어석 · 보류석",
-          "src": "./catalog/seatmaps/hanbok-grade.jpg",
+          "packKey": "catalog/seatmaps/hanbok-grade.jpg",
           "sourceUrl": "https://x.com/emk_musical/status/2007981652170191074",
           "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 마지막 티켓 오픈 일정 및 좌석 배치도 안내 (2026-01-05)",
           "note": "충무아트센터 대극장. 1·2·3층 모두 A·B·C 3블록, 2층 사이드 S1~S6. VIP석(앞쪽)·R석·S석·A석(뒤쪽), W1~W6은 휠체어석, 회색은 보류석입니다."
@@ -419137,7 +419137,7 @@
           "kind": "vendor",
           "vendor": "충무아트센터 · 멜론티켓 · NOL티켓",
           "grades": "충무아트센터 · 멜론티켓 · NOL티켓",
-          "src": "./catalog/seatmaps/hanbok-vendor.jpg",
+          "packKey": "catalog/seatmaps/hanbok-vendor.jpg",
           "sourceUrl": "https://x.com/emk_musical/status/2007981652170191074",
           "sourceLabel": "EMK뮤지컬컴퍼니 공식 X · 마지막 티켓 오픈 일정 및 좌석 배치도 안내 (2026-01-05)",
           "note": "충무아트센터 대극장. 예매처(충무아트센터/멜론티켓/NOL티켓)별 판매 좌석 구분. 2차·3차·4차 공지의 좌석배치도와 동일합니다."
@@ -420639,7 +420639,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/traceu-grade.jpg",
+          "packKey": "catalog/seatmaps/traceu-grade.jpg",
           "sourceUrl": "https://x.com/MTraceu/status/1980136983784722796",
           "sourceLabel": "뮤지컬 트레이스 유 공식 X · 1차 티켓 오픈 안내 (2025-10-20)",
           "note": "링크아트센터 벅스홀. A~M열은 R석, N~O열과 뒷줄은 S석. B열 왼쪽 W는 휠체어석입니다."
@@ -420650,7 +420650,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "티켓링크 · NOL티켓",
-          "src": "./catalog/seatmaps/traceu-vendor.jpg",
+          "packKey": "catalog/seatmaps/traceu-vendor.jpg",
           "sourceUrl": "https://x.com/MTraceu/status/1980136983784722796",
           "sourceLabel": "뮤지컬 트레이스 유 공식 X · 1차 티켓 오픈 안내 (2025-10-20)",
           "note": "링크아트센터 벅스홀. 예매처(티켓링크/NOL티켓)별 판매 좌석 구분."
@@ -421960,7 +421960,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 판매보류석 · 사석 · 휠체어석",
-          "src": "./catalog/seatmaps/turkishblues-grade.jpg",
+          "packKey": "catalog/seatmaps/turkishblues-grade.jpg",
           "sourceUrl": "https://x.com/yeonwoo_tw/status/1993560352022229032",
           "sourceLabel": "연우무대 공식 X · 3차 티켓 오픈 안내 (2025-11-26)",
           "note": "예술의전당 자유소극장. 1F A·B구역 1~9열, 2F 1~14열, 3F 46~55번. R석(1F), S석·A석(2F), 판매보류석·사석(3F) 구분. 추후 무대 상황에 따라 변동될 수 있습니다."
@@ -423999,7 +423999,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/johndoe-grade.jpg",
+          "packKey": "catalog/seatmaps/johndoe-grade.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/25015217",
           "sourceLabel": "NOL티켓 상품 상세 · 공연 안내 좌석배치도 (2026-01-07 갱신)",
           "note": "NOL 서경스퀘어 스콘 1관. 1F 0~13열·2F 14~19열, R석(파랑)·S석(청록)·미판매석(회색). 2차 티켓 오픈 공지의 좌석배치도 변경사항을 반영한 최신 좌석배치도입니다(원본 이미지의 좌석배치도 부분만 잘라냄)."
@@ -425606,7 +425606,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · S석 · A석 · 휠체어VIP석 · 휠체어A석 · 판매보류석",
-          "src": "./catalog/seatmaps/bonnie-grade.jpg",
+          "packKey": "catalog/seatmaps/bonnie-grade.jpg",
           "sourceUrl": "https://x.com/shownote/status/1981586453290455208",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2025-10-24)",
           "note": "홍익대 대학로 아트센터 대극장. 1~2층 2블록, 판매보류석 포함."
@@ -425617,7 +425617,7 @@
           "kind": "vendor",
           "vendor": "NOL티켓 · 클립티켓 · 쇼노트",
           "grades": "판매보류석",
-          "src": "./catalog/seatmaps/bonnie-vendor.jpg",
+          "packKey": "catalog/seatmaps/bonnie-vendor.jpg",
           "sourceUrl": "https://x.com/shownote/status/1981586453290455208",
           "sourceLabel": "쇼노트 공식 X · 1차 티켓 오픈 안내 (2025-10-24)",
           "note": "홍익대 대학로 아트센터 대극장. 예매처별 좌석 구분."
@@ -427774,7 +427774,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "일반석 · 판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/geuttaedo-seatmap.jpg",
+          "packKey": "catalog/seatmaps/geuttaedo-seatmap.jpg",
           "sourceUrl": "https://x.com/theater_ganda/status/1983764396699701627",
           "sourceLabel": "공연배달서비스 간다 공식 X · 1차 티켓오픈 안내 (2025-10-30)",
           "note": "NOL 서경스퀘어 스콘2관. A(4석)·B(13석)·C(4석)구역 1층."
@@ -429621,7 +429621,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP석 · VIP석 · R석 · S석 · A석 · 판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/beetlejuice-grade.jpg",
+          "packKey": "catalog/seatmaps/beetlejuice-grade.jpg",
           "sourceUrl": "https://www.instagram.com/cjenm.musical",
           "sourceLabel": "CJ ENM MUSICAL 공식 인스타그램 · 1차 티켓오픈 안내 이미지 (2025-10)",
           "note": "LG아트센터 서울 LG SIGNATURE 홀. 1F·2F·3F 등급별 좌석배치도. 일부 좌석은 판매보류일 수 있음. 공식 X(@PALMTREE_IS)·LG아트센터 공홈·NOL티켓/티켓링크 상품 페이지에 공연 좌석배치도가 없어, 제작사 CJ ENM 공식 인스타그램(@cjenm.musical)의 1차 티켓오픈 공지 이미지를 사용."
@@ -429632,7 +429632,7 @@
           "kind": "vendor",
           "vendor": "LG아트센터 서울 · NOL티켓 · 티켓링크",
           "grades": "판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/beetlejuice-vendor.jpg",
+          "packKey": "catalog/seatmaps/beetlejuice-vendor.jpg",
           "sourceUrl": "https://www.instagram.com/cjenm.musical",
           "sourceLabel": "CJ ENM MUSICAL 공식 인스타그램 · 1차 티켓오픈 안내 이미지 (2025-10)",
           "note": "LG아트센터 서울 LG SIGNATURE 홀. 1F·2F·3F 예매처별 좌석 구분(LG아트센터 서울/NOL티켓·티켓링크), 판매보류석·휠체어석 표시. 제작사 CJ ENM 공식 인스타그램(@cjenm.musical) 1차 티켓오픈 공지 이미지."
@@ -431793,7 +431793,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · NOL티켓",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/sisyphus-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/sisyphus-vendor-grade.jpg",
           "sourceUrl": "https://x.com/orchardmusical/status/2017916245086236719",
           "sourceLabel": "오차드뮤지컬컴퍼니 공식 X · LAST TICKET OPEN (2026-02-01)",
           "note": "예스24 스테이지 2관. 1F A~L열·2F M~O열, 예매처(예스24티켓/NOL티켓)·등급(R석/S석)별 좌석 구분, 미판매석 표시. 최종 회차(LAST TICKET OPEN) 기준 좌석배치도."
@@ -433947,7 +433947,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (A·B·C구역 · 휠체어석)",
-          "src": "./catalog/seatmaps/bunker-seatmap.jpg",
+          "packKey": "catalog/seatmaps/bunker-seatmap.jpg",
           "sourceUrl": "https://x.com/shownote/status/1981572208221970627",
           "sourceLabel": "쇼노트 공식 X · 좌석배치도 변경 안내 (2025-10-24)",
           "note": "홍익대 대학로 아트센터 소극장. 변경된 최종 좌석배치도: 무대 돌출형, A구역(1~3열)·B구역(1~4열)·C구역(1~3열). *B구역 4열 좌석은 기존 좌석보다 높은 HIGH CHAIR로 준비될 예정."
@@ -435550,7 +435550,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "VIP석 · R석 · 판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/marli-grade.jpg",
+          "packKey": "catalog/seatmaps/marli-grade.jpg",
           "sourceUrl": "https://x.com/joodacul/status/1989106008199757948",
           "sourceLabel": "주다컬쳐 공식 X · 1차 티켓 오픈 (2025-11-13)",
           "note": "백암아트홀. 1층 A~M열·2층 N~R열, VIP석은 1층 일부 구역."
@@ -435561,7 +435561,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/marli-vendor.jpg",
+          "packKey": "catalog/seatmaps/marli-vendor.jpg",
           "sourceUrl": "https://x.com/joodacul/status/1989106008199757948",
           "sourceLabel": "주다컬쳐 공식 X · 1차 티켓 오픈 (2025-11-13)",
           "note": "백암아트홀. 1층 A~M열·2층 N~R열 예매처별 좌석 구분."
@@ -436238,7 +436238,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 미판매석 · 판매보류석",
-          "src": "./catalog/seatmaps/akryeong-grade.jpg",
+          "packKey": "catalog/seatmaps/akryeong-grade.jpg",
           "sourceUrl": "https://x.com/MUSEatOfficial/status/1993515687609090415",
           "sourceLabel": "MUSEat 뮤즈엣 공식 X · 1st TICKET OPEN 안내 (2025-11-26)",
           "note": "나온씨어터. A~H열 2블록(12석·11석)과 I열 1~7번(판매보류석). C~F열 1번은 미판매석. 콘솔은 H열 왼쪽."
@@ -438054,7 +438054,7 @@
           "kind": "vendor-grade",
           "vendor": "예스24티켓 · 티켓링크 · NOL티켓",
           "grades": "R석 · S석 · 휠체어석",
-          "src": "./catalog/seatmaps/galaxytrain-vendor-grade.jpg",
+          "packKey": "catalog/seatmaps/galaxytrain-vendor-grade.jpg",
           "sourceUrl": "https://x.com/doublek_ent/status/1989196610019176570",
           "sourceLabel": "더블케이엔터테인먼트 공식 X · 1차 티켓 오픈 안내 (2025-11-14)",
           "note": "예스24 스테이지 1관. 1F A~N열·2F O~T열, 예매처(예스24티켓/티켓링크/NOL티켓)·등급(R석/S석)별 좌석 구분, 휠체어석(청록) 표시."
@@ -440029,7 +440029,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 판매보류석",
-          "src": "./catalog/seatmaps/pan-grade.jpg",
+          "packKey": "catalog/seatmaps/pan-grade.jpg",
           "sourceUrl": "https://x.com/Im_culture/status/1983761049846476899",
           "sourceLabel": "아이엠컬처 공식 X · 좌석 등급 및 예매처별 좌석배치도 안내 (2025-10-30)",
           "note": "동덕여자대학교 공연예술센터 코튼홀. 가·나·다 3구역 1~17열. R석(앞쪽)·S석·A석(뒤쪽), 회색은 판매보류석입니다."
@@ -440040,7 +440040,7 @@
           "kind": "vendor",
           "vendor": "티켓링크 · NOL티켓",
           "grades": "티켓링크 R/S/A석 · NOL티켓 R/S/A석 · 판매보류석",
-          "src": "./catalog/seatmaps/pan-vendor.jpg",
+          "packKey": "catalog/seatmaps/pan-vendor.jpg",
           "sourceUrl": "https://x.com/Im_culture/status/1983761049846476899",
           "sourceLabel": "아이엠컬처 공식 X · 좌석 등급 및 예매처별 좌석배치도 안내 (2025-10-30)",
           "note": "동덕여자대학교 공연예술센터 코튼홀. 예매처(티켓링크/NOL티켓)와 등급(R·S·A석)을 함께 구분. 회색은 판매보류석입니다."
@@ -441815,7 +441815,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석",
-          "src": "./catalog/seatmaps/dresser-grade.jpg",
+          "packKey": "catalog/seatmaps/dresser-grade.jpg",
           "sourceUrl": "https://x.com/ninestory9/status/1987747546358583378",
           "sourceLabel": "나인스토리 공식 X · 국립극장 좌석배치도 안내 (2025-11-10)",
           "note": "국립극장 달오름극장. 1층 A~M열, 2층 A~F열·BOX1/BOX2."
@@ -443596,7 +443596,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "1층 · 2층 · 오케스트라피트석 · 이동식 좌석 · 장애인석",
-          "src": "./catalog/seatmaps/eternity-seatmap.jpg",
+          "packKey": "catalog/seatmaps/eternity-seatmap.jpg",
           "sourceUrl": "http://www.uniplex.co.kr/red.php",
           "sourceLabel": "NOL 유니플렉스 공식 홈페이지 · Theater RED(1관 대극장) 좌석배치 (2026-12-20 확인)",
           "note": "NOL 유니플렉스 1관(대극장). 1층 1~20열, 2층 1~10열. 공연별 등급 구분 좌석배치도가 공식 X·예매처 상세에 게시되지 않아 공연장 공식 좌석배치도를 사용. 오케스트라피트석·이동식 좌석·장애인석 표시."
@@ -446320,7 +446320,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 판매보류석",
-          "src": "./catalog/seatmaps/elsinore-grade.jpg",
+          "packKey": "catalog/seatmaps/elsinore-grade.jpg",
           "sourceUrl": "https://x.com/productionk0220/status/1999003728565924002",
           "sourceLabel": "프로덕션케이 공식 X · 1st TICKET OPEN 공연개요 & 좌석배치도 (2025-12-11)",
           "note": "JS아트홀. A~L열, 전석 동일가이며 판매보류석(회색)은 추후 오픈될 수 있습니다."
@@ -447403,7 +447403,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석",
-          "src": "./catalog/seatmaps/turingmachine-grade.jpg",
+          "packKey": "catalog/seatmaps/turingmachine-grade.jpg",
           "sourceUrl": "https://x.com/ct_sukyoung/status/2000453489881919895",
           "sourceLabel": "크리에이티브테이블 석영 공식 X · 프리뷰·1차 티켓오픈 안내 (2025-12-15)",
           "note": "세종S씨어터. 무대를 가운데 두고 A구역(무대 아래 1~6열)·C구역(무대 위 1~3열)·B구역(무대 왼쪽 1·2열)·D구역(무대 오른쪽 1·2열)이 둘러싼 형태. R석(노랑)과 S석(파랑, A구역 1~4열 뒤쪽) 구분, A구역 1열에 휠체어석 2석이 있습니다. 세종문화회관 티켓과 NOL티켓 좌석이 연동되어 예매처별 좌석 차이는 없습니다. 공연 중 일부 좌석 운영(시야 제한) 안내가 별도 게시되었습니다."
@@ -449156,7 +449156,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/noin-seatmap.jpg",
+          "packKey": "catalog/seatmaps/noin-seatmap.jpg",
           "sourceUrl": "https://x.com/sucompany_art/status/1992412787805434290",
           "sourceLabel": "(주)수컴퍼니 공식 X · 좌석배치도&할인 정보 안내 (2025-11-23)",
           "note": "LG아트센터 서울 U+ 스테이지. 1F A~Q열(A~N 전체 + O~Q 일부), BL/BR(발코니) 포함."
@@ -450660,7 +450660,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "티켓링크 · NOL티켓 · 시야제한석 · 미판매석",
-          "src": "./catalog/seatmaps/jamesbyrondean-grade.jpg",
+          "packKey": "catalog/seatmaps/jamesbyrondean-grade.jpg",
           "sourceUrl": "https://x.com/jbd2026/status/2010909837715218807",
           "sourceLabel": "뮤지컬 제임스 바이런 딘 공식 X · LAST TICKET OPEN 안내 (2026-01-13)",
           "note": "극장 온(ON). A~I열·J~M열 2블록. 예매처(티켓링크/NOL티켓)별 좌석과 시야제한석을 색으로 구분했고, M열 1~16번은 2026-01-09 좌석 변경·조정 안내에 따라 미판매석입니다."
@@ -451260,7 +451260,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 (132석)",
-          "src": "./catalog/seatmaps/pool-seatmap.jpg",
+          "packKey": "catalog/seatmaps/pool-seatmap.jpg",
           "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFdFYvdGhRaE9Ja0hVbUdZRHFoWkw1OHptUU9xS1FVV1dwdGdXTFNtNTVHTT0=",
           "sourceLabel": "한국문화예술위원회 아르코·대학로예술극장 공식 홈페이지 · 대학로예술극장 소극장",
           "note": "대학로예술극장 소극장(132석). 무대 앞 A·B·C구역 1~6열. 공연별 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도를 사용."
@@ -452372,7 +452372,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 등급 운영 (A~F구역 · 휠체어석 포함)",
-          "src": "./catalog/seatmaps/jungdong-seatmap.jpg",
+          "packKey": "catalog/seatmaps/jungdong-seatmap.jpg",
           "sourceUrl": "https://www.jeongdong.or.kr/portal/main/contents.do?menuNo=200011",
           "sourceLabel": "국립정동극장 공식 홈페이지 · 공간 소개",
           "note": "국립정동극장. A~F구역(A·B·C구역 1~13열, D·E·F구역 1~3열), B구역 뒤편 휠체어석 2석. 공연별 좌석배치도가 공식 X·NOL티켓 상품 상세에 게시되지 않아 공연장 공식 좌석배치도 사용. 공연별 등급·판매 좌석은 예매 페이지 참고."
@@ -454090,7 +454090,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매보류석 · 휠체어석",
-          "src": "./catalog/seatmaps/geumseong-seatmap.jpg",
+          "packKey": "catalog/seatmaps/geumseong-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/25018440",
           "sourceLabel": "NOL티켓 상품 상세 · 공연 공지 이미지",
           "note": "국립정동극장 세실. A열(1~64번)·B열(1~106번)·C열(1~64번). 판매보류석·휠체어석 포함."
@@ -454925,7 +454925,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "S석 · R석 · 보류석 · 미판매석",
-          "src": "./catalog/seatmaps/journeysend-grade.jpg",
+          "packKey": "catalog/seatmaps/journeysend-grade.jpg",
           "sourceUrl": "https://x.com/limn_company/status/1998261923889189104",
           "sourceLabel": "림 컴퍼니 공식 X · 공연 정보·좌석 운영 안내 (2025-12-09)",
           "note": "스튜디오 블루. 가열·나열 2블록 1~11열. 1열 S01~S14(S석 S03~S11, 보류석 S01·S02·S12~S14), 2~10열 R석, 11열 미판매석. 보류석은 추후 오픈될 수 있습니다."
@@ -455414,7 +455414,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/settop-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/settop-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -455425,7 +455425,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/settop-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/settop-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -455436,7 +455436,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/settop-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/settop-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -456984,7 +456984,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 · 판매석 · 판매보류석",
-          "src": "./catalog/seatmaps/chorok-grade.jpg",
+          "packKey": "catalog/seatmaps/chorok-grade.jpg",
           "sourceUrl": "https://x.com/mbz_company/status/2001911079883219254",
           "sourceLabel": "엠비제트컴퍼니 공식 X · 1차 티켓 오픈 안내 (2025-12-19)",
           "note": "링크아트센터드림 드림3관. A~D열 1~20번, E~G열 1~7/8~17번, H~K열 1~9/10~19번, L열 1~8번. 판매보류석(회색)은 추후 오픈될 수 있습니다."
@@ -461080,7 +461080,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · A석 · 판매보류석 · 사석 · 휠체어석",
-          "src": "./catalog/seatmaps/clublatin-grade.jpg",
+          "packKey": "catalog/seatmaps/clublatin-grade.jpg",
           "sourceUrl": "https://x.com/yeonwoo_tw/status/2007255593485213891",
           "sourceLabel": "연우무대 공식 X · 1차 티켓 오픈 안내 (2026-01-03)",
           "note": "예술의전당 자유소극장. A·B구역(중앙 통로) 및 사이드 좌석, 1~9열."
@@ -461641,7 +461641,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (가~사열)",
-          "src": "./catalog/seatmaps/nalgae-seatmap.jpg",
+          "packKey": "catalog/seatmaps/nalgae-seatmap.jpg",
           "sourceUrl": "https://x.com/drama_sibang/status/2008435792860115193",
           "sourceLabel": "극단 시방 공식 X · 할인 정보 및 예매 안내 (2026-01-06)",
           "note": "대학로 브이씨어터. 가~사열, 2블록·출입구 포함 좌석배치도."
@@ -461979,7 +461979,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (가·나·다열 / 아·마·바·사열)",
-          "src": "./catalog/seatmaps/seogeul-seatmap.jpg",
+          "packKey": "catalog/seatmaps/seogeul-seatmap.jpg",
           "sourceUrl": "https://x.com/drama_sibang/status/2008435792860115193",
           "sourceLabel": "극단 시방 공식 X · 할인 정보 및 예매 안내 (2026-01-06)",
           "note": "브이씨어터. 무대 앞 가·나·다열과 뒤쪽 아·마·바·사열 3블록, 출입구 위치 표시."
@@ -465300,7 +465300,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 미판매석",
-          "src": "./catalog/seatmaps/randj-grade.jpg",
+          "packKey": "catalog/seatmaps/randj-grade.jpg",
           "sourceUrl": "https://x.com/onda_theater/status/2018629487110627605",
           "sourceLabel": "극단 온다 공식 X · 티켓오픈 안내 (2026-02-03)",
           "note": "대학로 업스테이지. A~M열 2블록, R석(분홍)·S석(연두)·미판매석(회색) 표시."
@@ -466811,7 +466811,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 8석 (458석)",
-          "src": "./catalog/seatmaps/tulip-seatmap.jpg",
+          "packKey": "catalog/seatmaps/tulip-seatmap.jpg",
           "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFTWdGT2Y1UUxXUlhpc0dlR3JiN0RqaFhqbTBmS3NEVWl4YUFrUFJUQUJjcz0=",
           "sourceLabel": "한국문화예술위원회 아르코·대학로예술극장 공식 홈페이지 · 대학로예술극장 대극장",
           "note": "대학로예술극장 대극장(458석, 휠체어석 8석 포함). 1F 296석 A·B·C구역(1~12열), 2F 162석 D·E구역(1~5열). 공연별 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도를 사용."
@@ -469225,7 +469225,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/jeokto-grade.jpg",
+          "packKey": "catalog/seatmaps/jeokto-grade.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26001578",
           "sourceLabel": "NOL티켓 상품 상세 · SEAT PLAN (2026-01-30)",
           "note": "SH아트홀. 1F A·B·C구역(A 1~52번, B 1~87번, C 1~45번) R석, 2F D·E구역(각 1~34번) S석. 각 구역 앞줄 일부는 판매보류석."
@@ -470070,7 +470070,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 판매보류석",
-          "src": "./catalog/seatmaps/wasp-grade.jpg",
+          "packKey": "catalog/seatmaps/wasp-grade.jpg",
           "sourceUrl": "https://x.com/heavenmania_/status/2033392817582776773",
           "sourceLabel": "해븐마니아 공식 X · 마지막 티켓 오픈 안내 (2026-03-16)",
           "note": "세종S씨어터. 1층 OP석, 1층 일반석 1~7열, 1·2층 L열·R열, 2층 고정석 1~5열. R석·S석·판매보류석 구분. 2층 L·R열과 1열 앞에는 안전을 위한 난간이 있어 시야 방해가 있을 수 있습니다."
@@ -471215,7 +471215,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sammaek-seat-1f.jpg",
+          "packKey": "catalog/seatmaps/sammaek-seat-1f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 1층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -471226,7 +471226,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sammaek-seat-2f.jpg",
+          "packKey": "catalog/seatmaps/sammaek-seat-2f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 2층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -471237,7 +471237,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "명동예술극장 좌석배치도 (등급 구분 없음)",
-          "src": "./catalog/seatmaps/sammaek-seat-3f.jpg",
+          "packKey": "catalog/seatmaps/sammaek-seat-3f.jpg",
           "sourceUrl": "https://www.ntck.or.kr/ko/information/seatPopup?seatType=1416888311781lh0",
           "sourceLabel": "국립극단 공식 홈페이지 · 좌석배치도 팝업",
           "note": "국립극단 명동예술극장 3층 좌석배치도(시야사진 안내 포함). 공연 페이지 좌석배치도 팝업과 같은 도면."
@@ -472761,7 +472761,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 (110석)",
-          "src": "./catalog/seatmaps/decidingset-seatmap.jpg",
+          "packKey": "catalog/seatmaps/decidingset-seatmap.jpg",
           "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFQzZaM2UwbEpMRDk5cjU4Q25WV2QrZ2NTREtWaHNybHEvNVJ1b1JDQW9xQT0=",
           "sourceLabel": "한국문화예술위원회 아르코·대학로예술극장 공식 홈페이지 · 아르코예술극장 소극장",
           "note": "아르코예술극장 소극장(110석). 1F 가구역·나구역 2블록(각 1~55번), 나구역 우측 휠체어석 1석. 공연별 좌석배치도가 공식 X·예매처에 게시되지 않아 공연장 공식 좌석배치도를 사용."
@@ -473061,7 +473061,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "R석 · S석 · 휠체어석 · 판매보류석",
-          "src": "./catalog/seatmaps/haenyeo-grade.jpg",
+          "packKey": "catalog/seatmaps/haenyeo-grade.jpg",
           "sourceUrl": "https://x.com/Play58route/status/2020834527036498407",
           "sourceLabel": "극단 58번국도 공식 X · 좌석 배치도 (2026-02-09)",
           "note": "대학로예술극장 대극장. 1층 A·B·C구역 1~12열(R석), 2층 D·E구역 1~5열(S석), 1층 A·C구역 11열·B구역 1열에 휠체어석. 회색은 판매보류석입니다."
@@ -473072,7 +473072,7 @@
           "kind": "vendor",
           "vendor": "인터파크 티켓 · 아르코 티켓",
           "grades": "인터파크 티켓 · 아르코 티켓 · 판매보류석",
-          "src": "./catalog/seatmaps/haenyeo-vendor.jpg",
+          "packKey": "catalog/seatmaps/haenyeo-vendor.jpg",
           "sourceUrl": "https://x.com/Play58route/status/2020834527036498407",
           "sourceLabel": "극단 58번국도 공식 X · 좌석 배치도 (2026-02-09)",
           "note": "대학로예술극장 대극장. 예매처(인터파크 티켓/아르코 티켓)별 판매 좌석 구분. 회색은 판매보류석입니다."
@@ -474089,7 +474089,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 · 휠체어석 1석",
-          "src": "./catalog/seatmaps/kirie-seatmap.jpg",
+          "packKey": "catalog/seatmaps/kirie-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26011659",
           "sourceLabel": "NOL티켓 상품 상세 · 객석 운영 안내 (국립정동극장 세실)",
           "note": "키리에 전용 좌석배치도가 공식 X·NOL 상품 상세에 없어 같은 공연장(국립정동극장 세실) 공식 좌석도를 사용. 국립정동극장 세실(232석). A열 1~64, B열 1~106, C열 1~64, C열에 휠체어석 1석(휠체어 아이콘 표시). 공연별 등급 좌석배치도가 공식 X·NOL티켓 상세에 게시되지 않아 같은 공연장(국립정동극장 세실)의 공식 객석 운영 안내를 사용(국립정동극장 공식 공간 소개 페이지의 좌석 번호와 동일). 일부 좌석(회색)은 공연별 운영에 따라 달라질 수 있습니다."
@@ -474885,7 +474885,7 @@
           "kind": "vendor",
           "vendor": "국립극장 · NOL티켓",
           "grades": "휠체어석 · 미판매석",
-          "src": "./catalog/seatmaps/learfather-seatmap.jpg",
+          "packKey": "catalog/seatmaps/learfather-seatmap.jpg",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/26002310",
           "sourceLabel": "NOL티켓 상품 상세 · 공연 정보 이미지",
           "note": "국립극장 하늘극장. A~G구역 원형 객석, 예매처(국립극장·NOL티켓)별 좌석과 휠체어석·미판매석 표시."
@@ -479229,7 +479229,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "전석 동일가 (A·B·C구역 1~6열 132석 · 휠체어석 포함)",
-          "src": "./catalog/seatmaps/dombak-seatmap.jpg",
+          "packKey": "catalog/seatmaps/dombak-seatmap.jpg",
           "sourceUrl": "https://theater.arko.or.kr/home/display/region/content/JSVFdFYvdGhRaE9Ja0hVbUdZRHFoWkw1OHptUU9xS1FVV1dwdGdXTFNtNTVHTT0=",
           "sourceLabel": "대학로예술극장 공식 홈페이지 · 좌석배치도",
           "note": "대학로예술극장 소극장(무대 + A·B·C구역 1~6열, 총 132석). 공연은 전석 40,000원 동일가로 등급 구분 없음. 공식 X·예매처에 공연별 좌석배치도가 없어 공연장 공식 좌석배치도 사용."
@@ -481662,7 +481662,7 @@
           "kind": "grade",
           "vendor": "공통",
           "grades": "OP석 · R석 · S석 · A석 · 휠체어석 · 사석",
-          "src": "./catalog/seatmaps/hongdo-grade.jpg",
+          "packKey": "catalog/seatmaps/hongdo-grade.jpg",
           "sourceUrl": "https://x.com/mabangzen_2005/status/2031222604431011968",
           "sourceLabel": "극공작소 마방진 공식 X · 1차 티켓 오픈 상세 안내 (2026-03-10)",
           "note": "예술의전당 CJ 토월극장. 1층 OP석·A·B·C블록, 2층 A·B·C블록. OP/R석(적갈색)·S석(연두)·A석(파랑), 휠체어석(보라)·사석(검정) 구분. 3층 좌석은 추후 판매 오픈 예정입니다."
@@ -484949,7 +484949,7 @@
           "kind": "grade",
           "vendor": "티켓링크",
           "grades": "전석 동일가 (66,000원) · 판매보류석",
-          "src": "./catalog/seatmaps/bsagam-seatmap.jpg",
+          "packKey": "catalog/seatmaps/bsagam-seatmap.jpg",
           "sourceUrl": "https://x.com/mbz_company/status/2132747626382864461",
           "sourceLabel": "엠비제트컴퍼니 공식 X · 1차 티켓오픈 안내 (2026-12-15)",
           "note": "링크아트센터드림 드림3관. A~D열 최대 20번, E~G열 1~17번, H~K열 1~19번, L열 1~7번. 판매보류석은 추후 무대 상황에 따라 오픈·추가될 수 있음. 전석 66,000원 · 티켓링크 단독 판매."
@@ -486667,7 +486667,7 @@
           "kind": "grade",
           "vendor": "NOL 티켓",
           "grades": "R석 · S석 · A석 · B석 · 추후 오픈석",
-          "src": "./catalog/seatmaps/lalala-grade.webp",
+          "packKey": "catalog/seatmaps/lalala-grade.webp",
           "sourceUrl": "http://ticket.interpark.com/Ticket/Goods/GoodsInfo.asp?GoodsCode=26015877",
           "sourceLabel": "NOL 티켓 26015877 상품 상세 좌석배치도 (2026-12-14)",
           "note": "롯데콘서트홀 빈야드 1·2층 배치와 등급 색 구분(R석·S석·A석·B석·추후 오픈석)"
@@ -486677,7 +486677,7 @@
         {
           "id": "lalala-program-1",
           "label": "PROGRAM 1부",
-          "src": "./catalog/programs/lalala-program-1.webp",
+          "packKey": "catalog/programs/lalala-program-1.webp",
           "sourceUrl": "https://x.com/Library_artists/status/2132672681044775315",
           "sourceLabel": "라이브러리 아티스트 공식 X (@Library_artists) PROGRAM OPEN (2026-12-15)",
           "note": "1부·2부 세트리스트 — 렌트 Seasons Of Love ~ I'll See You Again"
@@ -486685,7 +486685,7 @@
         {
           "id": "lalala-program-2",
           "label": "PROGRAM 2부",
-          "src": "./catalog/programs/lalala-program-2.webp",
+          "packKey": "catalog/programs/lalala-program-2.webp",
           "sourceUrl": "https://x.com/Library_artists/status/2132672681044775315",
           "sourceLabel": "라이브러리 아티스트 공식 X (@Library_artists) PROGRAM OPEN (2026-12-15)",
           "note": "1부·2부 세트리스트 — 렌트 Seasons Of Love ~ I'll See You Again"
@@ -486981,7 +486981,7 @@
           "kind": "vendor-grade",
           "vendor": "NOL · 티켓링크",
           "grades": "R석 · S석 · A석 · 휠체어석",
-          "src": "./catalog/seatmaps/osello-seatmap.jpg",
+          "packKey": "catalog/seatmaps/osello-seatmap.jpg",
           "sourceUrl": "https://x.com/newpro_OI/status/2132347371325706275",
           "sourceLabel": "뮤지컬 오셀로와 이아고 공식 X · 1차 티켓 오픈 안내 (2026-12-14)",
           "note": "NOL 씨어터 대학로 우리투자증권홀. 객석 1층 1~14열, 객석 2층 1~5열. NOL R석(빨강)·S석(분홍)·A석(베이지), 티켓링크 R석(청록)·S석(연두)·A석(파랑). 1층 1열 11번과 21번 사이 중앙에 휠체어석 5석 표시(1층 2열 12~20번 앞)."
@@ -489355,7 +489355,7 @@
       "venueId": "doosan_yonkang",
       "periodStart": "2027-02-02",
       "periodEnd": "2027-04-18",
-      "posterUrl": "./catalog/posters/mahagoni-repeat.jpg",
+      "posterUrl": "",
       "officialLinks": [
         {
           "label": "X @m_mahagonny",
@@ -489399,7 +489399,7 @@
       "periodEnd": "2027-02-28",
       "runtimeMin": 100,
       "runtimeText": "100분 (인터미션 없음)",
-      "posterUrl": "./catalog/posters/night-fig.jpg",
+      "posterUrl": "",
       "officialLinks": [
         {
           "label": "X @jd_theater (국립정동극장)",

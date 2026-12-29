@@ -5969,12 +5969,19 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
         const officialHtml = officialMaps.map((m, i) => {
           const label = String(m.label || '').trim() || seatMapKindLabel(m.kind);
           const sub = [seatMapKindLabel(m.kind), m.vendor, m.grades].filter(Boolean).join(' · ');
+          const src = seatMapSrcOf(m);
+          /* v4 · 3차 — 저장소 좌석배치도 이미지는 없다. 개인 팩에 있으면 썸네일, 없으면 원문 링크. */
+          const thumb = src
+            ? `<button type="button" class="smr-thumb" data-smr-official="${i}" title="크게 보기" aria-label="${esc(label)} 크게 보기">
+              <img src="${esc(src)}" alt="${esc(label)} 미리보기" loading="lazy" decoding="async">
+            </button>`
+            : (m.sourceUrl
+              ? `<a class="smr-thumb smr-thumb-link" href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="원본 좌석배치도 보기" aria-label="${esc(label)} 원본 좌석배치도 보기"><span aria-hidden="true">↗</span></a>`
+              : '<span class="smr-thumb"><span aria-hidden="true">💺</span></span>');
           return `<div class="smr-item is-official">
-            <button type="button" class="smr-thumb" data-smr-official="${i}" title="크게 보기" aria-label="${esc(label)} 크게 보기">
-              ${m.src ? `<img src="${esc(m.src)}" alt="${esc(label)} 미리보기" loading="lazy" decoding="async">` : '<span aria-hidden="true">💺</span>'}
-            </button>
+            ${thumb}
             <div class="smr-meta"><b>${esc(label)}</b><small>${esc(sub)}</small></div>
-            <span class="smr-badge">공용 DB</span>
+            <span class="smr-badge">${src ? '공용 DB' : '원본 링크'}</span>
           </div>`;
         }).join('');
         const userHtml = userMaps.map((m, i) => {
@@ -10520,7 +10527,7 @@ function openRevisitBenefitSheet(groupKey) {
     listHTML = `<div class="rvb-list">${imageCards.join('')}</div>`;
   }
   const body = `<div class="rvb-wrap">
-    ${showTitle ? `<p class="set-note" style="margin-top:0"><b>${esc(showTitle)}</b>의 재관람·다관람 혜택 공지예요. 이미지를 누르면 크게 볼 수 있어요.</p>` : ''}
+    ${showTitle ? `<p class="set-note" style="margin-top:0"><b>${esc(showTitle)}</b>의 재관람·다관람 혜택 공지예요. ${mainNotices.concat(subNotices).some((n) => noticeImageList(n).length) ? '이미지를 누르면 크게 볼 수 있어요.' : '공지 카드의 <b>원문 보기 ↗</b>로 공식 원문을 확인할 수 있어요.'}</p>` : ''}
     ${listHTML
       ? listHTML
       : '<p class="field-hint" style="margin:0">이 작품에 보관된 재관람 혜택 공지가 없어요.<br>도장판 <b>수정</b>에서 도장판 이미지나 공지 문구를 직접 넣을 수 있어요.</p>'}
@@ -12804,7 +12811,7 @@ function showEventGaps(show) {
   if (!(Array.isArray(show.events) && show.events.length)) gaps.push('공식 이벤트 공지를 아직 넣지 않았어요');
   if (!(Array.isArray(show.performances) && show.performances.length)) gaps.push('회차·캐스팅 스케줄이 비어 있어요');
   if (!(Array.isArray(show.cast) && show.cast.length)) gaps.push('출연진이 비어 있어요');
-  if (!show.poster && !show.posterUrl && !posterUrlFor(show)) gaps.push('공식 포스터가 아직 없어요');
+  /* v4 · 3차 — 포스터 이미지는 저장소에 두지 않는다(원격 URL·기본 카드). 포스터 없음은 안내하지 않는다. */
   return gaps;
 }
 
@@ -13771,7 +13778,8 @@ function benefitMsPickHTML(it, rec) {
    (`seatMapImages`)에서 그대로 보여 준다. 탭으로 예매처/등급별 배치도를 고르고,
    이미지를 누르면 크게 보기(lightbox)로 열린다. 없는 작품은 섹션을 그리지 않는다. */
 function spSeatMapHTML(show) {
-  const maps = Array.isArray(show.seatMapImages) ? show.seatMapImages.filter((m) => m && m.src) : [];
+  /* v4 · 3차 — 저장소 좌석배치도 이미지는 없다. 개인 팩이 src 를 붙여 준 것만 그림으로 그린다. */
+  const maps = Array.isArray(show.seatMapImages) ? show.seatMapImages.filter((m) => m && seatMapSrcOf(m)) : [];
   if (!maps.length) return '';
   const cur = maps.find((m) => m.id === state.showPage.seatMapId) || maps[0];
   const tabs = maps.map((m) => {
@@ -14142,22 +14150,29 @@ function spCastHTML(show) {
    공식 X·공지에 올라온 프로그램 목차(1부·2부 등) 이미지를 2열로 나란히 보여 주고,
    누르면 크게 보기(lightbox)로 열린다. 없는 작품은 섹션을 그리지 않는다. */
 function spProgramsHTML(show) {
+  /* v4 · 3차 — 저장소 프로그램 이미지를 없애고 원문 링크 카드로 전환(개인 팩이 src 를 붙이면 그림). */
   const list = Array.isArray(show && show.programImages)
-    ? show.programImages.filter((m) => m && m.src) : [];
+    ? show.programImages.filter((m) => m && (seatMapSrcOf(m) || m.sourceUrl)) : [];
   if (!list.length) return '';
   const first = list[0];
   const caption = [first.sourceLabel ? esc(first.sourceLabel) : '', first.note ? esc(first.note) : '']
     .filter(Boolean).join(' · ');
   const labelOf = (m) => String((m && m.label) || '프로그램 목차').trim();
+  const anyImg = list.some((m) => seatMapSrcOf(m));
   return `
   <section class="sp-sec" id="spPrograms" aria-label="프로그램 목차">
-    <div class="sp-sec-head"><h4>🎼 프로그램 목차</h4><span class="sp-count">${list.length}장</span></div>
+    <div class="sp-sec-head"><h4>🎼 프로그램 목차</h4><span class="sp-count">${anyImg ? `${list.length}장` : `원문 링크 ${list.length}개`}</span></div>
     <div class="sp-program-grid${list.length === 1 ? ' is-single' : ''}">
-      ${list.map((m) => `<button type="button" class="sp-program-card" data-seatmap-open="${esc(m.src)}" data-seatmap-label="${esc(`${show.title} ${labelOf(m)}`)}" title="크게 보기">
+      ${list.map((m) => (seatMapSrcOf(m)
+        ? `<button type="button" class="sp-program-card" data-seatmap-open="${esc(seatMapSrcOf(m))}" data-seatmap-label="${esc(`${show.title} ${labelOf(m)}`)}" title="크게 보기">
         <span class="sp-program-label">${esc(labelOf(m))}</span>
-        <img src="${esc(m.src)}" alt="${esc(`${show.title} ${labelOf(m)}`)}" loading="lazy" decoding="async">
+        <img src="${esc(seatMapSrcOf(m))}" alt="${esc(`${show.title} ${labelOf(m)}`)}" loading="lazy" decoding="async">
         <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
-      </button>`).join('')}
+      </button>`
+        : `<a class="sp-program-card is-link" href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="프로그램 목차 원문 보기">
+        <span class="sp-program-label">${esc(labelOf(m))}</span>
+        <span class="sp-program-link"><span aria-hidden="true">🎼</span> 원문 보기 ↗</span>
+      </a>`)).join('')}
     </div>
     ${caption ? `<p class="sm-cap">${caption}${first.sourceUrl ? ` · <a href="${esc(first.sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : ''}</p>` : ''}
   </section>`;
@@ -20735,7 +20750,15 @@ function openSeatKindMap(kind) {
   const k = seatMapsByKind(show);
   const list = k[kind];
   if (list.length === 1) {
-    openLightbox(list[0].src, { label: `${(show && show.title) || ''} ${list[0].label || label}`.trim() });
+    const one = list[0];
+    /* v4 · 3차 — 저장소 좌석배치도 이미지를 없앴다. 개인 팩(src)이 있으면 크게 보기,
+       없으면 원본 좌석배치도 원문 링크(sourceUrl)를 새 창으로 연다. */
+    if (seatMapSrcOf(one)) {
+      openLightbox(seatMapSrcOf(one), { label: `${(show && show.title) || ''} ${one.label || label}`.trim() });
+      return;
+    }
+    if (one.sourceUrl) { window.open(one.sourceUrl, '_blank', 'noopener,noreferrer'); return; }
+    openOfficialSeatMapModal(show, list);
     return;
   }
   if (list.length > 1) {
@@ -21106,10 +21129,15 @@ function dropSeatMapUrl(map) {
   }
 }
 
-/** 공용 DB(카탈로그)에서 온 공식 좌석배치도 */
+/* v4 · 3차 — 좌석배치도·프로그램·재관람 이미지는 저장소에서 내려받지 않는다.
+   개인 이미지 팩(v4 · 4차 IndexedDB)이 `src` 를 붙여 주면 그림/라이트박스로,
+   없으면 공식 원문 링크 버튼(`원본 좌석배치도 보기 ↗`)으로 보여 준다. */
+function seatMapSrcOf(m) { return String((m && m.src) || ''); }
+
+/** 공용 DB(카탈로그)에서 온 공식 좌석배치도 — v4 · 3차부터 로컬 이미지 대신 packKey·원문 링크 */
 function officialSeatMapsOf(show) {
   const off = (show && Array.isArray(show.seatMapImages) ? show.seatMapImages : [])
-    .filter((m) => m && m.src);
+    .filter((m) => m && (m.packKey || m.src || m.sourceUrl));
   return off.map((m) => ({ ...m, source: m.source || 'catalog' }));
 }
 
@@ -21170,7 +21198,9 @@ function openVenueMapModal(layout, show = null) {
   });
 }
 
-/* 47차 — 공식 좌석배치도만 모아 보는 모달(예매처·등급 탭 + 누르면 크게 보기) */
+/* 47차 — 공식 좌석배치도만 모아 보는 모달(예매처·등급 탭 + 누르면 크게 보기)
+   v4 · 3차 — 저장소 좌석배치도 이미지를 없애고 `원본 좌석배치도 보기 ↗` 링크 버튼으로 전환.
+   개인 이미지 팩(v4 · 4차 IndexedDB)이 src 를 붙여 주면 그때는 그림/라이트박스로 보여 준다. */
 function openOfficialSeatMapModal(show, maps) {
   const title = (show && show.title) || '공식';
   /* 56차 — 내가 등록한 배치도가 섞여 있으면 제목·안내도 그에 맞춘다 */
@@ -21181,24 +21211,43 @@ function openOfficialSeatMapModal(show, maps) {
     .filter(Boolean).map((v) => esc(v)).join(' · ');
   const capOf = (m) => [m.sourceLabel ? esc(m.sourceLabel) : '', m.note ? esc(m.note) : ''].filter(Boolean).join(' · ')
     + (m.sourceUrl ? ` · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer">공식 원문 ↗</a>` : '');
+  /* 그림(src, 개인 팩 또는 내가 올린 배치도) 또는 원본 링크 버튼 — 깨진 이미지는 절대 내지 않는다 */
+  const figOf = (m) => {
+    const src = seatMapSrcOf(m);
+    if (src) {
+      return `<button type="button" class="sm-open" data-seatmap-open="${esc(src)}" data-seatmap-label="${esc(`${title} ${m.label}`)}" title="크게 보기">
+            <img data-vm-img src="${esc(src)}" alt="${esc(`${title} ${m.label}`)}" loading="lazy" decoding="async">
+            <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
+          </button>`;
+    }
+    const url = String(m.sourceUrl || '').trim();
+    return url
+      ? `<a class="sm-open sm-open-link" data-vm-link href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="원본 좌석배치도 보기">
+            <span class="vm-link-ico" aria-hidden="true">🪑</span>
+            <b class="vm-link-label">${esc(m.label)}</b>
+            <span class="vm-link-go">원본 좌석배치도 보기 ↗</span>
+          </a>`
+      : '<p class="sm-hint">원본 좌석배치도 링크가 없어요.</p>';
+  };
   const cur = maps[0];
+  const anyImg = maps.some((m) => seatMapSrcOf(m));
   const tabs = maps.map((m, i) => `<button type="button" class="sm-tab${i === 0 ? ' is-on' : ''}" data-vm-tab="${i}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}">
         <b>${esc(m.label)}</b>${subOf(m) ? `<small>${subOf(m)}</small>` : ''}
       </button>`).join('');
+  const hint = onlyUser
+    ? '내가 등록한 좌석배치도예요. 그림을 누르면 크게 볼 수 있어요.'
+    : hasUser
+      ? '공식 배치도와 내가 등록한 배치도예요. 그림을 누르면 크게 볼 수 있어요.'
+      : anyImg
+        ? '예매처·등급별 공식 배치도예요. 그림을 누르면 크게 볼 수 있어요.'
+        : '예매처·등급별 공식 배치도예요. 버튼을 누르면 공식 원문에서 원본 배치도를 볼 수 있어요.';
   openModal({
     title: `💺 ${title} ${onlyUser ? '좌석배치도' : '공식 좌석배치도'}`,
     body: `<div class="venue-map-modal vm-official-only">
-        <p class="vm-label">${onlyUser
-          ? '내가 등록한 좌석배치도예요. 그림을 누르면 크게 볼 수 있어요.'
-          : hasUser
-            ? '공식 배치도와 내가 등록한 배치도예요. 그림을 누르면 크게 볼 수 있어요.'
-            : '예매처·등급별 공식 배치도예요. 그림을 누르면 크게 볼 수 있어요.'}</p>
+        <p class="vm-label">${hint}</p>
         ${maps.length > 1 ? `<div class="sm-tabs" role="tablist">${tabs}</div>` : ''}
         <figure class="sm-fig">
-          <button type="button" class="sm-open" data-seatmap-open="${esc(cur.src)}" data-seatmap-label="${esc(`${title} ${cur.label}`)}" title="크게 보기">
-            <img data-vm-img src="${esc(cur.src)}" alt="${esc(`${title} ${cur.label}`)}" loading="lazy" decoding="async">
-            <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
-          </button>
+          <div class="sm-fig-main" data-vm-fig>${figOf(cur)}</div>
           <figcaption class="sm-cap" data-vm-cap>${maps.length === 1 ? `<b>${esc(cur.label)}</b> ` : ''}${capOf(cur)}</figcaption>
         </figure>
       </div>`,
@@ -21210,14 +21259,9 @@ function openOfficialSeatMapModal(show, maps) {
         if (tab) {
           const m = maps[Number(tab.dataset.vmTab)];
           if (!m) return;
-          const btn = bodyEl.querySelector('[data-seatmap-open]');
-          const img = bodyEl.querySelector('[data-vm-img]');
+          const fig = bodyEl.querySelector('[data-vm-fig]');
           const cap = bodyEl.querySelector('[data-vm-cap]');
-          if (btn) {
-            btn.dataset.seatmapOpen = m.src;
-            btn.dataset.seatmapLabel = `${title} ${m.label}`;
-          }
-          if (img) { img.src = m.src; img.alt = `${title} ${m.label}`; }
+          if (fig) fig.innerHTML = figOf(m);
           if (cap) cap.innerHTML = `${maps.length === 1 ? `<b>${esc(m.label)}</b> ` : ''}${capOf(m)}`;
           bodyEl.querySelectorAll('[data-vm-tab]').forEach((b) => {
             const on = b === tab;
@@ -23610,15 +23654,27 @@ function renderSightMap() {
       ? `<div class="sm-tabs" role="tablist">${maps.map((m) => `<button type="button" class="sm-tab${m.id === cur.id ? ' is-on' : ''}" data-sight-img-tab="${esc(m.id)}" aria-pressed="${m.id === cur.id ? 'true' : 'false'}"><b>${esc(m.label)}</b></button>`).join('')}</div>`
       : '';
     const cap = [cur.sourceLabel || '', cur.note || ''].filter(Boolean).map(esc).join(' · ');
+    const curSrc = seatMapSrcOf(cur);
+    const curLabel = `${show.title} ${cur.label || '좌석배치도'}`;
     mapEl.className = 'sight-map sight-map-image';
     mapEl.innerHTML = `${tabs}<figure class="sm-fig">
-        <button type="button" class="sm-open" data-sight-map-open="${esc(cur.src)}" data-sight-map-label="${esc(`${show.title} ${cur.label || '좌석배치도'}`)}" title="크게 보기">
-          <img src="${esc(cur.src)}" alt="${esc(`${show.title} ${cur.label || '좌석배치도'}`)}" loading="lazy" decoding="async">
+        ${curSrc
+          ? `<button type="button" class="sm-open" data-sight-map-open="${esc(curSrc)}" data-sight-map-label="${esc(curLabel)}" title="크게 보기">
+          <img src="${esc(curSrc)}" alt="${esc(curLabel)}" loading="lazy" decoding="async">
           <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
-        </button>
+        </button>`
+          : (cur.sourceUrl
+            ? `<a class="sm-open sm-open-link" href="${esc(cur.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="원본 좌석배치도 보기">
+          <span class="vm-link-ico" aria-hidden="true">🪑</span>
+          <b class="vm-link-label">${esc(cur.label || '좌석배치도')}</b>
+          <span class="vm-link-go">원본 좌석배치도 보기 ↗</span>
+        </a>`
+            : '<p class="sight-hint">원본 좌석배치도 링크가 없어요.</p>')}
         <figcaption class="sm-cap">${maps.length === 1 ? `<b>${esc(cur.label || '좌석배치도')}</b> ` : ''}${cap}</figcaption>
       </figure>
-      <p class="sight-hint">이 공연장은 좌석 좌표 정보가 없어 공식 좌석배치도 이미지로 보여 드려요. 아래 ‘후기 있는 좌석’에서 좌석을 골라 후기를 볼 수 있어요.</p>`;
+      <p class="sight-hint">${curSrc
+        ? '이 공연장은 좌석 좌표 정보가 없어 공식 좌석배치도 이미지로 보여 드려요.'
+        : '이 공연장은 좌석 좌표 정보가 없어 공식 좌석배치도 원문 링크로 연결해요.'} 아래 ‘후기 있는 좌석’에서 좌석을 골라 후기를 볼 수 있어요.</p>`;
     return;
   }
   if (titleEl) titleEl.textContent = '💺 좌석배치도';
