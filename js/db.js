@@ -13,8 +13,11 @@
    ========================================================================= */
 
 export const DB_NAME = 'yeonmyu-board';
-export const DB_VERSION = 1;
+/* v4 · 4차 — 개인 이미지 팩(personalAssets) · 개별 배우 사진(BYO, byoPhotos) 스토어 추가 */
+export const DB_VERSION = 2;
 export const STORES = ['shows', 'records', 'stamps', 'settings'];
+export const PERSONAL_STORE = 'personalAssets';
+export const BYO_STORE = 'byoPhotos';
 export const APP_ID = 'yeonmyu-board-v2';
 export const SCHEMA_VERSION = 2;
 
@@ -64,6 +67,16 @@ export function openDb() {
       }
       if (!db.objectStoreNames.contains('settings')) {
         db.createObjectStore('settings', { keyPath: 'key' });
+      }
+      /* v4 · 4차 — 개인 이미지 팩(yeonmyu-personal-pack.zip)을 통째로 담아 두는 저장소.
+         key = 저장소 상대경로(packKey, 예: assets/actors/wilsam-01.webp) · value = Blob.
+         ※ JSON 백업(STORES)에는 넣지 않는다(용량·개인 기기 전용). */
+      if (!db.objectStoreNames.contains(PERSONAL_STORE)) {
+        db.createObjectStore(PERSONAL_STORE, { keyPath: 'path' });
+      }
+      /* v4 · 4차 — 사용자가 직접 등록한 배우 사진(BYO). key = `${showId}|${배우명}` */
+      if (!db.objectStoreNames.contains(BYO_STORE)) {
+        db.createObjectStore(BYO_STORE, { keyPath: 'key' });
       }
     };
     request.onsuccess = () => {
@@ -119,6 +132,71 @@ export async function clearStore(store) {
 
 export async function clearAll() {
   for (const store of STORES) await clearStore(store);
+}
+
+/* ── v4 · 4차 — 개인 이미지 팩 · BYO 배우 사진 저장소 ───────────────
+   개인 팩은 9,288장(약 165MB)이라 화면에 보일 때 한 장씩 읽는다.
+   시작할 때는 키 목록(getAllKeys)만 읽어 "이 키가 팩에 있나"를 빠르게 판단한다. */
+
+export async function personalAssetKeys() {
+  const db = await openDb();
+  const tx = db.transaction(PERSONAL_STORE, 'readonly');
+  return req(tx.objectStore(PERSONAL_STORE).getAllKeys());
+}
+
+export async function personalAssetCount() {
+  const db = await openDb();
+  const tx = db.transaction(PERSONAL_STORE, 'readonly');
+  return req(tx.objectStore(PERSONAL_STORE).count());
+}
+
+export async function personalAssetGet(path) {
+  const db = await openDb();
+  const tx = db.transaction(PERSONAL_STORE, 'readonly');
+  const row = await req(tx.objectStore(PERSONAL_STORE).get(path));
+  return row ? row.blob : null;
+}
+
+/** 여러 장을 한 트랜잭션으로 저장 — ZIP 9,288장 불러오기 속도용(50~200장씩 묶어 부른다) */
+export async function personalAssetPutMany(rows) {
+  if (!Array.isArray(rows) || !rows.length) return 0;
+  const db = await openDb();
+  const tx = db.transaction(PERSONAL_STORE, 'readwrite');
+  const store = tx.objectStore(PERSONAL_STORE);
+  for (const row of rows) store.put(row);
+  await txDone(tx);
+  return rows.length;
+}
+
+export async function personalAssetClear() {
+  await clearStore(PERSONAL_STORE);
+}
+
+export async function byoKeys() {
+  const db = await openDb();
+  const tx = db.transaction(BYO_STORE, 'readonly');
+  return req(tx.objectStore(BYO_STORE).getAllKeys());
+}
+
+export async function byoGet(key) {
+  const db = await openDb();
+  const tx = db.transaction(BYO_STORE, 'readonly');
+  const row = await req(tx.objectStore(BYO_STORE).get(key));
+  return row || null;
+}
+
+export async function byoPut(row) {
+  return put(BYO_STORE, row);
+}
+
+export async function byoRemove(key) {
+  return remove(BYO_STORE, key);
+}
+
+export async function byoCount() {
+  const db = await openDb();
+  const tx = db.transaction(BYO_STORE, 'readonly');
+  return req(tx.objectStore(BYO_STORE).count());
 }
 
 /* ── 설정 ─────────────────────────────────────────────────────────── */

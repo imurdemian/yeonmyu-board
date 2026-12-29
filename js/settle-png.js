@@ -197,15 +197,12 @@ async function loadImage(src) {
    `assets/actors/faces.json` 에 적어 둔 얼굴 박스(검출기로 미리 잰 값)를
    우선 쓰고, 그 목록에 없는 사진(새로 추가된 배우 등)은 픽셀에서 가볍게
    추정한다. 둘 다 실패하면 안전한 기본값(가운데·위쪽)으로 돌아간다. */
-const FACE_MAP_URL = new URL('../assets/actors/faces.json', import.meta.url).href;
+/* v4 · 4차 — faces.json 은 저장소에서 없앴다(개인 이미지 팩에만 있음). 얼굴 박스 목록이
+   없으면 픽셀 추정(estimateFace)으로 돌아간다 — 없는 파일을 요청해 404 를 내지 않는다. */
 let faceMapPromise = null;
 
 function loadFaceMap() {
-  if (!faceMapPromise) {
-    faceMapPromise = fetch(FACE_MAP_URL)
-      .then((res) => (res && res.ok ? res.json() : null))
-      .catch(() => null);
-  }
+  if (!faceMapPromise) faceMapPromise = Promise.resolve(null);
   return faceMapPromise;
 }
 

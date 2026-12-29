@@ -10,12 +10,13 @@
      - shows[] ID(또는 slug)가 shows.json 에 존재하거나,
      - images[] 경로가 저장소(assets/·catalog/)에 남아 있거나 shows.json 에 참조가 남아 있거나,
      - urls[] 문자열이 shows.json 안에 존재하면 실패.
-  3. (v4 · 3차 — 이미지 개편 1단계) 저장소에 이미지를 두지 않는 폴더에 새 이미지 파일이 커밋되면 실패.
-     대상: catalog/seatmaps/ · catalog/posters/ · assets/revisit/ · catalog/programs/
-     (assets/actors/ 는 v4 · 4차에서 추가) — .gitkeep 같은 안내 파일은 허용.
-  4. (v4 · 3차) catalog/shows.json · catalog/revisit-cards.json 에 위 폴더의 로컬 이미지 경로
-     (`./catalog/seatmaps/…` · `./catalog/posters/…` · `./catalog/programs/…` · `./assets/revisit/…`)
+  3. (v4 · 3차 — 이미지 개편 1단계 · v4 · 4차 — 2단계) 저장소에 이미지를 두지 않는 폴더에 새 이미지 파일이 커밋되면 실패.
+     대상(5개 폴더 전부): catalog/seatmaps/ · catalog/posters/ · assets/revisit/ · catalog/programs/ · assets/actors/
+     — .gitkeep 같은 안내 파일은 허용.
+  4. (v4 · 3차 · v4 · 4차) catalog/shows.json · catalog/revisit-cards.json 에 위 폴더의 로컬 이미지 경로
+     (`./catalog/seatmaps/…` · `./catalog/posters/…` · `./catalog/programs/…` · `./assets/revisit/…` · `./assets/actors/…`)
      참조가 남아 있으면 실패 — 원문 링크(sourceUrl/url)와 개인 팩 키(packKey)만 쓴다.
+     (v4 · 4차 — shows.json `actorPhotos` 값에 `./assets/actors/…` 로컬 경로가 남아도 오류)
 
 경고(exit 0 · 신규 유입 감시):
   - 제3자·참고 도메인(public.ai.kr · skene.day · musical-moa.vercel.app · blog/cafe · 언론 기사) URL 건수 요약.
@@ -34,12 +35,14 @@ REVISIT_PATH = os.path.join(ROOT, 'catalog', 'revisit-cards.json')
 BLOCKLIST_PATH = os.path.join(ROOT, 'catalog', 'takedown-blocklist.json')
 BASELINE_PATH = os.path.join(ROOT, 'scripts', 'third-party-baseline.json')
 
-# ── v4 · 3차 — 이미지 원격 전환: 저장소에 이미지를 두지 않는 폴더 (신규 이미지 파일 커밋 금지) ──
+# ── v4 · 3차 — 이미지 원격 전환: 저장소에 이미지를 두지 않는 폴더 (신규 이미지 파일 커밋 금지)
+# v4 · 4차 — assets/actors 추가(배우 사진은 개인 이미지 팩·기기 BYO 로만)
 NO_IMAGE_DIRS = [
     'catalog/seatmaps',
     'catalog/posters',
     'assets/revisit',
     'catalog/programs',
+    'assets/actors',
 ]
 IMAGE_EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif', '.svg', '.tif', '.tiff')
 LOCAL_REF_PREFIXES = tuple(f'./{d}/' for d in NO_IMAGE_DIRS)
@@ -215,6 +218,10 @@ def main():
             for k, v in value.items():
                 if k in ('src', 'posterUrl') and isinstance(v, str) and any(('/' + d + '/') in v for d in NO_IMAGE_DIRS):
                     out.append((f'{where}.{k}', v))
+                elif k == 'actorPhotos' and isinstance(v, dict):
+                    for actor, url in v.items():
+                        if isinstance(url, str) and any(('/' + d + '/') in url for d in NO_IMAGE_DIRS):
+                            out.append((f'{where}.actorPhotos[{actor}]', url))
                 else:
                     out.extend(local_refs_in(v, f'{where}.{k}'))
         elif isinstance(value, list):
@@ -224,7 +231,7 @@ def main():
 
     for s_ in shows:
         tag = s_.get('slug') or s_.get('id') or '(제목 없음)'
-        picked = {k: s_.get(k) for k in ('posterUrl', 'seatMapImages', 'programImages') if s_.get(k)}
+        picked = {k: s_.get(k) for k in ('posterUrl', 'seatMapImages', 'programImages', 'actorPhotos') if s_.get(k)}
         for where, val in local_refs_in(picked, tag):
             local_ref_violations += 1
             problems.append(f'로컬 이미지 경로 참조: {where} = {val}')

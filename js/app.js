@@ -10,6 +10,7 @@
 
 import * as db from './db.js';
 import * as cat from './catalog.js';
+import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
 import { drawSettlePNG, canvasToBlob } from './settle-png.js';
@@ -755,7 +756,12 @@ const posterCache = new Map(); // showId -> { blob, url }
 function posterUrlFor(show) {
   if (!show) return '';
   /* 3단계: 공용 카탈로그 포스터는 경로 문자열로 온다 (Blob 이 아님) */
-  if (!show.poster) return show.posterUrl || '';
+  if (!show.poster) {
+    if (show.posterUrl) return show.posterUrl;
+    /* v4 · 4차 — 원격 포스터 URL 이 없는 기본 포스터 3편은 개인 팩의 posterKey 로 복원 */
+    if (show.posterKey) return pack.refUrlSync(pack.packRef(show.posterKey));
+    return '';
+  }
   if (!show.id) return '';
   const hit = posterCache.get(show.id);
   if (hit && hit.blob === show.poster) return hit.url;
@@ -765,6 +771,14 @@ function posterUrlFor(show) {
   const url = URL.createObjectURL(show.poster);
   posterCache.set(show.id, { blob: show.poster, url });
   return url;
+}
+/* v4 · 4차 — posterKey 가 있는 작품(기본 포스터 3편)의 그림만 미리 풀어 둔다. 428장 전체는 풀지 않는다. */
+async function warmPosterKeys() {
+  const keys = new Set((state.shows || []).map((s) => s && s.posterKey).filter(Boolean));
+  for (const k of keys) {
+    const ref = pack.packRef(k);
+    if (ref && !pack.refUrlSync(ref)) { try { await pack.resolveRef(ref); } catch (_) { /* noop */ } }
+  }
 }
 function prunePosterCache() {
   const ids = new Set(state.shows.map((s) => s.id));
@@ -4836,7 +4850,7 @@ function openDetail(id) {
         btn.addEventListener('click', () => {
           const key = btn.dataset.zoom;
           if (key === 'receipt' || key === 'seat') openPhoto(key);
-          else openLightbox(key, btn.dataset.zoomLabel ? { label: btn.dataset.zoomLabel } : {});
+          else openLightboxRef(key, btn.dataset.zoomLabel ? { label: btn.dataset.zoomLabel } : {});
         });
       });
       /* v3 · 17차 — 하단 고정 바: 기본(닫기·삭제·수정) ↔ 후기 편집 중(접기·후기 저장).
@@ -5973,7 +5987,7 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
           /* v4 · 3차 — 저장소 좌석배치도 이미지는 없다. 개인 팩에 있으면 썸네일, 없으면 원문 링크. */
           const thumb = src
             ? `<button type="button" class="smr-thumb" data-smr-official="${i}" title="크게 보기" aria-label="${esc(label)} 크게 보기">
-              <img src="${esc(src)}" alt="${esc(label)} 미리보기" loading="lazy" decoding="async">
+              ${imgHtml(src, { alt: `${label} 미리보기` })}
             </button>`
             : (m.sourceUrl
               ? `<a class="smr-thumb smr-thumb-link" href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="원본 좌석배치도 보기" aria-label="${esc(label)} 원본 좌석배치도 보기"><span aria-hidden="true">↗</span></a>`
@@ -6008,7 +6022,8 @@ X @od_musical|https://x.com/od_musical">${esc(linksText)}</textarea>
           const off = ev.target.closest('[data-smr-official]');
           if (off) {
             const m = officialMaps[Number(off.dataset.smrOfficial)];
-            if (m && m.src) openLightbox(m.src, { label: String(m.label || '').trim() || seatMapKindLabel(m.kind) });
+            const msrc = m ? seatMapSrcOf(m) : '';
+            if (msrc) openLightboxRef(msrc, { label: String(m.label || '').trim() || seatMapKindLabel(m.kind) });
             return;
           }
           const open = ev.target.closest('[data-smr-open]');
@@ -10315,16 +10330,24 @@ function revisitShowOfBoard(board) {
 
 function noticeImageList(notice) {
   /* 176차 — images 안에 role:'card'(혜택 안내 카드 그래픽)가 있으면 대표(첫 장)로 올린다.
-     문자열 배열·role 이 없는 기존 형식은 순서 그대로 쓴다. */
+     v4 · 4차 — 이미지 항목은 개인 이미지 팩 키(packKey)만 있다. 팩에 없으면 목록에서
+     빼서(그림 대신 텍스트 카드·원문 보기 ↗) 깨진 이미지가 생기지 않게 한다. */
   return (notice && Array.isArray(notice.images) ? notice.images : [])
-    .map((x, i) => ({
-      src: typeof x === 'string' ? x : ((x && (x.src || x.url)) || ''),
-      card: !!(x && typeof x === 'object' && x.role === 'card'),
-      i,
-    }))
-    .filter((x) => x.src)
+    .map((x, i) => {
+      let ref = '';
+      if (typeof x === 'string') ref = x;
+      else if (x && typeof x === 'object') ref = x.src || x.url || '';
+      if (!ref && x && typeof x === 'object' && x.packKey) ref = pack.packRef(x.packKey);
+      if (ref && !pack.isRef(ref) && !/^https?:\/\//i.test(ref) && !/^(blob:|data:)/i.test(ref)) {
+        /* 옛 로컬 경로(./assets/revisit/…) — 개인 팩 키로 바꿔 읽는다 */
+        const key = pack.normalizePackKey(ref);
+        ref = key ? pack.packRef(key) : '';
+      }
+      return { ref, card: !!(x && typeof x === 'object' && x.role === 'card'), i };
+    })
+    .filter((x) => x.ref)
     .sort((a, b) => (Number(b.card) - Number(a.card)) || (a.i - b.i))
-    .map((x) => x.src);
+    .map((x) => x.ref);
 }
 
 /* 이 도장판에 지금 보여 줄 공지 — 없으면 null(빈 상태). */
@@ -10368,8 +10391,8 @@ function boardNoticeHTML(board) {
       <span class="sb-notice-tag">📌 ${v.picked ? '재관람 공지' : '공지 메모'}${v.isAuto ? ' · 자동' : ''}</span>
       ${v.date ? `<span class="sb-notice-date">${esc(v.date)}</span>` : ''}
     </div>
-    ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(v.title)}" aria-label="${esc(v.title)} 크게 보기"><img src="${esc(firstImg)}" alt="${esc(v.title)}" loading="lazy" decoding="async"></button>` : ''}
-    ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(v.title)}" aria-label="공지 이미지 크게 보기"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+    ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(v.title)}" aria-label="${esc(v.title)} 크게 보기">${imgHtml(firstImg, { alt: v.title })}</button>` : ''}
+    ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(v.title)}" aria-label="공지 이미지 크게 보기">${imgHtml(src, { alt: '' })}</button>`).join('')}</div>` : ''}
     <div class="sb-notice-body">
       <div class="sb-notice-title">${esc(v.title)}</div>
       ${v.summary ? `<p class="sb-notice-sum">${esc(v.summary)}</p>` : ''}
@@ -10472,8 +10495,8 @@ function openRevisitBenefitSheet(groupKey) {
         <span class="sb-notice-tag">🎁 ${esc(tag)}</span>
         ${n.date ? `<span class="sb-notice-date">${esc(n.date)}</span>` : ''}
       </div>
-      ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="${esc(n.title || '재관람 공지')} 크게 보기"><img src="${esc(firstImg)}" alt="${esc(n.title || '재관람 공지')}" loading="lazy" decoding="async"></button>` : ''}
-      ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+      ${firstImg ? `<button type="button" class="sb-notice-img" data-zoom="${esc(firstImg)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="${esc(n.title || '재관람 공지')} 크게 보기">${imgHtml(firstImg, { alt: n.title || '재관람 공지' })}</button>` : ''}
+      ${extra.length ? `<div class="sb-notice-thumbs">${extra.map((src) => `<button type="button" class="sb-notice-thumb" data-zoom="${esc(src)}" data-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기">${imgHtml(src, { alt: '' })}</button>`).join('')}</div>` : ''}
       <div class="sb-notice-body">
         <div class="sb-notice-title">${esc(n.title || '재관람 공지')}</div>
         ${n.summary ? `<p class="rvb-sum">${esc(n.summary)}</p>` : ''}
@@ -10541,7 +10564,7 @@ function openRevisitBenefitSheet(groupKey) {
         const zoom = ev.target.closest('[data-zoom]');
         if (!zoom) return;
         ev.preventDefault();
-        openLightbox(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '재관람 혜택' });
+        openLightboxRef(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '재관람 혜택' });
       };
       bodyEl.addEventListener('click', onClick);
       const closeBtn = footEl.querySelector('[data-act="close"]');
@@ -10573,7 +10596,7 @@ function openNoticeListSheet(boardId) {
     const thumb = imgs[0];
     const on = n.id === currentId;
     return `<div class="nl-item${on ? ' on' : ''}">
-      ${thumb ? `<button type="button" class="nl-thumb" data-nl-zoom="${esc(thumb)}" data-nl-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(thumb)}" alt="" loading="lazy" decoding="async">${imgs.length > 1 ? `<span class="nl-thumb-n">${imgs.length}장</span>` : ''}</button>` : '<span class="nl-thumb nl-thumb-empty" aria-hidden="true">📌</span>'}
+      ${thumb ? `<button type="button" class="nl-thumb" data-nl-zoom="${esc(thumb)}" data-nl-zoom-label="${esc(n.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기">${imgHtml(thumb, { alt: '' })}${imgs.length > 1 ? `<span class="nl-thumb-n">${imgs.length}장</span>` : ''}</button>` : '<span class="nl-thumb nl-thumb-empty" aria-hidden="true">📌</span>'}
       <div class="nl-main">
         <div class="nl-title">${esc(n.title || '재관람 공지')}</div>
         <div class="nl-meta">${n.date ? `${esc(n.date)}${n.kind ? ' · ' : ''}` : ''}${n.kind ? esc(n.kind) : ''}</div>
@@ -10599,7 +10622,7 @@ function openNoticeListSheet(boardId) {
     onMount: ({ bodyEl, footEl }) => {
       bodyEl.addEventListener('click', async (ev) => {
         const zoom = ev.target.closest('[data-nl-zoom]');
-        if (zoom) { openLightbox(zoom.dataset.nlZoom, { label: zoom.dataset.nlZoomLabel || '재관람 공지' }); return; }
+        if (zoom) { openLightboxRef(zoom.dataset.nlZoom, { label: zoom.dataset.nlZoomLabel || '재관람 공지' }); return; }
         const pick = ev.target.closest('[data-nl-pick]');
         if (pick) {
           const bid = pick.dataset.nlPick;
@@ -11627,7 +11650,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         const { picked } = pickedNoticeNow();
         const src = picked ? (noticeImageList(picked)[0] || '') : '';
         tile.innerHTML = src
-          ? `<img src="${esc(src)}" alt="재관람 공지 이미지 미리보기"><span class="poster-auto-tag">📌 자동</span>`
+          ? `${imgHtml(src, { alt: '재관람 공지 이미지 미리보기' })}<span class="poster-auto-tag">📌 자동</span>`
           : '<span aria-hidden="true">💮</span><span>이미지<br>등록</span>';
       }
       function renderNoticeEditor() {
@@ -11654,7 +11677,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             + (notices.length ? '<button type="button" class="btn soft sm" data-nb="on">다시 켜기</button>' : '') + '</div>';
         } else if (picked) {
           head = `<div class="nb-card">
-              ${imgs[0] ? `<button type="button" class="nb-thumb" data-nb-zoom="${esc(imgs[0])}" data-nb-zoom-label="${esc(picked.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기"><img src="${esc(imgs[0])}" alt="" loading="lazy" decoding="async">${imgs.length > 1 ? `<span class="nb-thumb-n">${imgs.length}장</span>` : ''}</button>` : ''}
+              ${imgs[0] ? `<button type="button" class="nb-thumb" data-nb-zoom="${esc(imgs[0])}" data-nb-zoom-label="${esc(picked.title || '재관람 공지')}" aria-label="공지 이미지 크게 보기">${imgHtml(imgs[0], { alt: '' })}${imgs.length > 1 ? `<span class="nb-thumb-n">${imgs.length}장</span>` : ''}</button>` : ''}
               <div class="nb-card-main">
                 <div class="nb-card-title">${esc(picked.title || '재관람 공지')}</div>
                 <div class="nb-card-meta">${picked.date ? esc(picked.date) : ''}${picked.date && picked.kind ? ' · ' : ''}${picked.kind ? esc(picked.kind) : ''}</div>
@@ -11678,7 +11701,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             if (a.id === nb.id) return -1; if (b.id === nb.id) return 1;
             return String(b.date || '').localeCompare(String(a.date || ''));
           }).map((n) => `<button type="button" class="nb-list-item${n.id === nb.id ? ' on' : ''}" data-nb-pick="${esc(n.id)}">
-              ${noticeImageList(n)[0] ? `<img src="${esc(noticeImageList(n)[0])}" alt="" loading="lazy" decoding="async">` : '<span class="nb-list-ico" aria-hidden="true">📌</span>'}
+              ${noticeImageList(n)[0] ? imgHtml(noticeImageList(n)[0], { alt: '' }) : '<span class="nb-list-ico" aria-hidden="true">📌</span>'}
               <span class="nb-list-txt"><b>${esc(n.title || '재관람 공지')}</b><small>${n.date ? esc(n.date) : ''}${n.kind ? ` · ${esc(n.kind)}` : ''}</small></span>
               ${n.id === nb.id ? '<em>표시 중</em>' : ''}
             </button>`).join('')}</div>` : '';
@@ -11700,7 +11723,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
       if (nbSlot) {
         nbSlot.addEventListener('click', (ev) => {
           const zoom = ev.target.closest('[data-nb-zoom]');
-          if (zoom) { openLightbox(zoom.dataset.nbZoom, { label: zoom.dataset.nbZoomLabel || '재관람 공지' }); return; }
+          if (zoom) { openLightboxRef(zoom.dataset.nbZoom, { label: zoom.dataset.nbZoomLabel || '재관람 공지' }); return; }
           readNoticeFields();
           if (ev.target.closest('[data-nb="on"]')) {
             nb.off = false; nb.autoPick = true;
@@ -11908,6 +11931,11 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         .filter(Boolean).join('\n');
       const fetchNoticeImageBlob = async (src) => {
         try {
+          /* v4 · 4차 — 개인 이미지 팩(pack://) 참조는 IndexedDB 에서 Blob 을 바로 꺼낸다 */
+          if (pack.isRef(src)) {
+            const b = await pack.blobForRef(src);
+            return b && b.size ? b : null;
+          }
           const res = await fetch(src, { cache: 'force-cache' });
           if (!res.ok) return null;
           const raw = await res.blob();
@@ -12545,12 +12573,57 @@ function showCastGroups(show) {
   return groups;
 }
 
-/* 31차 — 배우 프로필 사진 주소(`show.actorPhotos[배우]`) — 없으면 '' */
-function actorPhotoOf(show, name) {
-  const map = show && show.actorPhotos;
+/* 31차 — 배우 프로필 사진 주소(`show.actorPhotos[배우]`) — 없으면 ''.
+   v4 · 4차 — 값은 개인 이미지 팩 키(packKey) 또는 https 주소다. 이 함수는 그 배우에게
+   보여 줄 사진 "참조"를 돌려준다:
+     · BYO(내가 직접 등록한 사진)가 있으면 byo:// 참조
+     · 팩에 있는 packKey 면 pack:// 참조 (화면에 붙을 때 한 장씩 지연 로딩)
+     · https 주소면 그대로
+     · 팩에 없거나 사진이 없으면 '' (깔끔한 기본 칩 — 깨진 이미지 0) */
+function actorPhotoRefOf(show, name) {
+  const n = String(name || '').trim();
+  if (!show || !n) return '';
+  const showId = show.id || '';
+  if (showId && pack.hasByo(showId, n)) return pack.byoRefFor(showId, n);
+  const map = show.actorPhotos;
   if (!map || typeof map !== 'object') return '';
-  const url = map[name] || map[String(name || '').trim()];
-  return typeof url === 'string' ? url : '';
+  const raw = map[name] || map[n];
+  const v = typeof raw === 'string' ? raw.trim() : '';
+  if (!v) return '';
+  if (/^https?:\/\//i.test(v) || /^(blob:|data:)/i.test(v)) return v;
+  const key = pack.normalizePackKey(v);
+  return key ? pack.packRef(key) : '';
+}
+
+/* PNG 등 이미 URL 이 필요한 곳 — 이미 풀린 URL 또는 https 주소만 돌려준다 */
+function actorPhotoOf(show, name) {
+  const ref = actorPhotoRefOf(show, name);
+  if (!ref) return '';
+  return pack.isRef(ref) ? pack.refUrlSync(ref) : ref;
+}
+
+/* v4 · 4차 — 참조(pack:// · byo:// · 일반 URL)를 <img> 속성으로 바꾼다.
+   팩 참조는 src 없이 data-asset-ref 로 두고, 화면에 붙는 순간 js/pack.js 가
+   IndexedDB 에서 한 장씩 읽어 objectURL 을 채운다(지연 로딩 · 깨진 이미지 0). */
+function imgSrcAttrs(ref) {
+  if (!ref) return '';
+  return pack.isRef(ref) ? `data-asset-ref="${esc(ref)}"` : `src="${esc(ref)}"`;
+}
+function imgHtml(ref, { cls = '', alt = '', w = '', h = '', extra = '' } = {}) {
+  if (!ref) return '';
+  const pending = pack.isRef(ref) ? 'is-pack-pending' : '';
+  const className = [cls, pending].filter(Boolean).join(' ');
+  return `<img${className ? ` class="${className}"` : ''} ${imgSrcAttrs(ref)} alt="${esc(alt)}"${w ? ` width="${w}"` : ''}${h ? ` height="${h}"` : ''} loading="lazy" decoding="async"${extra ? ` ${extra}` : ''}>`;
+}
+async function resolveAssetRef(ref) {
+  if (!ref) return '';
+  return pack.isRef(ref) ? pack.resolveRef(ref) : String(ref);
+}
+/* 크게 보기 — 팩 참조면 IndexedDB 에서 꺼내 연다 */
+async function openLightboxRef(ref, opts = {}) {
+  const url = await resolveAssetRef(ref);
+  if (!url) { toast('이미지를 찾지 못했어요. 설정 → 내 기기 이미지 팩을 확인해 주세요.', '🖼️'); return; }
+  openLightbox(url, opts);
 }
 
 /* ── 41차 — 배우 성별 메타 ────────────────────────────────────────
@@ -13801,8 +13874,8 @@ function spSeatMapHTML(show) {
     </div>
     ${maps.length > 1 ? `<div class="sm-tabs" role="tablist">${tabs}</div>` : ''}
     <figure class="sm-fig">
-      <button type="button" class="sm-open" data-seatmap-open="${esc(cur.src)}" data-seatmap-label="${esc(show.title + ' ' + cur.label)}" title="크게 보기">
-        <img src="${esc(cur.src)}" alt="${esc(`${show.title} ${cur.label}`)}" loading="lazy" decoding="async">
+      <button type="button" class="sm-open" data-seatmap-open="${esc(seatMapSrcOf(cur))}" data-seatmap-label="${esc(show.title + ' ' + cur.label)}" title="크게 보기">
+        ${imgHtml(seatMapSrcOf(cur), { alt: `${show.title} ${cur.label}` })}
         <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
       </button>
       <figcaption class="sm-cap">
@@ -14113,13 +14186,14 @@ function spCastHTML(show) {
     </section>`;
   }
   const sel = state.showPage.cast;
-  /* 31차 — 배우 프로필 사진(`show.actorPhotos`)이 있으면 이름 앞에 작고 동그란 썸네일 */
-  const faceOf = (name) => actorPhotoOf(show, name);
+  /* 31차 — 배우 프로필 사진(`show.actorPhotos`)이 있으면 이름 앞에 작고 동그란 썸네일
+     v4 · 4차 — 개인 팩(pack://)·내가 등록한 사진(byo://)은 화면에 붙을 때 지연 로딩한다 */
+  const faceOf = (name) => actorPhotoRefOf(show, name);
   /* 출생연도는 정렬에만 쓰고 화면에는 표시하지 않는다 */
   const chip = (name, role = '') => {
     const face = faceOf(name);
     const n = castRoundCountOf(rounds, role, name);
-    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''}<span class="sp-cast-name">${esc(name)}</span>${n ? ` <b>${n}</b>` : ''}</button>`;
+    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? imgHtml(face, { cls: 'sp-face', alt: '', w: 34, h: 34 }) : ''}<span class="sp-cast-name">${esc(name)}</span>${n ? ` <b>${n}</b>` : ''}</button>`;
   };
   /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓는다.
      성별을 모르는 배우는 뒤에 붙는다.
@@ -14134,7 +14208,7 @@ function spCastHTML(show) {
   <section class="sp-sec" id="spCast">
     <div class="sp-sec-head">
       <h4>🎭 출연진 · 페어 필터 ${sel.length ? `<span class="sp-count">${sel.length}명 선택</span>` : ''}</h4>
-      ${sel.length ? '<button type="button" class="btn ghost sm" data-act="castreset">초기화</button>' : ''}
+      <span class="sp-sec-actions">${sel.length ? '<button type="button" class="btn ghost sm" data-act="castreset">초기화</button>' : ''}<button type="button" class="btn ghost sm" data-act="actorphotos" title="배우 사진을 내 기기 사진으로 등록·변경">📷 배우 사진</button></span>
     </div>
     <div class="cast-roles">
       ${groups.map((group) => `<div class="cast-role-row">
@@ -14166,7 +14240,7 @@ function spProgramsHTML(show) {
       ${list.map((m) => (seatMapSrcOf(m)
         ? `<button type="button" class="sp-program-card" data-seatmap-open="${esc(seatMapSrcOf(m))}" data-seatmap-label="${esc(`${show.title} ${labelOf(m)}`)}" title="크게 보기">
         <span class="sp-program-label">${esc(labelOf(m))}</span>
-        <img src="${esc(seatMapSrcOf(m))}" alt="${esc(`${show.title} ${labelOf(m)}`)}" loading="lazy" decoding="async">
+        ${imgHtml(seatMapSrcOf(m), { alt: `${show.title} ${labelOf(m)}` })}
         <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
       </button>`
         : `<a class="sp-program-card is-link" href="${esc(m.sourceUrl)}" target="_blank" rel="noopener noreferrer" title="프로그램 목차 원문 보기">
@@ -14333,8 +14407,8 @@ function openShowDateSheet(show, iso) {
         ${/* 57차 — 배우 칩을 시각 바로 아래로 올리고 크게 키운다(날짜를 누르는 이유가 「그날 누가 하나」라서) */ ''}
         <p class="ds-cast">${(Array.isArray(p.cast) ? p.cast : []).length
           ? (Array.isArray(p.cast) ? p.cast : []).map((n) => {
-              const face = actorPhotoOf(show, n);
-              return `<span class="ds-actor">${face ? `<img class="sp-face sm" src="${esc(face)}" alt="" width="30" height="30" loading="lazy" decoding="async">` : '<span class="ds-actor-fallback" aria-hidden="true">🎭</span>'}${esc(n)}</span>`;
+              const face = actorPhotoRefOf(show, n);
+              return `<span class="ds-actor${face ? ' has-face' : ''}">${face ? imgHtml(face, { cls: 'sp-face sm', alt: '', w: 30, h: 30 }) : ''}<span class="ds-actor-fallback" aria-hidden="true">🎭</span>${esc(n)}</span>`;
             }).join('')
           : '<span class="ds-cast-none">출연진 미공개</span>'}</p>
         ${tags ? `<p class="ds-evtags">${tags}</p>` : ''}
@@ -15593,7 +15667,7 @@ async function syncCatalog({ manual = false, bust = false } = {}) {
     const joined = dedupe.removed.length;
     state.catalog = { status: 'ok', syncedAt, added: result.added, updated: result.updated, total: result.total, joined, error: null };
     await db.settingSet('catalog.lastSyncAt', syncedAt);
-    if (result.changed.length || joined) { await loadAll(); renderAll(); }
+    if (result.changed.length || joined) { await loadAll(); await warmPosterKeys(); renderAll(); }
     /* 131차 — 카탈로그를 새로 받았으면 검색 인덱스·내 기록 Map 캐시를 비우고 다시 그린다 */
     invalidateShowListCache();
     /* 목록 시트를 열어 둔 채 새로 고쳤다면 그 자리에서도 바로 갱신 */
@@ -19438,7 +19512,7 @@ function bindShowPage() {
       /* 좌석배치도 탭 · 크게 보기 */
       const smOpen = ev.target.closest('[data-seatmap-open]');
       if (smOpen) {
-        openLightbox(smOpen.dataset.seatmapOpen, { label: smOpen.dataset.seatmapLabel || '좌석배치도' });
+        openLightboxRef(smOpen.dataset.seatmapOpen, { label: smOpen.dataset.seatmapLabel || '좌석배치도' });
         return;
       }
       const smTab = ev.target.closest('[data-seatmap]');
@@ -19455,6 +19529,7 @@ function bindShowPage() {
       case 'autonotice': openAutoNotice(show); break;
       case 'addperf': openPerformanceForm({ show }); break;
       case 'castreset': sp.cast = []; sp.pickDate = ''; renderShowPage(); break;
+      case 'actorphotos': openActorPhotoSheet(showById(sp.showId) || show); break;
       case 'pickclear': sp.pickDate = ''; renderShowPage(); break;
       case 'thismonth': {
         const now = new Date();
@@ -19555,6 +19630,130 @@ function closeLightbox() {
   lockScroll();
 }
 
+/* ── v4 · 4차 — 개별 배우 사진 직접 등록·변경·삭제(BYO, 일반 사용자용) ──
+   · 배우 칩이 보여 주는 사진을 사용자가 자기 기기 사진으로 바꾼다.
+   · 저장: IndexedDB `byoPhotos` (key = `${showId}|${배우명}`) — 서버·저장소 전송 0,
+     JSON 백업에도 넣지 않는다.
+   · 긴 변 256px 이하 WebP(미지원 브라우저는 JPEG)로 줄여 폰 용량을 아깐다. */
+async function resizeActorPhotoBlob(file, maxSide = 256) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('이미지를 열지 못했습니다.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || 1) * scale));
+        const h = Math.max(1, Math.round((img.height || 1) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          if (blob && blob.type === 'image/webp') { resolve(blob); return; }
+          canvas.toBlob((jpg) => {
+            if (jpg) resolve(jpg);
+            else reject(new Error('이미지를 변환하지 못했습니다.'));
+          }, 'image/jpeg', 0.85);
+        }, 'image/webp', 0.82);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openActorPhotoSheet(inputShow) {
+  const show = (inputShow && showById(inputShow.id)) || inputShow;
+  if (!show) return;
+  const names = showCastNames(show);
+  if (!names.length) {
+    toast('이 작품에는 아직 출연진 정보가 없어요.', '🎭');
+    return;
+  }
+  const official = officialLinksOf(show).filter((l) => l && /^https?:\/\//i.test(l.url || '')
+    && (String(l.kind || '').toLowerCase() === 'sns' || String(l.kind || '').toLowerCase() === 'site'
+      || /\b(x\.com|twitter\.com|instagram\.com)\b/i.test(String(l.url || ''))));
+  const linkChips = official.slice(0, 4).map((l) => `<a class="btn ghost sm byo-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(String(l.label || '공식 링크').replace(/\s*↗\s*$/, ''))} ↗</a>`).join('');
+  const rowsHtml = names.map((name) => {
+    const ref = actorPhotoRefOf(show, name);
+    const mine = !!show.id && pack.hasByo(show.id, name);
+    const status = mine ? '내 사진' : (ref ? (pack.isRef(ref) ? '팩 사진' : '공식 사진') : '사진 없음');
+    const initial = Array.from(String(name).trim())[0] || '?';
+    return `<div class="byo-row${ref ? ' has-face' : ''}" data-byo-row="${esc(name)}">
+      <span class="byo-thumb">${ref ? imgHtml(ref, { cls: 'byo-face', alt: '', w: 44, h: 44 }) : `<i aria-hidden="true">${esc(initial)}</i>`}</span>
+      <div class="byo-info"><b>${esc(name)}</b><small>${esc(status)}</small></div>
+      <div class="byo-actions">
+        <button type="button" class="btn ${mine ? 'ghost' : 'soft'} sm" data-byo-pick="${esc(name)}">${mine ? '🔄 변경' : '📷 등록'}</button>
+        ${mine ? `<button type="button" class="btn danger-soft sm" data-byo-del="${esc(name)}">🗑️ 삭제</button>` : ''}
+      </div>
+      <input type="file" class="byo-file" data-byo-file="${esc(name)}" hidden>
+    </div>`;
+  }).join('');
+  openModal({
+    title: `📷 ${show.title} 배우 사진`,
+    body: `<div class="byo-wrap">
+      <p class="set-note" style="margin-top:0">배우 칩에 보여 줄 사진을 <b>내 기기 사진</b>으로 직접 등록·변경·삭제할 수 있어요. 사진은 긴 변 256px로 줄여 저장해요.</p>
+      <p class="set-note">🔒 사진은 <b>이 기기(IndexedDB)에만</b> 저장돼요 · 서버·저장소로 전송되지 않음 · JSON 백업에는 포함되지 않아요.</p>
+      ${linkChips ? `<div class="byo-links"><span class="byo-links-label">공식 X·홈페이지에서 사진 받기</span>${linkChips}</div>` : ''}
+      <div class="byo-list">${rowsHtml}</div>
+    </div>`,
+    foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      footEl.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+      bodyEl.addEventListener('click', async (ev) => {
+        const pick = ev.target.closest('[data-byo-pick]');
+        if (pick) {
+          const name = pick.dataset.byoPick || '';
+          const input = bodyEl.querySelector(`[data-byo-file="${CSS.escape(name)}"]`);
+          if (input) input.click();
+          return;
+        }
+        const del = ev.target.closest('[data-byo-del]');
+        if (del) {
+          const name = del.dataset.byoDel || '';
+          if (!name) return;
+          del.disabled = true;
+          try {
+            await pack.removeByo(show.id, name);
+            renderShowPage();
+            openActorPhotoSheet(show);
+            toast(`${name} 배우 사진을 삭제했어요.`, '🗑️');
+          } catch (err) {
+            console.error(err);
+            toast('배우 사진을 삭제하지 못했어요.', '⚠️');
+          }
+          return;
+        }
+      });
+      bodyEl.addEventListener('change', async (ev) => {
+        const input = ev.target.closest('[data-byo-file]');
+        if (!input) return;
+        const name = input.dataset.byoFile || '';
+        const file = input.files && input.files[0];
+        try { input.value = ''; } catch (_) { /* noop */ }
+        if (!name || !file) return;
+        if (!String(file.type || '').startsWith('image/')) {
+          toast('사진 파일만 등록할 수 있어요.', '⚠️');
+          return;
+        }
+        try {
+          const blob = await resizeActorPhotoBlob(file, 256);
+          await pack.saveByo(show.id, name, blob);
+          renderShowPage();
+          openActorPhotoSheet(show);
+          toast(`${name} 배우 사진을 저장했어요. (${Math.round(blob.size / 1024)}KB)`, '📷');
+        } catch (err) {
+          console.error(err);
+          toast('사진을 읽지 못했어요. 다른 사진으로 해보세요.', '⚠️');
+        }
+      });
+    },
+  });
+}
+
 /* ── 설정 · 백업 ──────────────────────────────────────────────────── */
 async function openSettings(focusSection = null) {
   let summary;
@@ -19572,6 +19771,12 @@ async function openSettings(focusSection = null) {
   const ocrKey = state.settings['ocr.key'] || '';
   const workerUrl = workerUrlNow();
   const keyTail = ocrKey ? ocrKey.slice(-4) : '';
+  /* v4 · 4차 — 내 기기 이미지 팩 상태 */
+  const pk = pack.stats();
+  const packMeta = state.settings['pack.meta'] || null;
+  const packSummary = pk.count
+    ? `${pk.count.toLocaleString('ko-KR')}장 저장됨${packMeta && packMeta.importedAt ? ` · ${fmtStamp(packMeta.importedAt)}` : ''}`
+    : '미적용';
 
   const body = `
     <div class="settings">
@@ -19585,6 +19790,31 @@ async function openSettings(focusSection = null) {
           </div>
           <div class="storage-line">앱 데이터 약 <b>${fmtBytes(summary.bytes)}</b>${summary.usage ? ` · 브라우저 저장소 ${fmtBytes(summary.usage)} 사용 중` : ''}</div>
           <p class="set-note">모든 기록은 이 기기의 IndexedDB에 저장돼요. 기기를 옮기거나 브라우저를 정리하기 전에 JSON으로 백업해 두세요.</p>
+        </div>
+      </section>
+
+      <section class="set-section" id="setPack">
+        <h3>내 기기 이미지 팩</h3>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-main">
+              <div class="sr-label">개인 이미지 팩
+                <span class="key-state ${pk.count ? 'on' : 'off'}" id="setPackState">${pk.count ? '적용됨' : '미적용'}</span>
+              </div>
+              <div class="sr-desc" id="setPackDesc">${esc(packSummary)}</div>
+            </div>
+          </div>
+          <div class="set-actions">
+            <button type="button" class="btn primary sm" id="btnPackImport">이미지 팩 불러오기 (ZIP)</button>
+            ${pk.count ? '<button type="button" class="btn danger-soft sm" id="btnPackDelete">이미지 팩 삭제</button>' : ''}
+          </div>
+          <input type="file" id="packFile">
+          <div class="pack-progress" id="packProgress" hidden>
+            <div class="pack-progress-bar"><i id="packProgressFill"></i></div>
+            <div class="pack-progress-text" id="packProgressText"></div>
+          </div>
+          <p class="set-note">한 번만 <b>yeonmyu-personal-pack.zip</b>을 불러오면 배우 사진·좌석배치도·재관람 공지 이미지·프로그램 목차·기본 포스터가 그림으로 복원돼요.${pk.count ? `<br>배우 ${pk.categories.actors.toLocaleString('ko-KR')} · 좌석배치도 ${pk.categories.seatmaps} · 포스터 ${pk.categories.posters} · 재관람 ${pk.categories.revisit} · 프로그램 ${pk.categories.programs}장` : ''}</p>
+          <p class="set-note">이 팩은 <b>이 기기 내부(IndexedDB)에만</b> 저장되며 서버·저장소로 전송되지 않아요. JSON 백업 파일에도 포함되지 않아요.</p>
         </div>
       </section>
 
@@ -19721,6 +19951,82 @@ async function openSettings(focusSection = null) {
           });
         });
       });
+
+      /* v4 · 4차 — 내 기기 이미지 팩(ZIP) 일괄 불러오기 · 진행률 · 삭제 */
+      const packInput = $('#packFile', bodyEl);
+      const packProgress = $('#packProgress', bodyEl);
+      const packFill = $('#packProgressFill', bodyEl);
+      const packText = $('#packProgressText', bodyEl);
+      const btnPackImport = $('#btnPackImport', bodyEl);
+      const btnPackDelete = $('#btnPackDelete', bodyEl);
+      const setPackProgress = (done, total) => {
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        if (packFill) packFill.style.width = `${pct}%`;
+        if (packText) packText.textContent = `${done.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')}장… ${pct}%`;
+      };
+      if (packInput && btnPackImport) {
+        btnPackImport.addEventListener('click', () => packInput.click());
+        packInput.addEventListener('change', async () => {
+          const file = packInput.files && packInput.files[0];
+          try { packInput.value = ''; } catch (_) { /* noop */ }
+          if (!file) return;
+          if (!/\.zip$/i.test(file.name || '')) {
+            toast('개인 이미지 팩(.zip) 파일을 선택해 주세요.', '📦');
+            return;
+          }
+          btnPackImport.disabled = true;
+          if (btnPackDelete) btnPackDelete.disabled = true;
+          btnPackImport.textContent = '불러오는 중…';
+          if (packProgress) packProgress.hidden = false;
+          setPackProgress(0, 0);
+          try {
+            const res = await pack.importZip(file, {
+              onProgress: ({ done, total }) => setPackProgress(done, total),
+            });
+            await db.settingSet('pack.meta', {
+              sourceName: file.name || 'yeonmyu-personal-pack.zip',
+              totalFiles: res.total,
+              totalBytes: res.bytes,
+              importedAt: new Date().toISOString(),
+            });
+            state.settings = await db.settingsAll();
+            await warmPosterKeys();
+            pack.hydrate(document);
+            renderAll();
+            toast(`이미지 팩 ${res.total.toLocaleString('ko-KR')}장을 불러왔어요.`, '📦');
+            rerenderSettings(bodyEl);
+            return;
+          } catch (err) {
+            console.warn('[pack import]', err);
+            const msg = err && err.name === 'QuotaExceededError'
+              ? '기기 저장 공간이 부족해 이미지 팩을 다 담지 못했어요. 브라우저 저장 공간을 비우고 다시 시도해 주세요.'
+              : ((err && err.message) || '이미지 팩을 불러오지 못했어요.');
+            toast(msg, '⚠️');
+          } finally {
+            btnPackImport.disabled = false;
+            if (btnPackDelete) btnPackDelete.disabled = false;
+            btnPackImport.textContent = '이미지 팩 불러오기 (ZIP)';
+          }
+        });
+      }
+      if (btnPackDelete) {
+        btnPackDelete.addEventListener('click', () => {
+          confirmDialog({
+            title: '이미지 팩을 삭제할까요?',
+            message: `이 기기에 저장된 이미지 팩 <b>${pk.count.toLocaleString('ko-KR')}장</b>을 지워요.<br>배우 사진·좌석배치도·재관람 공지 이미지는 기본 칩과 <b>원문 보기 ↗</b> 링크로 바뀌어요. 직접 등록한 배우 사진은 그대로 남아요.`,
+            confirmLabel: '팩 삭제',
+            danger: true,
+            onConfirm: async () => {
+              await pack.clearPack();
+              await db.settingDelete('pack.meta');
+              state.settings = await db.settingsAll();
+              renderAll();
+              toast('이미지 팩을 삭제했어요.', '🧹');
+              openSettings('setPack');
+            },
+          });
+        });
+      }
 
       const keyInput = $('#setOcrKey', bodyEl);
       $('#btnSetOcrKey', bodyEl).addEventListener('click', async () => {
@@ -20754,7 +21060,7 @@ function openSeatKindMap(kind) {
     /* v4 · 3차 — 저장소 좌석배치도 이미지를 없앴다. 개인 팩(src)이 있으면 크게 보기,
        없으면 원본 좌석배치도 원문 링크(sourceUrl)를 새 창으로 연다. */
     if (seatMapSrcOf(one)) {
-      openLightbox(seatMapSrcOf(one), { label: `${(show && show.title) || ''} ${one.label || label}`.trim() });
+      openLightboxRef(seatMapSrcOf(one), { label: `${(show && show.title) || ''} ${one.label || label}`.trim() });
       return;
     }
     if (one.sourceUrl) { window.open(one.sourceUrl, '_blank', 'noopener,noreferrer'); return; }
@@ -21130,9 +21436,19 @@ function dropSeatMapUrl(map) {
 }
 
 /* v4 · 3차 — 좌석배치도·프로그램·재관람 이미지는 저장소에서 내려받지 않는다.
-   개인 이미지 팩(v4 · 4차 IndexedDB)이 `src` 를 붙여 주면 그림/라이트박스로,
-   없으면 공식 원문 링크 버튼(`원본 좌석배치도 보기 ↗`)으로 보여 준다. */
-function seatMapSrcOf(m) { return String((m && m.src) || ''); }
+   v4 · 4차 — 개인 이미지 팩(packKey)에 있으면 pack:// 참조를 돌려주고(지연 로딩),
+   없으면 '' 를 돌려준다 — 호출부는 공식 원문 링크 버튼(`원본 좌석배치도 보기 ↗`)을 보여 준다. */
+function seatMapSrcOf(m) {
+  if (!m) return '';
+  if (m.src) {
+    const s = String(m.src);
+    const key = pack.normalizePackKey(s);
+    if (/^(catalog\/(?:seatmaps|programs)\/|assets\/(?:revisit|actors)\/)/.test(key)) return pack.packRef(key);
+    return s;
+  }
+  if (m.packKey) return pack.packRef(m.packKey);
+  return '';
+}
 
 /** 공용 DB(카탈로그)에서 온 공식 좌석배치도 — v4 · 3차부터 로컬 이미지 대신 packKey·원문 링크 */
 function officialSeatMapsOf(show) {
@@ -21216,7 +21532,7 @@ function openOfficialSeatMapModal(show, maps) {
     const src = seatMapSrcOf(m);
     if (src) {
       return `<button type="button" class="sm-open" data-seatmap-open="${esc(src)}" data-seatmap-label="${esc(`${title} ${m.label}`)}" title="크게 보기">
-            <img data-vm-img src="${esc(src)}" alt="${esc(`${title} ${m.label}`)}" loading="lazy" decoding="async">
+            ${imgHtml(src, { alt: `${title} ${m.label}`, extra: 'data-vm-img' })}
             <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
           </button>`;
     }
@@ -21271,7 +21587,7 @@ function openOfficialSeatMapModal(show, maps) {
           return;
         }
         const open = ev.target.closest('[data-seatmap-open]');
-        if (open) openLightbox(open.dataset.seatmapOpen, { label: open.dataset.seatmapLabel || '좌석배치도' });
+        if (open) openLightboxRef(open.dataset.seatmapOpen, { label: open.dataset.seatmapLabel || '좌석배치도' });
       });
     },
   });
@@ -21609,11 +21925,11 @@ function renderSeatCast(recs, show = null) {
     if (!last || last.role !== row.role) blocks.push({ role: row.role, rows: [row] });
     else last.rows.push(row);
   }
-  const faceOf = (name) => actorPhotoOf(show, name);
+  const faceOf = (name) => actorPhotoRefOf(show, name);
   const chipOf = (row) => {
     const face = faceOf(row.name);
     return `<span class="chip-toggle sp-cast seat-cast-chip${row.count ? '' : ' is-zero'}${face ? ' has-face' : ''}" title="${esc(row.role || '출연진')} · ${row.count}회 관람">${
-      face ? `<img class="sp-face" src="${esc(face)}" alt="" width="34" height="34" loading="lazy" decoding="async">` : ''
+      face ? imgHtml(face, { cls: 'sp-face', alt: '', w: 34, h: 34 }) : ''
     }<span class="sp-cast-name">${esc(row.name)}</span><b class="ccc-n">${row.count}회</b></span>`;
   };
   els.seatCast.innerHTML = `<div class="cast-role-blocks">${blocks.map((block) => {
@@ -21752,7 +22068,7 @@ function seatSettleModel() {
     const rows = table.rows.map((row) => ({
       ...row,
       total: castRoundCountOf(rounds, row.role, row.name),
-      photo: actorPhotoOf(show, row.name),
+      photo: actorPhotoRefOf(show, row.name),
     }));
     return { title: sections[i].title, venue: sections[i].venue, rows, seen: table.seen, total: table.total };
   }).filter((g) => g.rows.length);
@@ -21811,7 +22127,17 @@ function syncPngState() {
 async function renderSettlePNG() {
   let built;
   try {
-    built = await drawSettlePNG(seatSettleModel());
+    const model = seatSettleModel();
+    /* v4 · 4차 — 배우 사진·포스터가 개인 팩/BYO 참조면 캔버스에 넣기 전에 objectURL 로 푼다 */
+    for (const g of model.castGroups || []) {
+      for (const row of g.rows || []) {
+        if (row.photo && pack.isRef(row.photo)) row.photo = (await pack.resolveRef(row.photo)) || '';
+      }
+    }
+    for (const sec of model.sections || []) {
+      if (sec.poster && pack.isRef(sec.poster)) sec.poster = (await pack.resolveRef(sec.poster)) || '';
+    }
+    built = await drawSettlePNG(model);
   } catch (err) {
     console.error(err);
     state.png = null;
@@ -22323,19 +22649,19 @@ function statsActorsBodyHTML(model, sortedActors, sortedWorks, metric, colors, e
     let photo = '';
     for (const b of brk) {
       const show = statsShowByKey(b.key);
-      const p = show ? actorPhotoOf(show, a.name) : '';
+      const p = show ? actorPhotoRefOf(show, a.name) : '';
       if (p) { photo = p; break; }
     }
     const topColor = colors.get(brk[0] && brk[0].key) || STATS_OTHER_COLOR;
     const initial = Array.from(String(a.name).trim())[0] || '?';
     const avatar = photo
-      ? `<img src="${esc(photo)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
+      ? `${imgHtml(photo, { alt: '', w: 44, h: 44 })}<i aria-hidden="true">${esc(initial)}</i>`
       : `<i aria-hidden="true">${esc(initial)}</i>`;
     const mainVal = metric === 'amount' ? moneyText(a.amount) : `${a.count}회`;
     const subVal = metric === 'amount' ? `${a.count}회` : moneyText(a.amount);
     return `<div class="stats-actor" data-stats-actor="${esc(a.name)}">
         <span class="stats-rank${i < 3 ? ` r${i + 1}` : ''}">${i + 1}</span>
-        <span class="stats-avatar" style="--sc:${topColor}">${avatar}</span>
+        <span class="stats-avatar${photo ? ' has-face' : ''}" style="--sc:${topColor}">${avatar}</span>
         <div class="stats-actor-info">
           <div class="stats-actor-top">
             <b class="stats-name">${esc(a.name)}</b>
@@ -23660,7 +23986,7 @@ function renderSightMap() {
     mapEl.innerHTML = `${tabs}<figure class="sm-fig">
         ${curSrc
           ? `<button type="button" class="sm-open" data-sight-map-open="${esc(curSrc)}" data-sight-map-label="${esc(curLabel)}" title="크게 보기">
-          <img src="${esc(curSrc)}" alt="${esc(curLabel)}" loading="lazy" decoding="async">
+          ${imgHtml(curSrc, { alt: curLabel })}
           <span class="sm-zoom" aria-hidden="true">⤢ 크게 보기</span>
         </button>`
           : (cur.sourceUrl
@@ -24640,7 +24966,7 @@ function bindSightEvents() {
     const imgTab = ev.target.closest('[data-sight-img-tab]');
     if (imgTab) { state.sight.imageMapId = imgTab.dataset.sightImgTab; renderSightMap(); return; }
     const mapOpen = ev.target.closest('[data-sight-map-open]');
-    if (mapOpen) { openLightbox(mapOpen.dataset.sightMapOpen, { label: mapOpen.dataset.sightMapLabel || '좌석배치도' }); return; }
+    if (mapOpen) { openLightboxRef(mapOpen.dataset.sightMapOpen, { label: mapOpen.dataset.sightMapLabel || '좌석배치도' }); return; }
     if (ev.target.closest('[data-sight-retry]')) { sightLoadShow({ force: true }); return; }
     if (ev.target.closest('[data-sight-retry-reviews]')) { sightLoadReviews({ keepPage: true, force: true }); return; }
     if (ev.target.closest('#btnSightRefresh')) { sightEnterTab({ force: true }); return; }
@@ -25252,7 +25578,7 @@ function bindPanelActions() {
   if (!els.stampsList.dataset.wired) {
     els.stampsList.addEventListener('click', async (ev) => {
       const zoom = ev.target.closest('[data-zoom]');
-      if (zoom) { openLightbox(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '도장판 이미지' }); return; }
+      if (zoom) { openLightboxRef(zoom.dataset.zoom, { label: zoom.dataset.zoomLabel || '도장판 이미지' }); return; }
       /* 191차 — 작품 헤더 `재관람 혜택` → 재관람 공지 이미지/안내 뷰어 */
       const revisitBtn = ev.target.closest('[data-revisit-key]');
       if (revisitBtn) { openRevisitBenefitSheet(revisitBtn.dataset.revisitKey); return; }
@@ -25749,7 +26075,9 @@ async function init() {
   friendsLoad();
   try {
     await db.openDb();
+    await pack.init();
     await loadAll();
+    await warmPosterKeys();
     applyTheme(state.settings['ui.theme'] || 'auto');
   } catch (err) {
     console.error(err);
@@ -25815,6 +26143,7 @@ function registerServiceWorker() {
 /* 테스트·디버그용 손잡이 (앱 동작에는 영향 없음) */
 window.YMB = {
   db,
+  pack,
   state,
   refresh: async () => { await loadAll(); renderAll(); },
   openSettings,

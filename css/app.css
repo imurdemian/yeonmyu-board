@@ -6796,3 +6796,49 @@ html[data-theme="dark"] #panel-transfer {
   color: var(--accent-ink); background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
+
+/* ── v4 · 4차 — 내 기기 이미지 팩(IndexedDB) · 개별 배우 사진(BYO) ─────── */
+/* 팩 참조(pack:// · byo://)는 화면에 붙은 뒤 IndexedDB 에서 한 장씩 읽어 src 를 채운다.
+   읽기 전에는 자리를 차지하지 않게 숨겨 두어 깨진 이미지가 보이지 않는다. */
+img.is-pack-pending { display: none !important; }
+.sp-sec-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ds-actor.has-face .ds-actor-fallback { display: none; }
+.stats-avatar.has-face i { display: none; }
+/* 설정 → 내 기기 이미지 팩 진행률 */
+.pack-progress { margin-top: 10px; }
+.pack-progress-bar {
+  height: 8px; border-radius: 999px; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.pack-progress-bar > i {
+  display: block; height: 100%; width: 0;
+  background: var(--accent); border-radius: 999px; transition: width .15s ease;
+}
+.pack-progress-text { margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+/* 배우 사진 직접 등록(BYO) 시트 */
+.byo-wrap { display: flex; flex-direction: column; gap: 4px; }
+.byo-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.byo-links-label { width: 100%; font-size: 10.5px; font-weight: 800; color: var(--text-muted); }
+.byo-link { text-decoration: none; }
+.byo-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.byo-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.byo-thumb {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent);
+}
+.byo-thumb img, .byo-thumb .byo-face { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.byo-thumb i { font-style: normal; font-size: 15px; font-weight: 850; color: var(--text-sub); }
+.byo-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.byo-info b { font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.byo-info small { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+.byo-actions { flex: none; display: inline-flex; align-items: center; gap: 5px; }
+.byo-actions .btn { white-space: nowrap; }
+@media (max-width: 390px) {
+  .byo-row { gap: 7px; padding: 6px 7px; }
+  .byo-actions .btn { padding-left: 7px; padding-right: 7px; font-size: 11px; }
+}

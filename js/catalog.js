@@ -177,6 +177,8 @@ export function catalogToShow(entry, now = new Date().toISOString()) {
     runtimeText: entry.runtimeText || '',
     poster: null,
     posterUrl: entry.posterUrl || '',
+    /* v4 · 4차 — 원격 포스터 URL 이 없는 기본 포스터 3편은 개인 팩 키(posterKey)로 그림을 복원한다 */
+    posterKey: String(entry.posterKey || ''),
     officialLinks: asArray(entry.officialLinks).filter((l) => l && l.url).map((l) => ({ label: l.label || l.url, url: l.url, kind: l.kind || 'link' })),
     roles: asArray(entry.roles).slice(),
     cast: asArray(entry.cast).slice(),
@@ -310,17 +312,21 @@ function birthMapOf(entry) {
 }
 
 /* 31차 — 배우 프로필 사진 `actorPhotos` (배우 → 경량 썸네일 주소).
-   https 주소·상대 경로(`./assets/actors/…`) 만 받는다(그 밖의 값은 버린다). */
+   v4 · 4차 — 저장소 이미지를 없앴다. 값은 개인 이미지 팩 키(`assets/actors/…` packKey)
+   또는 https 주소만 받는다. 옛 로컬 경로(`./assets/actors/…`)는 앞의 `./` 를 떼어
+   packKey 로 바꿔 들인다. */
 function photoMapOf(entry) {
   const out = {};
   const raw = entry && entry.actorPhotos;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [name, url] of Object.entries(raw)) {
     const key = String(name || '').trim();
-    const value = String(url || '').trim();
+    let value = String(url || '').trim();
     if (!key || !value) continue;
-    if (!/^\.?\//.test(value) && !/^https?:\/\//i.test(value)) continue;
-    out[key] = value;
+    if (/^https?:\/\//i.test(value)) { out[key] = value; continue; }
+    if (value.startsWith('./')) value = value.slice(2);
+    else if (value.startsWith('/')) value = value.slice(1);
+    if (/^(assets|catalog)\//.test(value)) out[key] = value;
   }
   return out;
 }
@@ -379,6 +385,10 @@ export function mergeShow(existing, entry, { additive = false } = {}) {
     const staleLocalPoster = /^\.\/catalog\/posters\//.test(String(show.posterUrl || ''));
     if (entry.posterUrl && (staleLocalPoster || !show.posterUrl)) { show.posterUrl = entry.posterUrl; changed = true; }
     else if (staleLocalPoster) { show.posterUrl = ''; changed = true; }
+    /* v4 · 4차 — 기본 포스터 3편의 개인 팩 키 */
+    const incomingPosterKey = String(entry.posterKey || '');
+    if (incomingPosterKey && show.posterKey !== incomingPosterKey) { show.posterKey = incomingPosterKey; changed = true; }
+    else if (!incomingPosterKey && show.posterKey) { show.posterKey = ''; changed = true; }
   }
 
   const aliases = uniq([...asArray(show.aliases), ...asArray(entry.aliases)]);
@@ -779,6 +789,8 @@ export function matchShowByTitle(shows, title) {
 export function sameShow(a, b) {
   if (!a || !b) return false;
   if (a.id && b.id && a.id === b.id) return true;
+  /* v4 · 4차 — 서로 다른 catalogSlug(동명 다른 시즌·초연 vs 앵콜)는 같은 작품이 아니다 */
+  if (a.catalogSlug && b.catalogSlug && a.catalogSlug !== b.catalogSlug) return false;
   if (a.catalogSlug && b.catalogSlug && a.catalogSlug === b.catalogSlug) return true;
   if (!a.catalogSlug && !b.catalogSlug) return false;
   const ta = normalizeTitle(a.title);
@@ -869,9 +881,6 @@ export function consolidateShows(shows, { recordCount = () => 0 } = {}) {
   const list = asArray(shows).filter((s) => s && s.id).map((s) => ({ ...s }));
   const idx = createIndex(list);
   const byId = idx.byId;
-
-  /* 제목이 같은 것끼리 먼저 묶고(색인), 공용 카탈로그와 이어진 작품이 하나라도
-     있는 묶음만 합칩니다 — 사용자가 일부러 나눠 둔 같은 제목 작품은 건드리지 않음. */
   const parent = new Map(list.map((s) => [s.id, s.id]));
   const find = (id) => {
     let root = id;
@@ -884,22 +893,40 @@ export function consolidateShows(shows, { recordCount = () => 0 } = {}) {
     const rb = find(b);
     if (ra !== rb) parent.set(ra, rb);
   };
-  for (const bucket of [idx.slug, idx.exact, idx.bare]) {
-    for (const ids of bucket.values()) {
-      if (ids.length < 2) continue;
-      const base = ids.find((id) => (byId.get(id) || {}).catalogSlug);
-      if (!base) continue;
-      for (const id of ids) union(id, base);
+
+  /* v4 · 4차 — 같은 제목이라도 서로 다른 catalogSlug 를 가진 작품(예: 2026·2027
+     〈오셀로와 이아고〉 — 초연과 앵콜 시즌)은 절대 병합하지 않는다.
+     · 같은 catalogSlug 중복 → 하나로
+     · 아직 공용 카탈로그와 이어지지 않은 사용자 작품(origin === 'user') →
+       같은 제목의 공용 카탈로그가 정확히 하나일 때만 그쪽으로
+     · 서로 다른 catalogSlug 를 가진 공용 작품끼리는 제목이 같아도 그대로 둔다 */
+  const slugOf = (id) => String((byId.get(id) || {}).catalogSlug || '');
+  const isUnlinkedUser = (id) => (byId.get(id) || {}).origin === 'user' && !slugOf(id);
+  const mergeBucket = (ids) => {
+    if (!ids || ids.length < 2) return;
+    const groups = new Map(); // catalogSlug -> [id]  ('' = 미연결 사용자 작품)
+    for (const id of ids) {
+      const slug = slugOf(id);
+      if (!groups.has(slug)) groups.set(slug, []);
+      groups.get(slug).push(id);
     }
+    const catalogSlugs = Array.from(groups.keys()).filter(Boolean);
+    for (const slug of catalogSlugs) {
+      const bucketIds = groups.get(slug);
+      for (const id of bucketIds) union(id, bucketIds[0]);
+    }
+    const unlinked = groups.get('') || [];
+    if (!unlinked.length) return;
+    /* 공용 카탈로그가 여럿(동명 다른 시즌)이거나 없으면 미연결 사용자 작품을 함부로 합치지 않는다 */
+    if (catalogSlugs.length !== 1) return;
+    const base = groups.get(catalogSlugs[0])[0];
+    for (const id of unlinked) if (isUnlinkedUser(id)) union(id, base);
+  };
+  for (const bucket of [idx.slug, idx.exact, idx.bare]) {
+    for (const ids of bucket.values()) mergeBucket(ids);
   }
-  /* 띄어쓰기·장르 말머리만 다른 묶음은 내가 만든 작품과 공용 작품 사이만 합친다
-     (공용 카탈로그끼리 띄어쓰기만 다르다고 임의로 합치지 않게). */
-  for (const ids of idx.loose.values()) {
-    if (ids.length < 2) continue;
-    const mine = ids.find((id) => (byId.get(id) || {}).origin === 'user');
-    const catalogued = ids.find((id) => (byId.get(id) || {}).catalogSlug);
-    if (mine && catalogued) union(mine, catalogued);
-  }
+  /* 띄어쓰기·장르 말머리만 다른 묶음도 같은 규칙 — 공용 카탈로그끼리 임의로 합치지 않는다 */
+  for (const ids of idx.loose.values()) mergeBucket(ids);
 
   const groups = new Map();
   for (const show of list) {
@@ -943,7 +970,38 @@ export function mergeCatalog(shows, entries) {
   const idx = createIndex(next);
   const at = new Map(next.map((s, i) => [s.id, i]));
   for (const entry of asArray(entries)) {
-    const existing = indexFind(idx, [entry.title, entry.shortTitle, ...asArray(entry.aliases)], entry.slug);
+    /* v4 · 4차 — 서로 다른 catalogSlug 를 가진 작품은 같은 제목이어도 합치지 않는다.
+       ① slug 가 정확히 같은 작품이 있으면 그것
+       ② 없으면 같은 제목·별칭으로 찾되, catalogSlug 가 비어 있거나(사용자 작품)
+          entry.slug 와 같은 작품만 고른다. 다른 카탈로그 작품(초연 vs 앵콜 시즌)은
+          건너뛰고 새 작품으로 넣는다. */
+    let existing = idsHit(idx, idx.slug.get(entry.slug));
+    if (!existing) {
+      const tryBucket = (bucket, key) => {
+        for (const id of bucket.get(key) || []) {
+          const s = idx.byId.get(id);
+          if (s && (!s.catalogSlug || s.catalogSlug === entry.slug)) return s;
+        }
+        return null;
+      };
+      const names = [entry.title, entry.shortTitle, ...asArray(entry.aliases)].filter(Boolean);
+      for (const name of names) { existing = tryBucket(idx.exact, normalizeTitle(name)); if (existing) break; }
+      if (!existing) {
+        for (const name of names) {
+          const bare = bareTitle(name);
+          if (bare) { existing = tryBucket(idx.bare, bare); if (existing) break; }
+        }
+      }
+      if (!existing) {
+        for (const name of names) {
+          for (const key of looseKeys(name)) {
+            existing = tryBucket(idx.loose, key);
+            if (existing) break;
+          }
+          if (existing) break;
+        }
+      }
+    }
     if (!existing) {
       const created = catalogToShow(entry);
       next.push(created);
