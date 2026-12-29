@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v12';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v13';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -19788,6 +19788,10 @@ async function openSettings(focusSection = null) {
   const packSummary = pk.count
     ? `${pk.count.toLocaleString('ko-KR')}장 저장됨${packMeta && packMeta.importedAt ? ` · ${fmtStamp(packMeta.importedAt)}` : ''}`
     : '미적용';
+  /* v4 · 13차 — 설정 → 앱 정보 버전 표기는 실행 중인 모듈 URL(?v=ymv4-vNN)에서 읽는다.
+     앞으로 차수가 올라가도 저절로 맞고, 못 읽으면 이 차수로 폴백한다. */
+  const appVerLabel = appVersionLabel(currentAppVersion());
+  const aboutVersionLabel = appVerLabel ? `연뮤 정산판 ${appVerLabel} 수정` : '연뮤 정산판 v4 · 13차 수정';
 
   const body = `
     <div class="settings">
@@ -19928,19 +19932,24 @@ async function openSettings(focusSection = null) {
 
       <section class="set-section">
         <h3>앱 정보</h3>
-        <div class="set-card">
+        <div class="set-card set-about">
           <div class="set-row">
             <div class="sr-main">
-              <div class="sr-label">연뮤 정산판 v2</div>
-              <div class="sr-desc">2단계 · 포스터 달력 · 관극 카드 · 도장판 (schema ${db.SCHEMA_VERSION})</div>
+              <div class="sr-label">${aboutVersionLabel}</div>
+              <div class="sr-desc">관극·이벤트 달력 · 좌석표·지출 정산 · 통계 · 도장판 · 시야 후기 · 티켓팅 스케줄러 (schema ${db.SCHEMA_VERSION})</div>
             </div>
+          </div>
+          <div class="set-links">
+            <a class="btn ghost sm" href="./guide.html" target="_blank" rel="noopener noreferrer">📘 사용 가이드 ↗</a>
+            <a class="btn ghost sm" href="./guide.html#rightsNotice" target="_blank" rel="noopener noreferrer">출처·권리 안내 ↗</a>
+            <a class="btn ghost sm" href="https://x.com/yeonmyu_board" target="_blank" rel="noopener noreferrer">공식 X ↗</a>
           </div>
           ${isStandalone()
             ? '<p class="set-note">지금 앱으로 실행 중이에요. 홈 화면 아이콘으로 열면 주소창 없이 뜹니다.</p>'
             : installPrompt
               ? '<button type="button" class="btn ghost sm" id="btnInstall">홈 화면에 앱으로 설치</button>'
               : '<p class="set-note">브라우저 메뉴의 <b>홈 화면에 추가</b>로 앱처럼 열 수 있어요.</p>'}
-          <p class="set-note">공개용 정적 웹앱이에요. 앱 소스에는 개인 예매 정보나 OCR 키가 들어 있지 않아요.</p>
+          <p class="set-note">공개용 정적 웹앱 · 비영리 개인용 · 기록은 이 기기 안에만 저장돼요. 앱 소스에는 개인 예매 정보나 OCR 키가 들어 있지 않아요.</p>
         </div>
       </section>
     </div>`;

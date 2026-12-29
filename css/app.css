@@ -1571,6 +1571,11 @@ span.detail-poster {
 .set-note { font-size: 11.5px; color: var(--text-sub); line-height: 1.5; }
 .set-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .set-actions .btn { flex: 1 1 130px; }
+/* v4 · 13차 — 설정 → 앱 정보: 링크 칩 · 안내 문구 줄바꿈 */
+.set-about .sr-desc,
+.set-about .set-note { word-break: keep-all; overflow-wrap: break-word; }
+.set-links { display: flex; gap: 7px; flex-wrap: wrap; }
+.set-links .btn { flex: 0 1 auto; text-decoration: none; padding-left: 9px; padding-right: 9px; }
 
 .count-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .count-cell {
