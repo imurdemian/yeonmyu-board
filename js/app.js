@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v10';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v11';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -11366,7 +11366,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             <p class="mg-title"><span aria-hidden="true">💡</span>혜택 구간 입력 팁</p>
             <ul>
               <li><span><b>예</b> 3회 · 40% 할인권 · 총 수량 2 → 슬롯 2개</span></li>
-              <li><span>회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 → 사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요.</span></li>
+              <li><span>회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 →<br>사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요.</span></li>
               <li><span>유효기간을 비워 두면 매수마다 따로 넣을 수 있어요.</span></li>
             </ul>
           </div>

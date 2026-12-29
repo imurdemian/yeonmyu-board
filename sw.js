@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 11차 수정 — 🎭 좌석표 정산 이미지 배우 카드 얼굴 무가림(사진 아래 2단 캡션 · 시안 A) + 어색한 1~2글자 줄바꿈 정리: ① `js/settle-png.js` `drawPhotoCard` — 사진 위 글자·그라데이션 스크림 0개 · 사진 영역 비율(상·하 66×82 / 좌·우 54×67) 유지 · 카드 하단 단색 캡션(`#16150f` · 하단 라운드 클립) | 상·하 배치(w>=62) capH 32 — 이름 11.5px 흰색 + 횟수 9.5px `rgba(255,255,255,0.78)` 가운데 정렬 | 좌·우 배치(w<62) capH 29 — 이름 10px + 횟수 8.5px(두 줄 사이 간격 확보) · 2·3·4글자 이름 `fitText(name, w-6)` · 플래너 `cardH = cardPhotoH + cardCapH` 반영(겹침·하단 잘림 0) ② 줄바꿈 — `css/app.css` `.ms-guide-card`·`.sight-hint` `word-break: keep-all; overflow-wrap: break-word` · `js/app.js` 도장판 만들기 팁 2번째 불릿 `<b>1매 단위로 ○ 미수령 → ● 보유 →<br>사용 완료</b>` ③ `index.html` 푸터 `v4 · 11차 수정`·`?v=ymv4-v11` 2곳 · `js/app.js` settle-png import `?v=ymv4-v11` · `guide.html` 푸터 `v4 · 11차 수정` · sw ymv4-v11
    v4 · 10차 수정 — 🔭 시야 후기 정규 카탈로그 ID 통일 + 🔄 새로고침 버전 확인 버그 수정: ① 시야 후기 조회·저장·수정·삭제를 언제나 정규 `show_cat_*` ID 로 — `sightCanonicalShowId(showOrId)`(카탈로그에 합쳐진 `catalogSlug` · `catalogId` · `kopisId` · 정규화 제목+공연장·기간 겹침 · 2026·2027 동명 시즌은 기간·공연장으로 구분, 구분 안 되면 원래 ID 유지) · `GET /sight/summary`·`reviews`·캐시 키 · `POST/PUT /sight/reviews`(단독 등록·수정 포함) · 추천·검색 목록 로컬/카탈로그 중복 정리 · `js/catalog.js` `catalogToShow`·`mergeShow` 에 `kopisId` 보존 ② `🔄` 새로고침 버전 확인 정규식 `/ymv3-v(\d+)/` → `/ymv(\d+)-v(\d+)/`(v3·v4 모두 인식 · `ymv4-v9` < `ymv4-v10` 비교) · sw ymv4-v10
    v4 · 9차 수정 — 🎨 v4 · 9차 수정(도장판 설명글·좌석표 배우 이름·시야 후기 안내·상단 문구): ① 상단 기본 문구 `예매부터 관람 기록까지` → `예매정보부터 관람 기록까지`(index.html `#brandSub` · js/app.js `updateBrandSub`) ② 도장판 만들기 하단 설명글을 연한 카드 + `💡 혜택 구간 입력 팁` 불릿 3줄로(js/app.js · css/app.css `.ms-guide-card`) ③ 좌석표 정산 이미지 배우 이름 — 왼쪽 스크림·90도 회전 텍스트 제거 → 사진 아래 가로 이름 바(js/settle-png.js `drawPhotoCard` · 관람 횟수는 바 위 오른쪽) ④ 시야 후기 0건 안내에 `관극 기록에 적은 후기는 🔭 시야 후기 공유를 켜고 저장해야 여기에 보여요.` 1줄 추가(js/app.js `renderSightMap`·후기 게시판) · worker `PUT /sight/reviews/:id` 에서 본문 `showId` 있으면 `show_id`·`show_title`·`venue_id` 함께 갱신(editKey 검증 후 · 별도 배포 필요) · sw ymv4-v9
    v4 · 8차 수정 — ✏️ guide.html 히어로 제목·문구 점검: guide.html 히어로 제목 `공연 예매부터` → `예매정보부터`(예매 대행이 아니라 예매정보를 보여 주는 앱임을 제목에서 바로 드러냄 · 뒤 문구 `관극 기록·정산까지 한곳에서` 유지) · 문구 점검에서 `예매`가 예매 서비스로 오해될 수 있던 index.html·manifest.webmanifest 메타 설명 `뮤지컬·연극 예매와 관람 기록` → `뮤지컬·연극 예매정보와 관람 기록` · `티켓팅 스케줄`·`예매처`·`실예매`·`예매내역서` 등 정보 제공·기록 의미가 명확한 표현 유지 · guide.html 푸터 · index.html 푸터 `v4 · 8차 수정` · `?v=ymv4-v8` 2곳 · sw ymv4-v8
@@ -90,7 +91,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v10';
+const CACHE_VERSION = 'ymv4-v11';
 const CORE_ASSETS = [
   './',
   './index.html',

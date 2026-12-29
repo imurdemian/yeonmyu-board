@@ -2887,10 +2887,12 @@ span.rv-star { cursor: default; }
 }
 .ms-edit-head span:nth-child(3) { text-align: center; white-space: nowrap; }
 
-/* v4 · 9차 — 도장판 만들기 하단 설명글(혜택 구간 입력 팁): 연한 카드 + 불릿 3줄 */
+/* v4 · 9차 — 도장판 만들기 하단 설명글(혜택 구간 입력 팁): 연한 카드 + 불릿 3줄
+   v4 · 11차 — 어색한 1~2글자 줄바꿈 정리: 낱말 단위로 끊되 긴 낱말만 넘김 */
 .ms-guide-card { margin: 2px 0 0; padding: 9px 11px 9px 10px; border: 1px solid var(--border);
   border-left: 3px solid var(--accent); border-radius: 10px; background: var(--surface-2);
-  font-size: 12px; line-height: 1.55; color: var(--text-sub); letter-spacing: -0.01em; }
+  font-size: 12px; line-height: 1.55; color: var(--text-sub); letter-spacing: -0.01em;
+  word-break: keep-all; overflow-wrap: break-word; }
 .ms-guide-card .mg-title { display: flex; align-items: center; gap: 5px; margin: 0 0 5px;
   font-size: 11.5px; font-weight: 800; color: var(--accent-ink); }
 .ms-guide-card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
@@ -5907,7 +5909,8 @@ html[data-theme="dark"] { --sight-none: #35332d; }
 .sight-map-title, .sight-board-title { font-size: 12.5px; font-weight: 800; overflow-wrap: anywhere; }
 .sight-map-meta, .sight-board-count { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
 .sight-map { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.sight-hint { margin: 0; font-size: 11px; line-height: 1.55; color: var(--text-sub); }
+.sight-hint { margin: 0; font-size: 11px; line-height: 1.55; color: var(--text-sub);
+  word-break: keep-all; overflow-wrap: break-word; }
 .sight-seat-filter { font-size: 12px; padding: 7px 9px; max-width: 170px; }
 .sight-seat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sight-seat-chip {

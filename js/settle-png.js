@@ -489,9 +489,18 @@ function drawLegend(ctx, x, y, pal, width) {
 }
 
 /* ── 배우 카드 ──────────────────────────────────────────────────── */
+/* v4 · 11차 — 사진 아래 2단 캡션(시안 A). 사진 위 글자·그라데이션 스크림 0개.
+   사진 영역 비율(상·하 66×82 / 좌·우 54×67)은 그대로 두고, 카드 하단에 단색 캡션
+   영역(`#16150f`)을 붙인다 — 상·하 배치(w>=62) capH 32 · 좌·우 배치(w<62) capH 29. */
+const CARD_CAP_STACK = 32;
+const CARD_CAP_SIDE = 29;
+function cardCapHFor(w) { return w >= 62 ? CARD_CAP_STACK : CARD_CAP_SIDE; }
+
 function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal, face }) {
+  const capH = cardCapHFor(w);
+  const totalH = h + capH;
   ctx.save();
-  roundRect(ctx, x, y, w, h, 8);
+  roundRect(ctx, x, y, w, totalH, 8);
   ctx.clip();
   if (img) {
     /* 53차 — 얼굴 중심 크롭: 얼굴이 작게 잡힌 사진은 확대하고, 얼굴이 카드
@@ -517,42 +526,26 @@ function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal, face }) 
     ctx.textAlign = 'center';
     ctx.fillText(String(name || '?').slice(0, 1), x + w * 0.62, y + h * 0.5 + Math.round(w * 0.09));
   }
-  /* v4 · 9차 — 사진 아래 가로 이름 바(시안 A): 왼쪽 스크림·90도 회전 텍스트 제거.
-     이름이 카드 폭과 무관하게 한 줄로 또렷하게 읽히고, 관람 횟수는 바 바로 위 오른쪽으로 올린다. */
-  const barH = Math.round(h * 0.22);
-  const nameSize = h <= 70 ? 10.5 : 11.5;
-  const grad = ctx.createLinearGradient(x, y + h * 0.25, x, y + h - barH);
-  grad.addColorStop(0, 'rgba(8,10,8,0)');
-  grad.addColorStop(1, 'rgba(8,10,8,0.55)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(x, y + h * 0.25, w, h - barH - h * 0.25);
-  /* 하단 이름 바 */
-  ctx.fillStyle = 'rgba(16,15,12,0.84)';
-  ctx.fillRect(x, y + h - barH, w, barH);
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(x, y + h - barH, w, 1);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = FONT(700, nameSize);
+  /* 사진 아래 단색 캡션 바 — 하단 라운드는 바깥 클립이 맞춘다 */
+  const capTop = y + h;
+  ctx.fillStyle = '#16150f';
+  ctx.fillRect(x, capTop, w, capH);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(x, capTop, w, 1);
+  const isSmall = w < 62;
+  const nameSize = isSmall ? 10 : 11.5;
+  const numSize = isSmall ? 8.5 : 9.5;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(fitText(ctx, name, w - 6), x + w / 2, y + h - barH / 2 + 0.5);
-  ctx.textBaseline = 'alphabetic';
-  /* 관람 횟수는 바 바로 위 오른쪽 */
-  const small = h < 90;
-  ctx.textAlign = 'right';
-  const tail = ` / ${total || '-'}`;
-  ctx.font = FONT(700, small ? 9.5 : 10.5);
-  const tailW = ctx.measureText(tail).width;
-  const rightEdge = x + w - (small ? 6 : 8);
-  const countBaseY = y + h - barH - 3;
-  ctx.font = FONT(800, small ? 14 : 16);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(String(count), rightEdge - tailW, countBaseY);
-  ctx.font = FONT(700, small ? 9.5 : 10.5);
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.fillText(tail, rightEdge, countBaseY);
+  ctx.font = FONT(700, nameSize);
+  ctx.fillText(fitText(ctx, name, w - 6), x + w / 2, capTop + capH * 0.31);
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  ctx.font = FONT(700, numSize);
+  ctx.fillText(`${count} / ${total || '-'}`, x + w / 2, capTop + capH * 0.72);
   ctx.restore();
   ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 }
 
 function drawRoleHeader(ctx, role, x, y, width, pal) {
@@ -741,7 +734,10 @@ export async function drawSettlePNG(model) {
     const rightW = plan.stacked ? (W - PAD * 2) : W * (1 - SIDE_SPLIT) - PAD - 6;
     const maxCardW = plan.stacked ? 66 : 58;
     const cardW = Math.min(maxCardW, Math.floor((rightW - (cols - 1) * CARD_GAP) / cols));
-    const cardH = Math.round(cardW * 1.24);
+    /* v4 · 11차 — 카드 높이 = 사진 영역(비율 유지: 66×82 / 54×67) + 하단 2단 캡션(capH) */
+    const cardPhotoH = Math.round(cardW * 1.24);
+    const cardCapH = cardCapHFor(cardW);
+    const cardH = cardPhotoH + cardCapH;
     const blockH = (n) => ROLE_HEAD_H + ROLE_HEAD_PAD + n * (cardH + CARD_GAP) - CARD_GAP + BLOCK_GAP;
     /* 53차 — 상·하 배치에서는 소규모 배역 둘을 한 줄에 짝짓고, 그 높이로 잡는다 */
     const rowWOf = (n) => Math.min(n, cols) * (cardW + CARD_GAP) - CARD_GAP;
@@ -756,6 +752,8 @@ export async function drawSettlePNG(model) {
     plan.castRows = castRows;
     plan.cols = cols;
     plan.cardW = cardW;
+    plan.cardPhotoH = cardPhotoH;
+    plan.cardCapH = cardCapH;
     plan.cardH = cardH;
     plan.castH = castH;
     plan.topH = plan.stacked
@@ -794,7 +792,7 @@ export async function drawSettlePNG(model) {
 
   let y = headerH;
   for (const plan of plans) {
-    const { sec, group, pal, titleLines, stacked, blocks, cardW, cardH, cols, infoW } = plan;
+    const { sec, group, pal, titleLines, stacked, blocks, cardW, cardH, cardPhotoH, cols, infoW } = plan;
     const top = y;
 
     /* ── 작품 정보 (좌상단) ── */
@@ -918,7 +916,7 @@ export async function drawSettlePNG(model) {
             drawPhotoCard(ctx, {
               x: inner + col * (cardW + CARD_GAP),
               y: cardTop + line * (cardH + CARD_GAP),
-              w: cardW, h: cardH,
+              w: cardW, h: cardPhotoH,
               name: row.name, count: row.count, total: row.total,
               img: row.photo ? photoCache.get(row.photo) : null, pal,
               face: faceOf(row),
