@@ -7868,9 +7868,9 @@
           "url": "https://x.com/sum_navi"
         },
         {
-          "label": "뮤지컬모아 PF306985 · 캐스팅 일정",
-          "kind": "ticket",
-          "url": "https://musical-moa.vercel.app/show/PF306985"
+          "label": "공식 X 캐스팅 스케줄",
+          "kind": "site",
+          "url": "https://x.com/sum_navi/status/2135299600001228817"
         },
         {
           "label": "NHN티켓링크 예매",
@@ -8609,7 +8609,7 @@
           "claimable": true
         }
       ],
-      "updatedAt": "2026-12-27T10:20:00.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "나르치스": [
           "문성일",
@@ -11289,9 +11289,9 @@
           "url": "https://x.com/m_mahagonny"
         },
         {
-          "label": "뮤지컬모아 PF301746 · 캐스팅 일정",
-          "kind": "ticket",
-          "url": "https://musical-moa.vercel.app/show/PF301746"
+          "label": "공식 X 캐스팅 스케줄",
+          "kind": "site",
+          "url": "https://x.com/m_mahagonny/status/2137443516712366228"
         },
         {
           "label": "X @ShootTheCrow_KR (연극 슛 더 크로우)",
@@ -11331,8 +11331,8 @@
       "schedule": {
         "published": "2026.12.12 ~ 2027.01.24",
         "note": "1/12~1/24 20회차 캐스팅 추가 반영(44→64회차) — 마지막 티켓오픈 안내 CASTING SCHEDULE 이미지(공식 X @m_mahagonny 2026-12-28 16:00 게시 · 2137443516712366228 판독 · 1/18 공연 없음 · 수·금 16:00 회차 · 공식 표의 일부 코러스 자리는 ♣·♠·♦·♥·♛ 기호로 표기 · 막공 표시: 1/23 15:00 임예진 · 1/24 18:00 최민경·박민주) · 1/12 이후 회차는 전 회차 공개 완료",
-        "sourceLabel": "티켓링크 캐스팅 일정(12/11 확인) · 네오프로덕션 공식",
-        "sourceUrl": "https://musical-moa.vercel.app/show/PF301746"
+        "sourceLabel": "공식 X @m_mahagonny 마지막 티켓오픈 캐스팅 스케줄(2026-12-28) · 티켓링크 캐스팅 일정",
+        "sourceUrl": "https://x.com/m_mahagonny/status/2137443516712366228"
       },
       "performances": [
         {
@@ -12187,7 +12187,7 @@
           "claimable": false
         }
       ],
-      "updatedAt": "2026-12-28T07:30:00.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "게스트": [
           "김찬종",
@@ -12314,9 +12314,9 @@
           "url": "https://www.instagram.com/ninejin_ent/"
         },
         {
-          "label": "나인진엔터테인먼트 공식 블로그",
+          "label": "행오버 공식 캐스팅 스케줄",
           "kind": "site",
-          "url": "https://blog.naver.com/ninejin_enter"
+          "url": "http://www.ninejin.com/hangover-schedule/"
         }
       ],
       "roles": [
@@ -12917,7 +12917,7 @@
       "kopisId": "PF185428",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-14T15:35:45+09:00",
-      "updatedAt": "2026-12-25T04:08:48.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "장태민": [
           "이승복",
@@ -13875,9 +13875,9 @@
           "url": "https://www.instagram.com/ziancompany"
         },
         {
-          "label": "뷰티풀라이프 공식 블로그",
+          "label": "지안컴퍼니 공식 홈페이지",
           "kind": "site",
-          "url": "https://blog.naver.com/ziancompany"
+          "url": "https://ziancompany.com/"
         },
         {
           "label": "뷰티풀라이프 페이스북",
@@ -14483,7 +14483,7 @@
       "kopisId": "PF175093",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-09T13:49:21+09:00",
-      "updatedAt": "2026-12-25T03:34:28.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "김춘식": [
           "윤다훈",
@@ -24002,9 +24002,9 @@
           "url": "https://timeticket.co.kr/product/5157"
         },
         {
-          "label": "파랑아트 공식 블로그",
+          "label": "파랑아트 공식 홈페이지",
           "kind": "site",
-          "url": "https://blog.naver.com/foxstarart"
+          "url": "https://parangart.com/"
         }
       ],
       "roles": [
@@ -25080,7 +25080,7 @@
       "kopisId": "PF238631",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-02T11:36:21+09:00",
-      "updatedAt": "2026-12-25T02:58:59.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "연두": [
           "백지연",
@@ -77989,8 +77989,8 @@
       "schedule": {
         "published": "2026.12.05 ~ 2027.02.21",
         "note": "캐스팅 공개 68회차 · 이후 회차는 캐스팅 공개 전 · 2026-12-23 보강(187차): 3차 티켓오픈(2/2~2/21) 빈 회차 23회차 캐스팅 반영 — NOL L0000150 공식 캐스팅 캘린더 API(casting-schedule, 23회차) 판독, 공식 X @i_seensee 3차 티켓 오픈 D-1 캐스팅 스케줄 이미지(2026-12-15, 2132717291272085524) 및 티켓링크 65846 캐스팅 API(91회차 조합 전부 일치) 대조 일치 · 2/20(토) 14:00은 캐스팅표에 전관 표시(전관 회차, 카탈로그 미포함) · 91/91회차 완성(빈 회차 0) · 배우명 표기 NOL·캐스팅표의 S.J.Kim·H.J.Jeon은 카탈로그 표기S. J. Kim·H. J. Jeon으로 통일 · 3차 오픈 이후 변경 공지 없음(X 12/23 기준)",
-        "sourceLabel": "뮤지컬 모아 캐스팅 일정 · NOL(놀) 배역표 대조",
-        "sourceUrl": "https://musical-moa.vercel.app/show/PF302015"
+        "sourceLabel": "공식 X @i_seensee 3차 티켓오픈 캐스팅 스케줄(2026-12-15) · NOL(놀) 배역표 대조",
+        "sourceUrl": "https://x.com/i_seensee/status/2132717291272085524"
       },
       "performances": [
         {
@@ -79216,7 +79216,7 @@
       "kopisId": "PF302015",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-09T10:31:22+09:00",
-      "updatedAt": "2026-12-28T04:15:00.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "벨마 켈리": [
           "윤공주",
@@ -115721,8 +115721,8 @@
       "schedule": {
         "published": "2026.12.23 ~ 2027.01.24",
         "note": "캐스팅 공개된 41회차 · 이후 회차는 캐스팅 공개 전",
-        "sourceLabel": "뮤지컬 모아 캐스팅 일정(2026-12-16 확인) · 티켓링크 캐스팅 일정 (예매 가능한 남은 회차 기준)",
-        "sourceUrl": "https://musical-moa.vercel.app/show/PF305999"
+        "sourceLabel": "티켓링크 캐스팅 일정(예매 가능한 남은 회차 기준) · 공식 X @beautifulway21",
+        "sourceUrl": "https://www.ticketlink.co.kr/product/66844"
       },
       "performances": [
         {
@@ -116469,7 +116469,7 @@
       "kopisId": "PF305999",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-10T18:00:03+09:00",
-      "updatedAt": "2026-12-29T01:15:00.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "castRoles": {
         "아나토제 바옐": [
           "김종구",
@@ -374367,8 +374367,8 @@
       "schedule": {
         "published": "2026.06.13 ~ 2026.07.05",
         "note": "회차: 화·목·금 19:30, 수 14:30·19:30, 토 14:00·19:00, 일 14:00 (KOPIS 등록값)",
-        "sourceLabel": "KOPIS 공연정보(public.ai.kr PF290251)",
-        "sourceUrl": "https://public.ai.kr/ko/performances/x-PF290251"
+        "sourceLabel": "KOPIS 공연정보(PF290251)",
+        "sourceUrl": "https://www.kopis.or.kr/por/db/pblprfr/pblprfrView.do?menuNo=200020&mt20Id=PF290251"
       },
       "performances": [
         {
@@ -374872,7 +374872,7 @@
       "kopisId": "PF290251",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-08-11T17:19:57+09:00",
-      "updatedAt": "2026-12-21T08:16:33.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "seatMapImages": [
         {
           "id": "shingwa-seatmap",
@@ -457457,15 +457457,15 @@
       "schedule": {
         "published": "2026.01.30 ~ 2026.02.01",
         "note": "회차: 금 19:30 / 토 14:00, 18:30 / 일 15:00 (KOPIS 등록값)",
-        "sourceLabel": "KOPIS 공연정보(public.ai.kr PF282714)",
-        "sourceUrl": "https://public.ai.kr/ko/performances/x-PF282714"
+        "sourceLabel": "KOPIS 공연정보(PF282714)",
+        "sourceUrl": "https://www.kopis.or.kr/por/db/pblprfr/pblprfrView.do?menuNo=200020&mt20Id=PF282714"
       },
       "performances": [],
       "events": [],
       "kopisId": "PF282714",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-12-04T16:32:55+09:00",
-      "updatedAt": "2026-12-04T16:32:55+09:00",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "venueId": "sejong_big"
     },
     {
@@ -486433,9 +486433,9 @@
           "url": "https://www.lotteconcerthall.com/product/performance/261277"
         },
         {
-          "label": "라이브러리컴퍼니 공식 블로그",
+          "label": "라이브러리컴퍼니 공식 홈페이지",
           "kind": "site",
-          "url": "https://blog.naver.com/library_artist"
+          "url": "https://www.librarycompany.co.kr/business/show/2026_lll/"
         }
       ],
       "roles": [],
@@ -486525,7 +486525,7 @@
       "kopisState": "공연예정",
       "venueId": "lotte_concert",
       "kopisUpdatedAt": "2026-11-09T13:07:10+09:00",
-      "updatedAt": "2026-12-27T03:10:00.000Z",
+      "updatedAt": "2026-12-29T02:50:00.000Z",
       "actorPhotos": {
         "고훈정": "./assets/actors/show-pf305666-01.webp",
         "미라클라스": "./assets/actors/show-pf305666-02.webp",

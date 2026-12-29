@@ -4174,7 +4174,7 @@ function openDetail(id) {
         const evUrl = eventLinkOf(ev);
         const inner = `<span class="dev-ico" aria-hidden="true">🎉</span><span class="dev-title">${esc(ev.title)}</span>${evUrl ? '<span class="dev-arrow" aria-hidden="true">↗</span>' : ''}`;
         return evUrl
-          ? `<a class="detail-ev is-link" href="${esc(evUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(ev.title)} · 공식 공지 원문 열기">${inner}</a>`
+          ? `<a class="detail-ev is-link" href="${esc(evUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(ev.title)} · ${eventLinkIsRef(ev) ? '참고 출처' : '공식 공지 원문'} 열기">${inner}</a>`
           : `<span class="detail-ev" title="${esc(ev.title)}">${inner}</span>`;
       }).join('')}</div>`
     : '';
@@ -12756,8 +12756,14 @@ function spHeroHTML(show) {
      ① 예매처가 1개이고 공식 SNS 도 1개면 두 링크를 **한 줄에 나란히** 놓는다
         (예: `티켓링크 ↗` `X @nangman_b20 ↗`). 그 밖의 경우는 예매처 줄 + SNS 줄 그대로.
      ② SNS 칩 앞의 `SNS` 머리글은 뺐다 — `X @계정`·`IG @계정` 만 봐도 SNS 임이 드러난다. */
-  const bookingAnchor = ({ link: l, label }) => `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || label)}">${esc(label)} ↗</a>`;
-  const snsAnchor = (l) => `<a class="sp-link-sns" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || 'SNS')}">${esc(shortSnsLinkLabel(l) || 'SNS')} ↗</a>`;
+  const bookingAnchor = ({ link: l, label }) => {
+    const ref = isRefSourceUrl(l.url);
+    return `<a class="sp-link${isTicketPurchaseLink(l) ? ' sp-link-ticket' : ''}${ref ? ' sp-link-ref' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || label)}">${ref ? '참고 출처 · ' : ''}${esc(label)} ↗</a>`;
+  };
+  const snsAnchor = (l) => {
+    const ref = isRefSourceUrl(l.url);
+    return `<a class="sp-link-sns${ref ? ' sp-link-ref' : ''}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label || 'SNS')}">${ref ? '참고 출처 · ' : ''}${esc(shortSnsLinkLabel(l) || 'SNS')} ↗</a>`;
+  };
   /* 77차 — SNS가 2개 이상이면 예매처 버튼처럼 2열 그리드로 한 줄에 나란히 놓는다.
      1개면 그대로 작은 칩 하나, 3개 이상이면 2개씩 줄바꿈. */
   const snsClass = snsLinks.length >= 2 ? 'sp-sns-links two-col' : 'sp-sns-links';
@@ -12944,6 +12950,9 @@ function eventScopeHint(scope, boundary) {
 function eventLinkOf(ev) {
   return String((ev && (ev.url || ev.sourceUrl || ev.link)) || '').trim();
 }
+/* v4 · 2차 — 제3자·참고 URL 이벤트 링크는 `원문` 대신 `참고 출처` 로 표기 */
+function eventLinkIsRef(ev) { return isRefSourceUrl(eventLinkOf(ev)); }
+function eventLinkText(ev) { return eventLinkIsRef(ev) ? '참고 출처' : '원문'; }
 
 function eventOccursOnDate(ev, iso) {
   if (!ev || !iso) return false;
@@ -14023,7 +14032,7 @@ function spEventListHTML(show, events) {
               <p class="sp-ev-meta">${esc(meta.filter(Boolean).join(' · '))}</p>
             </div>
             <div class="sp-ev-ops">
-              ${ev.url ? `<a class="sp-ev-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(ev.title)} 원문 열기">원문 ↗</a>` : ''}
+              ${ev.url ? `<a class="sp-ev-link${eventLinkIsRef(ev) ? ' is-ref' : ''}" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(ev.title)} ${eventLinkText(ev)} 열기">${eventLinkText(ev)} ↗</a>` : ''}
               <button type="button" class="btn ghost sm sp-ev-edit" data-event-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>
             </div>
           </li>`;
@@ -14283,7 +14292,7 @@ function openShowDateSheet(show, iso) {
        (사용자 모드 DOM 에는 ✏️ 수정·🗑️ 삭제 둘 다 없다). 둘 다 없어 빈 `.ds-ops` 만 남으면
        flex gap 만큼 아래가 벌어지므로, 내용이 있을 때만 감싼다. */
     const ops = [
-      ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">원문 ↗</a>` : '',
+      ev.url ? `<a class="btn soft sm" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">${eventLinkText(ev)} ↗</a>` : '',
       adminMode ? `<button type="button" class="btn ghost sm" data-ds-edit="${esc(ev.id)}" aria-label="${esc(ev.title)} 수정">✏️ 수정</button>` : '',
       /* 28차 수정 — 자동 정리로 걸러지지 않은 이상한 항목은 여기서 1탭으로 지운다(확인 창 뒤 삭제) */
       adminMode ? `<button type="button" class="btn ghost sm ds-del" data-ds-del="${esc(ev.id)}" aria-label="${esc(ev.title)} 삭제">🗑️ 삭제</button>` : '',
@@ -14404,12 +14413,18 @@ function openShowDateSheet(show, iso) {
 function spFootHTML(show) {
   const evCount = Array.isArray(show.events) ? show.events.length : 0;
   const pfCount = Array.isArray(show.performances) ? show.performances.length : 0;
+  /* v4 · 2차 — 회차·캐스팅 출처가 제3자 도메인이면 `참고 출처` 로 구분 표기 */
+  const sch = show.schedule || {};
+  const refHost = refSourceHostOf(sch.sourceUrl);
+  const refSrcHTML = refHost
+    ? `\n    <p class="sp-src sp-src-ref">회차·캐스팅 자료는 <b class="sp-ref-badge">참고 출처</b> (제3자 · ${esc(refHost)}) 기준${sch.sourceUrl ? ` · <a href="${esc(sch.sourceUrl)}" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>` : ''}.</p>`
+    : '';
   return `
   <section class="sp-foot">
     <button type="button" class="btn primary sm" data-act="shareshow">🔗 공유 링크 복사</button>
     <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
     <p class="sp-hint">공유 링크에는 이 작품의 <b>공식 정보 · 이벤트 ${evCount}건 · 회차 ${pfCount}건</b>만 담겨요. 내 관극 기록·좌석·금액·메모·OCR 키는 들어가지 않아요.</p>
-    <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>
+    <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>${refSrcHTML}
   </section>`;
 }
 
@@ -16520,6 +16535,21 @@ function isVisibleOfficialLink(l) {
   if (!isTicketPurchaseLink(l)) return true;
   return isOfficialTicketingHost(linkHostOf(l.url));
 }
+
+/* ══ v4 · 2차 — 참고 출처(제3자) 구분 ═══════════════════════════════════
+   공식 출처로 확인·교체하지 못한 URL(제3자·비공식 도메인)은 데이터를 그대로 두고
+   화면에서만 `참고 출처` 로 구분해 보여 준다. 도메인 목록 비교만 하므로 검색·로딩 영향 없음. */
+const REF_SOURCE_HOSTS = [
+  'public.ai.kr', 'skene.day', 'musical-moa.vercel.app',
+  'blog.naver.com', 'cafe.naver.com', 'cafe.daum.net', 'sports.donga.com',
+];
+function refSourceHostOf(raw) {
+  try {
+    const h = new URL(String(raw || '').trim()).hostname.toLowerCase().replace(/^(www|m|mobile)\./, '');
+    return REF_SOURCE_HOSTS.some((d) => h === d || h.endsWith('.' + d)) ? h : '';
+  } catch (_) { return ''; }
+}
+function isRefSourceUrl(raw) { return !!refSourceHostOf(raw); }
 
 /* 36차 — 공연정보 상단 버튼 이름을 짧게 통일한다.
    `catalog/shows.json` 의 원본 라벨은 건드리지 않고 화면에 그릴 때만 줄인다.
