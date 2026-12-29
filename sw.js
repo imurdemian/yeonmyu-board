@@ -2,6 +2,7 @@
    연뮤 정산판 v3 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v3 · 99차 — 🎭 2026-12-29 10시 공계 정기 확인: 신규 이벤트 3건·갱신 1건 — 〈미드나잇: 액터뮤지션 THE FINAL〉 굿바이 타임세일 전석 30,000원 · 판매 12/29 10:00~12/30 23:59 · 적용 12/29~1/3(ev-mn-goodbyesale) · 〈FATED〉 신년 타임 세일 전석 50% · 12/29 10:00~23:59 · 적용 12/29~1/10(ev-fat-nysale) · 〈돌아온다〉 연말 특별 할인 전석 50% · 판매 12/29 10:00~12/31 18:00 · 적용 12/29~12/31(ev-dol-yearendsale) · 〈얼음나무 숲〉 3차 티켓 오픈 재공지 갱신 — 전관 2/10 20:00·2/11 20:00 별도 오픈 · 무통장 입금 제한 12/29 11:00~12/31 23:59(ev-ice-open3 desc·url) · IG 순환 offset 25→50(신규 0) · 이벤트 5,165→5,168 · 회차 22,482 유지 · validate-check-30/37/45/46·validate-rights-sources 문제 0·경고 0 · notice-index 재생성(주소 9,107) · catalog/shows.json·catalog/notice-index.json·index.html·guide.html·sw.js·scripts/apply-v3-99.py 수정 · sw ymv3-v99
    v3 · 98차 — 🎭 2026-12-29 04시 보충 확인(2026-12-28 19시 미확인 18계정 + 23시 미실행분 · 57계정 전원 확인): 신규 이벤트 5건·갱신 2건 — 〈앨런 튜링〉 주민진 앨런 데뷔 20주년 기념 타임세일 12/29 00:00~23:59 · 전석 45% · 적용 12/29~1/24(그래이공 제외)(ev-al-minjin20) · 〈피장파장의 오류〉 3차 티켓오픈 EVENT CALENDAR — 2차 스페셜 커튼콜 위크 1/19~1/24(ev-pp-curtain2-0119) · 페어 폴라로이드 증정 위크 1/26~1/31(ev-pp-pairpolaroid · claimable true) · 개인 포토카드 증정 데이 2/2 20:00·2/3 16:00·2/6(ev-pp-postcardday · claimable true) · 사인회 데이 2/3~2/5 20:00(ev-pp-signing) + ev-pp-open3 desc·schedule.note · 〈설강화〉 굿바이 포토카드 12/28 공연 종료 후 티켓부스 증정 변경(ev-sgh-goodbye-card 갱신) · 이벤트 5,160→5,165 · 회차 22,397 유지 · validate-check-30/37/45/46·validate-rights-sources 문제 0·경고 0 · notice-index 재생성(주소 9,090) · catalog/shows.json·catalog/notice-index.json·index.html·guide.html·sw.js·scripts/apply-v3-98.py 수정 · sw ymv3-v98
    v3 · 97차 — 🔒 출처·권리 재발 방지 + 2-A: ① catalog/shows.json 이벤트 sourceUrl 누락 424건(80편) 일괄 보강 — 모두 공식 url(x.com 354·놀 24 등) → sourceUrl=url (기존 sourceUrl 4,736건 불변 · 이벤트 5,160건 유지 · 추가 424줄/삭제 0줄) ② catalog/takedown-blocklist.json 신규(작품 ID·이미지 경로·URL 차단 목록 v1) ③ scripts/validate-rights-sources.py 신규 — 이벤트 url·sourceUrl 누락 · 차단목록 재유입은 오류(exit 1), 제3자 도메인 URL 398건 요약 + scripts/third-party-baseline.json 대비 신규 유입은 경고(exit 0) ④ 버전 v3 · 97차 · ?v=ymv3-v97 · index.html·guide.html·sw.js·catalog/shows.json·catalog/takedown-blocklist.json·scripts/validate-rights-sources.py·scripts/third-party-baseline.json 수정 · sw ymv3-v97
    v3 · 96차 — 📜 출처·권리·게시중단 안내 문구 보강: ① index.html 푸터 — 출처 줄 `공연정보 자료 제공: KOPIS 공연예술통합전산망 · 각 예매처 및 제작사 공개 자료·일부 참고 출처 포함`(KOPIS 링크 유지) · 권리 줄 `포스터·좌석배치도·배우 프로필 등 이미지의 권리는 각 권리자에게 있으며, 요청 시 즉시 수정·삭제합니다.` · 안내 링크 `출처·권리·게시중단 안내(@yeonmyu_board DM / 요청함) ↗` → guide.html#rightsNotice · 비영리 문구 유지 ② guide.html `공지 · 문의 · 권리 안내` 박스 id=rightsNotice(scroll-margin-top 68px) + rights-note 2줄(KOPIS 기본·공식 예매처/제작사·공연장 공식 계정·공개 참고 자료 / 포스터·재관람 공지·좌석배치도·배우 프로필 사진 권리·요청 시 즉시 수정·게시중단) ③ 버전 v3 · 96차 · ?v=ymv3-v96 · css/app.css 푸터 3줄 스타일 · css/app.css·index.html·guide.html·sw.js 수정 · sw ymv3-v96
@@ -78,7 +79,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv3-v98';
+const CACHE_VERSION = 'ymv3-v99';
 const CORE_ASSETS = [
   './',
   './index.html',
