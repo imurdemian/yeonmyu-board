@@ -18,7 +18,7 @@
         GET    /sight/reviews?showId=…&seatKey=…&page=1&limit=10[&includePhotos=1] — 최근순 10개/쪽
         GET    /sight/reviews/:id/photos        — 후기 한 건의 사진(최대 3장 · data URL)
         POST   /sight/reviews                   — 후기 등록(공연별 익명 번호 원자 발급 · 사진 최대 3장)
-        PUT    /sight/reviews/:id               — 후기 수정(editKey 해시 검증 · photos 주면 교체)
+        PUT    /sight/reviews/:id               — 후기 수정(editKey 해시 검증 · photos 주면 교체 · showId 주면 show_id·show_title·venue_id 이관)
         DELETE /sight/reviews/:id               — 후기 삭제(editKey 해시 검증 · 사진 행도 함께 삭제)
      6) 그 밖의 경로는 404.
 
@@ -33,7 +33,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.12.0';
+const VERSION = '2.13.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -2563,6 +2563,11 @@ async function handleSightReviewUpdate(request, env, origin, rawId) {
 
   const has = (k) => Object.prototype.hasOwnProperty.call(body, k) && body[k] !== undefined;
   const next = {
+    show_id: str(row.show_id),
+    show_title: str(row.show_title),
+    venue_id: row.venue_id == null || row.venue_id === '' ? null : str(row.venue_id),
+    seq: Number(row.seq) || 0,
+    anon_name: str(row.anon_name),
     star_sight: Number(row.star_sight),
     star_seat: Number(row.star_seat),
     star_sound: Number(row.star_sound),
@@ -2581,6 +2586,24 @@ async function handleSightReviewUpdate(request, env, origin, rawId) {
     const v = sightStarValue(body[key]);
     if (v == null) return sightBadRequest(origin, env, `${label}(${key})은 1~5 정수여야 해요.`, key);
     next[col] = v;
+    touched = true;
+  }
+  /* v4 · 9차 — 작품 합침·연결 변경으로 옛 show_id 에 고아가 된 후기를 본인(editKey 검증 통과)이
+     다시 저장하면 새 작품 키로 옮긴다. 본문에 showId 가 있으면 show_title·venue_id 도 함께 갱신. */
+  let movedShow = false;
+  if (has('showId')) {
+    const showIdVal = str(body.showId);
+    if (!showIdVal) return sightBadRequest(origin, env, '작품 id(showId)가 없어요.', 'showId');
+    if (showIdVal.length > SIGHT_SHOW_ID_MAX) return sightBadRequest(origin, env, 'showId 가 너무 길어요.', 'showId');
+    const showTitleVal = has('showTitle') ? str(body.showTitle) : next.show_title;
+    if (!showTitleVal) return sightBadRequest(origin, env, '작품명(showTitle)이 없어요.', 'showTitle');
+    if (showTitleVal.length > SIGHT_SHOW_TITLE_MAX) return sightBadRequest(origin, env, 'showTitle 이 너무 길어요.', 'showTitle');
+    const venueIdVal = has('venueId') ? str(body.venueId) : (next.venue_id || '');
+    if (venueIdVal.length > SIGHT_VENUE_ID_MAX) return sightBadRequest(origin, env, 'venueId 가 너무 길어요.', 'venueId');
+    movedShow = showIdVal !== next.show_id;
+    next.show_id = showIdVal;
+    next.show_title = showTitleVal;
+    next.venue_id = venueIdVal || null;
     touched = true;
   }
   if (has('memo')) {
@@ -2620,13 +2643,31 @@ async function handleSightReviewUpdate(request, env, origin, rawId) {
 
   const now = new Date().toISOString();
   const db = sightDb(env);
+  const titleChanged = next.show_title !== str(row.show_title);
+  if (movedShow || titleChanged) {
+    /* 옮길 작품에 같은 seq 가 이미 있으면 새 작품의 다음 번호를 받는다(UNIQUE(show_id, seq)) */
+    const clash = movedShow
+      ? await db.prepare('SELECT 1 AS x FROM sight_reviews WHERE show_id = ?1 AND seq = ?2 AND id != ?3')
+        .bind(next.show_id, next.seq, id).first()
+      : null;
+    if (clash) {
+      const maxRow = await db.prepare('SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM sight_reviews WHERE show_id = ?1')
+        .bind(next.show_id).first();
+      next.seq = Number(maxRow && maxRow.n) || 1;
+      next.anon_name = `${next.show_title}${next.seq}`;
+    } else if (titleChanged) {
+      next.anon_name = `${next.show_title}${next.seq}`;
+    }
+  }
   const stmts = [
     db.prepare(
       `UPDATE sight_reviews
-          SET star_sight = ?1, star_seat = ?2, star_sound = ?3, memo = ?4,
-              seat_key = ?5, seat_label = ?6, watched_badge = ?7, updated_at = ?8
-        WHERE id = ?9`,
+          SET show_id = ?1, show_title = ?2, venue_id = ?3, seq = ?4, anon_name = ?5,
+              star_sight = ?6, star_seat = ?7, star_sound = ?8, memo = ?9,
+              seat_key = ?10, seat_label = ?11, watched_badge = ?12, updated_at = ?13
+        WHERE id = ?14`,
     ).bind(
+      next.show_id, next.show_title, next.venue_id, next.seq, next.anon_name,
       next.star_sight, next.star_seat, next.star_sound, next.memo,
       next.seat_key, next.seat_label, next.watched_badge, now, id,
     ),

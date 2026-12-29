@@ -517,42 +517,40 @@ function drawPhotoCard(ctx, { x, y, w, h, name, count, total, img, pal, face }) 
     ctx.textAlign = 'center';
     ctx.fillText(String(name || '?').slice(0, 1), x + w * 0.62, y + h * 0.5 + Math.round(w * 0.09));
   }
-  /* 왼쪽 세로 이름이 사진 위에서도 읽히도록 왼쪽에 얇은 스크림을 깐다 */
-  const side = ctx.createLinearGradient(x, y, x + Math.max(26, w * 0.34), y);
-  side.addColorStop(0, 'rgba(8,10,8,0.6)');
-  side.addColorStop(0.55, 'rgba(8,10,8,0.26)');
-  side.addColorStop(1, 'rgba(8,10,8,0)');
-  ctx.fillStyle = side;
-  ctx.fillRect(x, y, Math.max(26, w * 0.34), h);
-  const grad = ctx.createLinearGradient(x, y + h * 0.44, x, y + h);
+  /* v4 · 9차 — 사진 아래 가로 이름 바(시안 A): 왼쪽 스크림·90도 회전 텍스트 제거.
+     이름이 카드 폭과 무관하게 한 줄로 또렷하게 읽히고, 관람 횟수는 바 바로 위 오른쪽으로 올린다. */
+  const barH = Math.round(h * 0.22);
+  const nameSize = h <= 70 ? 10.5 : 11.5;
+  const grad = ctx.createLinearGradient(x, y + h * 0.25, x, y + h - barH);
   grad.addColorStop(0, 'rgba(8,10,8,0)');
-  grad.addColorStop(1, 'rgba(8,10,8,0.78)');
+  grad.addColorStop(1, 'rgba(8,10,8,0.55)');
   ctx.fillStyle = grad;
-  ctx.fillRect(x, y + h * 0.44, w, h * 0.56);
-  const small = h < 90;
-  ctx.save();
-  ctx.translate(x + 11, y + h - (small ? 24 : 26));
-  ctx.rotate(-Math.PI / 2);
+  ctx.fillRect(x, y + h * 0.25, w, h - barH - h * 0.25);
+  /* 하단 이름 바 */
+  ctx.fillStyle = 'rgba(16,15,12,0.84)';
+  ctx.fillRect(x, y + h - barH, w, barH);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(x, y + h - barH, w, 1);
   ctx.fillStyle = '#ffffff';
-  ctx.font = FONT(700, small ? 10 : 11);
-  ctx.textAlign = 'left';
-  ctx.shadowColor = 'rgba(0,0,0,0.5)';
-  ctx.shadowBlur = 3;
-  ctx.fillText(fitText(ctx, name, h - (small ? 32 : 58)), 0, 0);
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = 'transparent';
-  ctx.restore();
+  ctx.font = FONT(700, nameSize);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(fitText(ctx, name, w - 6), x + w / 2, y + h - barH / 2 + 0.5);
+  ctx.textBaseline = 'alphabetic';
+  /* 관람 횟수는 바 바로 위 오른쪽 */
+  const small = h < 90;
   ctx.textAlign = 'right';
   const tail = ` / ${total || '-'}`;
   ctx.font = FONT(700, small ? 9.5 : 10.5);
   const tailW = ctx.measureText(tail).width;
   const rightEdge = x + w - (small ? 6 : 8);
+  const countBaseY = y + h - barH - 3;
   ctx.font = FONT(800, small ? 14 : 16);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(String(count), rightEdge - tailW, y + h - (small ? 6 : 8));
+  ctx.fillText(String(count), rightEdge - tailW, countBaseY);
   ctx.font = FONT(700, small ? 9.5 : 10.5);
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.fillText(tail, rightEdge, y + h - (small ? 6 : 8));
+  ctx.fillText(tail, rightEdge, countBaseY);
   ctx.restore();
   ctx.textAlign = 'left';
 }

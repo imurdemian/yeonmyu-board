@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 9차 수정 — 🎨 v4 · 9차 수정(도장판 설명글·좌석표 배우 이름·시야 후기 안내·상단 문구): ① 상단 기본 문구 `예매부터 관람 기록까지` → `예매정보부터 관람 기록까지`(index.html `#brandSub` · js/app.js `updateBrandSub`) ② 도장판 만들기 하단 설명글을 연한 카드 + `💡 혜택 구간 입력 팁` 불릿 3줄로(js/app.js · css/app.css `.ms-guide-card`) ③ 좌석표 정산 이미지 배우 이름 — 왼쪽 스크림·90도 회전 텍스트 제거 → 사진 아래 가로 이름 바(js/settle-png.js `drawPhotoCard` · 관람 횟수는 바 위 오른쪽) ④ 시야 후기 0건 안내에 `관극 기록에 적은 후기는 🔭 시야 후기 공유를 켜고 저장해야 여기에 보여요.` 1줄 추가(js/app.js `renderSightMap`·후기 게시판) · worker `PUT /sight/reviews/:id` 에서 본문 `showId` 있으면 `show_id`·`show_title`·`venue_id` 함께 갱신(editKey 검증 후 · 별도 배포 필요) · sw ymv4-v9
    v4 · 8차 수정 — ✏️ guide.html 히어로 제목·문구 점검: guide.html 히어로 제목 `공연 예매부터` → `예매정보부터`(예매 대행이 아니라 예매정보를 보여 주는 앱임을 제목에서 바로 드러냄 · 뒤 문구 `관극 기록·정산까지 한곳에서` 유지) · 문구 점검에서 `예매`가 예매 서비스로 오해될 수 있던 index.html·manifest.webmanifest 메타 설명 `뮤지컬·연극 예매와 관람 기록` → `뮤지컬·연극 예매정보와 관람 기록` · `티켓팅 스케줄`·`예매처`·`실예매`·`예매내역서` 등 정보 제공·기록 의미가 명확한 표현 유지 · guide.html 푸터 · index.html 푸터 `v4 · 8차 수정` · `?v=ymv4-v8` 2곳 · sw ymv4-v8
    v4 · 7차 수정 — 📘 이미지 개편 3단계(guide.html 단계별 사진 가이드 + 필수 고지 문구): ① 필수 고지 문구 원문 그대로 안내 박스 `사진은 각 권리자의 소중한 저작물이라, 사용자 개인에게 책임이 따릅니다. 다른 곳에 공유하지 않고 개인적인 용도로만 사용해 주세요.` — 새 사진·이미지 섹션 상단 + rightsNotice ② 새 섹션 `🖼️ 사진·이미지, 이렇게 넣고 봐요` — ① 배우 사진 내 기기에 직접 넣기(BYO: 출연진 `📷 배우 사진` → 공식 X·홈페이지 링크 → `📷 등록`·`🔄 변경`·`🗑️ 삭제` · 기기 IndexedDB 전용 · JSON 백업 제외 · 다른 기기 자동 동기화 없음 · 256px WebP 자동 축소) ② 좌석배치도·재관람 혜택 공지·프로그램 목차 `원본 좌석배치도 보기 ↗`·`원문 보기 ↗` 공식 원문 링크 ③ 개인 이미지 팩(선택 기능·보유자용: ⚙️ 설정 → 내 기기 이미지 팩 → `이미지 팩 불러오기 (ZIP)`·`이미지 팩 삭제` · 일반 사용자 공식 배포 아님) ③ 가이드 스크린샷 7장 신규 + 1장 재캡처 — assets/guide/guide-byo-cast·guide-byo-after·guide-byo-sheet·guide-seatmap-link·guide-programs-link·guide-revisit-link·guide-pack-settings.webp(7장 169.8KB) · guide-stats-actor.webp 재캡처(600×770 26.5KB — 기존 배우 실사 사진 → 팩 미적용 이름 첫 글자 아바타 · 범례 문구 갱신) · 폭 600px WebP · 실사 배우 사진·공식 포스터·공식 좌석배치도 0 ④ 퀵내비 `🖼️ 사진·이미지` · FAQ 1문항 · JSON 백업 안내 보강 · guide.html 푸터 v4 · 7차 수정 · sw ymv4-v7
    v4 · 6차 수정 — 🎭 2026-12-29 13시 공계 정기 확인: 신규 이벤트 6건·갱신 2건 — 〈돌아온다〉 막걸리 증정 이벤트 1/2~1/3 각 공연 종료 후 전원(미성년자 제외)·신분증 확인(ev-dol-makgeolli-0102) · 〈수레바퀴 아래서〉 커튼콜 데이 12/29~12/31 20:00·1/1 18:00 4회차(ev-swl-curtainday 갱신 · session evening · times 18:00/20:00) · 〈수레바퀴 아래서〉 막공 무대 인사 1/1 14:00(ev-swl-finalgreet-0101 matinee) · 1/2~1/3 14:00/18:00(ev-swl-finalgreet-0102) 5회차 캐스팅 판독 · 〈렛미플라이〉 Good-bye 타임세일 R석 40%·S석 50%·판매 12/28~12/31·적용 12/29~1/3(ev-lmf-goodbyesale) · 〈설강화〉 연장 이벤트 캘린더 — 하이터치회 1/4·1/6~1/8 20:00(ev-sgh-hightouch) · 막공 무대 인사 1/9~1/10(ev-sgh-finalgreet) · 〈리플리〉 커튼콜 위크 상세 12/29~1/3(ev-rep-curtainweek 갱신) · 메인 하단 footer 줄바꿈 정리(.footer word-break keep-all · footer-src/footer-rights <br>) · sw ymv4-v6
@@ -88,7 +89,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v8';
+const CACHE_VERSION = 'ymv4-v9';
 const CORE_ASSETS = [
   './',
   './index.html',

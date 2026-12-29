@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v9';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -11361,7 +11361,14 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           <div class="ms-edit" id="msList">${msRowsHTML(milestones)}</div>
           <div class="ms-trim-note" id="msTrimNote" role="status" hidden></div>
           <button type="button" class="btn ghost sm" data-act="msadd">＋ 혜택 구간 추가</button>
-          <p class="field-hint">예: 3회 · 40% 할인권 · 총 수량 2 → 슬롯 2개. 회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 → 사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요. 유효기간을 비워 두면 매수마다 따로 넣을 수 있어요.</p>
+          <div class="ms-guide-card ms-edit-guide" role="note">
+            <p class="mg-title"><span aria-hidden="true">💡</span>혜택 구간 입력 팁</p>
+            <ul>
+              <li><span><b>예</b> 3회 · 40% 할인권 · 총 수량 2 → 슬롯 2개</span></li>
+              <li><span>회차에 닿으면 카드에서 <b>1매 단위로 ○ 미수령 → ● 보유 → 사용 완료</b>를 기록하고 유효기간·메모를 남길 수 있어요.</span></li>
+              <li><span>유효기간을 비워 두면 매수마다 따로 넣을 수 있어요.</span></li>
+            </ul>
+          </div>
         </div>
         ${isEdit ? `
           <div class="field">
@@ -23962,7 +23969,7 @@ function renderSightMap() {
     if (metaEl) metaEl.textContent = `후기 ${total}건 · 좌석 ${seats.length}곳`;
     const stage = (layout.curve || layout.grid) ? '' : '<div class="stage-bar" aria-hidden="true">STAGE (무대)</div>';
     const hint = total === 0
-      ? '<p class="sight-hint">아직 이 작품의 시야 후기가 없어요. ＋ 후기 등록으로 첫 후기를 남겨 보세요.</p>'
+      ? '<p class="sight-hint">아직 이 작품의 시야 후기가 없어요. ＋ 후기 등록으로 첫 후기를 남겨 보세요.<br>관극 기록에 적은 후기는 🔭 시야 후기 공유를 켜고 저장해야 여기에 보여요.</p>'
       : '<p class="sight-hint">좌석 색이 평균 별점이에요. 후기가 있는 좌석을 누르면 그 좌석의 후기를 아래에 보여 드려요.</p>';
     mapEl.className = 'seatmap-body sight-map-body';
     mapEl.innerHTML = stage + seatMapHTML(layout, marks, { heat: true }) + hint;
@@ -24194,7 +24201,7 @@ function renderSightBoard() {
     return;
   }
   if (!items.length) {
-    listEl.innerHTML = `<p class="sight-hint">${st.selectedSeatKey ? '이 좌석에는 아직 시야 후기가 없어요.' : '아직 등록된 시야 후기가 없어요.'} ＋ 후기 등록으로 첫 후기를 남겨 보세요.</p>`;
+    listEl.innerHTML = `<p class="sight-hint">${st.selectedSeatKey ? '이 좌석에는 아직 시야 후기가 없어요.' : '아직 등록된 시야 후기가 없어요.'} ＋ 후기 등록으로 첫 후기를 남겨 보세요.<br>관극 기록에 적은 후기는 🔭 시야 후기 공유를 켜고 저장해야 여기에 보여요.</p>`;
   } else {
     listEl.innerHTML = items.map(sightReviewCardHTML).join('');
     sightApplyMemoClamps(listEl);
@@ -26120,7 +26127,7 @@ function updateBrandSub() {
     .filter((r) => r.date && r.date >= todayISO() && isMyRecord(r))
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`))[0];
   if (!upcoming) {
-    els.brandSub.textContent = '예매부터 관람 기록까지';
+    els.brandSub.textContent = '예매정보부터 관람 기록까지';
     return;
   }
   const d = parseISO(upcoming.date);
