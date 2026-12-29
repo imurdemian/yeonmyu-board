@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 12차 수정 — 🎭 2026-12-29 16시 공계 정기 확인: 신규 이벤트 13건 — 〈인간실격: 사양 편〉 1월 이벤트 캘린더 — 자수 책갈피 증정 1/5~1/10(ev-hs-bookmark-0105 · claimable) · 공연사진 엽서 증정 1/12~1/17(ev-hs-photoletter-0112 · claimable) · 더블 적립 1/12~1/17(ev-hs-double-stamp-0112) · 폴라로이드 사진 증정 1/19~1/24(ev-hs-polaroid-0119 · claimable) · 〈미드나잇: 액터뮤지션 THE FINAL〉 마지막 공연 무대 인사 1/2 19:00·1/3 14:00·18:00(ev-mn-finalgreet) · 〈두 번째 아이〉 4차 티켓오픈 1/5 14:00 · 오픈 회차 2/3~2/21(ev-2nd-ticket-open4) · 〈FATED〉 1월 이벤트 캘린더 — 스페셜 커튼콜 위크 1/5~1/10 9회차(ev-fat-specialcc-0105) · 하이터치회 1/12~1/17(ev-fat-hightouch-0112) · 커튼콜 위크 1/19~1/24(ev-fat-curtainweek-0119) · 막공 무대 인사 1/23~1/24(ev-fat-finalgreet-0123) · 〈하트셉수트〉 굿바이 2026 타임세일 전석 50% · 12/29 15:00~12/31 23:59(ev-hs-goodbye2026-sale) · 〈얼음나무 숲〉 스페셜 커튼콜 #1 1/5~1/10 9회차(ev-ice-specialcc1) · 〈포쉬〉 앵콜 스페셜 장면 시연 1/5~1/10·1/14 8회차(ev-pos-scenedemo) · sw ymv4-v12
    v4 · 11차 수정 — 🎭 좌석표 정산 이미지 배우 카드 얼굴 무가림(사진 아래 2단 캡션 · 시안 A) + 어색한 1~2글자 줄바꿈 정리: ① `js/settle-png.js` `drawPhotoCard` — 사진 위 글자·그라데이션 스크림 0개 · 사진 영역 비율(상·하 66×82 / 좌·우 54×67) 유지 · 카드 하단 단색 캡션(`#16150f` · 하단 라운드 클립) | 상·하 배치(w>=62) capH 32 — 이름 11.5px 흰색 + 횟수 9.5px `rgba(255,255,255,0.78)` 가운데 정렬 | 좌·우 배치(w<62) capH 29 — 이름 10px + 횟수 8.5px(두 줄 사이 간격 확보) · 2·3·4글자 이름 `fitText(name, w-6)` · 플래너 `cardH = cardPhotoH + cardCapH` 반영(겹침·하단 잘림 0) ② 줄바꿈 — `css/app.css` `.ms-guide-card`·`.sight-hint` `word-break: keep-all; overflow-wrap: break-word` · `js/app.js` 도장판 만들기 팁 2번째 불릿 `<b>1매 단위로 ○ 미수령 → ● 보유 →<br>사용 완료</b>` ③ `index.html` 푸터 `v4 · 11차 수정`·`?v=ymv4-v11` 2곳 · `js/app.js` settle-png import `?v=ymv4-v11` · `guide.html` 푸터 `v4 · 11차 수정` · sw ymv4-v11
    v4 · 10차 수정 — 🔭 시야 후기 정규 카탈로그 ID 통일 + 🔄 새로고침 버전 확인 버그 수정: ① 시야 후기 조회·저장·수정·삭제를 언제나 정규 `show_cat_*` ID 로 — `sightCanonicalShowId(showOrId)`(카탈로그에 합쳐진 `catalogSlug` · `catalogId` · `kopisId` · 정규화 제목+공연장·기간 겹침 · 2026·2027 동명 시즌은 기간·공연장으로 구분, 구분 안 되면 원래 ID 유지) · `GET /sight/summary`·`reviews`·캐시 키 · `POST/PUT /sight/reviews`(단독 등록·수정 포함) · 추천·검색 목록 로컬/카탈로그 중복 정리 · `js/catalog.js` `catalogToShow`·`mergeShow` 에 `kopisId` 보존 ② `🔄` 새로고침 버전 확인 정규식 `/ymv3-v(\d+)/` → `/ymv(\d+)-v(\d+)/`(v3·v4 모두 인식 · `ymv4-v9` < `ymv4-v10` 비교) · sw ymv4-v10
    v4 · 9차 수정 — 🎨 v4 · 9차 수정(도장판 설명글·좌석표 배우 이름·시야 후기 안내·상단 문구): ① 상단 기본 문구 `예매부터 관람 기록까지` → `예매정보부터 관람 기록까지`(index.html `#brandSub` · js/app.js `updateBrandSub`) ② 도장판 만들기 하단 설명글을 연한 카드 + `💡 혜택 구간 입력 팁` 불릿 3줄로(js/app.js · css/app.css `.ms-guide-card`) ③ 좌석표 정산 이미지 배우 이름 — 왼쪽 스크림·90도 회전 텍스트 제거 → 사진 아래 가로 이름 바(js/settle-png.js `drawPhotoCard` · 관람 횟수는 바 위 오른쪽) ④ 시야 후기 0건 안내에 `관극 기록에 적은 후기는 🔭 시야 후기 공유를 켜고 저장해야 여기에 보여요.` 1줄 추가(js/app.js `renderSightMap`·후기 게시판) · worker `PUT /sight/reviews/:id` 에서 본문 `showId` 있으면 `show_id`·`show_title`·`venue_id` 함께 갱신(editKey 검증 후 · 별도 배포 필요) · sw ymv4-v9
@@ -91,7 +92,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v11';
+const CACHE_VERSION = 'ymv4-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
