@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v21';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v22';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -25618,17 +25618,378 @@ function ticketingDayHeadHTML(iso, count) {
   return `<div class="tk-day-head"><span class="tk-day-date">${d.getMonth() + 1}월 ${d.getDate()}일</span><span class="tk-day-dow${cls}">${WEEKDAYS[dow]}</span>${flag}${count ? `<span class="tk-day-note">${count}건</span>` : ''}</div>`;
 }
 
+/* ══ v4 · 22차 — 🎟️ 티켓팅 상세 가독성: 안내문 자동 섹션 분해 (B안 · 컴팩트 칩·불릿) ══════════
+   공용 DB 이벤트의 timeText·desc 는
+     "오픈 2027-01-05(화) 11:00 · 오픈 회차 1/26(화)~2/14(일) — 세 번째 티켓오픈 — 오픈 … · 예매처 … · 할인 … · (공식 X @… 판독)"
+   처럼 '·' 로 이어진 한 덩어리다. 그대로 그리면 ① 위 메타(오픈 시각·대상 공연 기간·예매처)와 같은 값이 두 번 나오고
+   ② 한 문단이 화면을 넘어 읽기 어렵다 → 작품별 예외 없이 아래 순서로 자동 분해한다.
+     · 괄호 (…) 안의 '·' 는 끊지 않는다(할인 조건이 괄호 안에 있음)
+     · '·' 는 늘 구분자가 아니다 — 양쪽이 다 '…다/…%)' 로 끝난 절이 아니고 뒤가 시각·날짜·할인율 목록이면 이어 붙인다
+       (예: "2/10(수) 20:00·2/11(목) 20:00·… 전관 미오픈", "국가유공자·장애인 할인", "R·S석 25%", "재관람카드 40%·50%")
+     · 위 메타와 같은 값(오픈 일시·오픈 회차·예매처·차수 머리말)만 지운다 — 다른 정보가 붙어 있으면 남긴다
+     · 남은 조각을 꼭 확인 / 예매 일정 / 할인 / 예매 안내 / 공연 정보 / 캐스팅 / 참고 로 나눈다
+     · 괄호 안 '공식 X @… 게시 이미지 판독' 같은 출처는 맨 아래 작은 캡션으로 뺀다
+   분해 결과를 B안(컴팩트 칩·불릿형) 렌더러가 그린다. */
+
+/* 괄호 안이 '출처'인지 — 공식 X·@계정·게시 이미지·판독·공지 번호 */
+const TK_SRC_IN_PAREN_RE = /(?:공식\s*X|@[A-Za-z0-9_]{2,}|판독|게시\s*이미지|공지\s*\d{4,}|티켓링크\s*공지|YES24\s*공지|NOL\s*공지)/i;
+/* 차수 머리말(위 배지와 중복) — "3RD TICKET OPEN" · "세 번째 티켓오픈" · "2차 티켓 오픈" · "LAST TICKET OPEN" */
+const TK_ROUND_HEAD_RE = /^(?:제\s*)?(?:\d{1,2}\s*차|\d{1,2}(?:st|nd|rd|th)|한|두|세|네|다섯|여섯|일곱|여덟|first|second|third|fourth|fifth|last|final)\s*(?:번째)?\s*(?:티켓\s*오픈|ticket\s*open)$|^(?:티켓\s*오픈|ticket\s*open|last\s*ticket\s*open|special\s*day\s*ticket\s*open)$/i;
+/* 조각 앞에 붙은 차수 머리말 — "3RD TICKET OPEN · …" 처럼 뒤에 내용이 이어질 때 떼어 낸다 */
+const TK_ROUND_PREFIX_RE = /^(?:제\s*)?(?:\d{1,2}\s*차|\d{1,2}(?:st|nd|rd|th)|한|두|세|네|다섯|여섯|일곱|여덟|first|second|third|fourth|fifth|last|final|마지막)\s*(?:번째)?\s*(?:티켓\s*오픈|ticket\s*open)\s*[·—,:：→\-]*\s*/i;
+/* '한 절'로 끝난 것처럼 보이는 끝맺음 */
+const TK_CLAUSE_END_RE = /(?:[)）%]|다|요|음|함|됨|가능|불가|예정|안내|공개|반영|적용|진행|증정|보류|오픈|매|원|명|분|개|차|회|석|건|까지|부터|권|단독|특가|단체|일반|이상|이하)$/;
+
+/* 날짜·시각·할인율만 있는 짧은 조각인지 — 목록으로 이어 붙일지 판단에 쓴다 */
+function tkPureItem(s) {
+  const t = String(s || '');
+  if (!t || t.length > 30) return false;
+  const rest = t
+    .replace(/\([^()]*\)/g, ' ')
+    .replace(/(20\d{2})\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,2}/g, ' ')
+    .replace(/\d{1,2}\s*[/.]\s*\d{1,2}/g, ' ')
+    .replace(/\d{1,2}\s*:\s*\d{2}/g, ' ')
+    .replace(/\d{1,3}\s*%/g, ' ')
+    .replace(/[\d~\-·,]/g, ' ')
+    .replace(/[월화수목금토일]/g, ' ')
+    .trim();
+  return rest.length === 0;
+}
+
+/* '·' 로 이은 두 조각을 이어 붙일지
+   · 앞이 '…다 / …%)' 로 끝난 절이고 뒤가 새 절이면 끊는다
+   · 앞이 날짜·시각으로 끝났으면 뒤도 날짜·시각만 있는 조각일 때만 잇는다(2/10 20:00·2/11 20:00, 14:00·18:00)
+   · 앞이 할인율로 끝났으면 뒤도 할인율일 때만 잇는다(40%·50% 할인권)
+   · 앞이 명사로 끝난 조각이면 이어 붙인다(국가유공자·장애인, 예매처 예스24 티켓·티켓링크) */
+function tkShouldMerge(prev, next) {
+  const a = String(prev || '').trim();
+  const b = String(next || '').trim();
+  if (!a || !b) return true;
+  const aWord = TK_CLAUSE_END_RE.test(a);
+  if (/%$/.test(a)) return /^\d{1,3}\s*%/.test(b);
+  if (/\d$/.test(a)) {
+    if (tkPureItem(a)) return tkPureItem(b) || /^\d/.test(b);
+    if (tkMonthDays(a).length && tkPureItem(b)) return true;  /* '…공연 · 7/2 19:30' + '7/3 16:00…' */
+    return tkPureItem(b) && !tkMonthDays(b).length;           /* '…14:00' + '18:00' 만 잇는다 */
+  }
+  if (aWord) return /^\d{1,2}\s*[:시]/.test(b) || (/^[A-Za-z]/.test(b) && !TK_CLAUSE_END_RE.test(b));
+  return b.length <= 24;   /* 앞 조각 뒤에는 짧은 목록만 잇는다('무통장 입금 제한 …16:59' 같은 긴 안내는 따로) */
+}
+
+/* 문장을 '·' '—' ' / ' 로 나눈 조각들 — 괄호 안은 나누지 않고, 구분자 원문도 함께 돌려준다 */
+function tkTokenize(text) {
+  const raw = String(text || '');
+  const toks = [];
+  let depth = 0;
+  let cur = '';
+  let sep = '';
+  const cut = (nextSep) => { toks.push({ t: cur, sep }); cur = ''; sep = nextSep; };
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === '(' || ch === '（' || ch === '[' || ch === '【') depth += 1;
+    if (ch === ')' || ch === '）' || ch === ']' || ch === '】') depth = Math.max(0, depth - 1);
+    if (depth === 0) {
+      if (ch === '\n') { cut('\n'); continue; }
+      if (ch === '—' || ch === '|') { cut('—'); continue; }
+      if (ch === '·' || ch === '•') { cut((cur.endsWith(' ') && raw[i + 1] === ' ') ? ' · ' : '·'); continue; }
+      if (ch === ' ' && raw[i + 1] === '/' && raw[i + 2] === ' ') { cut(' / '); i += 2; continue; }
+    }
+    cur += ch;
+  }
+  toks.push({ t: cur, sep });
+  return toks;
+}
+
+/* 문장에서 '월/일' 키를 뽑는다 — 2027-01-26 · 2027.01.26 · 2027/1/26 · 1/26 · 2.14 */
+function tkMonthDays(text) {
+  const out = [];
+  let t = String(text || '');
+  t = t.replace(/(20\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})/g, (m, y, mo, d) => {
+    out.push(`${Number(mo)}/${Number(d)}`);
+    return ' ';
+  });
+  let m;
+  const re = /(?<![\d:])(\d{1,2})\s*[/.]\s*(\d{1,2})(?![\d:])/g;
+  while ((m = re.exec(t))) {
+    const mo = Number(m[1]);
+    const d = Number(m[2]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) out.push(`${mo}/${d}`);
+  }
+  return out;
+}
+
+/* 문장에서 'HH:MM' 시각을 뽑는다 (오전·오후 11시 형태도) */
+function tkClocks(text) {
+  const out = [];
+  const t = String(text || '');
+  let m;
+  const re = /(?<![\d:])(\d{1,2})\s*:\s*(\d{2})(?![\d])/g;
+  while ((m = re.exec(t))) {
+    const h = Number(m[1]);
+    if (h <= 24) out.push(`${pad2(h)}:${m[2]}`);
+  }
+  if (!out.length) {
+    const re2 = /(오전|오후)?\s*(\d{1,2})\s*시/g;
+    while ((m = re2.exec(t))) {
+      let h = Number(m[2]);
+      if (m[1] === '오후' && h < 12) h += 12;
+      if (m[1] === '오전' && h === 12) h = 0;
+      if (h <= 24) out.push(`${pad2(h)}:00`);
+    }
+  }
+  return out;
+}
+
+/* 날짜·시각·숫자·괄호·부호와 허용 낱말을 걷어 낸 나머지(중복 판정용) */
+function tkResidue(text, words) {
+  let t = String(text || '');
+  t = t.replace(/\([^()]*\)/g, ' ');
+  t = t.replace(/(20\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})/g, ' ');
+  t = t.replace(/(?<![\d:])\d{1,2}\s*[/.]\s*\d{1,2}(?![\d:])/g, ' ');
+  t = t.replace(/\d{1,2}\s*:\s*\d{2}/g, ' ');
+  t = t.replace(/\d+/g, ' ');
+  t = t.replace(/[~\-–—·•,、:：()（）\[\]【】]/g, ' ');
+  if (words) t = t.replace(new RegExp(`(?:${words})`, 'g'), ' ');
+  return t.replace(/\s+/g, '');
+}
+
+/* 위 메타(오픈 시각·대상 공연 기간·예매처)와 같은 조각인지 */
+function tkDupMeta(seg, ctx) {
+  const s = String(seg || '');
+  const body = s.replace(/^(?:제\s*)?\d{1,2}\s*차\s*/, '');
+  const dates = tkMonthDays(s);
+  const times = tkClocks(s);
+  /* ① 오픈 일시·오픈 시각 — 카드의 오픈 날짜·시각과 같으면 지운다 */
+  if (/^(?:예매\s*)?(?:티켓\s*)?오픈\s*(?:일시|시각|시간|날짜|일)?\s*[:：]?/.test(body)) {
+    const rest = tkResidue(s, '오픈|일시|시각|시간|날짜|일|오전|오후|부터|까지|예매|티켓|선예매|일반|판매|시|분|제|차|회차|대상|공연|기간|및|재');
+    if (dates.length && dates.every((d) => ctx.openDates.has(d))
+      && (!times.length || times.every((x) => ctx.openTimes.has(x)))
+      && rest.length <= 1) return true;
+  }
+  /* ①' 날짜·시각만 있는 조각이 카드의 오픈 시각과 같으면 지운다('9/14(월) 11:00' — 위 메타에 이미 있음) */
+  {
+    const rest = tkResidue(s, '오픈|일시|시각|시간|날짜|일|오전|오후|부터|까지|예매|티켓|선예매|일반|판매|시|분|제|차|회차|대상|공연|기간|및|재');
+    if (dates.length && times.length && rest.length <= 2
+      && dates.every((d) => ctx.openDates.has(d)) && times.every((x) => ctx.openTimes.has(x))) return true;
+  }
+  /* ② 오픈 회차·대상 회차·공연 기간 — 위 '대상 공연 기간' 과 같으면 지운다 */
+  if (/^(?:오픈\s*)?(?:회차|대상(?:\s*회차)?|공연\s*회차|공연\s*기간|판매\s*기간)\s*[:：]?/.test(body)) {
+    const rest = tkResidue(s, '오픈|회차|대상|공연|기간|판매|전|부터|까지|및|재|시|분|제|차');
+    if (dates.length && dates.every((d) => ctx.periodDates.has(d)) && rest.length <= 14) return true;
+    if (dates.length && dates.every((d) => ctx.periodDates.has(d) || ctx.openDates.has(d)) && rest.length <= 1) return true;
+  }
+  /* ③ 예매처 이름만 남은 조각(예: '예스24티켓') — 위 메타에 이미 있으니 지운다 */
+  const bare = s.replace(/[\s()（）·•,、]/g, '');
+  if (bare.length >= 2 && ctx.places && ctx.places.includes(bare)) return true;
+  /* ④ '예매처 …' — 위 '예매처' 와 같으면 지운다 */
+  const place = s.match(/^예매처\s*[:：]?\s*(.+)$/);
+  if (place) {
+    const pbody = place[1].replace(/[\s()（）·•,、]/g, '');
+    const mine = ctx.places;
+    if (pbody && mine && (pbody === mine || mine.includes(pbody))) return true;
+  }
+  return false;
+}
+
+/* 조각 → 섹션 (위에서부터 먼저 걸리는 규칙) */
+function tkSectionOf(seg) {
+  const s = String(seg || '');
+  const head = s.split('(')[0];              /* 괄호 앞 본문 — 괄호는 조건·부연이라 분류에 쓰지 않는다 */
+  const hasTime = /\d{1,2}\s*[:시]/.test(s);
+  if (!/[가-힣]/.test(s) && tkMonthDays(s).length >= 2) return 'perf';   /* '2026.04.11~05.10' 같은 기간만 있는 조각 */
+  if (/(미\s*오픈|미판매|별도\s*오픈|추후\s*(?:별도\s*)?(?:오픈|판매|공지)|판매\s*보류|보류석\s*추가)/.test(s)) return 'flag';
+  if (/(할인|쿠폰|특가|얼리버드|조기\s*예매|재관람|청소년|국가유공자|장애인|경로|복지|문화\s*릴레이|단체|\d{1,2}\s*%)/.test(head)
+    && !/할인\s*(?:불가|제외|중복)/.test(head)) return 'save';
+  if (/(전관|시야제한석|막공|현장\s*판매|당일\s*판매)/.test(s)) return 'flag';
+  if (/(증정|기프트|드로우|포토타임|응원봉|프로그램북|추첨|쿠폰북)/.test(head)
+    && !/(캐스팅\s*스케줄|캐스트\s*스케줄|출연\s*:|배역)/.test(head)) return 'event';
+  if (/(변경될\s*수\s*있|바뀔\s*수\s*있|사전\s*공지\s*없이|취소·환불|환불\s*규정)/.test(s)) return 'etc';
+  if (/(러닝타임|관람가|관람\s*연령|인터미션|공연\s*시간|공연\s*기간|전석|가격|좌석\s*배치|\d[\d,]{2,}\s*원)/.test(s)
+    && !/(캐스팅\s*스케줄|캐스트\s*스케줄|출연\s*:|배역)/.test(s)) return 'perf';
+  if (/(캐스팅|캐스트|배우|출연|役|배역)/.test(head)) return 'cast';
+  if (hasTime && /(선\s*예매|일반\s*예매|일반|사전\s*인증|예매\s*오픈|판매\s*시작|패키지|오픈|예매|티켓팅)/.test(s)) return 'when';
+  return 'info';
+}
+
+const TK_SEC_ORDER = ['flag', 'when', 'save', 'event', 'info', 'perf', 'cast', 'etc'];
+/* 카드 하나의 notes(여러 건) → { flag, when, save, event, info, perf, cast, etc, sources }
+   같은 조각이 두 번 나오거나 한 조각이 다른 조각에 통째로 들어 있으면 짧은 쪽을 버린다. */
+function ticketingNoteSections(it) {
+  const sec = { flag: [], when: [], save: [], event: [], info: [], perf: [], cast: [], etc: [], sources: [] };
+  const seen = new Set();
+  const canonOf = (t) => String(t).replace(/[\s()（）\[\]【】·•,、:：\/~\-.]/g, '').replace(/[월화수목금토일]/g, '');
+  const push = (key, text) => {
+    const t = String(text || '').replace(/\s+/g, ' ').trim().replace(/^[\s·•,、:：\-–—]+|[\s·•,、:：\-–—]+$/g, '');
+    if (!t || t.length < 2) return;
+    const canon = canonOf(t);
+    if (seen.has(canon)) return;
+    seen.add(canon);
+    sec[key].push(t);
+  };
+  const ctx = {
+    openDates: new Set(tkMonthDays(it.date)),
+    openTimes: new Set([it.time].filter(Boolean)),
+    periodDates: new Set(tkMonthDays(it.periodText || '')),
+    places: String((it.places || []).join('·')).replace(/[\s()（）·•,、]/g, ''),
+  };
+  let showPeriod = '';
+  (it.notes || []).filter(Boolean).forEach((raw0) => {
+    /* 링크는 버튼으로 열 수 있으니 본문에서는 지운다(x.com/… · https://…), 남은 쉼표도 정리 */
+    const raw = String(raw0)
+      .replace(/(?:https?:\/\/|x\.com\/|twitter\.com\/)[^\s)]+/gi, ' ')
+      .replace(/[,·]?\s*게시물\s*이미지\s*:?/g, ' ')
+      .replace(/[,·]\s*\)/g, ')')
+      .replace(/\(\s*[,·]\s*/g, '(')
+      .replace(/\s{2,}/g, ' ');
+    /* 괄호 안 출처 → 맨 아래 캡션 */
+    const text = String(raw).replace(/\(([^()]{0,400})\)/g, (whole, body) => {
+      if (!TK_SRC_IN_PAREN_RE.test(body)) return whole;
+      body.split(/[·•]/).map((x) => x.trim()).filter(Boolean).forEach((x) => {
+        if (!sec.sources.includes(x)) sec.sources.push(x);
+      });
+      return ' ';
+    });
+    /* 1) 위 메타와 겹치는 조각·머리말은 먼저 걷어 낸다 */
+    const kept = [];
+    tkTokenize(text).forEach(({ t, sep }) => {
+      let seg = String(t || '').replace(/\s+/g, ' ').trim();
+      if (!seg) return;
+      if (TK_ROUND_HEAD_RE.test(seg)) return;
+      for (let guard = 0; guard < 3; guard += 1) {
+        const rp = seg.match(TK_ROUND_PREFIX_RE);
+        if (!rp || !rp[0].trim()) break;
+        seg = seg.slice(rp[0].length).trim();
+      }
+      if (!seg) return;
+      if (/^(?=.*[A-Z])[A-Z0-9 &,'·:./\-]{4,44}$/.test(seg)) return;       /* 전부 영문 대문자 머리말(숫자 조각은 남긴다) */
+      const period = seg.match(/^(?:공연|작품)\s*기간\s*[:：]?\s*(.+)$/);
+      if (period) { if (!showPeriod) showPeriod = period[1].trim(); return; }
+      if (tkDupMeta(seg, ctx)) return;
+      kept.push({ t: seg, sep: kept.length ? sep : '' });
+    });
+    /* 2) 남은 조각을 다시 이어 붙이고 섹션으로 */
+    const merged = [];
+    kept.forEach(({ t, sep }) => {
+      const glue = (sep === '·' || sep === ' · ' || sep === ' / ') ? sep : '';
+      if (merged.length && glue && tkShouldMerge(merged[merged.length - 1], t)) {
+        merged[merged.length - 1] += `${glue}${t}`;
+      } else {
+        merged.push(t);
+      }
+    });
+    merged.forEach((seg) => {
+      /* 글자 없는 조각은 홀로 남았을 때만 버린다(예: '18:00') — 날짜 범위('2026.04.11~05.10')·
+         목록('7/3 16:00·7/8 19:30')은 남긴다 */
+      if (!/[가-힣A-Za-z]/.test(seg) && tkMonthDays(seg).length < 2 && !/[·/]/.test(seg)) return;
+      push(tkSectionOf(seg), seg);
+    });
+  });
+  /* 한 조각이 다른 조각에 통째로 들어 있으면 짧은 쪽을 버린다 */
+  TK_SEC_ORDER.forEach((key) => {
+    const list = sec[key];
+    if (list.length < 2) return;
+    const drop = new Set();
+    list.forEach((a, i) => {
+      list.forEach((b, j) => {
+        if (i === j) return;
+        const ca = canonOf(a);
+        const cb = canonOf(b);
+        if (ca.length < cb.length && cb.includes(ca)) drop.add(i);
+      });
+    });
+    if (drop.size) sec[key] = list.filter((_, i) => !drop.has(i));
+  });
+  /* 날짜·시각이 똑같은 줄이 두 번(원문 timeText·desc 중복)이면 긴 쪽만 남긴다 */
+  ['when', 'info'].forEach((key) => {
+    const list = sec[key];
+    if (list.length < 2) return;
+    const groups = new Map();
+    list.forEach((t, i) => {
+      const k = `${[...new Set(tkMonthDays(t))].sort().join(',')}|${[...new Set(tkClocks(t))].sort().join(',')}`;
+      if (!/\d/.test(k.replace(/\|/g, ''))) return;
+      const arr = groups.get(k) || [];
+      arr.push(i);
+      groups.set(k, arr);
+    });
+    const drop = new Set();
+    groups.forEach((idx) => {
+      if (idx.length < 2) return;
+      const keep = idx.slice().sort((a, b) => list[b].length - list[a].length)[0];
+      idx.forEach((i) => { if (i !== keep) drop.add(i); });
+    });
+    if (drop.size) sec[key] = list.filter((_, i) => !drop.has(i));
+  });
+  if (showPeriod) sec.perf.unshift(`공연 기간 ${showPeriod}`);
+  return sec;
+}
+
+/* 시각·할인율만 살짝 굵게 */
+function tkEmph(text) {
+  return esc(text)
+    .replace(/(\d{1,2}:\d{2})/g, '<b class="tk-hi">$1</b>')
+    .replace(/(\d{1,2}\s*%)/g, '<b class="tk-hi">$1</b>');
+}
+
+function tkListHTML(items) {
+  return `<ul class="tk-sec-list">${items.map((t) => `<li>${tkEmph(t)}</li>`).join('')}</ul>`;
+}
+
+/* B안 — 컴팩트 칩·불릿형: 제목 줄 없이 ⚠️ 강조 줄 + 시간·안내 불릿 + 할인 칩 + 접힌 긴 안내 */
+function tkChipParts(text) {
+  const s = String(text || '');
+  let open = -1;
+  let depth = 0;
+  let close = -1;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (ch === '(' || ch === '（') { if (depth === 0 && open < 0) open = i; depth += 1; }
+    else if (ch === ')' || ch === '）') {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0 && open >= 0) { close = i; break; }   /* 첫 번째 바깥 괄호 하나만 조건으로 본다 */
+    }
+  }
+  if (open < 0 || close < 0) return { main: s, note: '' };
+  const head = s.slice(0, open).trim();
+  const note = s.slice(open + 1, close).trim();
+  const tail = s.slice(close + 1).trim();
+  const main = `${head}${tail ? ` ${tail}` : ''}`.trim();
+  return { main: main || s, note };
+}
+
+function ticketingDetailBodyB(sec) {
+  const out = [];
+  if (sec.flag.length) {
+    out.push(`<div class="tk-c-flag">${sec.flag.map((t) => `<p class="tk-c-fl"><span aria-hidden="true">⚠️</span><span>${tkEmph(t)}</span></p>`).join('')}</div>`);
+  }
+  const lineHTML = (items, ic) => `<ul class="tk-c-list">${items.map((t) => `<li><span class="tk-c-ic" aria-hidden="true">${ic}</span><span>${tkEmph(t)}</span></li>`).join('')}</ul>`;
+  if (sec.when.length) out.push(lineHTML(sec.when, '🕒'));
+  if (sec.save.length) {
+    const chips = sec.save.map((t) => {
+      const p = tkChipParts(t);
+      return `<span class="tk-c-chip"><b>${tkEmph(p.main)}</b>${p.note ? `<i>${esc(p.note)}</i>` : ''}</span>`;
+    }).join('');
+    out.push(`<div class="tk-c-save"><span class="tk-c-save-h">💰 할인</span><div class="tk-c-chips">${chips}</div></div>`);
+  }
+  if (sec.info.length) out.push(lineHTML(sec.info, '·'));
+  if (sec.event.length) out.push(`<p class="tk-c-perf"><span aria-hidden="true">🎁</span> ${sec.event.map((t) => tkEmph(t)).join(' · ')}</p>`);
+  if (sec.perf.length) out.push(`<p class="tk-c-perf"><span aria-hidden="true">🎭</span> ${sec.perf.map((t) => tkEmph(t)).join(' · ')}</p>`);
+  const more = [...sec.cast, ...sec.etc];
+  if (more.length) {
+    out.push(`<details class="tk-c-more"><summary>🎤 캐스팅·참고 ${more.length}건 자세히 보기</summary>${tkListHTML(more)}</details>`);
+  }
+  return `<div class="tk-c">${out.join('')}</div>`;
+}
 function ticketingDetailHTML(it) {
   const d = parseISO(it.date);
   const when = d ? `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})${it.time ? ` ${it.time}` : ''}` : it.date;
+  const sec = ticketingNoteSections(it);
   const rows = [
     `<dt>오픈 시각</dt><dd>${esc(when)}</dd>`,
     it.periodText ? `<dt>대상 공연 기간</dt><dd>${esc(it.periodText)}</dd>` : '',
     it.places.length ? `<dt>예매처</dt><dd>${esc(it.places.join(' · '))}</dd>` : '',
   ].filter(Boolean).join('');
-  const notes = (it.notes || []).map((n) => `<p class="tk-detail-note">${esc(n)}</p>`).join('');
-  const links = [];
   const combined = it.scheduleCombined && !it.scheduleUrl;
+  const links = [];
   if (it.openUrl) {
     links.push(`<a class="btn soft sm" data-tk-link="open" href="${esc(it.openUrl)}" target="_blank" rel="noopener noreferrer">${combined ? '📄 오픈·스케줄 공지' : '📄 오픈 정보 공지'}</a>`);
   }
@@ -25636,10 +25997,14 @@ function ticketingDetailHTML(it) {
     links.push(`<a class="btn soft sm" data-tk-link="schedule" href="${esc(it.scheduleUrl)}" target="_blank" rel="noopener noreferrer">🗓️ 스케줄 공지</a>`);
   }
   links.push(`<button type="button" class="btn ghost sm" data-tk-show="${esc(it.showId)}">🎭 작품 상세</button>`);
+  const body = ticketingDetailBodyB(sec);
+  const src = sec.sources.length ? `<p class="tk-src"><span class="tk-src-k">출처</span> ${esc(sec.sources.join(' · '))}</p>` : '';
   const note = combined ? '<p class="tk-detail-note">📌 오픈 정보와 캐스팅 스케줄이 한 공지에 함께 안내돼 있어요.</p>' : '';
+  /* 위 메타와 겹치는 값만 있는 공지(오픈 일시·오픈 회차·예매처뿐)면 본문(body)이 빈 채로 나온다 — 이미 위에 다 있다 */
   return `<div class="tk-detail" data-tk-detail="${esc(it.key)}">
       <dl class="tk-detail-grid">${rows}</dl>
-      ${notes}
+      ${body}
+      ${src}
       <div class="tk-links">${links.join('')}</div>
       ${note}
     </div>`;

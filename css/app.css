@@ -6133,6 +6133,31 @@ button.seat-arc.heat::after { content: ''; position: absolute; inset: -4px; bord
 .tk-links { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .tk-links .btn { flex: 1 1 auto; justify-content: center; text-decoration: none; min-width: 0; }
 .tk-empty { padding: 20px 12px; text-align: center; font-size: 12.5px; line-height: 1.55; color: var(--text-sub); background: var(--surface-2); border-radius: 14px; }
+
+/* ── v4 · 22차 — 티켓팅 상세 가독성: 안내문 자동 분해(B안 · 컴팩트 칩·불릿) ── */
+.tk-hi { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tk-src { margin: 0; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 10.5px; line-height: 1.45; color: var(--text-muted); word-break: break-word; }
+.tk-src-k { font-weight: 800; color: var(--text-sub); }
+.tk-sec-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.tk-sec-list li { position: relative; padding-left: 10px; font-size: 12px; line-height: 1.5; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.tk-sec-list li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 3px; height: 3px; border-radius: 50%; background: var(--text-muted); }
+.tk-c { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.tk-c-flag { display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border-left: 3px solid var(--transfer); background: var(--transfer-soft); border-radius: 0 10px 10px 0; min-width: 0; }
+.tk-c-fl { margin: 0; display: flex; gap: 5px; font-size: 12px; font-weight: 700; line-height: 1.45; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.tk-c-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.tk-c-list li { display: flex; align-items: baseline; gap: 5px; font-size: 11.5px; line-height: 1.5; color: var(--text-sub); word-break: keep-all; overflow-wrap: anywhere; }
+.tk-c-list li > span:last-child { color: var(--text); }
+.tk-c-ic { flex: 0 0 auto; width: 13px; text-align: center; font-size: 11px; font-weight: 800; line-height: 1.5; color: var(--text-muted); }
+.tk-c-save { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tk-c-save-h { font-size: 10.5px; font-weight: 800; color: var(--gold); }
+.tk-c-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tk-c-chip { display: inline-flex; flex-direction: column; gap: 1px; max-width: 100%; padding: 4px 8px; border-radius: 9px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 26%, transparent); font-size: 11.5px; line-height: 1.35; color: var(--text); }
+.tk-c-chip b { font-weight: 800; }
+.tk-c-chip i { font-style: normal; font-size: 10.5px; color: var(--text-sub); }
+.tk-c-perf { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-sub); word-break: keep-all; overflow-wrap: anywhere; }
+.tk-c-more summary { font-size: 11px; font-weight: 700; color: var(--text-sub); cursor: pointer; }
+.tk-c-more .tk-sec-list { margin-top: 4px; }
+
 @media (max-width: 359px) {
   .tk-item-head { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 6px; padding: 9px 10px; }
   .tk-detail { padding: 0 10px 10px; }
