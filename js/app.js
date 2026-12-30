@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v18';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v19';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -924,10 +924,12 @@ function cellTimesHTML(recs) {
     /* 예정 회차는 시간 대신 '예정' 배지로 — 흑백·점선과 함께 한눈에 구분되게 */
     /* v3 · 13차 — 일정 달력에는 양수·나눔 기록만 남으므로, 시간이 없는 양도·양수 기록의 칸 라벨은
        실제 구분(양수 / 나눔 / 양수 · 나눔)을 보여 준다 */
+    /* v4 · 19차 — 실예매 안 좌석별 양수도 양도·양수·나눔(주황) 칸으로 */
+    const take = bookedTakeInfoOf(rec);
     const label = planned ? '예정'
       : allGiven ? (allGiven === 'share' ? '나눔' : '양도')
-        : (rec.time || (rec.status === 'transfer' ? transferLabel(rec) : '관람'));
-    const cls = planned ? 'planned' : (rec.status === 'transfer' || allGiven) ? 'transfer' : '';
+        : (rec.time || (rec.status === 'transfer' ? transferLabel(rec) : (take.has ? take.label : '관람')));
+    const cls = planned ? 'planned' : (rec.status === 'transfer' || allGiven || take.has) ? 'transfer' : '';
     return `<span class="tchip ${cls}">${esc(label)}</span>`;
   }).join('');
   return `<span class="cell-times">${chips}</span>`;
@@ -1052,8 +1054,10 @@ function runtimeShortOf(show) {
 
 function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, badgeText = '', badgeCls = '', seatHTMLOverride = null, priceOverride = null, fav = false } = {}) {
   const st = STATUS[rec.status] || STATUS.planned;
-  const badgeLabel = badgeText || (rec.status === 'transfer' ? transferLabel(rec) : st.label);
-  const badgeClsFinal = badgeCls || st.cls;
+  /* v4 · 19차 — 전 좌석 양수인 실예매는 카드 배지도 양수(주황)로 */
+  const takeInfo = bookedTakeInfoOf(rec);
+  const badgeLabel = badgeText || (rec.status === 'transfer' ? transferLabel(rec) : (takeInfo.pure ? takeInfo.label : st.label));
+  const badgeClsFinal = badgeCls || (takeInfo.pure ? 'transfer' : st.cls);
   const bits = [];
   if (showDate) bits.push(esc(fmtDateDot(rec.date)));
   if (rec.venue) bits.push(esc(rec.venue));
@@ -1124,7 +1128,11 @@ function renderMonthStrip() {
     const info = expenseInfoOf(r);
     if (info.included) total += info.amount;
   }
-  for (const r of recs) if (counts[r.status] != null) counts[r.status] += 1;
+  /* v4 · 19차 — 전 좌석 양수인 실예매는 실예매가 아니라 양수·나눔으로 센다(중복 계수 없음) */
+  for (const r of recs) {
+    if (r.status === 'booked' && bookedTakeInfoOf(r).pure) counts.transfer += 1;
+    else if (counts[r.status] != null) counts[r.status] += 1;
+  }
   if (!recs.length && total <= 0) {
     els.monthStrip.innerHTML = '<span class="stat-pill">이번 달 일정 <b>0</b>건</span>';
     return;
@@ -1561,6 +1569,24 @@ function bookedAllGivenOf(rec) {
   const given = items.filter((it) => !seatIsOwn(it));
   if (given.length !== items.length) return '';
   return given.every((it) => seatShareOf(it)) ? 'share' : 'out';
+}
+/* v4 · 19차 — 실예매 레코드 안의 좌석별 양수(transfer 'in') — 일정 달력 칸·월 요약·일정 카드가
+   같은 기준을 쓰도록 한 곳에서 센다.
+     · has   : 양수 좌석이 하나라도 있음
+     · pure  : 전 좌석이 양수(·나눔) — 내가 직접 예매한 자리가 하나도 없는 ‘양수 티켓’ 기록
+     · label : 배지·칸 라벨 (양수 / 양수 · 나눔 / 양수 2) */
+function bookedTakeInfoOf(rec) {
+  const none = { has: false, pure: false, count: 0, shareAll: false, label: '' };
+  if (!rec || rec.status !== 'booked') return none;
+  const items = seatItemsOf(rec);
+  if (!items.length) return none;
+  const taken = items.filter((it) => seatTransferOf(it) === 'in');
+  if (!taken.length) return none;
+  const allIn = items.every((it) => seatTransferOf(it) === 'in');
+  const shareAll = taken.every((it) => seatShareOf(it));
+  const base = shareAll ? '양수 · 나눔' : '양수';
+  const label = allIn && taken.length > 1 ? `${base} ${taken.length}` : base;
+  return { has: true, pure: allIn, count: taken.length, shareAll, label };
 }
 function seatBadgeHTML(it, { sm = false } = {}) {
   const t = seatTransferOf(it);

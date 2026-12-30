@@ -1348,7 +1348,7 @@ span.detail-poster {
 }
 .seat-line .xfer-btn.is-on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 .seat-line[data-transfer="out"] .xfer-btn.is-on[data-xfer="out"] { color: var(--transfer); }
-.seat-line[data-transfer="in"] .xfer-btn.is-on[data-xfer="in"] { color: var(--accent-ink); }
+.seat-line[data-transfer="in"] .xfer-btn.is-on[data-xfer="in"] { color: var(--transfer); }
 .seat-line .share-btn {
   appearance: none; cursor: pointer; flex: 0 0 auto;
   border: 1px solid var(--border); background: var(--surface-2); border-radius: 9px;
@@ -1371,7 +1371,7 @@ span.detail-poster {
   background: var(--transfer-soft); color: var(--transfer); white-space: nowrap;
 }
 .seat-xfer.sm { font-size: 9.5px; padding: 0.5px 5px; margin-left: 3px; }
-.seat-xfer.in { background: var(--accent-soft); color: var(--accent-ink); }
+.seat-xfer.in { background: var(--transfer-soft); color: var(--transfer); }
 .seat-xfer.share { background: #f6e7ef; color: #b03a72; }
 .seat-price { font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .seat-line .sl-seat, .seat-line .sl-type {
