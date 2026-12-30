@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 20차 수정 — 🧩 관리자 모드 이미지 팩 병합 불러오기(추가·갱신): ① `js/pack.js` `importZip(file, { merge })` — `merge: true`이면 기존 IndexedDB 키를 지우지 않고(`staleRemoved = 0`) 새 항목 추가·같은 경로 덮어쓰기, `added`·`updated` 반환, `packKeys = merge ? new Set([...existing, ...keep]) : keep`, 팩 URL 캐시는 그대로 비움 ② `js/app.js` 설정 → 내 기기 이미지 팩에 `adminMode` 전용 `btnPackMerge`(`이미지 팩 병합 (ZIP 추가)`) — 같은 `#packFile` 입력을 `packImportMode` 로 분기, `pack.meta`에 병합 정보(`mergedAt`·`lastMergedFiles`·`lastMergedAdded`·`lastMergedUpdated`, `totalFiles`는 실제 `pack.stats().count`) 저장, 토스트 `병합 완료: 신규 N장 · 갱신 M장 (총 K장)`, finally 복구에 `btnPackMerge` 포함 ③ index.html 푸터 v4 · 20차 수정 + ?v=ymv4-v20 2곳 · js/app.js settle-png import ?v=ymv4-v20 · guide.html 푸터 v4 · 20차 수정 · sw ymv4-v20
    v4 · 19차 수정 — 🍊 일정 달력 `양수` 표시 수정: ① `js/app.js` 공용 도우미 `bookedTakeInfoOf(rec)` — 실예매 레코드의 좌석별 양수(`transfer: 'in'`)를 한 곳에서 판정(`has`/`pure`/`count`/`shareAll`/`label` · 전 좌석 양수면 `pure` · 2석 이상이면 `양수 2`) ② `cellTimesHTML` — 실예매 안 양수 좌석이 있으면 시간이 없을 때도 달력 칸을 주황 `양수` 칩으로(시간이 있으면 시간 유지) ③ `renderMonthStrip` — 전 좌석 양수인 실예매는 `실예매`가 아니라 `양수·나눔` 1건으로 계상(중복 없음) ④ `recordCardHTML` — 전 좌석 양수 기록은 카드 배지를 주황 `양수`(+2석이면 `양수 2`)로, 혼합(내 자리+양수)은 `실예매` 배지 + 좌석 옆 양수 칩 ⑤ `css/app.css` — `.seat-xfer.in`·입력 폼 `[양수]` 선택 글자를 양도·양수 범례 주황(`--transfer`/`--transfer-soft`)으로 통일 · index.html 푸터 v4 · 19차 수정 + ?v=ymv4-v19 2곳 · js/app.js settle-png import ?v=ymv4-v19 · guide.html 푸터 v4 · 19차 수정 · sw ymv4-v19
    v4 · 18차 수정 — 🎭 2026-12-30 16시 공계 정기 확인(12/30 13:20 KST 이후 · 59계정 확인 · xsearch 3패스): 신규 이벤트 5건·갱신 1건 — 〈여신님이 보고 계셔〉 매진 기념 할인 2차 전석 45%(ev-gd-soldoutsale2 · 예매 12/30 14:00~1/17 · 적용 12/31~1/17 · NOL) · 〈신과 함께: 저승편〉 스팟 영상 응원 댓글 이벤트 12/30~1/6(ev-gwi-spotcomment · 초대권 5명 1인 2매 · 1/26 19:30 · 발표 1/7) · 〈얼음나무 숲〉 바옐의 귀국 연주회 초대장 12/30~1/3(ev-ice-concertinvite · 초대권 1매 총 200명 · 발표 1/4) · 〈앨런 튜링〉 스페셜 커튼콜 데이 1/19~1/24 8회차(ev-al-specialcc) · 〈로미오와 줄리엣〉 WELCOME 2027 커튼콜 데이 1/1~1/2 3회차(ev-rnj-nycc) · 갱신 — 〈마하고니〉 마니아 카드 혜택 재입고 안내(ev-mah-mania · 선한국 배우 폴라로이드 재입고) · sw ymv4-v18
    v4 · 17차 수정 — 🎭 2026-12-30 13시 공계 정기 확인 보강(IG 전용 순환 offset 0~24 25편 · 인스타그램 로그인 없음): 〈내가 하면 로맨스〉 캐스팅 변경(공식 Threads·IG @romance_theplay 12/29 공지 판독) → ev-roma-cast1230 신규(claimable false · 1/10 한상효→오하성 · 1/14 도은→하린 · 1/15 오하성→한상효·하린→도은) + performances 3회차(1/10 15:00 · 1/14 19:00 · 1/15 19:00) 캐스트 갱신 + schedule.note 보강 · sw ymv4-v17
@@ -99,7 +100,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v19';
+const CACHE_VERSION = 'ymv4-v20';
 const CORE_ASSETS = [
   './',
   './index.html',

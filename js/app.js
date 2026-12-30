@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v19';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v20';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -19812,7 +19812,7 @@ async function openSettings(focusSection = null) {
   const pk = pack.stats();
   const packMeta = state.settings['pack.meta'] || null;
   const packSummary = pk.count
-    ? `${pk.count.toLocaleString('ko-KR')}장 저장됨${packMeta && packMeta.importedAt ? ` · ${fmtStamp(packMeta.importedAt)}` : ''}`
+    ? `${pk.count.toLocaleString('ko-KR')}장 저장됨${packMeta && (packMeta.mergedAt || packMeta.importedAt) ? ` · ${fmtStamp(packMeta.mergedAt || packMeta.importedAt)}${packMeta.mergedAt ? ' 병합' : ''}` : ''}`
     : '미적용';
   /* v4 · 13차 — 설정 → 앱 정보 버전 표기는 실행 중인 모듈 URL(?v=ymv4-vNN)에서 읽는다.
      앞으로 차수가 올라가도 저절로 맞고, 못 읽으면 이 차수로 폴백한다. */
@@ -19847,6 +19847,7 @@ async function openSettings(focusSection = null) {
           </div>
           <div class="set-actions">
             <button type="button" class="btn primary sm" id="btnPackImport">이미지 팩 불러오기 (ZIP)</button>
+            ${adminMode ? '<button type="button" class="btn soft sm" id="btnPackMerge">이미지 팩 병합 (ZIP 추가)</button>' : ''}
             ${pk.count ? '<button type="button" class="btn danger-soft sm" id="btnPackDelete">이미지 팩 삭제</button>' : ''}
           </div>
           <input type="file" id="packFile">
@@ -19998,12 +19999,14 @@ async function openSettings(focusSection = null) {
         });
       });
 
-      /* v4 · 4차 — 내 기기 이미지 팩(ZIP) 일괄 불러오기 · 진행률 · 삭제 */
+      /* v4 · 4차 — 내 기기 이미지 팩(ZIP) 일괄 불러오기 · 진행률 · 삭제
+         v4 · 20차 — 관리자 모드 전용 병합 불러오기(기존 키 유지 · 추가/갱신) */
       const packInput = $('#packFile', bodyEl);
       const packProgress = $('#packProgress', bodyEl);
       const packFill = $('#packProgressFill', bodyEl);
       const packText = $('#packProgressText', bodyEl);
       const btnPackImport = $('#btnPackImport', bodyEl);
+      const btnPackMerge = $('#btnPackMerge', bodyEl);
       const btnPackDelete = $('#btnPackDelete', bodyEl);
       const setPackProgress = (done, total) => {
         const pct = total ? Math.round((done / total) * 100) : 0;
@@ -20011,8 +20014,12 @@ async function openSettings(focusSection = null) {
         if (packText) packText.textContent = `${done.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')}장… ${pct}%`;
       };
       if (packInput && btnPackImport) {
-        btnPackImport.addEventListener('click', () => packInput.click());
+        let packImportMode = 'replace';
+        btnPackImport.addEventListener('click', () => { packImportMode = 'replace'; packInput.click(); });
+        if (btnPackMerge) btnPackMerge.addEventListener('click', () => { packImportMode = 'merge'; packInput.click(); });
         packInput.addEventListener('change', async () => {
+          const merge = packImportMode === 'merge';
+          packImportMode = 'replace';
           const file = packInput.files && packInput.files[0];
           try { packInput.value = ''; } catch (_) { /* noop */ }
           if (!file) return;
@@ -20021,25 +20028,52 @@ async function openSettings(focusSection = null) {
             return;
           }
           btnPackImport.disabled = true;
+          if (btnPackMerge) btnPackMerge.disabled = true;
           if (btnPackDelete) btnPackDelete.disabled = true;
-          btnPackImport.textContent = '불러오는 중…';
+          if (merge) {
+            if (btnPackMerge) btnPackMerge.textContent = '병합하는 중…';
+          } else {
+            btnPackImport.textContent = '불러오는 중…';
+          }
           if (packProgress) packProgress.hidden = false;
           setPackProgress(0, 0);
           try {
             const res = await pack.importZip(file, {
+              merge,
               onProgress: ({ done, total }) => setPackProgress(done, total),
             });
-            await db.settingSet('pack.meta', {
-              sourceName: file.name || 'yeonmyu-personal-pack.zip',
-              totalFiles: res.total,
-              totalBytes: res.bytes,
-              importedAt: new Date().toISOString(),
-            });
+            const nowIso = new Date().toISOString();
+            const prevMeta = state.settings['pack.meta'] || {};
+            const after = pack.stats();
+            if (merge) {
+              await db.settingSet('pack.meta', {
+                sourceName: prevMeta.sourceName || file.name || 'yeonmyu-personal-pack.zip',
+                totalFiles: after.count,
+                totalBytes: (prevMeta.totalBytes || 0) + res.bytes,
+                importedAt: prevMeta.importedAt || nowIso,
+                mergedAt: nowIso,
+                lastMergedFiles: res.total,
+                lastMergedAdded: res.added,
+                lastMergedUpdated: res.updated,
+                lastMergedName: file.name || '',
+              });
+            } else {
+              await db.settingSet('pack.meta', {
+                sourceName: file.name || 'yeonmyu-personal-pack.zip',
+                totalFiles: after.count,
+                totalBytes: res.bytes,
+                importedAt: nowIso,
+              });
+            }
             state.settings = await db.settingsAll();
             await warmPosterKeys();
             pack.hydrate(document);
             renderAll();
-            toast(`이미지 팩 ${res.total.toLocaleString('ko-KR')}장을 불러왔어요.`, '📦');
+            if (merge) {
+              toast(`이미지 팩 병합 완료: 신규 ${res.added.toLocaleString('ko-KR')}장 · 갱신 ${res.updated.toLocaleString('ko-KR')}장 (총 ${after.count.toLocaleString('ko-KR')}장)`, '📦');
+            } else {
+              toast(`이미지 팩 ${res.total.toLocaleString('ko-KR')}장을 불러왔어요.`, '📦');
+            }
             rerenderSettings(bodyEl);
             return;
           } catch (err) {
@@ -20050,8 +20084,10 @@ async function openSettings(focusSection = null) {
             toast(msg, '⚠️');
           } finally {
             btnPackImport.disabled = false;
+            if (btnPackMerge) btnPackMerge.disabled = false;
             if (btnPackDelete) btnPackDelete.disabled = false;
             btnPackImport.textContent = '이미지 팩 불러오기 (ZIP)';
+            if (btnPackMerge) btnPackMerge.textContent = '이미지 팩 병합 (ZIP 추가)';
           }
         });
       }

@@ -344,10 +344,11 @@ const yieldToUi = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 /**
  * 개인 이미지 팩 ZIP 을 읽어 IndexedDB 에 저장한다.
+ * v4 · 20차 — merge: true 이면 기존 키를 지우지 않고 새 항목 추가·같은 경로 갱신만 한다(관리자 모드 전용).
  * @param {File|Blob} file
- * @param {{onProgress?: (p:{done:number,total:number,phase:string})=>void}} opts
+ * @param {{merge?: boolean, onProgress?: (p:{done:number,total:number,phase:string})=>void}} opts
  */
-export async function importZip(file, { onProgress = null } = {}) {
+export async function importZip(file, { merge = false, onProgress = null } = {}) {
   const entries = await readZipDirectory(file);
   const targets = entries.filter((e) => e && !e.name.endsWith('/')
     && (e.name.startsWith('assets/') || e.name.startsWith('catalog/')));
@@ -360,6 +361,12 @@ export async function importZip(file, { onProgress = null } = {}) {
   report(0, 'start');
   const existing = new Set((await db.personalAssetKeys()).map(String));
   const keep = new Set(targets.map((e) => e.name));
+  let added = 0;
+  let updated = 0;
+  for (const name of keep) {
+    if (existing.has(name)) updated += 1;
+    else added += 1;
+  }
   let done = 0;
   let bytes = 0;
   let batch = [];
@@ -381,21 +388,23 @@ export async function importZip(file, { onProgress = null } = {}) {
     }
   }
   if (batch.length) await db.personalAssetPutMany(batch);
-  /* 새 팩에 없는 옛 키 정리(재불러오기 때 잔여물이 남지 않게) */
+  /* 새 팩에 없는 옛 키 정리(재불러오기 때 잔여물이 남지 않게) — 병합(merge) 때는 기존 키를 그대로 둔다 */
   let staleRemoved = 0;
-  for (const key of existing) {
-    if (keep.has(key)) continue;
-    try { await db.remove(db.PERSONAL_STORE, key); staleRemoved += 1; } catch (_) { /* noop */ }
+  if (!merge) {
+    for (const key of existing) {
+      if (keep.has(key)) continue;
+      try { await db.remove(db.PERSONAL_STORE, key); staleRemoved += 1; } catch (_) { /* noop */ }
+    }
   }
-  packKeys = keep;
-  /* 팩 URL 캐시 비우기 */
+  packKeys = merge ? new Set([...existing, ...keep]) : keep;
+  /* 팩 URL 캐시 비우기(병합으로 덮어쓴 키도 새 Blob 이 바로 반영되게) */
   for (const [ref, url] of Array.from(urlCache.entries())) {
     if (!ref.startsWith(PACK_SCHEME)) continue;
     try { URL.revokeObjectURL(url); } catch (_) { /* noop */ }
     urlCache.delete(ref);
   }
   report(targets.length, 'done');
-  return { total: targets.length, bytes, staleRemoved };
+  return { total: targets.length, bytes, staleRemoved, added, updated };
 }
 
 export async function clearPack() {
