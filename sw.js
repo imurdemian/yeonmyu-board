@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 17차 수정 — 🎭 2026-12-30 13시 공계 정기 확인 보강(IG 전용 순환 offset 0~24 25편 · 인스타그램 로그인 없음): 〈내가 하면 로맨스〉 캐스팅 변경(공식 Threads·IG @romance_theplay 12/29 공지 판독) → ev-roma-cast1230 신규(claimable false · 1/10 한상효→오하성 · 1/14 도은→하린 · 1/15 오하성→한상효·하린→도은) + performances 3회차(1/10 15:00 · 1/14 19:00 · 1/15 19:00) 캐스트 갱신 + schedule.note 보강 · sw ymv4-v17
    v4 · 16차 수정 — 🎭 2026-12-30 13시 공계 정기 확인(12/30 10:28 KST 이후 · 56계정 전원 확인 · xsearch 2패스): 신규 이벤트 6건·갱신 2건·회차 +21 — 〈풍월주〉 3차 티켓오픈 1/26~2/14(ev-pw-open3 · 오픈 2027-01-05 11:00 · 예스24·티켓링크 · 조기예매 R,S석 20% · openUrl·scheduleUrl · 회차 50→71 · 전관 2/10~2/12 3회차 제외) · 〈로미오와 줄리엣〉 웰컴 2027 타임 세일 — 전석 30%(ev-rnj-welcome2027sale · 판매 12/30~1/4 · 적용 12/31~1/24) · 〈얼음나무 숲〉 더블 적립 위크 1/9~1/17(ev-ice-double-0109) · 〈인트라 무로스〉 캐릭터 북 증정 위크 쟌느 VER. 1/5~1/10(ev-intra-cbook-janne · claimable true) · 〈엠. 버터플라이〉 재관람카드 7회 적립 혜택 미니 실황 OST 수령 12/30~2027-01-31 윌삼 MD부스(ev-297794-31 · claimable true) · 〈마하고니〉 더블 적립 위크 1/5~1/10(ev-mah-double-0105) · 갱신 — 〈피장파장의 오류〉 개인 폴라로이드 증정 위크 상세(ev-pp-photoweek) · 〈리플리〉 스페셜 커튼콜 위크 상세 8회차(ev-rep-specialcc) · sw ymv4-v16
    v4 · 15차 수정 — 🎭 2026-12-30 10시 공계 정기 확인(12/30 00:28 KST 이후 · 56계정 전원 확인 · xsearch 4패스): 신규 이벤트 2건 — 〈스위니토드〉 WISH PIE 댓글 이벤트(ev-sw-wishpie · 12/30~1/5 · 발표 1/8 · MD 스트레스볼 10명 추첨 · 공연장 수령 · X·인스타그램 공동 · claimable false) · 〈모차르트!〉 2027 EMK MUSICAL LINE UP 기대평 이벤트(ev-mzr-lineup-review · 12/30~1/6 · 발표 1/8 · 플랫폼별 4명(작품별 1명) · 2027 EMK 라인업 관람권 1인 2매 · claimable false) · 제외 — 〈수레바퀴 아래서〉 당일 할인(12/31 20:00·1/1 18:00 전석 50%) · 〈인트라 무로스〉 LAST TICKET OPEN D-day(ev-intra-lastopen 기반영) · EMK 2027 라인업 공개 · 닥터 두리틀 코믹 영상 · sw ymv4-v15
    v4 · 14차 수정 — 🎭 2026-12-29 19·23시 미실행 보충 공계 확인(12/29 16:22 KST 이후 37건 · 57계정 전원 확인): 신규 이벤트 10건·갱신 5건 — 〈아가사〉 꼬마 탐정 레이몬드의 사건파일 이벤트 1/5~1/24(ev-aga-raymond · claimable) · 〈꽃본듯이〉 관람객 다이닝 혜택 제휴 4곳(ev-fb-dining) · 〈언더 문보우〉 스페셜 커튼콜 위크·하이터치회 상세 갱신(ev-um-specialcc · ev-um-hightouch · 각 10회차 장면·캐스팅) · 〈바닷마을 다이어리〉 캐스팅 변경 12/31 19:30·1/2 치카(ev-sea-cast1231) + 3차 티켓오픈 캐스팅 1/26~2/14 27회차(ev-sea-open3 갱신) · 〈샤이닝〉 멜로디 카드 증정 지연(ev-shin-melodycard 갱신) · 〈레베카〉 맨덜리 포토부스(ev-rc-photobooth) · GOOD-BYE 2026 새해 맞이 할인(ev-rc-goodbye2026) · 〈시카고〉 CURTAIN CALL WEEK 1/12~1/17(ev-chi-curtain) · 〈모차르트!〉 카카오페이 할인 S석 20%(ev-mzr-kakaopay) · 〈여신님이 보고 계셔〉 4차 티켓오픈 캐스팅 스케줄 1/26~2/14 31회차(ev-gd-presale4 갱신 · scheduleUrl) · 〈리플리〉 관람후기 이벤트(ev-rep-review) · 〈V 에버 애프터〉 스페셜 커튼콜 12/31 16:00 문샤이닝(ev-v-specialcc-1231) · 〈포쉬〉 12/30 20:00 공연 취소(ev-pos-cancel-1230 · 회차 note) · sw ymv4-v14
@@ -96,7 +97,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v16';
+const CACHE_VERSION = 'ymv4-v17';
 const CORE_ASSETS = [
   './',
   './index.html',
