@@ -4089,6 +4089,8 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
 .seat-dot.v4 { background: var(--visit4-bg); }
 .seat-dot.soon-ring { background: var(--surface); box-shadow: inset 0 0 0 2px var(--seat-soon-ring); }
 .seat-dot.empty { background: var(--surface-2); border: 1px solid var(--border-strong); }
+/* v4 · 23차 — 공식 도면의 판매보류석(회색) — 좌석 배경만 살짝 회색으로 */
+.seat-dot.hold { background: rgba(120, 135, 160, 0.28); border: 1px solid rgba(120, 135, 160, 0.32); }
 .seatmap-hint { font-size: 10px; color: var(--text-muted); line-height: 1.5; margin: 2px 2px 0; padding: 0 2px; }
 .seatmap-body.generic { padding: 2px; }
 .seat-key-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }
@@ -4579,6 +4581,8 @@ button.seat-box.is-selected { outline: 2px solid var(--text); outline-offset: 1p
   background: var(--surface-2); border: 1px solid var(--border); font-style: normal;
 }
 .seat-g > b.sg-n { position: relative; z-index: 1; font-weight: 700; line-height: 1; color: var(--text-muted); pointer-events: none; }
+/* v4 · 23차 — 공식 도면의 판매보류석(회색) 표시. 관람 기록 색(v1~v4)이 있으면 그 색이 이긴다 */
+.seat-g.is-hold > i.sg-bg { background: rgba(120, 135, 160, 0.28); border-color: rgba(120, 135, 160, 0.32); }
 span.seat-g { pointer-events: none; }
 button.seat-g { cursor: pointer; z-index: 3; pointer-events: auto; touch-action: manipulation; }
 button.seat-g::after { content: ''; position: absolute; inset: -3px; border-radius: 5px; }

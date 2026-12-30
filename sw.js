@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 23차 수정 — 🪑 〈수레바퀴 아래서〉(SH아트홀) 좌석표 모달 1:1 공식 도면 반영(판매보류석 23석 포함): ① `js/seatmap.js` `shart` — 공식 SEATING CHART 그대로 격자(grid) 배치도로 교체(총 252석 · 1층 A 1~52·B 1~87·C 1~45, 2층 D·E 1~34 · 구역별 이어지는 번호 · B 8열 82·83 사이 기둥 빈칸 · A 10열 46~52 · D 왼쪽 맞춤·E 오른쪽 맞춤 · C·E 열 번호 오른쪽 `dx:-1` · `floorPill` '1·2층' · `zoneKey:false` · 판매보류석 23석 `hold`) · `gridSeats()` 가 칸의 `hold` 를 좌석 정보로 넘김 ② `js/app.js` — 격자 좌석 `is-hold` 클래스(관람 기록 색이 있으면 그 색 우선) · 판매보류석이 있는 배치도만 `판매보류석` 범례 칩 · `grid.floorPill`·`grid.zoneKey` 옵션 ③ `css/app.css` — 판매보류석 회색 `.seat-dot.hold`·`.seat-g.is-hold > i.sg-bg` ④ `scripts/build-venues.mjs` — `hold` 를 `catalog/venues.json` 에도 싣고 SH아트홀 설명 갱신 · `catalog/venues.json` 재생성(shart 241→252석, 나머지 85곳 동일) ⑤ index.html 푸터 v4 · 23차 수정 + ?v=ymv4-v23 2곳 · js/app.js settle-png import ?v=ymv4-v23 · guide.html 푸터 v4 · 23차 수정 · sw ymv4-v23
    v4 · 22차 수정 — 🎟️ 티켓팅 스케줄러 상세 가독성 개선(B안 · 컴팩트 칩·불릿, 해나님 승인): ① `js/app.js` `ticketingDetailHTML` — 공용 DB 이벤트의 `timeText`·`desc` 한 덩어리를 펼칠 때만 자동 분해(`ticketingNoteSections` · 괄호 안 `·` 보존 · 잘못 끊기 방지 `tkShouldMerge` · 위 메타 중복 제거 `tkDupMeta` · 섹션 분류 `tkSectionOf` · 괄호 안 출처는 맨 아래 `출처` 캡션) ② B안 렌더러 `ticketingDetailBodyB` — ⚠️ 강조 줄 → 🕒 예매 일정 불릿 → 💰 할인 칩(굵은 요율+작은 조건) → 안내 불릿 → 🎁 이벤트·🎭 공연 정보 한 줄 → `🎤 캐스팅·참고 N건 자세히 보기` 접기 → 출처 ③ `css/app.css` `.tk-c*`·`.tk-hi`·`.tk-src`·`.tk-sec-list` 스타일 (미리보기 ?tkv 스위치·A안 제거) ④ index.html 푸터 v4 · 22차 수정 + ?v=ymv4-v22 2곳 · js/app.js settle-png import ?v=ymv4-v22 · guide.html 푸터 v4 · 22차 수정 · sw ymv4-v22
    v4 · 21차 수정 — 🎭 2026-12-30 19시 공계 정기 확인(12/30 16:00 KST 이후 · 59계정 확인 · xsearch 4패스): 신규 이벤트 3건·갱신 1건·캐스팅 2회차 수정 — 〈인간실격: 사양 편〉 3차 티켓오픈 1/4 14:00·오픈 기간 2/2~2/21(ev-hs-open3 · YES24티켓·티켓링크 · openUrl) · 〈여신님이 보고 계셔〉 4차 티켓오픈 캐스팅 스케줄 재안내(ev-gd-presale4 갱신 · scheduleUrl · 2/3 20:00 신석구 임진섭→곽다인 · 2/4 20:00 곽다인→임진섭) · 〈샤이닝〉 1차 스페셜 커튼콜 위크 1/5~1/10 9회차(ev-shin-specialcc1 · 회차별 넘버·배우) · 〈풍월주〉 일일 운루지기 1/5~1/8 20:00 회차(ev-pw-unru · 홍성민·임태현·최하람·황건우) · sw ymv4-v21
    v4 · 20차 수정 — 🧩 관리자 모드 이미지 팩 병합 불러오기(추가·갱신): ① `js/pack.js` `importZip(file, { merge })` — `merge: true`이면 기존 IndexedDB 키를 지우지 않고(`staleRemoved = 0`) 새 항목 추가·같은 경로 덮어쓰기, `added`·`updated` 반환, `packKeys = merge ? new Set([...existing, ...keep]) : keep`, 팩 URL 캐시는 그대로 비움 ② `js/app.js` 설정 → 내 기기 이미지 팩에 `adminMode` 전용 `btnPackMerge`(`이미지 팩 병합 (ZIP 추가)`) — 같은 `#packFile` 입력을 `packImportMode` 로 분기, `pack.meta`에 병합 정보(`mergedAt`·`lastMergedFiles`·`lastMergedAdded`·`lastMergedUpdated`, `totalFiles`는 실제 `pack.stats().count`) 저장, 토스트 `병합 완료: 신규 N장 · 갱신 M장 (총 K장)`, finally 복구에 `btnPackMerge` 포함 ③ index.html 푸터 v4 · 20차 수정 + ?v=ymv4-v20 2곳 · js/app.js settle-png import ?v=ymv4-v20 · guide.html 푸터 v4 · 20차 수정 · sw ymv4-v20
@@ -102,7 +103,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v22';
+const CACHE_VERSION = 'ymv4-v23';
 const CORE_ASSETS = [
   './',
   './index.html',

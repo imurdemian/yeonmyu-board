@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v22';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v23';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -21388,23 +21388,28 @@ function seatMapHTML(layout, marks, { arcWidth = 520, heat = false } = {}) {
       const label = seatLabel(layout, seat.key);
       const style = `left:${seat.px}px;top:${seat.py}px;width:${seat.pw}px;height:${seat.ph}px`;
       const font = Math.min(10, Math.max(7, Math.min(seat.pw, seat.ph) * 0.62)).toFixed(1);
+      const holdCls = seat.hold ? ' is-hold' : '';
       const inner = `<i class="sg-bg"${seat.rot ? ` style="transform:rotate(${seat.rot}deg)"` : ''}></i><b class="sg-n" style="font-size:${font}px">${seat.num}</b>`;
       if (heat) {
-        if (!mark) return `<span class="seat-g heat none" style="${style}" aria-hidden="true">${inner}</span>`;
+        if (!mark) return `<span class="seat-g heat none${holdCls}" style="${style}" aria-hidden="true">${inner}</span>`;
         const aria = `${label} · 평균 ★${Number(mark.avg || 0).toFixed(1)} · 후기 ${Number(mark.count || 0)}건`;
         return `<button type="button" class="seat-g heat ${mark.kind}${mark.selected ? ' is-selected' : ''}" data-seat="${esc(seat.key)}" data-sight-seat-key="${esc(mark.seatKey || '')}" data-sight-seat-label="${esc(mark.seatLabel || label)}" aria-label="${esc(aria)}" title="${esc(aria)}" style="${style}">${inner}</button>`;
       }
-      if (!mark) return `<span class="seat-g" style="${style}" aria-hidden="true">${inner}</span>`;
+      if (!mark) return `<span class="seat-g${holdCls}" style="${style}" aria-hidden="true">${inner}</span>`;
       const info = seatVisitInfo(mark, label);
       return `<button type="button" class="seat-g ${info.cls}" data-seat="${esc(seat.key)}" data-cnt="${info.count}" aria-label="${esc(info.aria)}" title="${esc(info.aria)}" style="${style}">${inner}</button>`;
     }).join('');
-    /* v3 · 33차 — 구역 이름이 한 글자(A·B·C)일 때만 뒤에 '구역'을 붙인다(1F A·테이블석·2층처럼 이미 이름인 구역은 그대로) */
-    const zoneTexts = grid.zoneLabels.map((z) => z.text.replace(/구역$/, ''));
+    /* v3 · 33차 — 구역 이름이 한 글자(A·B·C)일 때만 뒤에 '구역'을 붙인다(1F A·테이블석·2층처럼 이미 이름인 구역은 그대로)
+       v4 · 23차 — grid.zoneKey:false 면 제목 줄 구역 목록을 빼고, grid.floorPill 로 층 표시를 직접 정한다
+       (SH아트홀처럼 한 캠버스에 1층·2층이 같이 그려지는 배치도) */
+    const gridCfg = layout.grid || {};
+    const zoneTexts = gridCfg.zoneKey === false ? [] : grid.zoneLabels.map((z) => z.text.replace(/구역$/, ''));
     const zoneKey = zoneTexts.join(' · ');
     const zoneUnit = zoneKey && zoneTexts.every((t) => /^[A-Za-z]$/.test(t));
+    const floorPill = gridCfg.floorPill || (layout.floors[0] || {}).label || '객석';
     return `
       <div class="seatmap-floor">
-        <div class="seat-floor-label"><span class="seat-floor-pill">${esc((layout.floors[0] || {}).label || '객석')}</span>${zoneKey ? `<span class="arc-zone-key">${esc(zoneKey)}${zoneUnit ? '구역' : ''}</span>` : ''}</div>
+        <div class="seat-floor-label"><span class="seat-floor-pill">${esc(floorPill)}</span>${zoneKey ? `<span class="arc-zone-key">${esc(zoneKey)}${zoneUnit ? '구역' : ''}</span>` : ''}</div>
         <div class="seatmap-scroll"><div class="seatmap-grid" style="width:${grid.width}px;height:${grid.height}px">
           <span class="grid-anchor" style="left:${grid.anchor.x}px;top:${grid.anchor.y}px" aria-hidden="true"></span>
           ${stageHTML}${zoneHTML}${rowLabelHTML}${wheelHTML}${seatsHTML}
@@ -21677,14 +21682,17 @@ function openOfficialSeatMapModal(show, maps) {
 
 /* 좌석 범례 + 안내 (직사각·곡선 배치도 공통) */
 function renderSeatLegend(layout, marks) {
-  /* 48차 — 구 버전처럼 범례 아래에 안내 문구만 둔다(공식 배치도는 제목 줄 예매처별·등급별 버튼) */
+  /* 48차 — 구 버전처럼 범례 아래에 안내 문구만 둔다(공식 배치도는 제목 줄 예매처별·등급별 버튼)
+     v4 · 23차 — 공식 도면에 판매보류석(회색)이 있는 배치도(SH아트홀)만 그 칩을 더한다 */
+  const hasHold = !!(layout && Array.isArray(layout.floors) && layout.floors.some((floor) => (floor.rows || [])
+    .some((row) => (row.cells || []).some((cell) => cell && cell.hold))));
   els.seatDetail.innerHTML = `<div class="seat-legend">
       <span class="lg"><i class="seat-dot v1"></i>1회</span>
       <span class="lg"><i class="seat-dot v2"></i>2회</span>
       <span class="lg"><i class="seat-dot v3"></i>3회</span>
       <span class="lg"><i class="seat-dot v4"></i>4회+</span>
       <span class="lg"><i class="seat-dot soon-ring"></i>예정 포함</span>
-      <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>
+      <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>${hasHold ? '\n      <span class="lg"><i class="seat-dot hold"></i>판매보류석</span>' : ''}
     </div>
     <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
 

@@ -12,7 +12,7 @@
      chungmu   충무아트센터 중극장 블랙 (A·B·C구역 1~7열 · 3면 반원) — 인트라 무로스
      seokyeong NOL 서경스퀘어 스콘 1관 (A·B·C구역)     — 아가사
      yegreen   예그린씨어터 (A·B구역 1~10열)           — 사춘기
-     shart     SH아트홀 (1층 A·B·C블록 · 2층 D·E블록)  — 수레바퀴 아래서
+     shart     SH아트홀 (1층 A 1~52·B 1~87·C 1~45 · 2층 D·E 1~34 · 판매보류 23) — 수레바퀴 아래서
      linkthespace1 링크더스페이스 1관 (1층 A~J열 · 2층 A~E열) — 브로큰 넘버스
      lguplus   LG아트센터 서울 (U+ 스테이지) — 두 번째 아이 (무대석·1층 E~N열·2층 O~Q열·발코니석)
      yes24_artwon1 예스24아트원(구.대학로아트원씨어터) 1관 — 앨런 튜링 (1F A~M열 · 2F N~Q열)
@@ -422,8 +422,65 @@ const yegreen = {
   }],
 };
 
-/* SH아트홀 — 1층 A·B·C블록 · 2층 D·E블록 */
-const shartF2 = { 1: 2, 2: 3, 3: 6, 4: 8, 5: 9 };
+/* SH아트홀 — 〈수레바퀴 아래서〉 공식 좌석배치도(SEATING CHART · 픽스포트 공연 큐레이션 노트)
+   1층 A·B·C구역(R석) · 2층 D·E구역(S석). 구역마다 **1번부터 이어지는 번호제**이고,
+   열(1~10열)은 층마다 같은 줄을 뜻한다 — A는 10열까지, B는 8열까지, C는 9열까지 앉는다.
+     · A구역 1~52 — 1~9열 각 5석(1~45) · 10열은 앞으로 나온 7석(46~52, B 아래까지 뻗는다)
+     · B구역 1~87 — 1~7열 각 11석(1~77) · 8열은 82번과 83번 사이 기둥 자리 한 칸을 비운 10석
+     · C구역 1~45 — 1~9열 각 5석 (오른쪽 끝 = 5·10·15·20·25…)
+     · D구역 1~34 — 1열 1~2 · 2열 3~5 · 3~4열 10석 · 5열 9석 (왼쪽 맞춤)
+     · E구역 1~34 — 1~2열 2석 · 3~5열 10석 (오른쪽 맞춤)
+   공식 도면의 판매보류석(회색) 23석 — A 1·2·3·6·7·11·16·46·47 · C 3·4·5·9·10·15·20 ·
+   D 6·7·8 · E 12·13·14·25. "추후 좌석 상황에 따라 오픈될 수 있습니다"라서 좌석은 그대로 두고
+   `hold` 로만 표시한다(관람 기록이 있으면 그 색이 우선).
+   좌표 단위: 1칸 = 공식 도면 13.6px · 한 줄 간격 0.82칸. 도면처럼 A·B·C·D·E 구역 이름과
+   1층·2층 표시를 그 자리에 두고, C·E구역은 열 번호가 오른쪽에 붙어 있어 dx:-1(오른쪽→왼쪽)로
+   담았다(번호·키는 도면 그대로). */
+const SH_RP = 0.82;                      /* 한 줄 간격(칸) — 공식 도면 11.15px / 13.6px */
+const shSeat = (num, zone, hold) => (hold ? { num, zone, hold: true } : { num, zone });
+/* 구역 번호는 1번부터 이어진다 — from>to 로 주면 도면처럼 오른쪽에서 왼쪽으로 놓는다 */
+const shSeq = (from, to, zone, holds = []) => {
+  const out = [];
+  const step = from <= to ? 1 : -1;
+  for (let n = from; step > 0 ? n <= to : n >= to; n += step) out.push(shSeat(n, zone, holds.includes(n)));
+  return out;
+};
+const shY1 = (r) => +(0.4 + SH_RP * (r - 1)).toFixed(2);    /* 1층 1~10열 */
+const shY2 = (r) => +(10.33 + SH_RP * (r - 1)).toFixed(2);  /* 2층 1~5열 */
+const shA = [];
+const shB = [];
+const shC = [];
+const shD = [];
+const shE = [];
+for (let r = 1; r <= 10; r += 1) {
+  const aTo = r === 10 ? 52 : r * 5;
+  const aHolds = [[1, 2, 3], [6, 7], [11], [16]][r - 1] || (r === 10 ? [46, 47] : []);
+  shA.push({ label: String(r), x: 0.5, y: shY1(r), dx: 1, dy: 0, cells: shSeq(aTo - (r === 10 ? 6 : 4), aTo, 'A', aHolds) });
+}
+for (let r = 1; r <= 8; r += 1) {
+  const from = (r - 1) * 11 + 1;
+  shB.push({
+    label: String(r), x: 7.35, y: shY1(r), dx: 1, dy: 0,
+    cells: r === 8
+      ? [...shSeq(78, 82, 'B'), ...blank(1), ...shSeq(83, 87, 'B')]
+      : shSeq(from, from + 10, 'B'),
+  });
+}
+for (let r = 1; r <= 9; r += 1) {
+  const to = r * 5;
+  const holds = [[3, 4, 5], [9, 10], [15], [20]][r - 1] || [];
+  shC.push({ label: String(r), x: 24.06, y: shY1(r), dx: -1, dy: 0, cells: shSeq(to, to - 4, 'C', holds) });
+}
+shD.push({ label: '1', x: 0.5, y: shY2(1), dx: 1, dy: 0, cells: shSeq(1, 2, 'D') });
+shD.push({ label: '2', x: 0.5, y: shY2(2), dx: 1, dy: 0, cells: shSeq(3, 5, 'D') });
+shD.push({ label: '3', x: 0.5, y: shY2(3), dx: 1, dy: 0, cells: shSeq(6, 15, 'D', [6, 7, 8]) });
+shD.push({ label: '4', x: 0.5, y: shY2(4), dx: 1, dy: 0, cells: shSeq(16, 25, 'D') });
+shD.push({ label: '5', x: 0.5, y: shY2(5), dx: 1, dy: 0, cells: shSeq(26, 34, 'D') });
+shE.push({ label: '1', x: 24.5, y: shY2(1), dx: -1, dy: 0, cells: shSeq(2, 1, 'E') });
+shE.push({ label: '2', x: 24.5, y: shY2(2), dx: -1, dy: 0, cells: shSeq(4, 3, 'E') });
+shE.push({ label: '3', x: 24.5, y: shY2(3), dx: -1, dy: 0, cells: shSeq(14, 5, 'E', [12, 13, 14]) });
+shE.push({ label: '4', x: 24.5, y: shY2(4), dx: -1, dy: 0, cells: shSeq(24, 15, 'E') });
+shE.push({ label: '5', x: 24.5, y: shY2(5), dx: -1, dy: 0, cells: shSeq(34, 25, 'E', [25]) });
 const shart = {
   id: 'shart',
   name: 'SH아트홀',
@@ -432,35 +489,28 @@ const shart = {
   matchRule: { includeAny: ['SH아트홀', 'SH아트'] },
   zoneNames: true,
   keyFmt: '{zone}-{row}-{num}',
+  grid: {
+    seat: { w: 0.86, h: 0.7 },
+    rowPitch: SH_RP,
+    fit: { seat: 0.86, px: 16 },
+    /* 한 캠버스에 1층·2층을 도면처럼 같이 그리므로 층 표시는 직접 적고, 제목 줄 구역 목록은 뺄다 */
+    floorPill: '1·2층',
+    zoneKey: false,
+    stage: { shape: 'rect', x: -0.5, y: -3.5, w: 27.4, h: 1.5 },
+    zones: [
+      { text: '1층', x: 12.7, y: -1.1 },
+      { text: 'A구역', x: 3.0, y: -0.42 },
+      { text: 'B구역', x: 12.3, y: -0.42 },
+      { text: 'C구역', x: 22.65, y: -0.42 },
+      { text: '2층', x: 12.6, y: 10.9 },
+      { text: 'D구역', x: 2.65, y: 9.6 },
+      { text: 'E구역', x: 21.4, y: 9.6 },
+    ],
+    anchor: { x: 12.3, y: 3.7 },
+  },
   floors: [
-    {
-      label: '1층',
-      rows: Array.from({ length: 10 }, (_, i) => {
-        const r = i + 1;
-        const aEnd = r === 10 ? 7 : 5;
-        return {
-          label: String(r),
-          cells: [
-            ...(r < 10 ? blank(2) : []), ...seat(1, aEnd, 'A'),
-            ...aisle(),
-            ...(r <= 8 ? seat(24, 34, 'B') : blank(11)),
-            ...aisle(),
-            ...(r <= 9 ? seat(35, 39, 'C') : []),
-          ],
-        };
-      }),
-    },
-    {
-      label: '2층',
-      rows: Array.from({ length: 5 }, (_, i) => {
-        const r = i + 1;
-        const cnt = shartF2[r];
-        return {
-          label: String(r),
-          cells: [...blank(9 - cnt), ...seat(1, cnt, 'D'), ...aisle(2), ...seat(1, cnt, 'E'), ...blank(9 - cnt)],
-        };
-      }),
-    },
+    { label: '1층', rows: [...shA, ...shB, ...shC] },
+    { label: '2층', rows: [...shD, ...shE] },
   ],
 };
 
@@ -4874,6 +4924,7 @@ export function gridSeats(layout) {
         raw.push({
           key: layout.key(floor.label, row.label, cell),
           floor: floor.label, row: row.label, zone: cell.zone || '', num: cell.num,
+          ...(cell.hold ? { hold: true } : {}),
           x: x0 + i * dx, y: y0 + i * dy, rot, w, h,
         });
         i += 1;
