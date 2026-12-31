@@ -7162,22 +7162,28 @@ img.is-pack-pending { display: none !important; }
 .tc-item-main small { font-size: 10px; font-weight: 700; color: var(--text-sub); line-height: 1.35; }
 .tc-item-main small.tc-coupon { color: var(--text-sub); font-weight: 800; }
 .tc-item-main small.tc-coupon b { color: var(--text); font-weight: 800; }
-.tc-mini-btn {
-  appearance: none; font-family: inherit; cursor: pointer; flex: 0 0 auto; margin-left: auto;
-  padding: 4px 8px; border-radius: 999px;
-  border: 1.5px solid var(--transfer); background: var(--surface); color: var(--transfer);
-  font-size: 10.5px; font-weight: 800; white-space: nowrap; line-height: 1.2;
+/* v4 · 35차 — `준 것`/`받을 것` 박스 오른쪽 상태 배지(비클릭): 완료 `✓ 드림 완료`·`✓ 수령 완료`(청록) · 대기 `○ 미전달`·`○ 미수령`(주황 점선 · ✓ 금지) */
+.tc-side-badge {
+  flex: 0 0 auto; margin-left: auto;
+  display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; white-space: nowrap; line-height: 1.2;
 }
-.tc-mini-btn.is-done {
+.tc-side-badge.is-done {
   border: 1px solid color-mix(in srgb, var(--share) 50%, transparent);
-  background: var(--share-soft); color: var(--share-ink); cursor: default;
+  background: var(--share-soft); color: var(--share-ink);
 }
+.tc-side-badge.is-wait {
+  border: 1.5px dashed color-mix(in srgb, var(--transfer) 82%, transparent);
+  background: var(--surface); color: var(--transfer);
+}
+.tc-side.is-given.is-wait .tc-side-state,
+.tc-side.is-got.is-wait .tc-side-state { color: var(--transfer); }
 .tc-hint { margin: 0; font-size: 10px; font-weight: 650; color: var(--text-sub); line-height: 1.42; padding: 0 1px; overflow-wrap: anywhere; word-break: keep-all; }
 .tc-hint b { color: var(--text); font-weight: 800; }
 .tc-actions { display: flex; gap: 6px; }
 .tc-actions .btn { padding: 7px 10px; font-size: 12.5px; border-radius: 11px; }
 .tc-actions .btn.danger-soft { flex: 0 0 106px; }
-.tc-actions .btn.primary { flex: 1 1 auto; }
+.tc-actions .btn.primary { flex: 1 1 0; min-width: 0; }
 
 /* 시차 교환 등록 시트 — 날짜 분리 · 대기 체크 · 표기 안내 */
 .tw-form .field > label .lbl-ico { font-size: 11px; }

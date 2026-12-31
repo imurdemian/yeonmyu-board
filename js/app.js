@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v34';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v35';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -8029,9 +8029,12 @@ function isBoardClosed(board) {
 }
 
 /* v3 · 81차 — 도장판 통째 교환(`board.tradedOut`) `교환 완료` 판정.
-   · tradedOut.completed 가 true/false 면 그 값(수동 지정)을 따른다.
-   · 없으면 교환 날짜·회차 시간이 지났는지로 자동 판정한다(Asia/Seoul 기준).
-     D·MD → 그날 14:00 · N → 그날 19:00 · 회차 정보 없음 → 그날 23:59 · 날짜도 없으면 자동 완료 아님. */
+   v4 · 35차 — 미수령 교환 완료 오판 수정:
+   · 같은 tradeId 에 대기(givePending · takePending · pending)가 하나라도 남아 있으면 절대 교환 완료가 아니다
+     (수동 지정 tradedOut.completed 보다 우선). `[드렸어요 ✓]`·`[받았어요 ✓]` 로 대기가 모두 사라져야 완료 판정 대상이 된다.
+   · 대기가 없을 때만 tradedOut.completed 수동 지정(true/false)을 따르고,
+     자동 판정은 드릴 날짜+회차(giveDue)와 받을 날짜+회차(takeDue) 중 더 늦은 시각이 지났을 때만 완료다(Asia/Seoul 기준).
+     D·MD → 그날 14:00 · N → 그날 19:00 · 회차 정보 없음 → 그날 23:59 · 둘 중 하나라도 날짜가 없으면 자동 완료 아님. */
 function tradedOutDueAtMs(date, slot) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return null;
   const hhmm = slot === 'N' ? '19:00' : (slot === 'D' || slot === 'MD' ? '14:00' : '23:59');
@@ -8039,22 +8042,50 @@ function tradedOutDueAtMs(date, slot) {
   return Number.isFinite(ms) ? ms : null;
 }
 
+/* v4 · 35차 — 같은 tradeId 에 대기(givePending · takePending · pending)가 하나라도 남아 있는가 */
+function tradeHasPending(tradeId) {
+  const tid = String(tradeId || '').trim();
+  if (!tid) return false;
+  const info = exchangeTradeInfo(tid);
+  return [...info.outList, ...info.inList].some((it) => it.ex.givePending === true || it.ex.takePending === true || it.ex.pending === true);
+}
+
 function tradedOutCompletionOf(board) {
   const t = boardTradedOutOf(board);
   if (!t) return null;
-  const outEx = exchangeStampsOf(board).find((x) => x.tradeId === t.tradeId && x.direction === 'out') || null;
-  const date = (outEx && outEx.date) || t.date || '';
-  const slot = (outEx && outEx.slot) || '';
-  const dueAt = tradedOutDueAtMs(date, slot);
+  const info = exchangeTradeInfo(t.tradeId);
+  const own = exchangeStampsOf(board).filter((x) => x.tradeId === t.tradeId);
+  const outEx = (info.outList[0] && info.outList[0].ex) || own.find((x) => x.direction === 'out') || null;
+  const inEx = (info.inList[0] && info.inList[0].ex) || null;
+  /* 같은 tradeId 의 어느 기록에든 대기(못 드림 · 못 받음 · 수령 대기)가 남아 있으면 교환 완료가 아니다 */
+  const entries = [...info.outList.map((x) => x.ex), ...info.inList.map((x) => x.ex), ...own];
+  const pending = entries.some((x) => x.givePending === true || x.takePending === true || x.pending === true);
+  const giveDate = (outEx && outEx.date) || t.date || '';
+  const exSlots = exchangeTradeSlots(outEx || inEx || null);
+  const giveSlot = outEx ? exSlots.giveSlot : '';
+  /* 받을 날짜·회차 — outEntry.takeDate · takeSlot, 없으면 inEntry.date · slot, 그것도 없으면 드릴 날짜(기존 거래 호환) */
+  const takeDate = (outEx && outEx.takeDate) || (inEx && inEx.date) || giveDate;
+  const takeSlot = outEx ? exSlots.takeSlot : (inEx ? exSlots.takeSlot : giveSlot);
+  const giveDue = tradedOutDueAtMs(giveDate, giveSlot);
+  const takeDue = tradedOutDueAtMs(takeDate, takeSlot);
+  const dueAt = (giveDue != null && takeDue != null) ? Math.max(giveDue, takeDue) : null;
+  const dueIsGive = giveDue != null && (takeDue == null || giveDue >= takeDue);
+  const dueDate = dueIsGive ? giveDate : takeDate;
+  const dueSlot = dueIsGive ? giveSlot : takeSlot;
   let completed = false;
   let manual = false;
-  if (typeof t.completed === 'boolean') {
+  if (pending) {
+    completed = false;
+  } else if (typeof t.completed === 'boolean') {
     completed = t.completed;
     manual = true;
   } else if (dueAt != null) {
     completed = Date.now() >= dueAt;
   }
-  return { tradeId: t.tradeId, date, slot, dueAt, completed, manual };
+  return {
+    tradeId: t.tradeId, date: giveDate, slot: giveSlot, dueAt, completed, manual, pending,
+    giveDate, giveSlot, giveDue, takeDate, takeSlot, takeDue, dueDate, dueSlot,
+  };
 }
 
 /* v3 · 91차 — 도장판 통째 교환(tradeId) 상태 맵: 받는 쪽 도장판에 적립된 교환 도장 칸이
@@ -8082,10 +8113,12 @@ function activeStampBoardsForShow(showId, titleHint = '') {
   return stampBoardsForShow(showId, titleHint).filter((b) => !isBoardClosed(b));
 }
 
-/* 통째 교환 완료 상태를 수동 지정(true/false)으로 저장 — 거래 상세 창 토글에서 호출 */
+/* 통째 교환 완료 상태를 수동 지정(true/false)으로 저장 — 거래 상세 창 토글에서 호출
+   v4 · 35차 — 대기 항목(못 드림/못 받음)이 남아 있으면 수동으로 교환 완료를 켤 수 없다 */
 async function setExchangeTradeCompleted(tradeId, completed) {
   const tid = String(tradeId || '').trim();
   if (!tid) return 0;
+  if (tradeHasPending(tid)) return 0;
   let changed = 0;
   const now = new Date().toISOString();
   for (const b of state.stamps.slice()) {
@@ -8146,10 +8179,16 @@ function exchangeOutTradeLabel(ex) {
 
 function exchangeTradeDoneDesc(c) {
   if (!c) return '';
+  if (c.pending) return '아직 완료하지 않은 대기 항목이 있어 교환 완료로 바뀌지 않아요. 거래 카드에서 완료 버튼을 눌러 주세요.';
   if (c.manual) return c.completed ? '수동으로 교환 완료 표시를 켰어요.' : '수동으로 교환 완료 표시를 껐어요.';
-  const dateTxt = stampSlotDateLabel(c.date, c.slot);
-  if (c.completed) return `${dateTxt} 회차 시간이 지나 자동으로 교환 완료됐어요.`;
-  if (c.dueAt != null) return `${dateTxt} 회차 시간이 지나면 자동으로 교환 완료돼요.`;
+  const dueTxt = stampSlotDateLabel(c.dueDate || c.date, c.dueDate ? c.dueSlot : c.slot);
+  const bothDates = !!(c.giveDate && c.takeDate && c.giveDate !== c.takeDate);
+  /* v4 · 35차 — 자동 완료 기준은 드릴 날짜·받을 날짜 중 더 늦은 날짜 */
+  const lead = bothDates
+    ? `드릴 ${stampSlotDateLabel(c.giveDate, c.giveSlot)} · 받을 ${stampSlotDateLabel(c.takeDate, c.takeSlot)} 중 더 늦은 `
+    : '';
+  if (c.completed) return `${lead}${dueTxt} 회차 시간이 지나 자동으로 교환 완료됐어요.`;
+  if (c.dueAt != null) return `${lead}${dueTxt} 회차 시간이 지나면 자동으로 교환 완료돼요.`;
   return '교환 날짜가 없어 자동으로 완료되지 않아요. 직접 표시할 수 있어요.';
 }
 
@@ -8428,14 +8467,24 @@ function tradePendingCardHTML(t) {
   const giveSub = `${giveWhen ? `${esc(giveWhen)} · ` : ''}${t.givePending ? '전달 전 · 아직 도장판에 반영 전' : '도장판에 적립하지 않고 넘김'}`;
   const takeItem = `<b>〈${esc(recvTitle)}〉 도장 ${t.takeCount}개</b>`;
   const takeSub = `${takeWhen ? `${esc(takeWhen)} · ` : ''}${t.takePending ? '내 도장판·할인권에 아직 미반영' : '내 도장판에 반영됨'}`;
-  const giveState = t.givePending ? '예정 · 전달 대기' : `${md(t.giveDate)} 완료 · 내 보유분 차감됨`;
+  const giveState = t.givePending ? '예정 · 아직 전달 전' : `${md(t.giveDate)} 완료 · 내 보유분 차감됨`;
   const takeState = t.takePending ? `예정 · ${md(t.takeDate)} · 아직 미반영` : `${md(t.takeDate)} 완료 · 반영됨`;
-  const hint = t.takePending
-    ? '<b>받았어요 ✓</b>를 누르면 그때 실제 도장·할인권에 반영돼요.'
-    : '<b>드렸어요 ✓</b>를 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.';
-  const primary = t.takePending
-    ? `<button type="button" class="btn primary" data-trade-take="${tid}">받았어요 ✓</button>`
-    : (t.givePending ? `<button type="button" class="btn primary" data-trade-give="${tid}">드렸어요 ✓</button>` : '');
+  /* v4 · 35차 — 대기/완료 상태 문구 통일: 대기 `○ 미전달`·`○ 미수령`(✓ 금지) · 완료 `✓ 드림 완료`·`✓ 수령 완료` */
+  const giveBadge = t.givePending
+    ? '<span class="tc-side-badge is-wait" data-side-badge="give">○ 미전달</span>'
+    : '<span class="tc-side-badge is-done" data-side-badge="give">✓ 드림 완료</span>';
+  const takeBadge = t.takePending
+    ? '<span class="tc-side-badge is-wait" data-side-badge="take">○ 미수령</span>'
+    : '<span class="tc-side-badge is-done" data-side-badge="take">✓ 수령 완료</span>';
+  const hint = (t.givePending && t.takePending)
+    ? '<b>드렸어요 ✓</b>·<b>받았어요 ✓</b>를 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.'
+    : (t.takePending
+      ? '<b>받았어요 ✓</b>를 누르면 그때 실제 도장·할인권에 반영돼요.'
+      : '<b>드렸어요 ✓</b>를 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.');
+  /* v4 · 35차 — 실제 액션 버튼은 하단 파란 버튼만(대기마다 하나씩) · 박스 안 오른쪽은 상태 배지 */
+  const actionBtns = [];
+  if (t.givePending) actionBtns.push(`<button type="button" class="btn primary" data-trade-give="${tid}">드렸어요 ✓</button>`);
+  if (t.takePending) actionBtns.push(`<button type="button" class="btn primary" data-trade-take="${tid}">받았어요 ✓</button>`);
   return `<div class="trade-card" data-trade-card="${tid}">
       <div class="tc-head">
         <button type="button" class="tc-title" data-trade-open="${tid}">⇄ 시차 교환 거래 <small>${esc(recvTitle)}</small></button>
@@ -8445,33 +8494,33 @@ function tradePendingCardHTML(t) {
       <div class="tc-dates">
         <div class="tc-date ${t.givePending ? 'is-wait' : 'is-done'}">
           <span class="k">드릴 날짜</span><span class="v">${esc(dateLbl(t.giveDate, t.giveSlot))}</span>
-          <span class="st">${t.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}</span>
+          <span class="st">${t.givePending ? '○ 미전달' : '✓ 드림 완료'}</span>
         </div>
         <div class="tc-date ${t.takePending ? 'is-wait' : 'is-done'}">
           <span class="k">받을 날짜</span><span class="v">${esc(dateLbl(t.takeDate, t.takeSlot))}</span>
-          <span class="st">${t.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}</span>
+          <span class="st">${t.takePending ? '○ 미수령' : '✓ 수령 완료'}</span>
         </div>
       </div>
-      <div class="tc-side is-given">
+      <div class="tc-side is-given${t.givePending ? ' is-wait' : ''}" data-side="give">
         <div class="tc-side-head"><span class="tc-side-lbl"><i class="dot" aria-hidden="true"></i>준 것</span><span class="tc-side-state">${esc(giveState)}</span></div>
         <div class="tc-item">
           <span class="tc-item-ico" aria-hidden="true">💮</span>
           <span class="tc-item-main">${giveItem}<small>${giveSub}</small>${benefitTxt ? `<small class="tc-coupon">＋ 🎟 함께 넘긴 혜택 · <b>${esc(benefitTxt)}</b></small>` : ''}</span>
-          ${t.givePending ? `<button type="button" class="tc-mini-btn" data-trade-give="${tid}">드렸어요 ✓</button>` : '<span class="tc-mini-btn is-done">드렸어요 ✓</span>'}
+          ${giveBadge}
         </div>
       </div>
-      <div class="tc-side is-got">
+      <div class="tc-side is-got${t.takePending ? ' is-wait' : ''}" data-side="take">
         <div class="tc-side-head"><span class="tc-side-lbl"><i class="dot" aria-hidden="true"></i>받을 것</span><span class="tc-side-state">${esc(takeState)}</span></div>
         <div class="tc-item">
           <span class="tc-item-ico" aria-hidden="true">💮</span>
           <span class="tc-item-main">${takeItem}<small>${takeSub}</small></span>
-          ${t.takePending ? `<button type="button" class="tc-mini-btn" data-trade-take="${tid}">받았어요 ✓</button>` : '<span class="tc-mini-btn is-done">받았어요 ✓</span>'}
+          ${takeBadge}
         </div>
       </div>
       <p class="tc-hint">${hint}</p>
       <div class="tc-actions">
         <button type="button" class="btn danger-soft" data-trade-del="${tid}">🗑 거래 삭제</button>
-        ${primary}
+        ${actionBtns.join('')}
       </div>
     </div>`;
 }
@@ -8780,7 +8829,8 @@ function openTradeDetailSheet(tradeId) {
   /* v3 · 81차 — 도장판 통째 교환은 거래 상세에서 `교환 완료` 상태를 1탭으로 켜고 끈다 */
   const tradedBoard = state.stamps.find((b) => b.tradedOut && String(b.tradedOut.tradeId || '') === tid) || null;
   let completion = tradedBoard ? tradedOutCompletionOf(tradedBoard) : null;
-  const doneBoxHTML = completion ? `
+  /* v4 · 35차 — 대기 항목(못 드림/못 받음)이 남아 있는 동안에는 `교환 완료` 상태 상자(수동 토글)를 보여 주지 않는다 */
+  const doneBoxHTML = (completion && !completion.pending) ? `
       <div class="tw-done-box${completion.completed ? ' is-done' : ''}" id="twDoneBox">
         <div class="tw-done-text">
           <span class="tw-done-pill" id="twDonePill">${completion.completed ? '교환 완료' : '교환 예정'}</span>
@@ -8792,7 +8842,7 @@ function openTradeDetailSheet(tradeId) {
       <div class="tw-done-box tw-pend-box" id="twPendBox">
         <div class="tw-done-text">
           <span class="tw-done-pill">${esc(statusLabel)}</span>
-          <span class="tw-done-desc">미완료 항목은 완료 버튼을 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.</span>
+          <span class="tw-done-desc">미완료 항목은 완료 버튼을 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.${completion ? ' 대기 항목을 모두 완료해야 교환 완료로 바뀌어요.' : ''}</span>
         </div>
         <div class="tw-pend-btns">
           ${flags.givePending ? '<button type="button" class="btn soft sm" data-tdp="give">드렸어요 ✓</button>' : ''}
@@ -8806,8 +8856,8 @@ function openTradeDetailSheet(tradeId) {
       <div class="tw-detail tw-form ex-form">
         <div class="tw-detail-row"><span class="k">보낸 거 (나)</span><span class="v"><b>${esc(fromLabel)}</b> · ${isBoardGive ? '도장판 통째 1장' : `도장 ${giveCount}개`}</span></div>
         <div class="tw-detail-row"><span class="k">받은 거 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
-        <div class="tw-detail-row"><span class="k">드릴 날짜</span><span class="v">${esc(dLong(giveDateIso, tSlots.giveSlot))}${statusLabel ? ` · ${flags.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}` : ''}</span></div>
-        <div class="tw-detail-row"><span class="k">받을 날짜</span><span class="v">${esc(dLong(takeDateIso, tSlots.takeSlot))}${statusLabel ? ` · ${flags.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}` : ''}</span></div>
+        <div class="tw-detail-row"><span class="k">드릴 날짜</span><span class="v">${esc(dLong(giveDateIso, tSlots.giveSlot))} · ${flags.givePending ? '○ 미전달' : '✓ 드림 완료'}</span></div>
+        <div class="tw-detail-row"><span class="k">받을 날짜</span><span class="v">${esc(dLong(takeDateIso, tSlots.takeSlot))} · ${flags.takePending ? '○ 미수령' : '✓ 수령 완료'}</span></div>
         ${linkedBenefitRow}
         ${ref.note ? `<div class="tw-detail-row"><span class="k">메모</span><span class="v">${esc(ref.note)}</span></div>` : ''}
       </div>${pendBoxHTML}${doneBoxHTML}
@@ -12332,7 +12382,7 @@ function renderStampsPanel() {
       const exDateTxt = esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정');
       if (ex.direction === 'out') {
         /* v4 · 33차 — 보낸 것 → 받은 것 표기로 통일(메모 포함) · 전달 대기 표시 */
-        exItems.push(`<button type="button" class="sb-ex-item out${ex.givePending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>${esc(exchangeOutTradeLabel(ex))}</b>${ex.givePending ? ' <span class="sb-ex-ratio">⏳ 전달 대기</span>' : ''}</button>`);
+        exItems.push(`<button type="button" class="sb-ex-item out${ex.givePending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>${esc(exchangeOutTradeLabel(ex))}</b>${ex.givePending ? ' <span class="sb-ex-ratio">○ 미전달</span>' : ''}</button>`);
         continue;
       }
       if (ex.tradeId) {
@@ -12341,7 +12391,7 @@ function renderStampsPanel() {
         const cnt = exInList.filter((x) => x.tradeId === ex.tradeId).length;
         const outRef = tradeOutRef.get(ex.tradeId) || null;
         const arrow = outRef ? esc(exchangeTradeArrowText(outRef, { memo: false })) : `⇄ ${exDateTxt}${cnt > 1 ? ` ×${cnt}` : ''}`;
-        const pendTxt = ex.pending ? ' <span class="sb-ex-ratio">⏳ 수령 대기</span>' : (cnt > 1 ? ` <span class="sb-ex-ratio">×${cnt}</span>` : '');
+        const pendTxt = ex.pending ? ' <span class="sb-ex-ratio">○ 미수령</span>' : (cnt > 1 ? ` <span class="sb-ex-ratio">×${cnt}</span>` : '');
         exItems.push(`<button type="button" class="sb-ex-item trade${ex.pending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" data-trade-id="${esc(ex.tradeId)}"><b>${arrow}</b>${pendTxt}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
         continue;
       }
