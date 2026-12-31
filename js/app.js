@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v32';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v33';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -1093,20 +1093,25 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, ba
     : '';
   /* 186차 — 별 버튼을 카드 안에 넣으려면 바깥을 button 대신 role=button div 로 둔다
      (button 안에 button 을 넣을 수 없어서). 키보드 Enter/Space 는 record-list 핸들러가 받는다. */
+  /* v4 · 33차 — 관극 카드 안 `🎁 도장·혜택 바로 나눔` 버튼 / 나눔 완료 배지 */
+  const dgHTML = directGiftBlockHTML(rec);
   return `
-  <div class="record-card" role="button" tabindex="0" data-id="${esc(rec.id)}">
-    ${thumb}
-    <span class="rc-main">
-      <span class="rc-top">
-        <span class="badge ${badgeClsFinal}">${esc(badgeLabel)}</span>
-        ${giftBadge}
-        ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
-        ${price ? `<span class="rc-price">${price}</span>` : ''}
-        ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
+  <div class="record-card${dgHTML ? ' has-dg' : ''}${recordDirectGiftOf(rec) ? ' is-dg-done' : ''}" role="button" tabindex="0" data-id="${esc(rec.id)}">
+    <div class="rc-row">
+      ${thumb}
+      <span class="rc-main">
+        <span class="rc-top">
+          <span class="badge ${badgeClsFinal}">${esc(badgeLabel)}</span>
+          ${giftBadge}
+          ${rec.time ? `<span class="rc-time">${esc(rec.time)}</span>` : ''}
+          ${price ? `<span class="rc-price">${price}</span>` : ''}
+          ${note ? `<span class="rc-note">${esc(note)}</span>` : ''}
+        </span>
+        ${titleRow}
+        <span class="rc-sub">${sub}</span>
       </span>
-      ${titleRow}
-      <span class="rc-sub">${sub}</span>
-    </span>
+    </div>
+    ${dgHTML}
   </div>`;
 }
 
@@ -4302,6 +4307,11 @@ function openDetail(id) {
         <div id="detailBoardBox">${detailBoardBoxHTML(rec, showRefId)}</div>
       </div>
 
+      ${canDirectGiftRecord(rec) ? `<div class="card-sec" id="detailDirectGiftSec">
+        <div class="card-sec-head"><span class="card-sec-title">🎁 도장·혜택 바로 나눔</span></div>
+        <div id="detailDirectGiftBox">${directGiftBlockHTML(rec)}</div>
+      </div>` : ''}
+
       <div class="card-sec" id="detailBenefitSec">
         ${benefitSectionHTML(rec)}
       </div>
@@ -4353,6 +4363,11 @@ function openDetail(id) {
         }
         const add = ev.target.closest('[data-photo-add]');
         if (add) pickPhoto(add.dataset.photoAdd);
+        /* v4 · 33차 — 관극 카드 상세의 🎁 도장·혜택 바로 나눔 · 되돌리기 */
+        const dgBtn = ev.target.closest('[data-direct-gift]');
+        if (dgBtn) { ev.preventDefault(); ev.stopPropagation(); openDirectGiftSheet(dgBtn.dataset.directGift, { fromDetail: true }); return; }
+        const dgUndo = ev.target.closest('[data-direct-gift-undo]');
+        if (dgUndo) { ev.preventDefault(); ev.stopPropagation(); confirmUndoDirectGift(dgUndo.dataset.directGiftUndo, { fromDetail: true }); return; }
       };
       bodyEl.addEventListener('click', onBodyClick);
       /* 94차 — 관극 카드의 좌석별 적립 컨트롤 (적립/제외 · 적립 수 · 도장판 · 이어 적립) */
@@ -7945,14 +7960,21 @@ function exchangeStampsOf(board) {
     const to = String(it.to || '').trim().slice(0, 40);
     if (to) item.to = to;
     if (it.count != null && it.count !== '' && Number.isFinite(Number(it.count))) item.count = clamp(it.count, 0, 99);
+    /* v4 · 33차 — 시차 교환: 드릴 날짜(date)와 받을 날짜(takeDate) 분리 · 못 드림/못 받음 대기 */
+    const takeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(it.takeDate || '')) ? String(it.takeDate) : '';
+    if (takeDate) item.takeDate = takeDate;
+    if (it.givePending === true) item.givePending = true;
+    if (it.takePending === true) item.takePending = true;
+    if (it.pending === true) item.pending = true;
     out.push(item);
   }
   return out;
 }
 
-/* 받은(적립) 교환 도장만 — 보낸(out) 기록은 빈 칸을 차지하지 않는다 */
+/* 받은(적립) 교환 도장만 — 보낸(out) 기록은 빈 칸을 차지하지 않는다.
+   v4 · 33차 — 아직 못 받은(pending) 교환 도장은 실제 수령 전까지 빈 칸을 채우지 않는다. */
 function exchangeInStampsOf(board) {
-  return exchangeStampsOf(board).filter((x) => x.direction !== 'out');
+  return exchangeStampsOf(board).filter((x) => x.direction !== 'out' && !x.pending);
 }
 
 function boardTradedOutOf(board) {
@@ -8076,13 +8098,33 @@ async function setExchangeTradeCompleted(tradeId, completed) {
   return changed;
 }
 
-/* v3 · 81차 — 보낸 도장 목록 문구: `⇄ 12/27N 도장과 교환` · `⇄ 12/27N 도장판과 교환` */
-function exchangeOutTradeLabel(ex) {
-  const d = fmtDateSlash(ex && ex.date);
+/* v4 · 33차 — 교환 표기를 `보낸 것 → 받은 것` 화살표 순서로 통일.
+   · 도장판 통째: `⇄ 이 판 1개 → 12/27N 도장 3개 (수레바퀴 아래서)`
+   · 개별 도장: `⇄ 12/25D 도장 1개 → 12/27N 도장 3개 (상대 작품)`
+   날짜·슬롯이 없으면 생략하고, 메모가 있으면 뒤에 ` · 메모`. D(낮)·N(밤)·MD(심야 22:00+) 약자는 그대로 둔다. */
+function exchangeTradeArrowParts(ex) {
+  const d = ex && ex.date;
   const slot = String((ex && ex.slot) || '');
-  const when = d ? `${d}${slot}` : '';
-  const noun = ex && ex.targetType === 'board' ? '도장판' : '도장';
-  return `⇄ ${when ? `${when} ` : ''}${noun}과 교환`;
+  const gWhen = fmtDateSlash(d) ? `${fmtDateSlash(d)}${slot}` : '';
+  const tRaw = (ex && ex.takeDate) || d;
+  const tWhen = fmtDateSlash(tRaw) ? `${fmtDateSlash(tRaw)}${slot}` : '';
+  const giveN = ex && ex.giveCount != null ? Number(ex.giveCount) : 1;
+  const takeN = ex && ex.takeCount != null ? Number(ex.takeCount) : 1;
+  const isBoard = !!(ex && ex.targetType === 'board');
+  const left = isBoard ? '이 판 1개' : `${gWhen ? `${gWhen} ` : ''}도장 ${giveN}개`;
+  const right = `${tWhen ? `${tWhen} ` : ''}도장 ${takeN}개${ex && ex.counterShowTitle ? ` (${ex.counterShowTitle})` : ''}`;
+  return { left, right, slot, giveWhen: gWhen, takeWhen: tWhen, giveN, takeN, isBoard };
+}
+
+function exchangeTradeArrowText(ex, { memo = true } = {}) {
+  const { left, right } = exchangeTradeArrowParts(ex);
+  const note = memo && ex && ex.note ? ` · ${ex.note}` : '';
+  return `⇄ ${left} → ${right}${note}`;
+}
+
+/* v4 · 33차 — 보낸 도장/도장판 목록 문구(보낸 것 → 받은 것) */
+function exchangeOutTradeLabel(ex) {
+  return exchangeTradeArrowText(ex);
 }
 
 function exchangeTradeDoneDesc(c) {
@@ -8234,7 +8276,8 @@ function openExchangeSheet(boardId, exId = '') {
    같은 tradeId 로 묶어 남긴다. 실제 관극 기록·지출·좌석표는 절대 바꾸지 않는다. */
 function exchangeTradeRatioText(ex) {
   if (!ex || ex.giveCount == null || ex.takeCount == null) return '';
-  return `보냄 ${ex.giveCount} ↔ 받음 ${ex.takeCount}${ex.counterShowTitle ? ` (${ex.counterShowTitle})` : ''}`;
+  const { left, right } = exchangeTradeArrowParts(ex);
+  return `${left} → ${right}`;
 }
 
 function exchangeTradeInfo(tradeId) {
@@ -8259,6 +8302,275 @@ function exchangeTradeBoardLabel(board, fallbackTitle = '') {
   if (!board) return fallbackTitle || '도장판';
   const label = boardDisplayLabels(stampBoardsForShow(board.showId, board.showTitle || '')).get(board.id) || board.title || '도장판';
   return board.showTitle ? `${board.showTitle} · ${label}` : label;
+}
+
+/* ── v4 · 33차 — ⇄ 시차 교환(날짜 분리 · 못 드림/못 받음 대기) ────────
+   givePending(아직 못 드림) · takePending(아직 못 받음) 거래를 찾고,
+   실제 전달/수령을 눌렀을 때 그때 보유분(도장·혜택·tradedOut)에 반영한다. */
+function tradePendingFlags(tradeId) {
+  const info = exchangeTradeInfo(tradeId);
+  let givePending = false;
+  let takePending = false;
+  for (const it of info.outList) {
+    if (it.ex.givePending) givePending = true;
+    if (it.ex.takePending) takePending = true;
+  }
+  for (const it of info.inList) {
+    if (it.ex.pending || it.ex.takePending) takePending = true;
+  }
+  return { givePending, takePending, info };
+}
+
+function tradePendingStatusLabel(givePending, takePending) {
+  if (givePending && takePending) return '⏳ 진행 중';
+  if (takePending) return '⏳ 수령 대기';
+  if (givePending) return '⏳ 전달 대기';
+  return '';
+}
+
+/* 진행 중(대기) 교환 거래 목록 — 도장판 탭 상단 띠·거래 카드에 쓴다 */
+function inProgressTrades() {
+  const seen = new Set();
+  const out = [];
+  for (const b of (state.stamps || [])) {
+    for (const ex of exchangeStampsOf(b)) {
+      const tid = ex.tradeId || '';
+      if (!tid || seen.has(tid)) continue;
+      if (!(ex.givePending || ex.takePending || ex.pending)) continue;
+      seen.add(tid);
+      const flags = tradePendingFlags(tid);
+      const info = flags.info;
+      const outEx = info.outList[0] ? info.outList[0].ex : null;
+      const inEx = info.inList[0] ? info.inList[0].ex : null;
+      const ref = outEx || inEx;
+      if (!ref) continue;
+      out.push({
+        tradeId: tid,
+        givePending: flags.givePending,
+        takePending: flags.takePending,
+        info, outEx, inEx, ref,
+        sendBoard: info.outBoard || null,
+        recvBoard: info.inBoard || null,
+        giveDate: (outEx && outEx.date) || ref.date || '',
+        takeDate: (outEx && outEx.takeDate) || (inEx && inEx.date) || ref.date || '',
+        giveCount: ref.giveCount != null ? ref.giveCount : 1,
+        takeCount: ref.takeCount != null ? ref.takeCount : info.inList.length,
+        isBoardGive: !!(outEx && outEx.targetType === 'board'),
+        counterShowTitle: (outEx && outEx.counterShowTitle) || (inEx && inEx.counterShowTitle) || '',
+        note: ref.note || '',
+        slot: ref.slot || '',
+      });
+    }
+  }
+  out.sort((a, b) => String(a.takeDate || a.giveDate || '').localeCompare(String(b.takeDate || b.giveDate || ''))
+    || String(a.tradeId).localeCompare(String(b.tradeId)));
+  return out;
+}
+
+function tradeBenefitSummaryText(tradeId) {
+  const items = tradeBenefitItems(tradeId).filter((x) => x.item && (x.item.status === 'traded' || x.item.tradePending));
+  if (!items.length) return '';
+  const byKey = new Map();
+  for (const x of items) {
+    const k = x.key || '혜택';
+    if (!byKey.has(k)) {
+      const view = benefitMsViews(x.board).find((v) => v.key === x.key);
+      byKey.set(k, { label: (view && view.label) || '혜택', qty: 0 });
+    }
+    byKey.get(k).qty += 1;
+  }
+  return Array.from(byKey.values()).map((v) => `${v.label} ${v.qty}매`).join(' + ');
+}
+
+/* 시차 교환 거래 카드(도장판 탭 상단) — 준 것/받을 것 · 날짜 · 완료 버튼 */
+function tradePendingCardHTML(t) {
+  if (!t) return '';
+  const tid = esc(t.tradeId);
+  const statusTxt = tradePendingStatusLabel(t.givePending, t.takePending);
+  const parts = exchangeTradeArrowParts(t.outEx || t.ref);
+  const benefitTxt = tradeBenefitSummaryText(t.tradeId);
+  const arrow = `⇄ ${parts.left}${benefitTxt ? ` + ${benefitTxt}` : ''} <span class="arr">→</span> ${parts.right}`;
+  const dateLbl = (iso) => {
+    const d = parseISO(iso);
+    if (!d) return '날짜 미정';
+    return `${iso} (${WEEKDAYS[d.getDay()]})`;
+  };
+  const md = (iso) => {
+    const d = parseISO(iso);
+    return d ? `${d.getMonth() + 1}/${d.getDate()}` : '';
+  };
+  const sendTitle = (t.sendBoard && (t.sendBoard.showTitle || t.sendBoard.title)) || '보낸 도장판';
+  const recvTitle = t.counterShowTitle || '상대 도장판';
+  const giveWhen = fmtDateSlash(t.giveDate) ? `${fmtDateSlash(t.giveDate)}${t.slot}` : '';
+  const takeWhen = fmtDateSlash(t.takeDate) ? `${fmtDateSlash(t.takeDate)}${t.slot}` : '';
+  const giveItem = t.isBoardGive
+    ? `<b>〈${esc(sendTitle)}〉 도장판 통째</b>`
+    : `<b>〈${esc(sendTitle)}〉 도장 ${t.giveCount}개</b>`;
+  const giveSub = `${giveWhen ? `${esc(giveWhen)} · ` : ''}${t.givePending ? '전달 전 · 아직 도장판에 반영 전' : '도장판에 적립하지 않고 넘김'}`;
+  const takeItem = `<b>〈${esc(recvTitle)}〉 도장 ${t.takeCount}개</b>`;
+  const takeSub = `${takeWhen ? `${esc(takeWhen)} · ` : ''}${t.takePending ? '내 도장판·할인권에 아직 미반영' : '내 도장판에 반영됨'}`;
+  const giveState = t.givePending ? '예정 · 전달 대기' : `${md(t.giveDate)} 완료 · 내 보유분 차감됨`;
+  const takeState = t.takePending ? `예정 · ${md(t.takeDate)} · 아직 미반영` : `${md(t.takeDate)} 완료 · 반영됨`;
+  const hint = t.takePending
+    ? '<b>받았어요 ✓</b>를 누르면 그때 실제 도장·할인권에 반영돼요.'
+    : '<b>드렸어요 ✓</b>를 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.';
+  const primary = t.takePending
+    ? `<button type="button" class="btn primary" data-trade-take="${tid}">받았어요 ✓</button>`
+    : (t.givePending ? `<button type="button" class="btn primary" data-trade-give="${tid}">드렸어요 ✓</button>` : '');
+  return `<div class="trade-card" data-trade-card="${tid}">
+      <div class="tc-head">
+        <button type="button" class="tc-title" data-trade-open="${tid}">⇄ 시차 교환 거래 <small>${esc(recvTitle)}</small></button>
+        <span class="tc-status">${esc(statusTxt)}</span>
+      </div>
+      <div class="tc-arrow">${arrow}</div>
+      <div class="tc-dates">
+        <div class="tc-date ${t.givePending ? 'is-wait' : 'is-done'}">
+          <span class="k">드릴 날짜</span><span class="v">${esc(dateLbl(t.giveDate))}</span>
+          <span class="st">${t.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}</span>
+        </div>
+        <div class="tc-date ${t.takePending ? 'is-wait' : 'is-done'}">
+          <span class="k">받을 날짜</span><span class="v">${esc(dateLbl(t.takeDate))}</span>
+          <span class="st">${t.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}</span>
+        </div>
+      </div>
+      <div class="tc-side is-given">
+        <div class="tc-side-head"><span class="tc-side-lbl"><i class="dot" aria-hidden="true"></i>준 것</span><span class="tc-side-state">${esc(giveState)}</span></div>
+        <div class="tc-item">
+          <span class="tc-item-ico" aria-hidden="true">💮</span>
+          <span class="tc-item-main">${giveItem}<small>${giveSub}</small>${benefitTxt ? `<small class="tc-coupon">＋ 🎟 함께 넘긴 혜택 · <b>${esc(benefitTxt)}</b></small>` : ''}</span>
+          ${t.givePending ? `<button type="button" class="tc-mini-btn" data-trade-give="${tid}">드렸어요 ✓</button>` : '<span class="tc-mini-btn is-done">드렸어요 ✓</span>'}
+        </div>
+      </div>
+      <div class="tc-side is-got">
+        <div class="tc-side-head"><span class="tc-side-lbl"><i class="dot" aria-hidden="true"></i>받을 것</span><span class="tc-side-state">${esc(takeState)}</span></div>
+        <div class="tc-item">
+          <span class="tc-item-ico" aria-hidden="true">💮</span>
+          <span class="tc-item-main">${takeItem}<small>${takeSub}</small></span>
+          ${t.takePending ? `<button type="button" class="tc-mini-btn" data-trade-take="${tid}">받았어요 ✓</button>` : '<span class="tc-mini-btn is-done">받았어요 ✓</span>'}
+        </div>
+      </div>
+      <p class="tc-hint">${hint}</p>
+      <div class="tc-actions">
+        <button type="button" class="btn danger-soft" data-trade-del="${tid}">🗑 거래 삭제</button>
+        ${primary}
+      </div>
+    </div>`;
+}
+
+/* 도장판 탭 상단 — 진행 중 교환 띠 + 거래 카드들 */
+function inProgressTradesHTML() {
+  const trades = inProgressTrades();
+  if (!trades.length) return { strip: '', cards: '' };
+  let nextIso = '';
+  let nextLabel = '';
+  for (const t of trades) {
+    const cand = t.takePending ? t.takeDate : t.giveDate;
+    if (cand && (!nextIso || cand < nextIso)) {
+      nextIso = cand;
+      nextLabel = t.takePending ? '수령 예정' : '전달 예정';
+    }
+  }
+  const d = parseISO(nextIso);
+  const sub = d ? `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS[d.getDay()]}) ${nextLabel}` : '';
+  const strip = `<button type="button" class="tr-strip" data-pending-trades aria-label="진행 중 교환 ${trades.length}건 — 거래 카드로 이동">
+      <span>⏳ 진행 중 교환 ${trades.length}건</span>${sub ? `<span class="strip-sub">${esc(sub)}</span>` : ''}
+    </button>`;
+  const cards = `<div class="tr-cards" id="trCards">${trades.map((t) => tradePendingCardHTML(t)).join('')}</div>`;
+  return { strip, cards };
+}
+
+/* [드렸어요 ✓] — givePending 해제: 보낸 도장/도장판(tradedOut)·혜택(traded)을 그때 실제 반영한다 */
+async function completeTradeGive(tradeId) {
+  const tid = String(tradeId || '').trim();
+  if (!tid) return 0;
+  const info = exchangeTradeInfo(tid);
+  const outEx = info.outList[0] ? info.outList[0].ex : null;
+  if (!outEx || !outEx.givePending) return 0;
+  const now = new Date().toISOString();
+  let changed = 0;
+  for (const b of (state.stamps || []).slice()) {
+    const before = exchangeStampsOf(b);
+    let touched = false;
+    const after = before.map((x) => {
+      if (x.tradeId !== tid) return x;
+      if (x.direction === 'out' && x.givePending) {
+        touched = true;
+        const { givePending, ...rest } = x;
+        return rest;
+      }
+      return x;
+    });
+    const uses = benefitUsesOf(b);
+    let usesChanged = false;
+    for (const k of Object.keys(uses)) {
+      const arr = uses[k];
+      for (let i = 0; i < arr.length; i += 1) {
+        const it = arr[i];
+        if (it && it.tradeId === tid && it.tradePending) {
+          arr[i] = normalizeBenefitUseItem({ ...it, status: 'traded', tradePending: false, updatedAt: now });
+          usesChanged = true;
+        }
+      }
+    }
+    const outBoard = after.find((x) => x.tradeId === tid && x.direction === 'out' && x.targetType === 'board');
+    const needsTradedOut = !!(outBoard && !boardTradedOutOf(b));
+    if (!touched && !usesChanged && !needsTradedOut) continue;
+    let next = usesChanged ? buildBoardWithBenefitUses(b, uses) : { ...b };
+    next.exchangeStamps = after;
+    if (needsTradedOut) {
+      next.tradedOut = {
+        tradeId: tid, date: outBoard.date || '', note: outBoard.note || '',
+        toShowTitle: outBoard.counterShowTitle || '', toBoardId: outBoard.counterBoardId || '',
+        giveCount: outBoard.giveCount != null ? outBoard.giveCount : 1,
+        takeCount: outBoard.takeCount != null ? outBoard.takeCount : 0,
+        createdAt: now,
+      };
+    }
+    next.updatedAt = now;
+    await db.put('stamps', next);
+    changed += 1;
+  }
+  if (changed) {
+    stampPlanCache = null;
+    await loadAll();
+  }
+  return changed;
+}
+
+/* [받았어요 ✓] — takePending 해제: 대기 중이던 받은 도장(in)을 내 도장판 빈 칸에 실제 반영한다 */
+async function completeTradeTake(tradeId) {
+  const tid = String(tradeId || '').trim();
+  if (!tid) return 0;
+  const flags = tradePendingFlags(tid);
+  if (!flags.takePending) return 0;
+  const now = new Date().toISOString();
+  let changed = 0;
+  for (const b of (state.stamps || []).slice()) {
+    const before = exchangeStampsOf(b);
+    let touched = false;
+    const after = before.map((x) => {
+      if (x.tradeId !== tid) return x;
+      if (x.direction !== 'out' && x.pending) {
+        touched = true;
+        const { pending, ...rest } = x;
+        return rest;
+      }
+      if (x.direction === 'out' && x.takePending) {
+        touched = true;
+        const { takePending, ...rest } = x;
+        return rest;
+      }
+      return x;
+    });
+    if (!touched) continue;
+    await db.put('stamps', { ...b, exchangeStamps: after, updatedAt: now });
+    changed += 1;
+  }
+  if (changed) {
+    stampPlanCache = null;
+    await loadAll();
+  }
+  return changed;
 }
 
 /* 거래 전체 삭제 — 같은 tradeId 의 exchangeStamps(양쪽) + tradedOut 를 한꺼번에 정리
@@ -8296,10 +8608,11 @@ async function deleteExchangeTrade(tradeId) {
    · 다른 giftId 로 나눈 것은 건드리지 않는다. */
 async function undoGift(giftId) {
   const gid = String(giftId || '').trim();
-  if (!gid) return { changed: 0, restored: 0, keptUsed: 0 };
+  if (!gid) return { changed: 0, restored: 0, keptUsed: 0, records: 0 };
   let changed = 0;
   let restored = 0;
   let keptUsed = 0;
+  let records = 0;
   const nowIso = new Date().toISOString();
   for (const b of state.stamps.slice()) {
     const exBefore = exchangeStampsOf(b);
@@ -8315,11 +8628,21 @@ async function undoGift(giftId) {
     await db.put('stamps', next);
     changed += 1;
   }
-  if (changed) {
+  /* v4 · 33차 — 관극 카드의 🎁 도장·혜택 바로 나눔(giftId)도 같은 되돌리기로 함께 해제한다 */
+  for (const r of state.records.slice()) {
+    const dg = recordDirectGiftOf(r);
+    if (!dg || dg.giftId !== gid) continue;
+    const next = { ...r };
+    delete next.directGift;
+    next.updatedAt = nowIso;
+    await db.put('records', next);
+    records += 1;
+  }
+  if (changed || records) {
     stampPlanCache = null;
     await loadAll();
   }
-  return { changed, restored, keptUsed };
+  return { changed, restored, keptUsed, records };
 }
 
 /* v4 · 27차 — 한 도장판에 붙은 나눔 기록을 giftId 별로 묶어 카드 표시용으로 만든다 */
@@ -8409,11 +8732,22 @@ function openTradeDetailSheet(tradeId) {
   const giveCount = ref.giveCount != null ? ref.giveCount : (outEntry ? 1 : 0);
   const takeCount = ref.takeCount != null ? ref.takeCount : info.inList.length;
   const isBoardGive = !!(outEntry && outEntry.targetType === 'board');
-  /* v4 · 27차 — 같이 넘긴 혜택(같은 tradeId) */
+  /* v4 · 27차 — 같이 넘긴 혜택(같은 tradeId) · v4 · 33차 — 시차 교환 대기 플래그 */
   const linkedBenefits = tradeBenefitItems(tid);
-  const linkedTraded = linkedBenefits.filter((x) => x.item.status === 'traded').length;
+  const linkedTraded = linkedBenefits.filter((x) => x.item.status === 'traded' && !x.item.tradePending).length;
+  const linkedPending = linkedBenefits.filter((x) => x.item.tradePending).length;
   const linkedUsed = linkedBenefits.filter((x) => x.item.status === 'used').length;
-  const linkedBenefitRow = linkedTraded ? `<div class="tw-detail-row"><span class="k">함께 넘긴 혜택</span><span class="v">${linkedTraded}매${linkedUsed ? ` · 사용 완료 ${linkedUsed}매` : ''}</span></div>` : '';
+  const linkedTotal = linkedTraded + linkedPending;
+  const linkedBenefitRow = linkedTotal ? `<div class="tw-detail-row"><span class="k">함께 넘긴 혜택</span><span class="v">${linkedTotal}매${linkedPending ? ` (전달 대기 ${linkedPending}매)` : ''}${linkedUsed ? ` · 사용 완료 ${linkedUsed}매` : ''}</span></div>` : '';
+  const flags = tradePendingFlags(tid);
+  const statusLabel = tradePendingStatusLabel(flags.givePending, flags.takePending);
+  const giveDateIso = (outEntry && outEntry.date) || ref.date || '';
+  const takeDateIso = (outEntry && outEntry.takeDate) || (inEntry && inEntry.date) || ref.date || '';
+  const dLong = (iso) => {
+    const d = parseISO(iso);
+    return d ? `${iso} (${WEEKDAYS[d.getDay()]})${ref.slot ? ` ${ref.slot}` : ''}` : '날짜 미정';
+  };
+  const arrowTxt = (outEntry || inEntry) ? exchangeTradeArrowText(outEntry || inEntry, { memo: false }) : `⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount}`;
   const outBoard = info.outBoard;
   const inBoard = info.inBoard
     || (outEntry && outEntry.counterBoardId ? state.stamps.find((b) => b.id === outEntry.counterBoardId) : null);
@@ -8423,7 +8757,6 @@ function openTradeDetailSheet(tradeId) {
   const toLabel = inBoard
     ? exchangeTradeBoardLabel(inBoard)
     : (outEntry && outEntry.counterShowTitle ? outEntry.counterShowTitle : '받은 도장판');
-  const dateTxt = stampSlotDateLabel(ref.date, ref.slot) || '날짜 미정';
   /* v3 · 81차 — 도장판 통째 교환은 거래 상세에서 `교환 완료` 상태를 1탭으로 켜고 끈다 */
   const tradedBoard = state.stamps.find((b) => b.tradedOut && String(b.tradedOut.tradeId || '') === tid) || null;
   let completion = tradedBoard ? tradedOutCompletionOf(tradedBoard) : null;
@@ -8435,22 +8768,51 @@ function openTradeDetailSheet(tradeId) {
         </div>
         <button type="button" class="btn ${completion.completed ? 'ghost' : 'soft'} sm" data-act="tdone" id="twDoneToggle">${completion.completed ? '교환 완료 해제' : '교환 완료로 표시'}</button>
       </div>` : '';
+  const pendBoxHTML = (flags.givePending || flags.takePending) ? `
+      <div class="tw-done-box tw-pend-box" id="twPendBox">
+        <div class="tw-done-text">
+          <span class="tw-done-pill">${esc(statusLabel)}</span>
+          <span class="tw-done-desc">미완료 항목은 완료 버튼을 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.</span>
+        </div>
+        <div class="tw-pend-btns">
+          ${flags.givePending ? '<button type="button" class="btn soft sm" data-tdp="give">드렸어요 ✓</button>' : ''}
+          ${flags.takePending ? '<button type="button" class="btn primary sm" data-tdp="take">받았어요 ✓</button>' : ''}
+        </div>
+      </div>` : '';
   openModal({
     title: '⇄ 맞교환 거래',
     body: `
-      <div class="tw-preview">⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount}</div>
+      <div class="tw-preview">${esc(arrowTxt)}</div>
       <div class="tw-detail tw-form ex-form">
         <div class="tw-detail-row"><span class="k">보낸 쪽 (나)</span><span class="v"><b>${esc(fromLabel)}</b> · ${isBoardGive ? '도장판 통째 1장' : `도장 ${giveCount}개`}</span></div>
-        <div class="tw-detail-row"><span class="k">받은 쪽 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
-        <div class="tw-detail-row"><span class="k">날짜</span><span class="v">${esc(dateTxt)}</span></div>
+        <div class="tw-detail-row"><span class="k">받는 쪽 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
+        <div class="tw-detail-row"><span class="k">드릴 날짜</span><span class="v">${esc(dLong(giveDateIso))}${statusLabel ? ` · ${flags.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}` : ''}</span></div>
+        <div class="tw-detail-row"><span class="k">받을 날짜</span><span class="v">${esc(dLong(takeDateIso))}${statusLabel ? ` · ${flags.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}` : ''}</span></div>
         ${linkedBenefitRow}
         ${ref.note ? `<div class="tw-detail-row"><span class="k">메모</span><span class="v">${esc(ref.note)}</span></div>` : ''}
-      </div>${doneBoxHTML}
+      </div>${pendBoxHTML}${doneBoxHTML}
       <p class="set-note" style="margin-top:10px">이 거래로 바뀌는 것은 도장판의 교환 표시뿐이에요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>`,
     foot: '<button type="button" class="btn danger-soft" data-act="tdel">거래 전체 삭제</button>'
       + '<button type="button" class="btn ghost" data-act="cancel">닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      bodyEl.querySelectorAll('[data-tdp]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          const kind = btn.dataset.tdp;
+          try {
+            if (kind === 'give') await completeTradeGive(tid);
+            else await completeTradeTake(tid);
+            closeModal();
+            renderAll();
+            toast(kind === 'give' ? '드렸어요 ✓ — 넘긴 도장·혜택·교환 표시를 반영했어요.' : '받았어요 ✓ — 받은 도장을 내 도장판에 반영했어요.', '⇄');
+          } catch (err) {
+            console.error(err);
+            toast('완료 상태를 저장하지 못했어요.', '⚠️');
+            btn.disabled = false;
+          }
+        });
+      });
       const doneToggle = bodyEl.querySelector('[data-act="tdone"]');
       if (doneToggle && completion) {
         let busy = false;
@@ -8488,6 +8850,7 @@ function openTradeDetailSheet(tradeId) {
           title: '맞교환 거래를 전체 취소할까요?',
           message: `보낸 쪽의 <b>${isBoardGive ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받는 쪽에 적립된 교환 도장 <b>${takeCount}개</b>가 함께 지워져요.`
             + (linkedTraded ? `<br>이 거래로 같이 넘긴 혜택 <b>${linkedTraded}매</b>도 보유로 되돌아가요.` : '')
+            + (linkedPending ? `<br>아직 전달 전으로 묶어 둔 혜택 <b>${linkedPending}매</b>는 대기 연결만 풀려요.` : '')
             + '<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 그대로 남아요.',
           confirmLabel: '전체 삭제',
           danger: true,
@@ -8546,8 +8909,9 @@ function openExchangeTradeSheet(boardId) {
   let giveN = defGive;
   let takeM = 1;
   openModal({
-    title: '⇄ 도장판 ↔ 도장 맞교환',
+    title: '⇄ 새 시차 교환 등록',
     body: `
+      <p class="dg-sub">주고받는 날짜가 다르면 따로 적어요 · 표기는 <b>보낸 것 → 받은 것</b></p>
       <p class="set-note">도장판과 도장을 서로 맞바꾼 기록이에요. 보낸 수와 받은 수가 달라도(예: 3 ↔ 1 · 판 1장 ↔ 도장 2개) 그대로 기록할 수 있어요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>
       <div class="form ex-form tw-form">
         <div class="field">
@@ -8594,10 +8958,15 @@ function openExchangeTradeSheet(boardId) {
             <span class="tw-hint" id="twTakeHint"></span>
           </div>
         </div>
-        <div class="tw-preview" id="twPreview" role="status" aria-live="polite">⇄ 보냄 ${defGive} ↔ 받음 1</div>
-        <div class="field">
-          <label for="twDate">교환 날짜</label>
-          <input type="date" id="twDate" value="${todayISO()}">
+        <div class="field-row tw-date-row">
+          <div class="field">
+            <label for="twGiveDate"><span class="lbl-ico" aria-hidden="true">📤</span>드릴 날짜</label>
+            <input type="date" id="twGiveDate" value="${todayISO()}">
+          </div>
+          <div class="field">
+            <label for="twTakeDate"><span class="lbl-ico" aria-hidden="true">📥</span>받을 날짜</label>
+            <input type="date" id="twTakeDate" value="${todayISO()}">
+          </div>
         </div>
         <div class="field">
           <label>회차 구분</label>
@@ -8605,13 +8974,32 @@ function openExchangeTradeSheet(boardId) {
             ${EXCHANGE_SLOTS.map((v) => `<button type="button" class="ex-chip${slotVal === v ? ' is-on' : ''}" data-tw-slot="${v}" aria-pressed="${slotVal === v ? 'true' : 'false'}">${v || '없음'}</button>`).join('')}
           </div>
         </div>
+        <div class="tc-checks">
+          <label class="tc-check" id="twGivePendingRow">
+            <input type="checkbox" class="tc-cb" id="twGivePending">
+            <span class="tc-check-main"><b>아직 못 드림(나중에 전달)</b><small>전달 전까지 [드렸어요 ✓] 버튼</small></span>
+          </label>
+          <label class="tc-check" id="twTakePendingRow">
+            <input type="checkbox" class="tc-cb" id="twTakePending">
+            <span class="tc-check-main"><b>아직 못 받음(나중에 수령)</b><small>받은 뒤 [받았어요 ✓] 누르면 반영</small></span>
+          </label>
+        </div>
+        <p class="tc-note">체크한 항목은 실제 완료 후 보유분에 반영돼요.</p>
+        <div class="tw-preview" id="twPreview" role="status" aria-live="polite">⇄ ${defGive}개 → 1개</div>
+        <div class="tc-notation">
+          <div class="tc-notation-head"><span>교환 목록 표기</span><span class="ord">보낸 것 → 받은 것</span></div>
+          <div class="tc-notation-line" id="twNotation">⇄ 이 판 1개 → 12/27N 도장 3개 (상대 작품)</div>
+          <div class="tc-notation-line is-ex">예) ⇄ 이 판 1개 → 12/27N 도장 3개 (수레바퀴 아래서)</div>
+          <div class="tc-notation-line is-ex">예) ⇄ 12/25D 도장 1개 → 12/27N 도장 3개</div>
+          <div class="tc-notation-foot">D 낮 · N 밤 · MD 심야(22:00+)</div>
+        </div>
         <div class="field">
           <label for="twNote">메모</label>
           <input type="text" id="twNote" maxlength="80" placeholder="예: 윌삼 3개 ↔ 브넘 1개 · 엽서 교환">
         </div>
       </div>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
-      + '<button type="button" class="btn primary" data-act="save">맞교환 기록</button>',
+      + '<button type="button" class="btn primary" data-act="save">⇄ 교환 등록</button>',
     onMount: ({ bodyEl, footEl }) => {
       const toSel = $('#twToBoard', bodyEl);
       const newBox = $('#twNewBox', bodyEl);
@@ -8621,6 +9009,11 @@ function openExchangeTradeSheet(boardId) {
       const giveHint = $('#twGiveHint', bodyEl);
       const takeHint = $('#twTakeHint', bodyEl);
       const preview = $('#twPreview', bodyEl);
+      const notationEl = $('#twNotation', bodyEl);
+      const giveDateEl = $('#twGiveDate', bodyEl);
+      const takeDateEl = $('#twTakeDate', bodyEl);
+      const givePendingCb = $('#twGivePending', bodyEl);
+      const takePendingCb = $('#twTakePending', bodyEl);
       if (!others.length) {
         toSel.value = '__new__';
       }
@@ -8654,8 +9047,20 @@ function openExchangeTradeSheet(boardId) {
           takeHint.textContent = empty == null ? '' : (v === '__new__' ? `새 도장판 ${empty}칸` : `빈 칸 ${empty}개`);
         }
         if (preview) {
-          const ratio = `⇄ 보냄 ${nums.g} ↔ 받음 ${nums.m}${title ? ` (${title})` : ''}`;
-          preview.textContent = giveType === 'board' ? `${ratio} · 도장판 통째` : ratio;
+          const gD = fmtDateSlash((giveDateEl || {}).value || todayISO());
+          const tD = fmtDateSlash((takeDateEl || {}).value || todayISO());
+          const sl = slotVal || '';
+          const left = giveType === 'board' ? '이 판 1개' : `${gD ? `${gD}${sl} ` : ''}도장 ${nums.g}개`;
+          const right = `${tD ? `${tD}${sl} ` : ''}도장 ${nums.m}개${title ? ` (${title})` : ''}`;
+          preview.textContent = `⇄ ${left} → ${right}`;
+        }
+        if (notationEl) {
+          const gD = fmtDateSlash((giveDateEl || {}).value || todayISO());
+          const tD = fmtDateSlash((takeDateEl || {}).value || todayISO());
+          const sl = slotVal || '';
+          const left = giveType === 'board' ? '이 판 1개' : `${gD ? `${gD}${sl} ` : ''}도장 ${nums.g}개`;
+          const right = `${tD ? `${tD}${sl} ` : ''}도장 ${nums.m}개${title ? ` (${title})` : ''}`;
+          notationEl.textContent = `⇄ ${left} → ${right}`;
         }
       };
       bodyEl.querySelectorAll('[data-tw-give]').forEach((btn) => {
@@ -8684,12 +9089,21 @@ function openExchangeTradeSheet(boardId) {
             x.classList.toggle('is-on', on);
             x.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
+          paint();
         });
       });
-      [toSel, giveInput, takeInput, $('#twNewShow', bodyEl), $('#twNewSlots', bodyEl)].forEach((el) => {
+      [toSel, giveInput, takeInput, giveDateEl, takeDateEl, $('#twNewShow', bodyEl), $('#twNewSlots', bodyEl)].forEach((el) => {
         if (!el) return;
         el.addEventListener('input', paint);
         el.addEventListener('change', paint);
+      });
+      /* v4 · 33차 — 아직 못 드림 / 아직 못 받음 체크 표시 */
+      [givePendingCb, takePendingCb].forEach((cb) => {
+        if (!cb) return;
+        cb.addEventListener('change', () => {
+          const row = cb.closest('.tc-check');
+          if (row) row.classList.toggle('is-on', cb.checked);
+        });
       });
       /* v4 · 27차 — 같이 넘길 혜택 체크 표시 */
       bodyEl.querySelectorAll('.gift-pick-cb').forEach((cb) => {
@@ -8702,13 +9116,17 @@ function openExchangeTradeSheet(boardId) {
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
         const btn = ev.currentTarget;
-        const date = String(($('#twDate', bodyEl) || {}).value || '').trim();
+        const giveDate = String(($('#twGiveDate', bodyEl) || {}).value || '').trim();
+        const takeDate = String(($('#twTakeDate', bodyEl) || {}).value || '').trim();
         const note = String(($('#twNote', bodyEl) || {}).value || '').trim().slice(0, 80);
         const toVal = toSel ? toSel.value : '';
         const nums = readNums();
         const giveCount = giveType === 'board' ? 1 : nums.g;
         const takeCount = nums.m;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('교환 날짜를 골라 주세요.', '📅'); return; }
+        const givePending = !!(givePendingCb && givePendingCb.checked);
+        const takePending = !!(takePendingCb && takePendingCb.checked);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(giveDate)) { toast('드릴 날짜를 골라 주세요.', '📅'); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(takeDate)) { toast('받을 날짜를 골라 주세요.', '📅'); return; }
         if (!toVal) { toast('받을 도장판을 골라 주세요.', '🎟️'); return; }
         if (giveType === 'board' && sendTraded) { toast('이미 `⇄ 교환중`으로 표시된 도장판이에요.', '⚠️'); return; }
         if (giveCount <= 0 && takeCount <= 0) { toast('보내거나 받을 도장을 1개 이상 정해 주세요.', '⇄'); return; }
@@ -8741,17 +9159,22 @@ function openExchangeTradeSheet(boardId) {
           }
           const toShowTitle = toBoardRow.showTitle || toBoardRow.title || '도장판';
           const sendShowTitle = freshSend.showTitle || freshSend.title || '도장판';
+          /* v4 · 33차 — 드릴 날짜(date)와 받을 날짜(takeDate) 분리 · 못 드림/못 받음은 대기 플래그로 */
           const outEntry = {
-            id: newId('ex'), date, slot: slotVal, note, createdAt: now,
+            id: newId('ex'), date: giveDate, takeDate, slot: slotVal, note, createdAt: now,
             direction: 'out', targetType: giveType === 'board' ? 'board' : 'stamp', tradeId,
             counterBoardId: toBoardRow.id, counterShowTitle: toShowTitle, giveCount, takeCount,
+            ...(givePending ? { givePending: true } : {}),
+            ...(takePending ? { takePending: true } : {}),
           };
           const sendNext = { ...freshSend, exchangeStamps: [...exchangeStampsOf(freshSend), outEntry], updatedAt: now };
-          if (giveType === 'board') {
-            sendNext.tradedOut = { tradeId, date, note, toShowTitle, toBoardId: toBoardRow.id, giveCount, takeCount, createdAt: now };
+          /* 아직 못 드림(givePending)이면 tradedOut(교환중 표시)을 바로 확정하지 않고 대기한다 */
+          if (giveType === 'board' && !givePending) {
+            sendNext.tradedOut = { tradeId, date: giveDate, note, toShowTitle, toBoardId: toBoardRow.id, giveCount, takeCount, createdAt: now };
           }
           /* v4 · 27차 — 체크한 혜택만 same tradeId 로 traded 전환(보유 할인권에서 제외).
-             되돌리기(거래 전체 삭제)는 같은 tradeId 인 traded 매수만 복원한다. */
+             v4 · 33차 — 아직 못 드림이면 traded 로 확정하지 않고 tradeId·tradePending 만 묶어 대기한다.
+             되돌리기(거래 전체 삭제)는 같은 tradeId 인 대기·traded 매수만 복원한다. */
           let sentBenefitCount = 0;
           if (pickedBenefits.length) {
             const uses = benefitUsesOf(freshSend);
@@ -8759,15 +9182,20 @@ function openExchangeTradeSheet(boardId) {
               const arr = uses[p.key];
               const it = arr && arr[p.idx];
               if (!it || (it.status !== 'got' && it.status !== 'pending')) continue;
-              arr[p.idx] = normalizeBenefitUseItem({ ...it, status: 'traded', tradeId, sharedTo: toShowTitle, sharedDate: date, sharedFrom: it.status === 'pending' ? 'pending' : 'got', updatedAt: now });
+              arr[p.idx] = normalizeBenefitUseItem({
+                ...it, status: givePending ? it.status : 'traded', tradeId, sharedTo: toShowTitle, sharedDate: giveDate,
+                sharedFrom: it.status === 'pending' ? 'pending' : 'got', ...(givePending ? { tradePending: true } : {}), updatedAt: now,
+              });
               sentBenefitCount += 1;
             }
             if (sentBenefitCount) Object.assign(sendNext, buildBoardWithBenefitUses(sendNext, uses));
           }
+          /* 아직 못 받음(takePending)이면 받는 쪽 in 도장은 pending 으로만 저장하고 슬롯을 채우지 않는다 */
           const inEntries = Array.from({ length: takeCount }, () => ({
-            id: newId('ex'), date, slot: slotVal, note, createdAt: now,
+            id: newId('ex'), date: takeDate, takeDate, slot: slotVal, note, createdAt: now,
             direction: 'in', targetType: 'stamp', tradeId,
             counterBoardId: freshSend.id, counterShowTitle: sendShowTitle, giveCount, takeCount,
+            ...(takePending ? { pending: true } : {}),
           }));
           const toNext = { ...toBoardRow, exchangeStamps: [...exchangeStampsOf(toBoardRow), ...inEntries], updatedAt: now };
           await db.put('stamps', toNext);
@@ -8776,10 +9204,13 @@ function openExchangeTradeSheet(boardId) {
           await loadAll();
           closeModal();
           renderAll();
-          toast(`⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount} 맞교환을 기록했어요.${sentBenefitCount ? ` 혜택 ${sentBenefitCount}매도 같이 넘겼어요.` : ''}`, '⇄');
+          const pendTxt = (givePending || takePending)
+            ? ` ${[givePending ? '전달 대기' : '', takePending ? '수령 대기' : ''].filter(Boolean).join(' · ')} 거래로 기록했어요. 완료 버튼을 누르면 그때 반영돼요.`
+            : '';
+          toast(`⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount} 교환을 기록했어요.${sentBenefitCount ? ` 혜택 ${sentBenefitCount}매도 같이 넘겼어요.` : ''}${pendTxt}`, '⇄');
         } catch (err) {
           console.error(err);
-          toast('맞교환을 저장하지 못했어요.', '⚠️');
+          toast('교환을 저장하지 못했어요.', '⚠️');
           btn.disabled = false;
         }
       });
@@ -9016,6 +9447,482 @@ function openGiftSheet(boardId) {
           saveBtn.disabled = false;
         }
       });
+    },
+  });
+}
+
+/* ── v4 · 33차 — 관극 카드 `🎁 도장·혜택 바로 나눔` ──────────────────
+   관극한 회차의 도장·수령 혜택을 내 도장판·보유 할인권에 쌓지 않고 다른 사람에게
+   바로 나눈 기록. state.records 안 rec.directGift 로만 저장한다(백업 호환).
+     rec.directGift = { id, giftId, stamp: boolean, benefits: [{ name, qty, kind?, key?, boardId?, idxs? }],
+                        to: string, date: 'YYYY-MM-DD', createdAt }
+   · stamp === true → computeStampPlan 이 이 회차를 자동 적립 후보에서 뺀다(이미 있는 판·새 판 모두).
+   · 혜택 중 도장판 혜택(benefitUses)은 같은 giftId 로 shared 전환해 보유 할인권에서 빠지고,
+     되돌리기로 원래 상태(got/pending)로 복원한다.
+   · 실제 관극 기록(예매금액·지출 통계·좌석표)은 절대 건드리지 않는다. */
+function recordDirectGiftOf(rec) {
+  const g = rec && rec.directGift;
+  if (!g || typeof g !== 'object') return null;
+  const giftId = String(g.giftId || g.id || '').trim().slice(0, 60);
+  if (!giftId) return null;
+  const date = normalIsoDate(g.date);
+  const benefits = [];
+  for (const b of Array.isArray(g.benefits) ? g.benefits : []) {
+    if (!b || typeof b !== 'object') continue;
+    const name = String(b.name || '').trim().slice(0, 40);
+    if (!name) continue;
+    const qty = Math.max(1, Math.min(20, Math.round(Number(b.qty) || 1)));
+    const it = { name, qty };
+    if (b.kind) it.kind = String(b.kind).slice(0, 20);
+    if (b.key) it.key = String(b.key).slice(0, 80);
+    if (b.boardId) it.boardId = String(b.boardId).slice(0, 60);
+    if (Array.isArray(b.idxs) && b.idxs.length) it.idxs = b.idxs.map((n) => Math.round(Number(n) || 0));
+    benefits.push(it);
+  }
+  return {
+    id: String(g.id || giftId).slice(0, 60), giftId, stamp: g.stamp === true, benefits,
+    to: String(g.to || '').trim().slice(0, 30), date, createdAt: String(g.createdAt || ''),
+  };
+}
+
+function directGiftBenefitQty(dg) {
+  if (!dg || !Array.isArray(dg.benefits)) return 0;
+  return dg.benefits.reduce((s, b) => s + Math.max(0, Number(b.qty) || 0), 0);
+}
+
+/* 관극 카드 배지 — `🎁 나눔 완료 (도장 1 · 1/1 → 친구 A)` 처럼 요약 */
+function directGiftBadgeText(dg) {
+  const g = dg || {};
+  const parts = [];
+  if (g.stamp) parts.push('도장 1');
+  const qty = directGiftBenefitQty(g);
+  if (qty > 0) {
+    const list = Array.isArray(g.benefits) ? g.benefits : [];
+    if (qty === 1 && list.length === 1) parts.push(`${list[0].name} 1매`);
+    else parts.push(`혜택 ${qty}매`);
+  }
+  const md = fmtMonthDay(g.date);
+  const tail = [];
+  if (md) tail.push(md);
+  if (g.to) tail.push(`→ ${g.to}`);
+  const inner = [parts.join(' · '), tail.join(' ')].filter(Boolean).join(' · ');
+  return `🎁 나눔 완료${inner ? ` (${inner})` : ''}`;
+}
+
+function canDirectGiftRecord(rec) {
+  if (!rec) return false;
+  if (recordDirectGiftOf(rec)) return true;
+  return rec.status === 'booked' && isRecordWatched(rec);
+}
+
+/* 관극 카드(목록·상세) 안의 🎁 버튼 또는 나눔 완료 배지 + 되돌리기 */
+function directGiftBlockHTML(rec) {
+  if (!rec || !canDirectGiftRecord(rec)) return '';
+  const dg = recordDirectGiftOf(rec);
+  if (!dg) {
+    return `<div class="dg-extra"><button type="button" class="dg-btn" data-direct-gift="${esc(rec.id)}">🎁 도장·혜택 바로 나눔</button></div>`;
+  }
+  const notes = [];
+  if (dg.stamp) notes.push('도장판 자동 적립 제외');
+  if (directGiftBenefitQty(dg) > 0) notes.push('보유 할인권 미추가');
+  const noteHTML = notes.length ? `<p class="dg-note">${notes.map((t) => `<b>${esc(t)}</b>`).join(' · ')}</p>` : '';
+  return `<div class="dg-extra">
+      <div class="dg-done-row">
+        <span class="dg-done-badge">${esc(directGiftBadgeText(dg))}</span>
+        <button type="button" class="dg-undo" data-direct-gift-undo="${esc(rec.id)}">되돌리기</button>
+      </div>
+      ${noteHTML}
+    </div>`;
+}
+
+/* 이 회차에서 바로 나눔으로 고를 수 있는 수령 혜택 후보 —
+   도장판 누적 혜택(매수별) · 당일 이벤트 · 직접 추가 항목을 같은 모양으로 묶는다 */
+function directGiftBenefitCandidates(rec) {
+  const out = [];
+  for (const it of benefitClaimItemsFor(rec)) {
+    const label = String(it.label || '혜택').trim() || '혜택';
+    if (it.kind === 'milestone') {
+      const copies = (Array.isArray(it.items) ? it.items : [])
+        .filter((x) => x && x.item && (x.item.status === 'pending' || x.item.status === 'got'))
+        .map((x) => ({ idx: x.idx, status: x.item.status }))
+        .sort((a, b) => (a.status === b.status ? a.idx - b.idx : (a.status === 'got' ? -1 : 1)));
+      if (!copies.length) continue;
+      out.push({ kind: 'milestone', key: it.key || '', boardKey: it.viewKey || '', boardId: it.boardId || '', label, copies });
+      continue;
+    }
+    /* event · custom — 좌석 1자리=슬롯 1개. traded 슬롯은 이미 교환된 것이라 후보에서 뺀다 */
+    const slots = Array.isArray(it.slots) ? it.slots : [];
+    const copies = slots.map((s, i) => ({ idx: i, status: s.resolved || benefitSlotResolvedStatus(s, !!it.past) }))
+      .filter((x) => x.status === 'pending' || x.status === 'got')
+      .sort((a, b) => (a.status === b.status ? a.idx - b.idx : (a.status === 'got' ? -1 : 1)));
+    if (!copies.length) continue;
+    out.push({ kind: it.kind, key: it.key || '', boardId: '', label, copies });
+  }
+  return out;
+}
+
+/* ── 🎁 도장·혜택 바로 나눔 시트 ───────────────────────────────── */
+function openDirectGiftSheet(recId, { fromDetail = false } = {}) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return;
+  if (recordDirectGiftOf(rec)) {
+    toast('이미 바로 나눔으로 기록된 회차예요. 되돌리기를 먼저 해 주세요.', '🎁');
+    return;
+  }
+  const show = showFor(rec);
+  const showTitle = (show && show.title) || rec.showTitle || '작품';
+  const d = parseISO(rec.date);
+  const whenTxt = `${rec.date || ''}${d ? ` (${WEEKDAYS[d.getDay()]})` : ''}${rec.time ? ` ${rec.time}` : ''}`;
+  /* 이 회차 도장이 자동 적립 대상(실예매·관람 시각 지남)인가 */
+  const stampEligible = rec.status === 'booked' && isShowTimeReached(rec);
+  const cands = directGiftBenefitCandidates(rec);
+  let stampOn = stampEligible;
+  let benOn = cands.length > 0;
+  const sel = cands.map((c) => c.copies.length);   // 후보마다 몇 매를 나눔할지(기본 전부)
+  const manuals = [];                                // 직접 입력 혜택 [{ uid, name, qty, on }]
+  let manSeq = 0;
+  const candRowHTML = (c, i) => {
+    const total = c.copies.length;
+    const qtyCtrl = total > 1
+      ? `<span class="dg-qty" role="group" aria-label="${esc(c.label)} 나눔 수량">
+          <button type="button" class="ms-step" data-dg-qty="-1" data-dg-ben-i="${i}" aria-label="${esc(c.label)} 나눔 1매 빼기">−</button>
+          <span class="dg-qty-n" data-dg-qty-n="${i}">${total}/${total}매</span>
+          <button type="button" class="ms-step" data-dg-qty="1" data-dg-ben-i="${i}" aria-label="${esc(c.label)} 나눔 1매 더하기">＋</button>
+        </span>`
+      : '';
+    const ord = total > 1 ? ` <span class="dg-copy-n">×${total}</span>` : '';
+    return `<div class="gift-pick dg-ben" data-dg-ben="${i}">
+        <input type="checkbox" class="gift-pick-cb dg-ben-cb" data-dg-ben-cb="${i}" aria-label="${esc(c.label)} 나눔에 포함">
+        <span class="gift-pick-main">
+          <b>${esc(c.label)}${ord}</b>
+          <span class="gift-pick-sub">이 회차에서 받은 혜택 · 보유 할인권에 추가되지 않아요</span>
+          ${qtyCtrl}
+        </span>
+        <span class="gift-pick-tag" data-dg-ben-tag="${i}">그대로 보유</span>
+      </div>`;
+  };
+  openModal({
+    title: '🎁 도장·혜택 바로 나눔',
+    body: `
+      <p class="dg-sub">〈${esc(showTitle)}〉 ${esc(whenTxt)} · 이 회차에서 바로 나눔</p>
+      <div class="dg-form">
+        <div class="dg-sec-lbl">나눌 것 <span>체크한 항목만 나눔으로 기록돼요</span></div>
+        ${stampEligible ? `<div class="gift-sec" data-dg-sec="stamp">
+          <div class="gift-sec-head">
+            <label class="gift-sec-check"><input type="checkbox" class="gift-sec-cb" data-dg-stamp checked><span class="gift-sec-title">🎁 도장</span></label>
+            <span class="gift-sec-pill">1개 · 이 회차</span>
+          </div>
+          <p class="gift-sec-desc">이 회차 도장은 <b>도장판 자동 적립에서 제외</b>돼요.</p>
+        </div>` : ''}
+        <div class="gift-sec" data-dg-sec="benefit">
+          <div class="gift-sec-head">
+            <label class="gift-sec-check"><input type="checkbox" class="gift-sec-cb" data-dg-benefits${cands.length ? '' : ' disabled'}><span class="gift-sec-title">🎟 수령 혜택</span></label>
+            <span class="gift-sec-pill" id="dgBenefitPill">0매 · 이 회차</span>
+          </div>
+          ${cands.length ? `<div class="gift-pick-list" id="dgBenefitList">${cands.map((c, i) => candRowHTML(c, i)).join('')}</div>` : '<p class="gift-sec-empty">이 회차에서 받은 혜택이 없어요. 아래 직접 입력으로 적을 수 있어요.</p>'}
+          <div class="gift-pick-list" id="dgManualList"></div>
+          <button type="button" class="dg-manual" id="dgManualAdd">＋ 직접 입력 (혜택명 · 수량)</button>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="dgTo">받는 분(선택)</label><input type="text" id="dgTo" maxlength="30" autocomplete="off" placeholder="예: 친구 A"></div>
+          <div class="field"><label for="dgDate">날짜</label><input type="date" id="dgDate" value="${todayISO()}"></div>
+        </div>
+        <p class="gift-sec-note">저장하면 <b>도장판 자동 적립 제외 · 보유 할인권 미추가</b>돼요. 관극 카드엔 <b>🎁 나눔 완료</b> 배지만 남아요.</p>
+      </div>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button><button type="button" class="btn primary" data-act="save">🎁 나눔 기록</button>',
+    onMount: ({ bodyEl, footEl }) => {
+      const saveBtn = footEl.querySelector('[data-act="save"]');
+      const stampCb = bodyEl.querySelector('[data-dg-stamp]');
+      const benCb = bodyEl.querySelector('[data-dg-benefits]');
+      const benPill = $('#dgBenefitPill', bodyEl);
+      const secStamp = bodyEl.querySelector('[data-dg-sec="stamp"]');
+      const secBen = bodyEl.querySelector('[data-dg-sec="benefit"]');
+      const manList = $('#dgManualList', bodyEl);
+      const totalSel = () => {
+        if (!benOn) return 0;
+        let n = 0;
+        sel.forEach((v) => { n += Math.max(0, Number(v) || 0); });
+        manuals.forEach((m) => { if (m.on) n += Math.max(0, Number(m.qty) || 0); });
+        return n;
+      };
+      const paint = () => {
+        if (secStamp) secStamp.classList.toggle('is-on', !!stampOn);
+        if (stampCb) stampCb.checked = !!stampOn;
+        if (secBen) secBen.classList.toggle('is-on', !!benOn);
+        if (benCb) benCb.checked = !!benOn;
+        bodyEl.querySelectorAll('.dg-ben').forEach((row) => {
+          const i = Number(row.dataset.dgBen) || 0;
+          const c = cands[i];
+          const total = c ? c.copies.length : 0;
+          const n = benOn ? Math.max(0, Number(sel[i]) || 0) : 0;
+          const on = n > 0;
+          row.classList.toggle('is-on', on);
+          const cb = row.querySelector('.dg-ben-cb');
+          if (cb) { cb.checked = on; cb.disabled = !benOn; }
+          const tag = row.querySelector('[data-dg-ben-tag]');
+          if (tag) tag.textContent = on ? '🎁 나눔' : '그대로 보유';
+          const qn = row.querySelector('[data-dg-qty-n]');
+          if (qn) qn.textContent = `${n}/${total}매`;
+          row.querySelectorAll('[data-dg-qty]').forEach((b) => {
+            const delta = Number(b.dataset.dgQty) || 0;
+            b.disabled = !benOn || (delta < 0 ? n <= 0 : n >= total);
+          });
+        });
+        bodyEl.querySelectorAll('.dg-man').forEach((row) => {
+          const uid = row.dataset.dgMan;
+          const m = manuals.find((x) => x.uid === uid);
+          if (!m) return;
+          const on = !!(benOn && m.on);
+          row.classList.toggle('is-on', on);
+          const cb = row.querySelector('.dg-man-cb');
+          if (cb) { cb.checked = on; cb.disabled = !benOn; }
+          const qn = row.querySelector('[data-dg-man-qty-n]');
+          if (qn) qn.textContent = `${m.qty}매`;
+          row.querySelectorAll('[data-dg-man-qty]').forEach((b) => {
+            const delta = Number(b.dataset.dgManQty) || 0;
+            b.disabled = !benOn || (delta < 0 ? m.qty <= 1 : m.qty >= 20);
+          });
+        });
+        const n = totalSel();
+        if (benPill) benPill.textContent = `${n}매 · 이 회차`;
+        saveBtn.disabled = !(stampOn || n > 0);
+      };
+      if (stampCb) stampCb.addEventListener('change', () => { stampOn = !!stampCb.checked; paint(); });
+      if (benCb) benCb.addEventListener('change', () => {
+        benOn = !!benCb.checked;
+        if (benOn) {
+          /* 켜면 후보 전부 선택으로 시작한다 — 일부만 나눔은 매수별 수량/체크로 조절 */
+          cands.forEach((c, i) => { if (!sel[i]) sel[i] = c.copies.length; });
+          manuals.forEach((m) => { m.on = true; });
+        }
+        paint();
+      });
+      /* 후보 행: 체크박스·수량 스테퍼 — 시트를 다시 열 때 리스너가 쌓이지 않게 요소마다 직접 붙인다 */
+      bodyEl.querySelectorAll('.dg-ben').forEach((row) => {
+        const i = Number(row.dataset.dgBen) || 0;
+        const cb = row.querySelector('.dg-ben-cb');
+        if (cb) cb.addEventListener('change', () => {
+          const c = cands[i];
+          if (!c) return;
+          sel[i] = cb.checked ? c.copies.length : 0;
+          paint();
+        });
+        row.querySelectorAll('[data-dg-qty]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const c = cands[i];
+            if (!c) return;
+            benOn = true;
+            sel[i] = clamp((Number(sel[i]) || 0) + (Number(btn.dataset.dgQty) || 0), 0, c.copies.length);
+            paint();
+          });
+        });
+      });
+      /* 직접 입력 행: 행을 추가할 때마다 그 요소에만 리스너를 붙인다 */
+      const bindManualRow = (uid) => {
+        const row = manList ? manList.querySelector(`[data-dg-man="${uid}"]`) : null;
+        if (!row) return;
+        const cb = row.querySelector('.dg-man-cb');
+        if (cb) cb.addEventListener('change', () => {
+          const m = manuals.find((x) => x.uid === uid);
+          if (m) { m.on = !!cb.checked; paint(); }
+        });
+        row.querySelectorAll('[data-dg-man-qty]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = manuals.find((x) => x.uid === uid);
+            if (!m) return;
+            m.qty = clamp(m.qty + (Number(btn.dataset.dgManQty) || 0), 1, 20);
+            paint();
+          });
+        });
+        const nameEl = row.querySelector('.dg-man-name');
+        if (nameEl) nameEl.addEventListener('input', () => {
+          const m = manuals.find((x) => x.uid === uid);
+          if (m) m.name = String(nameEl.value || '').trim().slice(0, 40);
+        });
+        const del = row.querySelector('.dg-man-del');
+        if (del) del.addEventListener('click', () => {
+          const idx = manuals.findIndex((x) => x.uid === uid);
+          if (idx >= 0) manuals.splice(idx, 1);
+          row.remove();
+          paint();
+        });
+      };
+      const manAdd = $('#dgManualAdd', bodyEl);
+      if (manAdd) manAdd.addEventListener('click', () => {
+        /* 혜택 섹션을 꺼 둔 채 직접 입력을 추가하면, 직접 입력한 혜택만 선택되게 한다 */
+        if (!benOn) {
+          benOn = true;
+          cands.forEach((_c, i) => { sel[i] = 0; });
+          manuals.forEach((m) => { m.on = false; });
+          if (benCb) benCb.checked = true;
+        }
+        manSeq += 1;
+        const uid = `man${manSeq}`;
+        manuals.push({ uid, name: '', qty: 1, on: true });
+        benOn = true;
+        if (manList) {
+          manList.insertAdjacentHTML('beforeend', `<div class="gift-pick dg-man" data-dg-man="${uid}">
+              <input type="checkbox" class="gift-pick-cb dg-man-cb" data-dg-man-cb="${uid}" aria-label="직접 입력 혜택 나눔에 포함" checked>
+              <span class="gift-pick-main">
+                <input type="text" class="dg-man-name" data-dg-man-name="${uid}" maxlength="40" autocomplete="off" placeholder="혜택명 (예: 40% 할인권)">
+                <span class="dg-qty" role="group" aria-label="직접 입력 혜택 수량">
+                  <button type="button" class="ms-step" data-dg-man-qty="-1" data-dg-man-i="${uid}" aria-label="1매 빼기">−</button>
+                  <span class="dg-qty-n" data-dg-man-qty-n="${uid}">1매</span>
+                  <button type="button" class="ms-step" data-dg-man-qty="1" data-dg-man-i="${uid}" aria-label="1매 더하기">＋</button>
+                </span>
+              </span>
+              <button type="button" class="dg-man-del" data-dg-man-del="${uid}" aria-label="직접 입력 혜택 지우기">×</button>
+            </div>`);
+          bindManualRow(uid);
+          const inp = manList.querySelector(`[data-dg-man-name="${uid}"]`);
+          if (inp) inp.focus({ preventScroll: true });
+        }
+        paint();
+      });
+      paint();
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+      saveBtn.addEventListener('click', async () => {
+        const date = String(($('#dgDate', bodyEl) || {}).value || '').trim();
+        const to = String(($('#dgTo', bodyEl) || {}).value || '').trim().slice(0, 30);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('날짜를 골라 주세요.', '📅'); return; }
+        const benefits = [];
+        if (benOn) {
+          cands.forEach((c, i) => {
+            const n = clamp(Number(sel[i]) || 0, 0, c.copies.length);
+            if (n <= 0) return;
+            const picks = c.copies.slice(0, n);
+            const entry = { name: c.label, qty: n, kind: c.kind, key: c.kind === 'milestone' ? c.boardKey : c.key };
+            if (c.boardId) entry.boardId = c.boardId;
+            if (c.kind === 'milestone') entry.idxs = picks.map((x) => x.idx);
+            benefits.push(entry);
+          });
+          manuals.forEach((m) => {
+            const nm = String(m.name || '').trim();
+            if (!m.on || !nm) return;
+            benefits.push({ name: nm.slice(0, 40), qty: clamp(m.qty, 1, 20), kind: 'manual' });
+          });
+        }
+        if (!stampOn && !benefits.length) { toast('나눌 것을 하나 이상 골라 주세요.', '🎁'); return; }
+        if (benOn && benefits.some((b) => b.kind === 'manual' && !String(b.name || '').trim())) {
+          toast('직접 입력한 혜택 이름을 적어 주세요.', '✏️'); return;
+        }
+        saveBtn.disabled = true;
+        try {
+          await saveDirectGift(rec.id, { stamp: stampOn, benefits, to, date });
+          closeModal();
+          renderAll();
+          if (fromDetail) openDetail(rec.id);
+          const bits = [];
+          if (stampOn) bits.push('도장 1');
+          const qty = benefits.reduce((s, b) => s + (Number(b.qty) || 0), 0);
+          if (qty) bits.push(`혜택 ${qty}매`);
+          toast(`🎁 도장·혜택 바로 나눔을 기록했어요 — ${bits.join(' · ')}`, '🎁');
+        } catch (err) {
+          console.error(err);
+          toast('바로 나눔을 저장하지 못했어요.', '⚠️');
+          saveBtn.disabled = false;
+        }
+      });
+    },
+  });
+}
+
+/* 바로 나눔 저장 — stamp:true 회차는 자동 적립 제외, 도장판 혜택은 shared 전환 */
+async function saveDirectGift(recId, { stamp = false, benefits = [], to = '', date = '' } = {}) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return null;
+  const now = new Date().toISOString();
+  const giftId = `dg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const clean = [];
+  for (const b of (Array.isArray(benefits) ? benefits : [])) {
+    if (!b || typeof b !== 'object') continue;
+    const name = String(b.name || '').trim().slice(0, 40);
+    if (!name) continue;
+    const entry = { name, qty: Math.max(1, Math.min(20, Math.round(Number(b.qty) || 1))) };
+    if (b.kind) entry.kind = String(b.kind).slice(0, 20);
+    if (b.key) entry.key = String(b.key).slice(0, 80);
+    if (b.boardId) entry.boardId = String(b.boardId).slice(0, 60);
+    if (Array.isArray(b.idxs) && b.idxs.length) entry.idxs = b.idxs.map((n) => Math.round(Number(n) || 0));
+    clean.push(entry);
+  }
+  const dg = {
+    id: giftId, giftId, stamp: !!stamp, benefits: clean,
+    to: String(to || '').trim().slice(0, 30), date: normalIsoDate(date) || todayISO(), createdAt: now,
+  };
+  let sharedCount = 0;
+  for (const grp of clean.filter((b) => b.kind === 'milestone' && b.boardId && b.key && Array.isArray(b.idxs))) {
+    const board = state.stamps.find((b) => b.id === grp.boardId);
+    if (!board) continue;
+    const uses = benefitUsesOf(board);
+    const arr = uses[grp.key];
+    if (!arr) continue;
+    let changed = false;
+    for (const idx of grp.idxs) {
+      const it = arr[idx];
+      if (!it || (it.status !== 'got' && it.status !== 'pending')) continue;
+      arr[idx] = normalizeBenefitUseItem({
+        ...it, status: 'shared', giftId, sharedTo: dg.to, sharedDate: dg.date,
+        sharedFrom: it.status === 'pending' ? 'pending' : 'got', updatedAt: now,
+      });
+      sharedCount += 1;
+      changed = true;
+    }
+    if (changed) {
+      const nextBoard = { ...buildBoardWithBenefitUses(board, uses), updatedAt: now };
+      await db.put('stamps', nextBoard);
+      state.stamps = state.stamps.map((b) => (b.id === nextBoard.id ? nextBoard : b));
+    }
+  }
+  const nextRec = { ...rec, directGift: dg, updatedAt: now };
+  await db.put('records', nextRec);
+  stampPlanCache = null;
+  await loadAll();
+  return { dg, sharedCount };
+}
+
+/* 바로 나눔 되돌리기 — rec.directGift 해제 + 같은 giftId 혜택 복원 → 다시 자동 적립 후보로 */
+async function undoDirectGift(recId) {
+  const rec = state.records.find((r) => r.id === recId);
+  if (!rec) return { restored: 0, keptUsed: 0 };
+  const dg = recordDirectGiftOf(rec);
+  if (!dg) return { restored: 0, keptUsed: 0 };
+  const nowIso = new Date().toISOString();
+  let restored = 0;
+  let keptUsed = 0;
+  for (const b of state.stamps.slice()) {
+    const rb = restoreBenefitItemsOnBoard(b, { giftId: dg.giftId, now: nowIso });
+    restored += rb.restored;
+    keptUsed += rb.keptUsed;
+    if (rb.board) await db.put('stamps', { ...rb.board, updatedAt: nowIso });
+  }
+  const next = { ...rec };
+  delete next.directGift;
+  next.updatedAt = nowIso;
+  await db.put('records', next);
+  stampPlanCache = null;
+  await loadAll();
+  return { restored, keptUsed };
+}
+
+function confirmUndoDirectGift(recId, { fromDetail = false } = {}) {
+  confirmDialog({
+    title: '바로 나눔을 되돌릴까요?',
+    message: '이 회차의 <b>🎁 도장·혜택 바로 나눔</b> 기록을 해제해요.<br>도장은 다시 도장판 자동 적립 후보로 돌아오고, 바로 나눔으로 넘긴 혜택은 원래 상태로 되돌아가요.<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.',
+    confirmLabel: '되돌리기',
+    onConfirm: async () => {
+      try {
+        const res = await undoDirectGift(recId);
+        closeModal();
+        renderAll();
+        if (fromDetail) openDetail(recId);
+        let msg = '바로 나눔을 되돌렸어요.';
+        if (res.restored) msg += ` 혜택 ${res.restored}매를 되돌렸어요.`;
+        if (res.keptUsed) msg += ` 그사이 사용 완료로 바꾼 ${res.keptUsed}매는 그대로 두었어요.`;
+        toast(msg, '↩️');
+      } catch (err) {
+        console.error(err);
+        toast('바로 나눔을 되돌리지 못했어요.', '⚠️');
+      }
     },
   });
 }
@@ -9305,7 +10212,10 @@ function computeStampPlan() {
       || String(a.id).localeCompare(String(b.id)));
     const showId = showById(key) ? key : '';
     const titleHint = boards[0] ? (boards[0].showTitle || boards[0].title || '') : '';
-    const pool = bookedPastRecords(showId, titleHint);
+    /* v4 · 33차 — 🎁 도장·혜택 바로 나눔(stamp:true) 회차는 도장판 자동 적립 후보에서 제외한다.
+       이미 있던 도장판이든 나중에 새로 만드는 도장판이든 같은 기준(computeStampPlan)을 쓴다. */
+    const pool = bookedPastRecords(showId, titleHint)
+      .filter((r) => !(r && r.directGift && r.directGift.stamp === true));
     const slotMap = new Map();
     const unitsByBoard = new Map();
     const remaining = new Map();
@@ -9596,6 +10506,8 @@ function normalizeBenefitUseItem(raw) {
   const sharedTo = String(r.sharedTo || '').trim().slice(0, 40);
   const sharedDate = normalIsoDate(r.sharedDate);
   const sharedFrom = r.sharedFrom === 'pending' ? 'pending' : (r.sharedFrom === 'got' ? 'got' : '');
+  /* v4 · 33차 — 시차 교환에서 ‘아직 못 드림’: 아직 교환(traded)으로 확정하지 않고 tradeId 만 묶어 대기 */
+  const tradePending = !!r.tradePending && !!tradeId && st !== 'traded' && st !== 'used' && st !== 'shared';
   return {
     status: st,
     usedDate: st === 'used' ? normalIsoDate(r.usedDate) : '',
@@ -9604,6 +10516,7 @@ function normalizeBenefitUseItem(raw) {
     ...(noExpiry ? { noExpiry: true } : {}),
     ...(giftId ? { giftId } : {}),
     ...(tradeId ? { tradeId } : {}),
+    ...(tradePending ? { tradePending: true } : {}),
     ...(sharedTo ? { sharedTo } : {}),
     ...(sharedDate ? { sharedDate } : {}),
     ...(sharedFrom ? { sharedFrom } : {}),
@@ -9896,9 +10809,15 @@ function restoreBenefitItemsOnBoard(board, { giftId = '', tradeId = '', now = ''
       if (matchGift || matchTrade) {
         const prev = it.sharedFrom === 'pending' ? 'pending' : 'got';
         arr[i] = normalizeBenefitUseItem({
-          ...it, status: prev, giftId: '', tradeId: '', sharedTo: '', sharedDate: '', sharedFrom: '', updatedAt: stampNow,
+          ...it, status: prev, giftId: '', tradeId: '', tradePending: false, sharedTo: '', sharedDate: '', sharedFrom: '', updatedAt: stampNow,
         });
         restored += 1;
+        changed = true;
+      } else if (tid && it.tradeId === tid && it.tradePending) {
+        /* v4 · 33차 — 아직 못 드림(givePending)으로 대기 중이던 매수: 상태 그대로 두고 교환 연결만 끊는다 */
+        arr[i] = normalizeBenefitUseItem({
+          ...it, tradeId: '', tradePending: false, sharedTo: '', sharedDate: '', sharedFrom: '', updatedAt: stampNow,
+        });
         changed = true;
       } else if ((gid && it.giftId === gid && it.status === 'used') || (tid && it.tradeId === tid && it.status === 'used')) {
         keptUsed += 1;
@@ -11229,6 +12148,14 @@ function renderStampsPanel() {
   const slotsMap = plan.slotsByBoard;
   /* v3 · 91차 — 통째 교환(tradeId) 상태 맵 — 받는 쪽 교환 도장 칸 배지를 실시간으로 맞춘다 */
   const tradeCompletion = tradeOutCompletionMap();
+  /* v4 · 33차 — tradeId → 보낸(out) 기록(표기 통일용) · 진행 중 교환 띠/카드 */
+  const tradeOutRef = new Map();
+  for (const b of state.stamps) {
+    for (const ex of exchangeStampsOf(b)) {
+      if (ex.direction === 'out' && ex.tradeId && !tradeOutRef.has(ex.tradeId)) tradeOutRef.set(ex.tradeId, ex);
+    }
+  }
+  const pendingTradeUI = inProgressTradesHTML();
 
   const shows = new Set(boards.map((b) => boardShowKey(b) || b.showId || ''));
   let totalStamps = 0;
@@ -11372,16 +12299,19 @@ function renderStampsPanel() {
     const seenTradeIn = new Set();
     for (const ex of exList) {
       const exDateTxt = esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정');
-      const ratio = exchangeTradeRatioText(ex);
       if (ex.direction === 'out') {
-        exItems.push(`<button type="button" class="sb-ex-item out" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>${esc(exchangeOutTradeLabel(ex))}</b>${ratio ? ` <span class="sb-ex-ratio">${esc(ratio)}</span>` : ''}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
+        /* v4 · 33차 — 보낸 것 → 받은 것 표기로 통일(메모 포함) · 전달 대기 표시 */
+        exItems.push(`<button type="button" class="sb-ex-item out${ex.givePending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>${esc(exchangeOutTradeLabel(ex))}</b>${ex.givePending ? ' <span class="sb-ex-ratio">⏳ 전달 대기</span>' : ''}</button>`);
         continue;
       }
       if (ex.tradeId) {
         if (seenTradeIn.has(ex.tradeId)) continue;
         seenTradeIn.add(ex.tradeId);
         const cnt = exInList.filter((x) => x.tradeId === ex.tradeId).length;
-        exItems.push(`<button type="button" class="sb-ex-item trade" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" data-trade-id="${esc(ex.tradeId)}"><b>⇄ ${exDateTxt}${cnt > 1 ? ` ×${cnt}` : ''}</b>${ratio ? ` <span class="sb-ex-ratio">${esc(ratio)}</span>` : ''}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
+        const outRef = tradeOutRef.get(ex.tradeId) || null;
+        const arrow = outRef ? esc(exchangeTradeArrowText(outRef, { memo: false })) : `⇄ ${exDateTxt}${cnt > 1 ? ` ×${cnt}` : ''}`;
+        const pendTxt = ex.pending ? ' <span class="sb-ex-ratio">⏳ 수령 대기</span>' : (cnt > 1 ? ` <span class="sb-ex-ratio">×${cnt}</span>` : '');
+        exItems.push(`<button type="button" class="sb-ex-item trade${ex.pending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" data-trade-id="${esc(ex.tradeId)}"><b>${arrow}</b>${pendTxt}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
         continue;
       }
       exItems.push(`<button type="button" class="sb-ex-item" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"><b>⇄ ${exDateTxt}</b>${ex.note ? ` ${esc(ex.note)}` : ''}</button>`);
@@ -11453,8 +12383,14 @@ function renderStampsPanel() {
           ? '<span class="sb-done-badge" data-trade-done-badge title="교환 완료된 도장판">교환 완료</span>'
           : `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환중</button>`)
       : '';
+    /* v4 · 33차 — 요약 줄도 방향이 분명하게: `⇄ 수레바퀴 아래서에 넘김 · 1판 → 3개 · 12/27` */
+    const tradedOutEx = tradedOut ? exchangeStampsOf(board).find((x) => x.tradeId === tradedOut.tradeId && x.direction === 'out') : null;
+    const tradedGiveTxt = tradedOutEx && tradedOutEx.targetType === 'board' ? '1판' : `${tradedOut ? tradedOut.giveCount : 0}개`;
+    const td1 = fmtDateSlash(tradedOut && tradedOut.date);
+    const td2 = tradedOutEx && tradedOutEx.takeDate ? fmtDateSlash(tradedOutEx.takeDate) : '';
+    const tradedDateTxt = td1 ? (td2 && td2 !== td1 ? `${td1} → ${td2}` : td1) : '';
     const tradedLine = tradedOut
-      ? `<div class="sb-traded-line">⇄ ${esc(tradedOut.toShowTitle || '상대 도장판')}에 넘김 · 보냄 ${tradedOut.giveCount} ↔ 받음 ${tradedOut.takeCount}${tradedOut.date ? ` · ${esc(stampSlotDateLabel(tradedOut.date, ''))}` : ''}</div>`
+      ? `<div class="sb-traded-line">⇄ ${esc(tradedOut.toShowTitle || '상대 도장판')}에 넘김 · ${tradedGiveTxt} → ${tradedOut.takeCount}개${tradedDateTxt ? ` · ${esc(tradedDateTxt)}` : ''}</div>`
       : '';
     /* v4 · 27차 — 🎁 나눔 완료 배지 + 나눔 기록 줄(나눔 되돌리기) */
     const giftBadge = giftedOut
@@ -11519,7 +12455,7 @@ function renderStampsPanel() {
   if (stampFilterKey) {
     /* 104차 — 특정 공연 칩: 그 작품의 도장판만 + 적립 예정 안내 + `＋ 도장판 추가` 유지 */
     const g = groups.find((x) => x.key === stampFilterKey);
-    els.stampsList.innerHTML = `<div class="stamp-group" data-show-group="${esc(g.showId)}">
+    els.stampsList.innerHTML = `${pendingTradeUI.strip}${pendingTradeUI.cards}<div class="stamp-group" data-show-group="${esc(g.showId)}">
       <div class="sg-head">
         <div class="sg-title-row">
           <div class="sg-name">🎭 ${esc(g.showTitle || '작품')}<span class="sg-count">도장판 ${g.boards.length}장</span></div>
@@ -11534,7 +12470,7 @@ function renderStampsPanel() {
     /* 104차 — 전체: 작품 묶음 없이 최근 관람순으로 나열
        112차 — 같은 공연의 도장판들은 한 카드로 이어 붙이고, 묶음의 기준일은 그 공연 판들 중
        가장 최근 관람일이다(groups 는 위에서 이미 그 기준으로 정렬해 두었다). */
-    els.stampsList.innerHTML = groups.map((g) => buildShowCard(g)).join('');
+    els.stampsList.innerHTML = `${pendingTradeUI.strip}${pendingTradeUI.cards}${groups.map((g) => buildShowCard(g)).join('')}`;
   }
 }
 
@@ -11602,7 +12538,11 @@ function detailBoardBoxHTML(rec, showId) {
   }
   /* 191차 — 관극 카드의 도장판 적립 칸에서는 좌석별 적립 방식(적립/제외 · 적립 수 · 도장판 · 이어 적립)
      UI를 숨긴다. 진행 막대만 보여 주고, 좌석별 설정 데이터와 도장판 수정 모달의 기능은 그대로 둔다. */
-  return rows;
+  const dgOfRec = recordDirectGiftOf(rec);
+  const dgNote = dgOfRec && dgOfRec.stamp
+    ? '<p class="field-hint dg-board-note">🎁 도장·혜택 바로 나눔한 회차예요 — 이 회차 도장은 도장판 자동 적립에서 제외돼요.</p>'
+    : '';
+  return rows + dgNote;
 }
 
 /* ── 🔀 회차 배정 모달 — 도장판이 1장일 때도 열린다 ─────────────────── */
@@ -26883,6 +27823,76 @@ function bindPanelActions() {
         });
         return;
       }
+      /* v4 · 33차 — 시차 교환: 진행 중 교환 띠(스크롤) · 거래 카드 완료 버튼 · 삭제 */
+      const pendStrip = ev.target.closest('[data-pending-trades]');
+      if (pendStrip) {
+        const first = els.stampsList.querySelector('[data-trade-card]');
+        if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const tradeOpen = ev.target.closest('[data-trade-open]');
+      if (tradeOpen) { openTradeDetailSheet(tradeOpen.dataset.tradeOpen); return; }
+      const tradeTake = ev.target.closest('[data-trade-take]');
+      if (tradeTake) {
+        tradeTake.disabled = true;
+        try {
+          const n = await completeTradeTake(tradeTake.dataset.tradeTake);
+          renderAll();
+          if (n) toast('받았어요 ✓ — 받은 도장을 내 도장판에 반영했어요.', '⇄');
+        } catch (err) {
+          console.error(err);
+          toast('완료 상태를 저장하지 못했어요.', '⚠️');
+          tradeTake.disabled = false;
+        }
+        return;
+      }
+      const tradeGive = ev.target.closest('[data-trade-give]');
+      if (tradeGive) {
+        tradeGive.disabled = true;
+        try {
+          const n = await completeTradeGive(tradeGive.dataset.tradeGive);
+          renderAll();
+          if (n) toast('드렸어요 ✓ — 넘긴 도장·혜택·교환 표시를 반영했어요.', '⇄');
+        } catch (err) {
+          console.error(err);
+          toast('완료 상태를 저장하지 못했어요.', '⚠️');
+          tradeGive.disabled = false;
+        }
+        return;
+      }
+      const tradeDel = ev.target.closest('[data-trade-del]');
+      if (tradeDel) {
+        const tidDel = tradeDel.dataset.tradeDel || '';
+        const infoDel = exchangeTradeInfo(tidDel);
+        const refDel = (infoDel.outList[0] && infoDel.outList[0].ex) || (infoDel.inList[0] && infoDel.inList[0].ex);
+        if (!refDel) return;
+        const takeDel = refDel.takeCount != null ? refDel.takeCount : infoDel.inList.length;
+        const isBoardDel = !!(infoDel.outList[0] && infoDel.outList[0].ex.targetType === 'board');
+        const linkedTradedDel = tradeBenefitItems(tidDel).filter((x) => x.item.status === 'traded' && !x.item.tradePending).length;
+        confirmDialog({
+          title: '맞교환 거래를 전체 취소할까요?',
+          message: `보낸 쪽의 <b>${isBoardDel ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받는 쪽의 교환 도장 <b>${takeDel}개</b>(대기 중 포함)가 함께 지워져요.`
+            + (linkedTradedDel ? `<br>이 거래로 같이 넘긴 혜택 <b>${linkedTradedDel}매</b>도 보유로 되돌아가요.` : '')
+            + '<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 그대로 남아요.',
+          confirmLabel: '전체 삭제',
+          danger: true,
+          onConfirm: async () => {
+            try {
+              const res = await deleteExchangeTrade(tidDel);
+              closeModal();
+              renderAll();
+              let msg = '맞교환 거래를 전체 취소했어요.';
+              if (res && res.restored) msg += ` 넘긴 혜택 ${res.restored}매를 보유로 되돌렸어요.`;
+              if (res && res.keptUsed) msg += ` 그사이 사용 완료로 바뀐 ${res.keptUsed}매는 그대로 두었어요.`;
+              toast(msg, '🗑️');
+            } catch (err) {
+              console.error(err);
+              toast('맞교환 거래를 지우지 못했어요.', '⚠️');
+            }
+          },
+        });
+        return;
+      }
       const tradedBadge = ev.target.closest('[data-traded-badge]');
       if (tradedBadge) {
         const tb = state.stamps.find((b) => b.id === tradedBadge.dataset.tradedBadge);
@@ -27112,6 +28122,11 @@ function bindEvents() {
     }
     const card = ev.target.closest('.record-card[data-id]');
     if (!card) return;
+    /* v4 · 33차 — 관극 카드의 🎁 도장·혜택 바로 나눔 · 되돌리기 버튼 */
+    const dgBtn = ev.target.closest('[data-direct-gift]');
+    if (dgBtn) { ev.preventDefault(); ev.stopPropagation(); openDirectGiftSheet(dgBtn.dataset.directGift); return; }
+    const dgUndo = ev.target.closest('[data-direct-gift-undo]');
+    if (dgUndo) { ev.preventDefault(); ev.stopPropagation(); confirmUndoDirectGift(dgUndo.dataset.directGiftUndo); return; }
     openDetail(card.dataset.id);
   };
   els.dayList.addEventListener('click', onRecordClick);
@@ -27120,6 +28135,8 @@ function bindEvents() {
   const onRecordKey = (ev) => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     if (ev.target.closest('[data-fav-show]')) return;
+    /* v4 · 33차 — 카드 안 바로 나눔 버튼은 자체 키보드 동작(click)에 맡긴다 */
+    if (ev.target.closest('[data-direct-gift],[data-direct-gift-undo]')) return;
     const card = ev.target.closest('.record-card[data-id]');
     if (!card) return;
     ev.preventDefault();
@@ -27641,6 +28658,23 @@ window.YMB = {
   restoreBenefitItemsOnBoard,
   stampSessionDnLabel,
   stampSlotDateLabel,
+  /* v4 · 33차 — 🎁 도장·혜택 바로 나눔 · ⇄ 시차 교환 · 보낸 것 → 받은 것 표기 통일 (검증용 손잡이) */
+  recordDirectGiftOf,
+  directGiftBenefitCandidates,
+  directGiftBlockHTML,
+  directGiftBadgeText,
+  canDirectGiftRecord,
+  openDirectGiftSheet,
+  saveDirectGift,
+  undoDirectGift,
+  exchangeTradeArrowText,
+  exchangeTradeArrowParts,
+  tradePendingFlags,
+  tradePendingStatusLabel,
+  inProgressTrades,
+  tradePendingCardHTML,
+  completeTradeGive,
+  completeTradeTake,
   /* 194차 — 재관람 혜택 할인권 1매 단위 수령·사용·유효기간 (검증용 손잡이) */
   benefitUsesOf,
   benefitMsViews,

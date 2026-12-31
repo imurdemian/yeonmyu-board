@@ -7016,3 +7016,203 @@ img.is-pack-pending { display: none !important; }
   font-size: 10px; font-weight: 800; white-space: nowrap;
 }
 .gift-pick.is-on .gift-pick-tag { background: var(--share-soft); color: var(--share-ink); border-color: color-mix(in srgb, var(--share) 45%, transparent); }
+
+/* ══ v4 · 33차 — 🎁 도장·혜택 바로 나눔 · ⇄ 시차 교환 · 보낸 것 → 받은 것 표기 ══ */
+/* 관극 카드 안 바로 나눔 버튼 / 나눔 완료 배지 */
+.record-card.has-dg { flex-direction: column; gap: 8px; align-items: stretch; }
+.rc-row { display: flex; gap: 11px; align-items: flex-start; min-width: 0; }
+.record-card.is-dg-done { border-color: color-mix(in srgb, var(--share) 40%, var(--border)); }
+.dg-extra { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.dg-btn {
+  appearance: none; align-self: flex-start; font-family: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 11px; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--share) 55%, transparent);
+  background: var(--share-soft); color: var(--share-ink);
+  font-size: 12px; font-weight: 800; letter-spacing: -0.01em;
+}
+.dg-btn:active { transform: scale(0.97); }
+.dg-done-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.dg-done-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--share) 55%, transparent);
+  background: var(--share-soft); color: var(--share-ink);
+  font-size: 11.5px; font-weight: 800; letter-spacing: -0.01em;
+  line-height: 1.45; max-width: 100%; overflow-wrap: anywhere;
+}
+.dg-undo {
+  appearance: none; font-family: inherit; margin-left: auto; border: 0; background: transparent;
+  color: var(--text-sub); font-size: 11px; font-weight: 700;
+  text-decoration: underline; text-underline-offset: 2px; padding: 2px 2px; cursor: pointer;
+  white-space: nowrap;
+}
+.dg-note { margin: 0; font-size: 11px; font-weight: 700; color: var(--text-sub); line-height: 1.4; }
+.dg-note b { color: var(--share-ink); font-weight: 800; }
+.dg-board-note { color: var(--share-ink); font-weight: 700; }
+.dg-sub { margin: 0; font-size: 11.5px; font-weight: 650; color: var(--text-sub); line-height: 1.45; overflow-wrap: anywhere; }
+.dg-sub b { color: var(--text); font-weight: 800; }
+
+/* 바로 나눔 시트 */
+.dg-form { display: flex; flex-direction: column; gap: 8px; }
+.dg-sec-lbl { font-size: 11px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 0 2px; }
+.dg-sec-lbl span { font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
+.dg-form .gift-sec { padding: 8px 10px; gap: 5px; word-break: keep-all; }
+.dg-qty { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; }
+.dg-qty .ms-step { width: 26px; height: 26px; border-radius: 8px; }
+.dg-qty-n { min-width: 42px; text-align: center; font-size: 11px; font-weight: 800; color: var(--share-ink); font-variant-numeric: tabular-nums; }
+.dg-copy-n { font-size: 10px; font-weight: 800; color: var(--text-muted); }
+.dg-ben { align-items: flex-start; cursor: default; }
+.dg-ben .gift-pick-tag { margin-top: 1px; }
+.dg-manual {
+  appearance: none; font-family: inherit; cursor: pointer; align-self: flex-start;
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px dashed var(--border-strong); background: var(--surface); color: var(--text-sub);
+  font-size: 11px; font-weight: 800;
+}
+.dg-man { align-items: flex-start; cursor: default; }
+.dg-man-name {
+  width: 100%; height: 30px; padding: 4px 8px; font-family: inherit;
+  font-size: 12px; font-weight: 700; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+}
+.dg-man-del {
+  appearance: none; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-sub);
+  font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.dg-form .field > label { font-size: 11px; font-weight: 800; color: var(--text-sub); }
+.dg-form .field-row { gap: 8px; }
+.dg-form input[type="text"], .dg-form input[type="date"] { height: 38px; padding: 6px 10px; font-size: 13px; font-weight: 700; border-radius: 10px; }
+
+/* 도장판 탭 — 진행 중 교환 띠 · 거래 카드 */
+.tr-strip {
+  appearance: none; font-family: inherit; width: 100%; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 11px; border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--transfer) 50%, transparent);
+  background: var(--transfer-soft); color: var(--transfer);
+  font-size: 12px; font-weight: 800; letter-spacing: -0.01em; text-align: left;
+}
+.tr-strip .strip-sub { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--text-sub); }
+.tr-cards { display: flex; flex-direction: column; gap: 8px; }
+.trade-card {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--transfer) 34%, var(--border));
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 9px 10px 9px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+  position: relative; overflow: hidden;
+}
+.trade-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--transfer); opacity: 0.85;
+}
+.tc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 2px; }
+.tc-title {
+  appearance: none; background: none; border: 0; padding: 0; font-family: inherit; color: inherit; cursor: pointer;
+  font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 5px; min-width: 0; text-align: left;
+}
+.tc-title small { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.tc-status {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 9px; border-radius: 999px;
+  background: var(--transfer-soft); color: var(--transfer);
+  border: 1px solid color-mix(in srgb, var(--transfer) 48%, transparent);
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+.tc-arrow {
+  padding: 4px 8px; border-radius: 9px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text); font-size: 11.5px; font-weight: 800;
+  text-align: center; line-height: 1.45; overflow-wrap: anywhere;
+}
+.tc-arrow .arr { color: var(--transfer); font-weight: 900; }
+.tc-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.tc-date {
+  padding: 3px 8px 4px; border-radius: 9px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; flex-flow: row wrap; align-items: baseline; column-gap: 5px; row-gap: 1px; min-width: 0;
+}
+.tc-date .k { font-size: 9.5px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.01em; }
+.tc-date .v { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tc-date .st { font-size: 9.5px; font-weight: 800; margin-left: auto; white-space: nowrap; }
+.tc-date.is-done .st { color: var(--share-ink); }
+.tc-date.is-wait { border-color: color-mix(in srgb, var(--transfer) 45%, transparent); background: var(--transfer-soft); }
+.tc-date.is-wait .st { color: var(--transfer); }
+.tc-side {
+  border: 1px solid var(--border); border-radius: 11px;
+  padding: 5px 8px 5px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface);
+}
+.tc-side.is-given { border-color: color-mix(in srgb, var(--share) 32%, var(--border)); background: color-mix(in srgb, var(--share-soft) 45%, var(--surface)); }
+.tc-side.is-got { border-color: color-mix(in srgb, var(--transfer) 40%, var(--border)); background: color-mix(in srgb, var(--transfer-soft) 45%, var(--surface)); }
+.tc-side-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tc-side-lbl { font-size: 11px; font-weight: 800; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 4px; }
+.tc-side-lbl .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--share); }
+.tc-side.is-got .tc-side-lbl .dot { background: var(--transfer); }
+.tc-side-state { font-size: 9.5px; font-weight: 800; color: var(--text-sub); white-space: nowrap; }
+.tc-side.is-given .tc-side-state { color: var(--share-ink); }
+.tc-side.is-got .tc-side-state { color: var(--transfer); }
+.tc-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tc-item-ico { flex: 0 0 auto; font-size: 13px; line-height: 1; }
+.tc-item-main { min-width: 0; display: flex; flex-direction: column; gap: 0; flex: 1 1 auto; }
+.tc-item-main b { font-size: 12.5px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tc-item-main small { font-size: 10px; font-weight: 700; color: var(--text-sub); line-height: 1.35; }
+.tc-item-main small.tc-coupon { color: var(--text-sub); font-weight: 800; }
+.tc-item-main small.tc-coupon b { color: var(--text); font-weight: 800; }
+.tc-mini-btn {
+  appearance: none; font-family: inherit; cursor: pointer; flex: 0 0 auto; margin-left: auto;
+  padding: 4px 8px; border-radius: 999px;
+  border: 1.5px solid var(--transfer); background: var(--surface); color: var(--transfer);
+  font-size: 10.5px; font-weight: 800; white-space: nowrap; line-height: 1.2;
+}
+.tc-mini-btn.is-done {
+  border: 1px solid color-mix(in srgb, var(--share) 50%, transparent);
+  background: var(--share-soft); color: var(--share-ink); cursor: default;
+}
+.tc-hint { margin: 0; font-size: 10px; font-weight: 650; color: var(--text-sub); line-height: 1.42; padding: 0 1px; overflow-wrap: anywhere; word-break: keep-all; }
+.tc-hint b { color: var(--text); font-weight: 800; }
+.tc-actions { display: flex; gap: 6px; }
+.tc-actions .btn { padding: 7px 10px; font-size: 12.5px; border-radius: 11px; }
+.tc-actions .btn.danger-soft { flex: 0 0 106px; }
+.tc-actions .btn.primary { flex: 1 1 auto; }
+
+/* 시차 교환 등록 시트 — 날짜 분리 · 대기 체크 · 표기 안내 */
+.tw-form .field > label .lbl-ico { font-size: 11px; }
+.tw-form .tw-date-row { gap: 8px; }
+.tw-form .tw-date-row input[type="date"] { height: 36px; padding: 6px 8px; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 10px; }
+.tc-checks { display: flex; flex-direction: column; gap: 5px; }
+.tc-check {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 9px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  cursor: pointer;
+}
+.tc-check.is-on { border-color: color-mix(in srgb, var(--transfer) 48%, transparent); background: var(--transfer-soft); }
+.tc-cb { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--transfer); }
+.tc-check-main { min-width: 0; display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 5px; }
+.tc-check-main b { font-size: 11.5px; font-weight: 800; letter-spacing: -0.01em; }
+.tc-check-main small { font-size: 9.5px; font-weight: 700; color: var(--text-sub); line-height: 1.3; }
+.tc-check.is-on .tc-check-main b { color: var(--transfer); }
+.tc-note {
+  margin: 0; padding: 5px 9px; border-radius: 9px; word-break: keep-all;
+  border: 1px dashed color-mix(in srgb, var(--transfer) 45%, transparent);
+  background: var(--transfer-soft); color: var(--transfer);
+  font-size: 10.5px; font-weight: 800; line-height: 1.45; overflow-wrap: anywhere;
+}
+.tc-notation {
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 5px 9px 5px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.tc-notation-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; font-weight: 800; color: var(--text-sub); }
+.tc-notation-head .ord { font-size: 10px; font-weight: 800; color: var(--transfer); }
+.tc-notation-line { font-size: 10.5px; font-weight: 800; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+.tc-notation-line.is-ex { color: var(--text-sub); font-weight: 700; }
+.tc-notation-foot { font-size: 9.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.01em; }
+.sb-ex-item.pending { border-style: dotted; }
+.tw-pend-box { border-style: dashed; border-color: color-mix(in srgb, var(--transfer) 45%, transparent); background: color-mix(in srgb, var(--transfer-soft) 55%, var(--surface)); }
+.tw-pend-box .tw-done-pill { border-color: color-mix(in srgb, var(--transfer) 50%, transparent); color: var(--transfer); border-style: solid; background: var(--surface); }
+.tw-pend-btns { display: flex; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; }
