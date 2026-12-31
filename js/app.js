@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v35';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v36';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -522,6 +522,7 @@ const els = {
   overlay: $('#overlay'),
   modal: $('#modal'),
   modalTitle: $('#modalTitle'),
+  modalSub: $('#modalSub'),
   modalBody: $('#modalBody'),
   modalFoot: $('#modalFoot'),
   ocrOverlay: $('#ocrOverlay'),
@@ -685,13 +686,16 @@ function watchVisualViewport() {
   document.addEventListener('focusout', () => { setTimeout(queueVisualViewportSync, 150); });
 }
 
-function openModal({ title, body, foot = '', onMount = null, wide = false, autoFocus = null }) {
+function openModal({ title, titleHtml = '', titleClass = '', sub = '', body, foot = '', onMount = null, wide = false, autoFocus = null }) {
   /* 102차 — 모달을 덮어쓰기 전에 앞 모달이 붙인 리스너를 정리한다.
      (관극 카드 → `🎫 예매 완료로 전환`처럼 다른 모달 위에 바로 열면 #modalBody 클릭·변경
       리스너가 쌓여, 도장판 `＋ 적립 추가`·`새 도장판 발급`을 한 번 눌러도 여러 번 실행되던 버그) */
   if (typeof modalCleanup === 'function') { modalCleanup(); modalCleanup = null; }
   lastFocused = document.activeElement;
-  els.modalTitle.textContent = title;
+  if (titleHtml) els.modalTitle.innerHTML = titleHtml;
+  else els.modalTitle.textContent = title;
+  els.modalTitle.className = titleClass || '';
+  if (els.modalSub) { els.modalSub.textContent = sub || ''; els.modalSub.hidden = !sub; }
   els.modalBody.innerHTML = body;
   els.modalBody.scrollTop = 0;
   els.modalFoot.innerHTML = foot;
@@ -7656,7 +7660,10 @@ async function blobForOcr(blob) {
   return compressImageFile(src, OCR_UPLOAD_OPTS);
 }
 
-async function ocrSpaceParse(blob, key) {
+/* v4 · 36차 — table=false 는 도장판·재관람 카드용. isTable=true 는 3열 표를
+   `3회 적립 시\t5회 적립 시\t7회 적립 시` / `폴라로이드 1매` / `40% 할인권 2매\t미니 실황 OST` 처럼
+   열 위치가 사라진 줄로 돌려줘서 회차와 혜택을 짝지을 수 없다. */
+async function ocrSpaceParse(blob, key, { table = true } = {}) {
   const upload = await blobForOcr(blob);
   if (!upload) throw new Error('내역서 사진을 열지 못했어요.');
   const body = new FormData();
@@ -7668,7 +7675,8 @@ async function ocrSpaceParse(blob, key) {
   body.append('OCREngine', '2');
   /* isTable: 라벨과 값을 한 줄씩 짝지어 돌려준다 — 예매자명·공연장·좌석처럼
      라벨과 값이 위아래로 갈라지던 내역서가 이 값으로 크게 좋아졌다(2026-12-14 검증). */
-  body.append('isTable', 'true');
+  if (table) body.append('isTable', 'true');
+  else body.append('isTable', 'false');
   body.append('file', upload, 'receipt.jpg');
 
   const controller = new AbortController();
@@ -8214,7 +8222,7 @@ function slotFilled(slot) {
   return !!(slot && (slot.rec || slot.exchange));
 }
 
-/* ⇄ 교환 도장 추가·수정 모달 — 방향(받음/보냄) + 날짜 + 회차 구분(없음/D/N/MD) + 교환 메모 */
+/* v4 · 36차 — `＋ 단발 도장 기록` 시트(굿즈·기타 교환 도장) — 방향(받음/보냄) + 날짜 + 회차 구분(없음/D/N/MD) + 교환 메모 */
 function openExchangeSheet(boardId, exId = '') {
   const board = state.stamps.find((b) => b.id === boardId);
   if (!board) return;
@@ -8227,18 +8235,34 @@ function openExchangeSheet(boardId, exId = '') {
   let dirVal = cur ? cur.direction : 'in';
   const label = boardDisplayLabels(stampBoardsForShow(board.showId, board.showTitle || '')).get(board.id) || board.title || '도장판';
   const dateLbl = () => (dirVal === 'out' ? '도장 보낸 날짜' : '도장 받은 날짜');
+  const dirHintHTML = (dir) => (dir === 'out'
+    ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 12/27N 도장과 교환`처럼 목록에만 남아요.'
+    : '받은 도장은 빈 칸에 <b>\'교환\' 도장</b>으로 채워져요.');
+  const sheetTitle = cur ? '단발 도장 기록 수정' : '단발 도장 기록';
+  /* v4 · 36차 — `⇄ 교환 도장 추가` → `＋ 단발 도장 기록` : 굿즈·기타 꼬리표 · 부제 · ‘? 언제 쓰나요?’ 안내 박스
+     · 방향 칩을 단방향 화살표(`← 받음` / `→ 보냄`)로 · 입력 칸과 저장 구조(board.exchangeStamps)는 그대로 */
   openModal({
-    title: cur ? '⇄ 교환 도장 수정' : '⇄ 교환 도장 추가',
+    title: sheetTitle,
+    titleClass: 'ss-title',
+    titleHtml: `<span class="ss-plus" aria-hidden="true">＋</span> ${sheetTitle} <span class="ss-pill">굿즈·기타</span>`,
+    sub: `${label}에 도장 1개만 따로 기록해요`,
     body: `
-      <p class="set-note"><b>${esc(label)}</b>에 <b>교환</b> 도장으로 따로 쌓아요. 실제 관극 기록·결제 금액·지출 통계·좌석표에는 들어가지 않아요.</p>
-      <div class="form ex-form">
+      ${cur ? '' : `<div class="ss-guide" role="note">
+        <div class="ss-guide-title"><span class="ss-guide-q" aria-hidden="true">?</span>언제 쓰나요?</div>
+        <ul class="ss-guide-list">
+          <li><b>도장 ↔ 폴라·엽서·굿즈</b>처럼 상대 도장판 없이 <b>1개만</b> 따로 기록할 때</li>
+          <li>다른 도장판과 <b>도장 N↔M개</b> 또는 <b>판 통째</b>로 주고받을 땐 옆의 <span class="ss-inline-btn">판↔도장 교환</span>을 이용해 주세요.</li>
+        </ul>
+        <p class="ss-guide-note">실제 관극 기록 · 결제 금액 · 지출 통계 · 좌석표에는 들어가지 않아요.</p>
+      </div>`}
+      <div class="form ex-form ss-form">
         <div class="field">
           <label>방향</label>
-          <div class="ex-slot-chips" role="group" aria-label="교환 방향">
-            <button type="button" class="ex-chip${dirVal === 'in' ? ' is-on' : ''}" data-ex-dir="in" aria-pressed="${dirVal === 'in' ? 'true' : 'false'}">⇄ 받음</button>
-            <button type="button" class="ex-chip${dirVal === 'out' ? ' is-on' : ''}" data-ex-dir="out" aria-pressed="${dirVal === 'out' ? 'true' : 'false'}">⇄ 보냄</button>
+          <div class="ss-dir-chips" role="group" aria-label="단발 도장 방향">
+            <button type="button" class="ss-dir-chip${dirVal === 'in' ? ' is-on' : ''}" data-ex-dir="in" aria-pressed="${dirVal === 'in' ? 'true' : 'false'}"><span class="arr" aria-hidden="true">←</span>받음</button>
+            <button type="button" class="ss-dir-chip${dirVal === 'out' ? ' is-on' : ''}" data-ex-dir="out" aria-pressed="${dirVal === 'out' ? 'true' : 'false'}"><span class="arr" aria-hidden="true">→</span>보냄</button>
           </div>
-          <p class="field-hint" id="exDirHint">${dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 12/27N 도장과 교환`처럼 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.'}</p>
+          <p class="field-hint" id="exDirHint">${dirHintHTML(dirVal)}</p>
         </div>
         <div class="field">
           <label for="exDate" id="exDateLbl">${dateLbl()}</label>
@@ -8252,7 +8276,7 @@ function openExchangeSheet(boardId, exId = '') {
         </div>
         <div class="field">
           <label for="exNote">교환 메모</label>
-          <input type="text" id="exNote" maxlength="80" value="${esc(cur ? cur.note : '')}" placeholder="예: 12/12 N 도장과 교환 · 윌삼 엽서와 교환">
+          <input type="text" id="exNote" maxlength="80" value="${esc(cur ? cur.note : '')}" placeholder="예: 월삼 엽서와 교환 · 지인에게 양도">
         </div>
       </div>`,
     foot: `${cur ? '<button type="button" class="btn danger-soft" data-act="exdel">삭제</button>' : ''}
@@ -8280,7 +8304,7 @@ function openExchangeSheet(boardId, exId = '') {
           const lbl = $('#exDateLbl', bodyEl);
           if (lbl) lbl.textContent = dateLbl();
           const hint = $('#exDirHint', bodyEl);
-          if (hint) hint.textContent = dirVal === 'out' ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 12/27N 도장과 교환`처럼 목록에만 남아요.' : '받은 도장은 빈 칸에 `교환` 도장으로 채워져요.';
+          if (hint) hint.innerHTML = dirHintHTML(dirVal);
         });
       });
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
@@ -12507,8 +12531,8 @@ function renderStampsPanel() {
       ${/* v3 · 41차 — 도장판 카드 안의 `📌 재관람 공지` 박스는 작품 헤더의 `재관람 혜택` 팝업과 중복이라 도장판 카드에서는 그리지 않는다.
            (board.noticeId · boardNoticeView · openRevisitBenefitSheet · 혜택 자동 추출 로직은 그대로 유지) */ ''}
       <div class="sb-actions">
-        <button type="button" class="btn soft sm" data-ex-add="${esc(board.id)}">＋ 교환 도장</button>
-        <button type="button" class="btn soft sm" data-ex-trade="${esc(board.id)}">⇄ 판↔도장 교환</button>
+        <button type="button" class="btn soft sm is-ex-single" data-ex-add="${esc(board.id)}">＋ 단발 도장 기록</button>
+        <button type="button" class="btn soft sm" data-ex-trade="${esc(board.id)}">판↔도장 교환</button>
         <button type="button" class="btn ghost sm" data-board-copy="${esc(board.id)}">📋 복사</button>
         <button type="button" class="btn ghost sm" data-board-edit="${esc(board.id)}">수정</button>
         <button type="button" class="btn soft sm" data-gift-add="${esc(board.id)}">🎁 나눔</button>
@@ -12751,6 +12775,53 @@ function isDiscountBenefitLabel(label) {
   return /(할인|쿠폰|티켓|예매|관람권)/.test(s);
 }
 
+/* v4 · 36차 — OCR 글에서 ‘회차 머리줄만 있는 줄들 + 뒤따르는 혜택 줄’ 표를 열 순서로 짝지어
+   `3회 40% 할인권 2매` 같은 조각으로 만든다.
+   예) 도장판 재관람 카드 이미지를 OCR.space(engine 2 · kor · isTable=false)로 읽은 실제 글:
+     3회 적립 시 / 5회 적립 시 / 7회 적립 시 / 40% 할인권 2매 / 폴라로이드 1매 / (캐스트 지정) / 미니 실황 OST
+   · 탭(\t)으로 열이 섞인 표 변환(isTable=true) 글은 열 위치를 알 수 없어 건너뛴다
+     (순서만으로 짝지으면 3회↔폴라로이드처럼 엉뚱하게 붙어 해가 크다). */
+function columnMilestonePieces(raw) {
+  const src = String(raw || '').replace(/\r/g, '\n');
+  if (!src.trim() || src.includes('\t')) return [];
+  const HEAD = /^([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째|번)\s*(?:(?:유료\s*)?(?:적립|관람|도장|달성|완료)\s*)?(?:시|후|하면|완료\s*시|이상|마다|에)?\s*$/;
+  /* 혜택 이름처럼 보이는가 — 숫자 수량이나 혜택 낱말이 있어야 새 혜택 줄로 본다 */
+  const BENEFIT_HINT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%|원|\d\s*(?:매|장|개|권|명))/i;
+  const lines = src.split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (!HEAD.test(lines[i])) { i++; continue; }
+    const heads = [];
+    let j = i;
+    while (j < lines.length) {
+      const m = lines[j].match(HEAD);
+      if (!m) break;
+      heads.push(Number(m[1]));
+      j++;
+    }
+    if (heads.length < 2 || new Set(heads).size !== heads.length) { i = Math.max(j, i + 1); continue; }
+    const got = [];
+    let k = j;
+    while (k < lines.length && got.length < heads.length) {
+      const line = lines[k];
+      if (/^[•※*·\-–—]/.test(line) || line.length > 40) break;
+      if (HEAD.test(line)) break;
+      /* '(' 로 시작하거나 혜택 낱말이 없는 줄은 앞 혜택의 이어짐(예: '(캐스트 지정)') */
+      if (got.length && (/^[(\[]/.test(line) || !BENEFIT_HINT.test(line))) { got[got.length - 1] = `${got[got.length - 1]}${/^[(\[]/.test(line) ? '' : ' '}${line}`; k++; continue; }
+      got.push(line);
+      k++;
+    }
+    if (got.length === heads.length) {
+      heads.forEach((at, idx) => out.push(`${at}회 ${got[idx]}`));
+      i = k;
+      continue;
+    }
+    i = j;
+  }
+  return out;
+}
+
 /* ── 193차 — 재관람 공지 글에서 도장판 칸 수·혜택 구간 추출 ────────────
    새 도장판에서 작품을 고르면 대표 재관람 공지의 글(제목·요약)에서 바로 혜택을
    채우는 1차 파서이자, OCR 서버·키가 없거나 이미지 판독이 실패했을 때의 폴백.
@@ -12787,6 +12858,8 @@ function stampReadingFromNoticeText(raw, opts = {}) {
       pieces.push(seg.slice(digitAt, end).trim());
     });
   }
+  /* v4 · 36차 — 회차 머리줄 + 혜택 줄로 나뉜 OCR 표 글도 조각으로 더한다 */
+  for (const cp of columnMilestonePieces(src)) pieces.push(cp);
   const found = [];
   for (const piece of pieces) {
     /* 199차 — "1회 관람 가능" 같은 이용 안내 문구는 혜택 구간이 아니다 */
@@ -13236,12 +13309,19 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         }
         return { rshow, notices, picked };
       }
+      /* v4 · 36차 — 직접 올린 도장판 이미지가 없어도 이 작품·공지에 재관람 카드 이미지가 있으면
+         그 이미지로 칸 수·혜택을 다시 읽을 수 있다(자동 채움으로 만든 도장판은 board.image 가 없음). */
+      function noticeBoardImageSrc() {
+        const { picked } = pickedNoticeNow();
+        return picked ? (noticeImageList(picked)[0] || '') : '';
+      }
       function paintBoardImageTile() {
         const tile = $('.poster-pick', bodyEl);
         const clearBtn = $('#btnBoardImgClear', bodyEl);
+        const canOcr = !!(draft.image || noticeBoardImageSrc());
         if (clearBtn) clearBtn.hidden = !draft.image;
-        if (sbBtn) sbBtn.hidden = !draft.image;
-        if (sbLocalBtn) sbLocalBtn.hidden = !(draft.image && hasLocalOcrKey);
+        if (sbBtn) sbBtn.hidden = !canOcr;
+        if (sbLocalBtn) sbLocalBtn.hidden = !(canOcr && hasLocalOcrKey);
         if (!tile) return;
         tile.setAttribute('aria-label', `도장판 이미지 ${draft.image ? '바꾸기' : '등록'}`);
         if (draft.image) {
@@ -13381,14 +13461,17 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         /* 도장 칸 수 */
         const slotsEl = $('#bSlots', bodyEl);
         const readSlots = Number(data && data.slots);
+        let slotsApplied = 0;
         if (slotsEl && readSlots >= 1) {
           if (force || !touched.slots) {
-            slotsEl.value = clamp(readSlots, 1, 30);
+            slotsApplied = clamp(readSlots, 1, 30);
+            slotsEl.value = slotsApplied;
             lastSlotsValue = String(slotsEl.value);
-            filled.push(`도장 칸 ${clamp(readSlots, 1, 30)}칸`);
+            filled.push(`도장 칸 ${slotsApplied}칸`);
           } else kept.push('도장 칸 수');
         }
         /* 혜택 구간 — v3 · 5차: 수량 꼬리표 분리 + 공지에서 읽은 유효기간 반영 */
+        let msReplaced = false;
         if (Array.isArray(data && data.milestones) && data.milestones.length) {
           const rows = splitMilestoneList(data.milestones
             .map((m) => normalizeScannedMilestone(m))
@@ -13403,8 +13486,24 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
               slotsPlaceholder = false;
               redrawMs();
               paintSlotsTrimNote();
+              msReplaced = true;
               filled.push(`혜택 ${rows.length}구간`);
             } else kept.push('혜택 구간');
+          }
+        }
+        /* v4 · 36차 — 판독으로 칸 수를 늘렸을 때, 이 화면에서 잠시 빼 둔 구간(trimmedBySlots) 중
+           새 칸 수 안으로 들어오는 구간은 되살린다(예: 7칸 → 3칸으로 줄여 5회·7회를 빼 둔 뒤 다시 7칸으로). */
+        if (slotsApplied && !msReplaced && trimmedBySlots.length) {
+          const back = trimmedBySlots.filter((m) => m && (Number(m.at) || 0) <= slotsApplied);
+          if (back.length) {
+            trimmedBySlots = trimmedBySlots.filter((m) => !back.includes(m));
+            const have = new Set(draft.milestones.map((m) => Math.round(Number(m.at) || 0)));
+            const add = back.filter((m) => !have.has(Math.round(Number(m.at) || 0)));
+            if (add.length) {
+              draft.milestones = [...draft.milestones, ...add].sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+              redrawMs();
+            }
+            paintSlotsTrimNote();
           }
         }
         return { filled, kept };
@@ -13444,8 +13543,15 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
 
       const runStampOcr = async ({ force = false, directOcr = false } = {}) => {
         if (sbBusy) return;
-        const blob = draft.image;
+        /* v4 · 36차 — 도장판 이미지가 없으면 재관람 공지 이미지(pack:// → Blob 포함)로 읽는다 */
+        let blob = draft.image;
+        let usingNoticeImage = false;
+        if (!blob) {
+          const src = noticeBoardImageSrc();
+          if (src) { blob = await fetchNoticeImageBlob(src); usingNoticeImage = !!blob; }
+        }
         if (!blob) { setAiStatus(sbStatus, 'fail', '먼저 도장판 이미지를 등록해 주세요. 이미지 칸을 누르면 고를 수 있어요.'); return; }
+        const imgWord = usingNoticeImage ? '재관람 공지 이미지' : '도장판 이미지';
         sbBusy = true;
         if (sbBtn) sbBtn.disabled = true;
         if (sbLocalBtn) sbLocalBtn.disabled = true;
@@ -13469,7 +13575,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           const worker = workerUrlNow();
           let relayFailed = false;
           if (worker && !directOcr) {
-            setAiStatus(sbStatus, 'loading', '⏳ 도장판 이미지에서 칸 수·혜택을 읽는 중… (보통 10~30초, 최대 30초)');
+            setAiStatus(sbStatus, 'loading', `⏳ ${imgWord}에서 칸 수·혜택을 읽는 중… (보통 10~30초, 최대 30초)`);
             let data = null;
             try {
               const imageBase64 = await blobDataUrl(blob);
@@ -13513,9 +13619,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           else if (directOcr) viaNote = '기기 OCR 키로 바로 읽었어요';
           setAiStatus(sbStatus, 'loading', relayFailed
             ? '⏳ 중계 서버 응답이 지연돼 기기 OCR 키로 읽는 중…'
-            : (directOcr && worker ? '⏳ OCR 키로 도장판 이미지의 글자를 바로 읽는 중…' : '⏳ OCR로 도장판 이미지의 글자를 읽는 중…'));
+            : (directOcr && worker ? `⏳ OCR 키로 ${imgWord}의 글자를 바로 읽는 중…` : `⏳ OCR로 ${imgWord}의 글자를 읽는 중…`));
           try {
-            const raw = await ocrSpaceParse(blob, key);
+            const raw = await ocrSpaceParse(blob, key, { table: false });
             /* v3 · 5차 — 공지문 파서가 더 많은 혜택·유효기간을 읽으면 그것을 쓰고, 아니면 간단 파서로 */
             const noticeReading = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(board && board.createdAt) });
             const reading = (noticeReading.slots || noticeReading.milestones.length) ? noticeReading : stampFromText(raw);
@@ -13709,7 +13815,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                   const keyNow = ocrKey || await ocrKeyNow().catch(() => '');
                   if (keyNow) {
                     try {
-                      const raw = await ocrSpaceParse(blob, keyNow);
+                      const raw = await ocrSpaceParse(blob, keyNow, { table: false });
                       const parsed = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) });
                       if (parsed.slots || parsed.milestones.length) { out = parsed; via = relayFailed ? 'ocr-fallback' : 'ocr'; }
                     } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
