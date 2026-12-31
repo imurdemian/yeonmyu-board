@@ -2,6 +2,7 @@
    연뮤 정산판 v4 — Service Worker (앱 셸 오프라인 캐시)
    정적 파일만 캐시한다. OCR 같은 외부 API 요청은 건드리지 않는다.
 
+   v4 · 32차 수정 — ⚡ 도장판·공지 이미지 판독 UX 개선(프론트 전용 · Worker 0 · D1 0): ① 사용자가 올린 도장판·공지 이미지의 중계 서버(Gemini) 판독 타임아웃 150초 → 30초(`OCR_RELAY_TIMEOUT`) — 도장판 만들기 자동/수동 판독(`runStampOcr`)·재관람 공지 자동 채움(`runAutoNoticeFill`)·공지 이미지(`readNoticeImage`)·공지 자동 찾기 캡처(`runDirect`) ② 타임아웃·502/503/429·네트워크 오류 시 기기에 저장된 OCR.space 키가 있으면 `ocrSpaceParse` 로 자동 폴백(`isRelayRecoverableError` · 키 없으면 친절 안내 + 공지 글 값으로 정상 종료) — 상태 문구에 `중계 서버 응답이 지연돼 기기 OCR 키로 읽었어요` 출처 표시 ③ OCR 키 등록 기기에 `⚡ OCR 키로 바로 읽기` 보조 버튼(도장판 이미지 칸 · 공지 이미지 가져오기 · 공지 자동 찾기 2번) — 중계 서버 건너뛰고 바로 OCR.space ④ v4 · 30차 `autoNoticeInflight` Map(key → Promise) 경쟁 조건 방지 유지 ⑤ 버전 — index.html 푸터 `v4 · 32차 수정` + `?v=ymv4-v32` 2곳 · js/app.js settle-png import `?v=ymv4-v32` · guide.html 푸터 `v4 · 32차 수정` · sw.js `CACHE_VERSION 'ymv4-v32'` · catalog/*·assets/*·worker/* 무변경 · sw ymv4-v32
    v4 · 31차 수정 — 🎭 2026-12-31 23시 대행 공계 정기 확인(12/31 19:09:58 KST 이후 · 59계정 + @_Timeticket 확인 · xsearch 2패스): 신규 이벤트 9건·캐스팅 2회차 수정·〈마하고니_REPEAT〉 캐스팅 공개 — 〈로미오와 줄리엣〉 캐스팅 변경(ev-rnj-cast1231 · 1/1 18:30 영주 김법래→최수형 · 1/7 19:30 벤볼리오 유슬기→김승훈) · 〈리플리〉 매진 기념 감사 타임세일 50%(ev-rep-majin-sale) · 타임티켓 비지정석(ev-rep-timeticket) · 〈하트셉수트〉 새해맞이 특별 할인 R 3만·S 2만(ev-hs-ny-sale) · 오와케이크 대학로점 POP-UP(ev-hs-popup) · 〈투셰〉 관객과의 대화(ev-touche-gv) · 폴라로이드 증정(ev-touche-polaroid · IG 순환 75~95) · 〈얼음나무 숲〉·〈노인의 꿈 시즌2〉 타임티켓 비지정석 특가(ev-ice-timeticket·ev-olddream-timeticket) · IG 순환 offset 75~95 완주 → 커서 0 / 96 · sw ymv4-v31
    v4 · 30차 수정 — 🔄 도장판 이미지 자동 채움(중계 서버 OCR)이 결과를 잃던 경쟁 조건 수정(전 작품 공통 · 프론트 전용 · Worker 0 · D1 0): ① `js/app.js` `openBoardSheet` `runAutoNoticeFill` — 진행 중 표시를 `Set` → `Map(key → Promise)` 로 바꿔 같은 작품·공지의 이미지 판독이 진행 중일 때 함수가 다시 불려도(작품명 입력 직후 자동 채움 → 자동완성에서 작품을 고른 직후 자동 채움 · debounce 260ms 안에 두 번 호출되는 정상 흐름) 새 호출이 같은 Promise 를 함께 기다려 반영한다. 전에는 두 번째 호출이 `진행 중`을 이유로 돌아가고 첫 번째 호출은 `seq !== autoNoticeSeq` 로 결과를 버려, 이미지 OCR 결과가 폐기되고 `⏳ 재관람 공지 이미지에서 혜택 구간을 읽고 있어요…` 안내가 끝나지 않았다(〈윌삼〉 등 전 작품 · 〈윌삼〉 공지 이미지 실측: 응답 ok·7칸·3구간 도착 후에도 미반영) ② 판독 실패·시간 초과(502 vision) 시에도 공지 글에서 뽑은 값(7칸·3구간)으로 안내가 끝나도록 폴백 정리 ③ 버전 — index.html 푸터 `v4 · 30차 수정` + `?v=ymv4-v30` 2곳 · js/app.js settle-png import `?v=ymv4-v30` · guide.html 푸터 `v4 · 30차 수정` · sw.js `CACHE_VERSION 'ymv4-v30'` · catalog/*·assets/*·worker/* 무변경 · sw ymv4-v30
    v4 · 29차 수정 — 🎭 2026-12-31 19시 공계 정기 확인(12/31 16:13:34 KST 이후 · 59계정 확인 · xsearch 2패스): 신규 이벤트 3건 — 〈도둑맞은 책〉 신년 타임세일 VIP석 4만원·R석 50% 12/31 17:00~1/3(ev-book-nytimesale · 적용 12/31~1/7, 1/3 18:00 제외) · 〈돌아온다〉 신년 기념 타임세일 전석 40% 12/31 18:00~1/3(ev-dol-nytimesale · 적용 1/1~1/17) · 〈하트비트: 심폐소생일지〉 7회 관람 혜택 대본집 수령 안내 12/31~1/10(ev-hb-rewatch7-script · 1/4·1/7 제외 · claimable) · sw ymv4-v29
@@ -111,7 +112,7 @@
    앱을 수정해 배포할 때는 CACHE_VERSION 을 올린다.
    ========================================================================= */
 
-const CACHE_VERSION = 'ymv4-v31';
+const CACHE_VERSION = 'ymv4-v32';
 const CORE_ASSETS = [
   './',
   './index.html',

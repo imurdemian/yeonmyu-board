@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v31';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v32';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -7618,6 +7618,20 @@ function ocrErrorMessage(err) {
 const OCR_IMAGE_LIMIT = 950 * 1024;
 const OCR_UPLOAD_OPTS = { maxW: 2400, quality: 0.9, maxBytes: OCR_IMAGE_LIMIT, minWidth: 1000, minQuality: 0.5 };
 
+/* v4 · 32차 — 사용자가 올린 도장판·공지 이미지의 중계 서버 판독은 오래 붙잡지 않는다.
+   30초 안에 응답이 없거나 502/503/429·네트워크 오류면 기기에 저장된 OCR.space 키가 있을 때
+   바로 ocrSpaceParse 로 이어 읽고(폴백), 키가 없으면 친절한 안내만 남기고 정상 종료한다.
+   기본 경로는 그대로 중계 서버(Gemini) — 품질·키 무등록 편의성을 유지한다. */
+const OCR_RELAY_TIMEOUT = 30000;
+const OCR_FALLBACK_NOTE = '중계 서버 응답이 지연돼 기기 OCR 키로 읽었어요';
+function isRelayRecoverableError(err) {
+  if (!err) return false;
+  const st = Number(err.status) || 0;
+  if (st === 408 || st === 429 || st === 500 || st === 502 || st === 503 || st === 504) return true;
+  const msg = String(err.message || err || '');
+  return /너무 늦|abort|timeout|시간\s*초과|닿지 못|응답을 읽지 못|network|failed to fetch|load failed/i.test(msg);
+}
+
 /* OCR에 보낼 이미지: 원본이 한도 안이면 원본 그대로(가장 잘 읽힌다),
    넘치면 원본에서 다시 줄인다 — 이미 줄인 사진을 또 줄이지 않는다. */
 async function blobForOcr(blob) {
@@ -11891,6 +11905,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
               <p class="field-hint" style="margin:0">공식 도장판·혜택 안내 이미지를 올려 두면 카드에서 크게 볼 수 있어요.</p>
               <div class="poster-side-btns">
                 <button type="button" class="btn soft sm sb-ocr-btn" data-sb="image" id="btnBoardOcr"${(board && board.image) ? '' : ' hidden'}>🔎 이미지로 자동 채우기</button>
+                <button type="button" class="btn ghost sm sb-ocr-btn" id="btnBoardOcrLocal" hidden>⚡ OCR 키로 바로 읽기</button>
                 <button type="button" class="btn ghost sm" id="btnBoardImgClear"${imageUrl ? '' : ' hidden'}>🗑️ 이미지 지우기</button>
               </div>
             </div>
@@ -12132,7 +12147,11 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
          · 판독 실패·키/중계 서버 미설정이어도 이미지 첨부는 그대로 저장된다. */
       const sbStatus = $('[data-sb="status"]', bodyEl);
       const sbBtn = $('[data-sb="image"]', bodyEl);
+      /* v4 · 32차 — 기기에 OCR 키가 있으면 중계 서버를 기다리지 않고 바로 읽는 보조 버튼 */
+      const sbLocalBtn = $('#btnBoardOcrLocal', bodyEl);
+      let hasLocalOcrKey = false;
       let sbBusy = false;
+      ocrKeyNow().then((k) => { hasLocalOcrKey = !!k; paintBoardImageTile(); }).catch(() => {});
       msList.addEventListener('input', (ev) => {
         touched.ms = true;
         const t = ev.target;
@@ -12197,6 +12216,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         const clearBtn = $('#btnBoardImgClear', bodyEl);
         if (clearBtn) clearBtn.hidden = !draft.image;
         if (sbBtn) sbBtn.hidden = !draft.image;
+        if (sbLocalBtn) sbLocalBtn.hidden = !(draft.image && hasLocalOcrKey);
         if (!tile) return;
         tile.setAttribute('aria-label', `도장판 이미지 ${draft.image ? '바꾸기' : '등록'}`);
         if (draft.image) {
@@ -12397,65 +12417,78 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         return { showTitle: '', boardTitle: '', slots, milestones, bonusNote: '', expiresAt };
       };
 
-      const runStampOcr = async ({ force = false } = {}) => {
+      const runStampOcr = async ({ force = false, directOcr = false } = {}) => {
         if (sbBusy) return;
         const blob = draft.image;
         if (!blob) { setAiStatus(sbStatus, 'fail', '먼저 도장판 이미지를 등록해 주세요. 이미지 칸을 누르면 고를 수 있어요.'); return; }
         sbBusy = true;
         if (sbBtn) sbBtn.disabled = true;
+        if (sbLocalBtn) sbLocalBtn.disabled = true;
         const showTitleForOcr = (() => {
           if (showInput && (showInput.value || '').trim()) return showInput.value.trim();
           const picked = pickedShowId ? showById(pickedShowId) : (board && board.showId ? showById(board.showId) : null);
           return (picked && picked.title) || (board && board.showTitle) || '';
         })();
+        /* v4 · 32차 — 폴백·바로 읽기로 채웠으면 상태 문구에 출처를 분명히 남긴다 */
+        let viaNote = '';
         const report = (data) => {
           const { filled, kept } = applyStampReading(data, { force });
           const bits = [filled.length ? `${filled.join(' · ')} 채웠어요` : '채울 값을 찾지 못했어요'];
           if (kept.length) bits.push(`${kept.join(' · ')}는 이미 적은 값이 있어 그대로 뒀어요`);
           if (data && data.bonusNote) bits.push(`📌 ${data.bonusNote}`);
           setAiStatus(sbStatus, filled.length ? 'done' : 'warn',
-            `${bits.join(' · ')} — 화면에서 확인하고 [${isEdit ? '수정 저장' : '만들기'}]를 눌러 주세요.`);
+            `${viaNote ? `${viaNote} · ` : ''}${bits.join(' · ')} — 화면에서 확인하고 [${isEdit ? '수정 저장' : '만들기'}]를 눌러 주세요.`);
         };
         const failFriendly = (msg) => setAiStatus(sbStatus, 'fail', `${msg} 이미지는 그대로 저장돼요.`);
         try {
           const worker = workerUrlNow();
-          if (worker) {
-            setAiStatus(sbStatus, 'loading', '⏳ 도장판 이미지에서 칸 수·혜택을 읽는 중… (보통 10~30초, 느리면 1분쯤)');
+          let relayFailed = false;
+          if (worker && !directOcr) {
+            setAiStatus(sbStatus, 'loading', '⏳ 도장판 이미지에서 칸 수·혜택을 읽는 중… (보통 10~30초, 최대 30초)');
             let data = null;
             try {
               const imageBase64 = await blobDataUrl(blob);
               if (!imageBase64) { failFriendly('이미지를 읽지 못했어요. 다른 사진으로 해보세요.'); return; }
               data = await workerFetch(worker, {
                 method: 'POST',
-                timeout: 150000,
+                timeout: OCR_RELAY_TIMEOUT,
                 payload: { mode: 'stamp-board', showTitle: showTitleForOcr, noticeUrl: '', noticeText: '', imageBase64 },
               });
             } catch (err) {
               console.warn('[stamp-board]', err);
               const d = err && err.data;
-              if (!(d && d.reason === 'no-vision')) {
+              if (d && d.reason === 'no-vision') {
+                data = d;   /* 판독 키가 없는 서버 → 아래 OCR 키로 한 번 더 시도 */
+              } else if (isRelayRecoverableError(err)) {
+                /* v4 · 32차 — 타임아웃·502/503/429·네트워크 오류 → 기기 OCR 키가 있으면 자동 폴백 */
+                relayFailed = true;
+              } else {
                 failFriendly((err && err.message) || '중계 서버에 닿지 못했어요.');
                 return;
               }
-              data = d;   /* 판독 키가 없는 서버 → 아래 OCR 키로 한 번 더 시도 */
             }
             if (data && data.ok) { report(data); return; }
             if (data && data.reason === 'no-vision') {
               /* OCR.space 키로 넘어간다 */
-            } else {
+            } else if (!relayFailed) {
               const msg = [data && data.error, data && data.hint].filter(Boolean).join(' ');
               failFriendly(msg || '도장판 정보를 찾지 못했어요.');
               return;
             }
           }
-          /* 중계 서버가 없거나 판독 키가 없을 때 — 기기에 저장된 무료 OCR 키로 글자를 읽어 본다 */
+          /* 중계 서버가 없거나, 판독 키가 없거나, 응답이 지연·실패했을 때 — 기기에 저장된 무료 OCR 키로 글자를 읽어 본다 */
           const key = await ocrKeyNow();
           if (!key) {
-            setAiStatus(sbStatus, 'fail',
-              '이미지는 그대로 저장돼요. 이미지로 자동 채우기를 쓰려면 ⚙️ 설정에서 ✨ 중계 서버 주소나 무료 OCR 키를 넣어 주세요. 직접 입력도 언제나 돼요.');
+            setAiStatus(sbStatus, 'fail', relayFailed
+              ? '이미지는 그대로 저장돼요. 중계 서버 응답이 늦어 자동 판독을 마치지 못했어요. ⚙️ 설정에서 무료 OCR 키를 넣어 두면 기기에서 바로 읽을 수 있어요. 직접 입력도 언제나 돼요.'
+              : '이미지는 그대로 저장돼요. 이미지로 자동 채우기를 쓰려면 ⚙️ 설정에서 ✨ 중계 서버 주소나 무료 OCR 키를 넣어 주세요. 직접 입력도 언제나 돼요.');
             return;
           }
-          setAiStatus(sbStatus, 'loading', '⏳ OCR로 도장판 이미지의 글자를 읽는 중…');
+          if (relayFailed) viaNote = OCR_FALLBACK_NOTE;
+          else if (directOcr) viaNote = '기기 OCR 키로 바로 읽었어요';
+          setAiStatus(sbStatus, 'loading', relayFailed
+            ? '⏳ 중계 서버 응답이 지연돼 기기 OCR 키로 읽는 중…'
+            : (directOcr && worker ? '⏳ OCR 키로 도장판 이미지의 글자를 바로 읽는 중…' : '⏳ OCR로 도장판 이미지의 글자를 읽는 중…'));
           try {
             const raw = await ocrSpaceParse(blob, key);
             /* v3 · 5차 — 공지문 파서가 더 많은 혜택·유효기간을 읽으면 그것을 쓰고, 아니면 간단 파서로 */
@@ -12473,6 +12506,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         } finally {
           sbBusy = false;
           if (sbBtn) sbBtn.disabled = false;
+          if (sbLocalBtn) sbLocalBtn.disabled = false;
         }
       };
 
@@ -12523,7 +12557,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           autoFilled.ms = false;
         }
       };
-      const applyAutoNoticeReading = (reading) => {
+      const applyAutoNoticeReading = (reading, via = '') => {
         const slots = clamp(Number(reading && reading.slots) || 0, 0, 30);
         const milestones = splitMilestoneList((Array.isArray(reading && reading.milestones) ? reading.milestones : [])
           .map((m) => normalizeScannedMilestone(m))
@@ -12550,7 +12584,12 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           bits.push(`도장 칸 수를 ${slots}칸으로 자동으로 채웠어요! 맞는지 확인해 주세요.`);
         }
         if (kept.length) bits.push(`이미 적어 둔 값(${kept.join(' · ')})은 그대로 뒀어요.${!filledMs && n ? ` (공지에서 읽은 혜택 구간 ${n}개)` : ''}`);
-        if (bits.length) setAiStatus(sbStatus, filled.length ? 'done' : 'warn', bits.join(' '));
+        /* v4 · 32차 — 폴백으로 읽었으면 출처를 분명히 보여 준다 */
+        const note = via === 'ocr-fallback'
+          ? OCR_FALLBACK_NOTE
+          : (via === 'ocr' ? '기기 OCR 키로 읽었어요'
+            : ((via === 'relay-failed' || via === 'text-after-relay') ? '중계 서버 응답이 지연돼 공지 글에서 찾은 값으로 채웠어요' : ''));
+        if (bits.length) setAiStatus(sbStatus, filled.length ? 'done' : 'warn', `${note ? `${note}. ` : ''}${bits.join(' ')}`);
       };
 
       function scheduleAutoNoticeFill() {
@@ -12577,7 +12616,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           if (cached && (cached.slots || (cached.milestones || []).length)) {
             if (autoNoticeAppliedKey === key) return;   /* 이미 같은 작품·공지 결과를 반영했으면 다시 안 함 */
             autoNoticeAppliedKey = key;
-            applyAutoNoticeReading(cached);
+            applyAutoNoticeReading(cached, cached.via || '');
           }
           return;
         }
@@ -12608,16 +12647,19 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         if (!job) {
           job = (async () => {
             let out = null;
+            let via = '';
             try {
               const blob = await fetchNoticeImageBlob(imgSrc);
               if (blob) {
                 let useWorker = !!worker;
+                let relayFailed = false;
                 if (useWorker) {
                   try {
                     const imageBase64 = await blobDataUrl(blob);
                     const data = await workerFetch(worker, {
                       method: 'POST',
-                      timeout: 150000,
+                      /* v4 · 32차 — 30초 안에 응답이 없거나 502/503/429·네트워크 오류면 기기 OCR 키로 폴백 */
+                      timeout: OCR_RELAY_TIMEOUT,
                       payload: { mode: 'stamp-board', showTitle: (show && show.title) || '', noticeUrl: '', noticeText: noticeText.slice(0, 2000), imageBase64 },
                     });
                     if (data && data.ok) {
@@ -12627,26 +12669,32 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                         bonusNote: data.bonusNote || '',
                         expiresAt: normalIsoDate(data.expiresAt) || normalIsoDate(textReading.expiresAt),
                       };
+                      via = 'worker';
                     } else if (data && data.reason === 'no-vision') {
                       useWorker = false;   /* 판독 키 없는 서버 → 아래 OCR.space 로 한 번 더 */
                     } else {
                       console.warn('[revisit ocr]', data && (data.error || data.reason));
                     }
-                  } catch (err) { console.warn('[revisit ocr · worker]', err); }
+                  } catch (err) {
+                    console.warn('[revisit ocr · worker]', err);
+                    if (isRelayRecoverableError(err)) relayFailed = true;
+                  }
                 }
-                if (!out && !useWorker) {
+                if (!out && (!useWorker || relayFailed)) {
                   const keyNow = ocrKey || await ocrKeyNow().catch(() => '');
                   if (keyNow) {
                     try {
                       const raw = await ocrSpaceParse(blob, keyNow);
                       const parsed = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) });
-                      if (parsed.slots || parsed.milestones.length) out = parsed;
+                      if (parsed.slots || parsed.milestones.length) { out = parsed; via = relayFailed ? 'ocr-fallback' : 'ocr'; }
                     } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
+                  } else if (relayFailed) {
+                    via = 'relay-failed';
                   }
                 }
               }
             } catch (err) { console.warn('[revisit ocr]', err); }
-            return out;
+            return { reading: out, via };
           })();
           autoNoticeInflight.set(key, job);
           job.catch(() => null).then(() => {
@@ -12654,11 +12702,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           });
         }
         setAiStatus(sbStatus, 'loading', '⏳ 재관람 공지 이미지에서 혜택 구간을 읽고 있어요…');
-        let reading = null;
-        try { reading = await job; } catch (_) { reading = null; }
+        let jobOut = null;
+        try { jobOut = await job; } catch (_) { jobOut = null; }
+        const reading = (jobOut && jobOut.reading) || null;
+        const via = (jobOut && jobOut.via) || '';
 
         const okReading = !!(reading && (reading.slots || (reading.milestones || []).length));
-        autoNoticeCache.set(key, okReading ? { ...reading } : { ...textReading });
+        autoNoticeCache.set(key, okReading ? { ...reading, via } : { ...textReading });
 
         /* 판독 중에 모달이 닫히거나 다른 작품·공지로 바뀌면 화면은 건드리지 않는다 */
         if (!boardSheetAlive || seq !== autoNoticeSeq) return;
@@ -12666,10 +12716,13 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
 
         if (okReading) {
           autoNoticeAppliedKey = key;
-          applyAutoNoticeReading(reading);
+          applyAutoNoticeReading(reading, via);
         } else if (hasText) {
           autoNoticeAppliedKey = key;
-          applyAutoNoticeReading(textReading);   /* OCR 실패 — 글에서 뽑은 값 그대로 안내 */
+          const textVia = (via === 'relay-failed' || via === 'ocr-fallback') ? 'text-after-relay' : '';
+          applyAutoNoticeReading(textReading, textVia);   /* OCR 실패 — 글에서 뽑은 값 그대로 안내 */
+        } else if (via === 'relay-failed' || via === 'ocr-fallback') {
+          setAiStatus(sbStatus, 'warn', '중계 서버 응답이 지연돼 이미지 판독을 마치지 못했어요. 기기 OCR 키로도 혜택 구간을 찾지 못했어요. ⚙️ 설정에서 무료 OCR 키를 확인하거나 직접 입력해 주세요.');
         } else {
           setAiStatus(sbStatus, 'warn', '재관람 공지 이미지에서 혜택 구간을 자동으로 찾지 못했어요. 직접 입력해 주세요.');
         }
@@ -12688,6 +12741,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         }
       });
       if (sbBtn) sbBtn.addEventListener('click', () => runStampOcr({ force: true }));
+      if (sbLocalBtn) sbLocalBtn.addEventListener('click', () => runStampOcr({ force: true, directOcr: true }));
 
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
       footEl.querySelector('[data-act="save"]').addEventListener('click', async (ev) => {
@@ -16274,6 +16328,7 @@ function aiImportPanelHTML({ id, summary, lead, placeholder, rows = 4, imageLabe
       <div class="ai-body">
         <button type="button" class="btn primary block ai-image" data-ai="image">${imageLabel}</button>
         <p class="ai-lead">${lead}</p>
+        <button type="button" class="btn ghost sm block ai-image-local" data-ai="image-local" hidden>⚡ OCR 키로 바로 읽기</button>
         ${link ? `<div class="ai-link">
           <input type="url" class="ai-link-input" id="${id}Link" inputmode="url" autocomplete="off" spellcheck="false" placeholder="공지 링크 (https://x.com/…)" aria-label="공지 링크">
           <button type="button" class="btn soft sm" data-ai="link">${linkLabel}</button>
@@ -16305,6 +16360,13 @@ function setAiStatus(statusEl, kind, message) {
   statusEl.hidden = !message;
   statusEl.className = `ai-status ${kind || ''}`.trim();
   statusEl.textContent = message || '';
+}
+
+/* v4 · 32차 — 결과 안내 끝에 출처(기기 OCR 폴백 등)를 덧붙인다 */
+function appendAiStatusNote(statusEl, note) {
+  if (!statusEl || statusEl.hidden || !statusEl.textContent || !note) return;
+  if (statusEl.textContent.includes(note)) return;
+  statusEl.textContent = `${statusEl.textContent} · ${note}`;
 }
 
 /* ── 다른 작품 공지 차단 (17차) ─────
@@ -16347,18 +16409,24 @@ async function ocrKeyForImport() {
 /* 공지 이미지 → 글.
    55차 — 중계 서버(Gemini 비전)가 연결돼 있으면 **서버 판독을 먼저** 쓰고, 서버가 없거나
    실패했을 때만 OCR.space(무료 개인 키)로 넘어간다. 재관람 카드처럼 글자가 큼직한
-   안내 이미지는 비전이 더 정확하고, 사용자가 따로 OCR 키를 넣지 않아도 된다. */
-async function readNoticeImage({ statusEl, textEl, show = null }) {
+   안내 이미지는 비전이 더 정확하고, 사용자가 따로 OCR 키를 넣지 않아도 된다.
+   v4 · 32차 — 중계 서버 호출은 30초(OCR_RELAY_TIMEOUT)까지만 기다리고, 타임아웃·
+   502/503/429·네트워크 오류면 기기 OCR 키로 자동 폴백한다. directOcr=true 는
+   [⚡ OCR 키로 바로 읽기] 버튼 — 중계 서버를 건너뛰고 바로 OCR.space 로 읽는다.
+   반환: { text, source } (source: 'worker' | 'ocr' | 'ocr-fallback') 또는 null */
+async function readNoticeImage({ statusEl, textEl, show = null, directOcr = false }) {
   const blob = await pickImageFile(NOTICE_IMAGE_OPTS);
-  if (!blob) return '';
+  if (!blob) return null;
 
   const worker = workerUrlNow();
-  if (worker) {
-    setAiStatus(statusEl, 'loading', '⏳ 중계 서버(Gemini)가 공지 이미지를 읽는 중… (10~20초)');
+  let source = 'ocr';
+  if (worker && !directOcr) {
+    setAiStatus(statusEl, 'loading', '⏳ 중계 서버(Gemini)가 공지 이미지를 읽는 중… (10~20초 · 최대 30초)');
     try {
       const imageBase64 = await blobDataUrl(blob);
       const data = await workerFetch(worker, {
         method: 'POST',
+        timeout: OCR_RELAY_TIMEOUT,
         payload: {
           mode: 'analyze',
           showTitle: (show && show.title) || '',
@@ -16374,34 +16442,38 @@ async function readNoticeImage({ statusEl, textEl, show = null }) {
       const got = noticeTextFromWorker(data);
       if (got) {
         if (textEl) textEl.value = got;
-        return got;
+        return { text: got, source: 'worker' };
       }
-      setAiStatus(statusEl, 'fail', (data && data.error) || '중계 서버가 이미지에서 글자를 찾지 못했어요.');
+      console.warn('[notice image · worker empty]', data && data.error);
     } catch (err) {
       console.warn('[notice image · worker]', err);
-      setAiStatus(statusEl, 'fail', `중계 서버 판독에 실패했어요(${(err && err.message) || '오류'}). OCR 키로 다시 시도해요.`);
+      if (isRelayRecoverableError(err)) source = 'ocr-fallback';
     }
   }
 
   const key = await ocrKeyForImport();
   if (!key) {
-    setAiStatus(statusEl, 'fail', '중계 서버도 OCR 키도 없어 이미지를 읽지 못했어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (OCR 키는 ⚙️ 설정에서 넣을 수 있어요.)');
-    return '';
+    setAiStatus(statusEl, 'fail', source === 'ocr-fallback'
+      ? '중계 서버 응답이 늦고 기기 OCR 키도 없어 이미지를 읽지 못했어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (OCR 키는 ⚙️ 설정에서 넣을 수 있어요.)'
+      : '중계 서버도 OCR 키도 없어 이미지를 읽지 못했어요. 공지 글을 복사해 붙여넣고 [자동 읽기]를 눌러 주세요. (OCR 키는 ⚙️ 설정에서 넣을 수 있어요.)');
+    return null;
   }
-  setAiStatus(statusEl, 'loading', '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.');
+  setAiStatus(statusEl, 'loading', source === 'ocr-fallback'
+    ? '⏳ 중계 서버 응답이 지연돼 기기 OCR 키로 읽는 중…'
+    : (directOcr && worker ? '⏳ OCR 키로 공지 이미지의 글자를 바로 읽는 중…' : '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.'));
   try {
     const raw = await ocrSpaceParse(blob, key);
     const got = String(raw || '').trim();
     if (!got) {
       setAiStatus(statusEl, 'fail', '사진에서 글자를 찾지 못했어요. 더 밝게 찍거나 공지 글을 붙여넣어 주세요.');
-      return '';
+      return null;
     }
     if (textEl) textEl.value = got;
-    return got;
+    return { text: got, source: source === 'ocr-fallback' ? 'ocr-fallback' : 'ocr' };
   } catch (err) {
     console.warn('[OCR]', err);
     setAiStatus(statusEl, 'fail', ocrErrorMessage(err));
-    return '';
+    return null;
   }
 }
 
@@ -16809,6 +16881,9 @@ function applyNoticeToEventForm(root, show, text, { autoValues = null, url = '',
 function bindNoticeImport({ bodyEl, show }) {
   const parts = aiParts(bodyEl, 'evImport');
   if (!parts.box) return;
+  /* v4 · 32차 — 기기에 OCR 키가 있을 때만 [⚡ OCR 키로 바로 읽기] 보조 버튼을 보여 준다 */
+  const localImgBtn = parts.box.querySelector('[data-ai="image-local"]');
+  if (localImgBtn) ocrKeyNow().then((k) => { localImgBtn.hidden = !k; }).catch(() => {});
   let autoValues = {};                            // 우리가 자동으로 채운 칸(사람이 고친 칸은 아님)
   let pending = { images: [], text: '', thumbs: [], url: '' };  // 키가 없어 미뤄 둔 공지 이미지
   let blocked = null;                             // 다른 작품 공지로 막아 둔 글 (그래도 채우기용)
@@ -16883,9 +16958,12 @@ function bindNoticeImport({ bodyEl, show }) {
         await readPendingNoticeImages({ parts, pending, apply: applyEvent });
         return;
       }
-      if (btn.dataset.ai === 'image') {
-        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text, show });
-        if (got) applyEvent(got);
+      if (btn.dataset.ai === 'image' || btn.dataset.ai === 'image-local') {
+        const res = await readNoticeImage({ statusEl: parts.status, textEl: parts.text, show, directOcr: btn.dataset.ai === 'image-local' });
+        if (res && res.text) {
+          applyEvent(res.text);
+          if (res.source === 'ocr-fallback') appendAiStatusNote(parts.status, OCR_FALLBACK_NOTE);
+        }
         return;
       }
       if (btn.dataset.ai === 'parse') applyEvent(parts.text ? parts.text.value : '');
@@ -16925,6 +17003,9 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
   const parts = aiParts(bodyEl, 'pfBulk');
   const bulkBtn = footEl.querySelector('[data-act="bulk"]');
   if (!parts.box || !bulkBtn) return;
+  /* v4 · 32차 — 기기에 OCR 키가 있을 때만 [⚡ OCR 키로 바로 읽기] 보조 버튼을 보여 준다 */
+  const localImgBtn = parts.box.querySelector('[data-ai="image-local"]');
+  if (localImgBtn) ocrKeyNow().then((k) => { localImgBtn.hidden = !k; }).catch(() => {});
   let rows = [];
   /* 31차 — 캐스팅표에서 읽은 배역·배우 (등록 시 작품 정보에 함께 저장) */
   let rolesFromTable = { roles: [], castRoles: {} };
@@ -17083,9 +17164,12 @@ function bindPerfBulk({ bodyEl, footEl, show }) {
         await readPendingNoticeImages({ parts, pending, apply: applyParsed });
         return;
       }
-      if (btn.dataset.ai === 'image') {
-        const got = await readNoticeImage({ statusEl: parts.status, textEl: parts.text, show });
-        if (got) applyParsed(got);
+      if (btn.dataset.ai === 'image' || btn.dataset.ai === 'image-local') {
+        const res = await readNoticeImage({ statusEl: parts.status, textEl: parts.text, show, directOcr: btn.dataset.ai === 'image-local' });
+        if (res && res.text) {
+          applyParsed(res.text);
+          if (res.source === 'ocr-fallback') appendAiStatusNote(parts.status, OCR_FALLBACK_NOTE);
+        }
         return;
       }
       if (btn.dataset.ai === 'parse') applyParsed(parts.text ? parts.text.value : '');
@@ -18519,6 +18603,7 @@ function openAutoNotice(show) {
         <div class="an-actions">
           <button type="button" class="btn ghost sm" data-an="image">📷 공지 캡처 넣기</button>
           <button type="button" class="btn primary sm" data-an="direct">📄 이 공지만 읽기</button>
+          <button type="button" class="btn soft sm" data-an="directOcr" hidden>⚡ OCR 키로 바로 읽기</button>
         </div>
       </div>
       <p class="ai-status" data-an="status" hidden></p>
@@ -18543,6 +18628,9 @@ function openAutoNotice(show) {
       let rawText = '';
       let sourceUrl = '';
       let busy = false;
+      /* v4 · 32차 — 기기에 OCR 키가 있으면 중계 서버를 건너뛰고 바로 읽는 보조 버튼 */
+      const directOcrBtn = bodyEl.querySelector('[data-an="directOcr"]');
+      if (directOcrBtn) ocrKeyNow().then((k) => { directOcrBtn.hidden = !k; }).catch(() => {});
       /* 31차 — 공지에서 읽은 배역별 출연진 (등록 시 작품 정보에 함께 저장) */
       let roleSuggest = { roles: [], castRoles: {} };
 
@@ -18795,17 +18883,23 @@ function openAutoNotice(show) {
       /* 58차 — 중계 서버가 이미지를 못 읽었을 때(무료 판독 한도·일시 장애),
          이 기기의 무료 OCR 키로 사진 글자를 읽어 앱 파서로 회차·이벤트를 만든다.
          키가 없으면 아무 것도 하지 않고 false(안내만 남긴다). */
-      const imageOcrFallback = async () => {
+      const imageOcrFallback = async ({ relayIssue = false } = {}) => {
         if (!pickedBlob) return false;
         let key = '';
         try { key = await ocrKeyNow(); } catch (_) { key = ''; }
         if (!key) return false;
-        setAiStatus(parts.status, 'loading', '⏳ 중계 서버 판독이 안 돼서, 기기의 OCR 키로 사진을 읽는 중…');
+        setAiStatus(parts.status, 'loading', relayIssue
+          ? '⏳ 중계 서버 응답이 지연돼 기기 OCR 키로 사진을 읽는 중…'
+          : '⏳ 중계 서버 판독이 안 돼서, 기기의 OCR 키로 사진을 읽는 중…');
         try {
           const got = String(await ocrSpaceParse(pickedBlob, key) || '').trim();
           if (!got) return false;
           rawText = got;
-          return localRowsFrom(got, '중계 서버 대신 기기 OCR 키로 사진에서 글자를 읽어 찾았어요.');
+          const ok = localRowsFrom(got, relayIssue
+            ? `${OCR_FALLBACK_NOTE}. 사진에서 글자를 읽어 찾았어요.`
+            : '중계 서버 대신 기기 OCR 키로 사진에서 글자를 읽어 찾았어요.');
+          if (ok && relayIssue) appendAiStatusNote(parts.status, OCR_FALLBACK_NOTE);
+          return ok;
         } catch (err) {
           console.warn('[auto-notice ocr]', err);
           return false;
@@ -18855,9 +18949,10 @@ function openAutoNotice(show) {
       const failRun = async (err) => {
         console.warn('[auto-notice]', err);
         /* 58차 — 중계 서버에 닿지 못했거나 응답이 늦었을 때도 기기 OCR 키로 이어 간다 */
-        if (await imageOcrFallback()) return;
-        const hint = err && err.data && err.data.hint ? ` ${err.data.hint}` : '';
-        setAiStatus(parts.status, 'fail', `${(err && err.message) || '공지를 읽지 못했어요.'}${hint}`);
+        const relayIssue = isRelayRecoverableError(err);
+        if (await imageOcrFallback({ relayIssue })) return;
+        const hint = [err && err.data && err.data.hint ? err.data.hint : '', relayIssue ? '⚙️ 설정에서 무료 OCR 키를 넣어 두면 응답이 늦을 때 기기에서 바로 이어서 읽어요.' : ''].filter(Boolean).join(' ');
+        setAiStatus(parts.status, 'fail', `${(err && err.message) || '공지를 읽지 못했어요.'}${hint ? ` ${hint}` : ''}`);
         parts.extra.innerHTML = '';
       };
 
@@ -18917,7 +19012,7 @@ function openAutoNotice(show) {
       /* 38차 — 2번 구역. 개별 공지 링크·캡처 사진·공지 글 **만** 보낸다.
          `officialLinks` 를 비워 보내는 것이 핵심 — 중계 서버는 `noticeUrl` 이 비면
          `officialLinks` 에서 링크를 골라 읽으므로, 그대로 두면 공식 X 계정 스캔으로 새어 나간다. */
-      const runDirect = async () => {
+      const runDirect = async ({ directOcr = false } = {}) => {
         if (busy) return;
         const cur = showNow();
         const noticeUrl = directEl ? (directEl.value || '').trim() : '';
@@ -18936,41 +19031,51 @@ function openAutoNotice(show) {
         busy = true;
         rows = [];
         renderRows();
-        setAiStatus(parts.status, 'loading', `⏳ 넣은 공지만 읽는 중…${pickedImage ? ' 사진 판독은 20~60초 걸릴 수 있어요(느릴 때는 1분 넘게).' : ''}`);
+        setAiStatus(parts.status, 'loading', directOcr
+          ? '⏳ OCR 키로 공지 이미지의 글자를 바로 읽는 중…'
+          : `⏳ 넣은 공지만 읽는 중…${pickedImage ? ' 사진 판독은 보통 10~20초, 최대 30초 기다려요.' : ''}`);
         try {
           /* 58차 — 중계 서버가 없으면 **기기에서 직접** 읽는다.
              공지 글은 그대로, 사진은 OCR.space(무료 개인 키)로 글자를 옮긴 뒤
-             앱의 글자 파서(parseNoticeRows)로 회차·이벤트를 맞춘다. */
-          if (!hasWorker) {
+             앱의 글자 파서(parseNoticeRows)로 회차·이벤트를 맞춘다.
+             v4 · 32차 — [⚡ OCR 키로 바로 읽기](directOcr)는 중계 서버가 있어도 건너뛰고
+             같은 기기 OCR 경로로 바로 읽는다. */
+          if (!hasWorker || directOcr) {
             let source = text;
             if (!source && pickedBlob) {
-              const key = await ocrKeyForImport();
+              const key = directOcr ? await ocrKeyNow() : await ocrKeyForImport();
               if (!key) {
-                setAiStatus(parts.status, 'fail', '중계 서버가 없어 사진은 OCR 키로 읽어야 해요. ⚙️ 설정에서 무료 OCR 키를 넣거나, 공지 글을 복사해 붙여넣어 주세요.');
+                setAiStatus(parts.status, 'fail', directOcr
+                  ? '기기 OCR 키가 없어 바로 읽지 못했어요. ⚙️ 설정에서 무료 OCR 키를 넣거나, [📄 이 공지만 읽기]를 눌러 주세요.'
+                  : '중계 서버가 없어 사진은 OCR 키로 읽어야 해요. ⚙️ 설정에서 무료 OCR 키를 넣거나, 공지 글을 복사해 붙여넣어 주세요.');
                 return;
               }
-              setAiStatus(parts.status, 'loading', '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.');
+              setAiStatus(parts.status, 'loading', directOcr
+                ? '⏳ OCR 키로 공지 이미지의 글자를 바로 읽는 중…'
+                : '⏳ 사진에서 글자를 읽는 중… 공지가 길면 10초쯤 걸려요.');
               source = String(await ocrSpaceParse(pickedBlob, key) || '').trim();
             }
             if (!source) {
-              setAiStatus(parts.status, 'fail', noticeUrl
-                ? '중계 서버가 없어 링크는 읽지 못해요. 공지 글을 붙여넣거나 공지 캡처를 넣어 주세요.'
-                : '2번에는 개별 공지 캡처·공지 글 중 하나는 넣어 주세요.');
+              setAiStatus(parts.status, 'fail', directOcr
+                ? (noticeUrl && !pickedBlob ? 'OCR 키로 바로 읽기는 공지 사진·글만 읽어요. 링크는 [📄 이 공지만 읽기]를 눌러 주세요.' : '2번에는 개별 공지 캡처·공지 글 중 하나는 넣어 주세요.')
+                : (noticeUrl ? '중계 서버가 없어 링크는 읽지 못해요. 공지 글을 붙여넣거나 공지 캡처를 넣어 주세요.' : '2번에는 개별 공지 캡처·공지 글 중 하나는 넣어 주세요.'));
               return;
             }
             rawText = source;
             sourceUrl = noticeUrl;
-            if (!localRowsFrom(source, '중계 서버 없이 기기에서 글자로 읽었어요.')) {
+            if (!localRowsFrom(source, directOcr ? '기기 OCR 키로 바로 읽은 글자에서 회차·이벤트를 찾았어요.' : '중계 서버 없이 기기에서 글자로 읽었어요.')) {
               setAiStatus(parts.status, 'fail', '공지 글에서 회차·이벤트를 찾지 못했어요. 날짜·시간이 적힌 부분을 그대로 붙여넣어 주세요.');
               parts.extra.innerHTML = '<button type="button" class="btn soft sm an-retry" data-an="retry">🔁 다시 읽기</button>';
               const again = parts.extra.querySelector('[data-an="retry"]');
-              if (again) again.addEventListener('click', () => { again.disabled = true; runDirect(); });
+              if (again) again.addEventListener('click', () => { again.disabled = true; runDirect({ directOcr }); });
             }
             return;
           }
           const data = await workerFetch(workerUrlNow(), {
             method: 'POST',
-            timeout: 150000,   // 58차 — 이미지 판독은 느릴 때가 있어 이 모달만 150초까지 기다린다
+            /* v4 · 32차 — 사용자가 올린 공지 사진 판독은 최대 30초만 기다리고 기기 OCR 키로 넘어간다.
+               글·링크만의 판독(사진 없음)·공식 계정 스캔은 기존처럼 오래 기다린다. */
+            timeout: pickedImage ? OCR_RELAY_TIMEOUT : 150000,
             payload: {
               mode: 'analyze',
               showTitle: cur.title || '',
@@ -19000,7 +19105,8 @@ function openAutoNotice(show) {
         if (pickedImage) setAiStatus(parts.status, 'done', '공지 캡처를 넣었어요. 사진만 읽으려면 2번의 [📄 이 공지만 읽기]를 눌러 주세요.');
       });
       bodyEl.querySelector('[data-an="scan"]').addEventListener('click', runScan);
-      bodyEl.querySelector('[data-an="direct"]').addEventListener('click', runDirect);
+      bodyEl.querySelector('[data-an="direct"]').addEventListener('click', () => runDirect());
+      if (directOcrBtn) directOcrBtn.addEventListener('click', () => runDirect({ directOcr: true }));
       const setWorkerBtn = bodyEl.querySelector('[data-an="setworker"]');
       if (setWorkerBtn) {
         setWorkerBtn.addEventListener('click', () => {
