@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v33';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v34';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -7963,6 +7963,9 @@ function exchangeStampsOf(board) {
     /* v4 · 33차 — 시차 교환: 드릴 날짜(date)와 받을 날짜(takeDate) 분리 · 못 드림/못 받음 대기 */
     const takeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(it.takeDate || '')) ? String(it.takeDate) : '';
     if (takeDate) item.takeDate = takeDate;
+    /* v4 · 34차 — 드릴 회차(giveSlot) / 받을 회차(takeSlot) 분리 — 없으면 slot 폴백(기존 거래 하위 호환) */
+    if (typeof it.giveSlot === 'string' && EXCHANGE_SLOTS.includes(it.giveSlot)) item.giveSlot = it.giveSlot;
+    if (typeof it.takeSlot === 'string' && EXCHANGE_SLOTS.includes(it.takeSlot)) item.takeSlot = it.takeSlot;
     if (it.givePending === true) item.givePending = true;
     if (it.takePending === true) item.takePending = true;
     if (it.pending === true) item.pending = true;
@@ -8102,18 +8105,32 @@ async function setExchangeTradeCompleted(tradeId, completed) {
    · 도장판 통째: `⇄ 이 판 1개 → 12/27N 도장 3개 (수레바퀴 아래서)`
    · 개별 도장: `⇄ 12/25D 도장 1개 → 12/27N 도장 3개 (상대 작품)`
    날짜·슬롯이 없으면 생략하고, 메모가 있으면 뒤에 ` · 메모`. D(낮)·N(밤)·MD(심야 22:00+) 약자는 그대로 둔다. */
+/* v4 · 34차 — 드릴 회차(giveSlot) · 받을 회차(takeSlot) 분리.
+   기존 거래(giveSlot/takeSlot 없음)는 단일 slot 으로 폴백해 하위 호환 100% 유지. */
+function exchangeTradeSlots(ex) {
+  const slotRaw = String((ex && ex.slot) || '');
+  const slot = EXCHANGE_SLOTS.includes(slotRaw) ? slotRaw : '';
+  const gRaw = ex && typeof ex.giveSlot === 'string' ? ex.giveSlot : slot;
+  const tRaw = ex && typeof ex.takeSlot === 'string' ? ex.takeSlot : slot;
+  return {
+    slot,
+    giveSlot: EXCHANGE_SLOTS.includes(gRaw) ? gRaw : '',
+    takeSlot: EXCHANGE_SLOTS.includes(tRaw) ? tRaw : '',
+  };
+}
+
 function exchangeTradeArrowParts(ex) {
   const d = ex && ex.date;
-  const slot = String((ex && ex.slot) || '');
-  const gWhen = fmtDateSlash(d) ? `${fmtDateSlash(d)}${slot}` : '';
+  const { slot, giveSlot, takeSlot } = exchangeTradeSlots(ex);
+  const gWhen = fmtDateSlash(d) ? `${fmtDateSlash(d)}${giveSlot}` : '';
   const tRaw = (ex && ex.takeDate) || d;
-  const tWhen = fmtDateSlash(tRaw) ? `${fmtDateSlash(tRaw)}${slot}` : '';
+  const tWhen = fmtDateSlash(tRaw) ? `${fmtDateSlash(tRaw)}${takeSlot}` : '';
   const giveN = ex && ex.giveCount != null ? Number(ex.giveCount) : 1;
   const takeN = ex && ex.takeCount != null ? Number(ex.takeCount) : 1;
   const isBoard = !!(ex && ex.targetType === 'board');
   const left = isBoard ? '이 판 1개' : `${gWhen ? `${gWhen} ` : ''}도장 ${giveN}개`;
   const right = `${tWhen ? `${tWhen} ` : ''}도장 ${takeN}개${ex && ex.counterShowTitle ? ` (${ex.counterShowTitle})` : ''}`;
-  return { left, right, slot, giveWhen: gWhen, takeWhen: tWhen, giveN, takeN, isBoard };
+  return { left, right, slot, giveSlot, takeSlot, giveWhen: gWhen, takeWhen: tWhen, giveN, takeN, isBoard };
 }
 
 function exchangeTradeArrowText(ex, { memo = true } = {}) {
@@ -8359,6 +8376,7 @@ function inProgressTrades() {
         counterShowTitle: (outEx && outEx.counterShowTitle) || (inEx && inEx.counterShowTitle) || '',
         note: ref.note || '',
         slot: ref.slot || '',
+        ...exchangeTradeSlots(outEx || inEx || ref),
       });
     }
   }
@@ -8390,10 +8408,10 @@ function tradePendingCardHTML(t) {
   const parts = exchangeTradeArrowParts(t.outEx || t.ref);
   const benefitTxt = tradeBenefitSummaryText(t.tradeId);
   const arrow = `⇄ ${parts.left}${benefitTxt ? ` + ${benefitTxt}` : ''} <span class="arr">→</span> ${parts.right}`;
-  const dateLbl = (iso) => {
+  const dateLbl = (iso, sl) => {
     const d = parseISO(iso);
     if (!d) return '날짜 미정';
-    return `${iso} (${WEEKDAYS[d.getDay()]})`;
+    return `${iso} (${WEEKDAYS[d.getDay()]})${sl ? ` ${sl}` : ''}`;
   };
   const md = (iso) => {
     const d = parseISO(iso);
@@ -8401,8 +8419,9 @@ function tradePendingCardHTML(t) {
   };
   const sendTitle = (t.sendBoard && (t.sendBoard.showTitle || t.sendBoard.title)) || '보낸 도장판';
   const recvTitle = t.counterShowTitle || '상대 도장판';
-  const giveWhen = fmtDateSlash(t.giveDate) ? `${fmtDateSlash(t.giveDate)}${t.slot}` : '';
-  const takeWhen = fmtDateSlash(t.takeDate) ? `${fmtDateSlash(t.takeDate)}${t.slot}` : '';
+  /* v4 · 34차 — 드릴 회차(giveSlot) · 받을 회차(takeSlot) 따로 표기 */
+  const giveWhen = fmtDateSlash(t.giveDate) ? `${fmtDateSlash(t.giveDate)}${t.giveSlot || ''}` : '';
+  const takeWhen = fmtDateSlash(t.takeDate) ? `${fmtDateSlash(t.takeDate)}${t.takeSlot || ''}` : '';
   const giveItem = t.isBoardGive
     ? `<b>〈${esc(sendTitle)}〉 도장판 통째</b>`
     : `<b>〈${esc(sendTitle)}〉 도장 ${t.giveCount}개</b>`;
@@ -8425,11 +8444,11 @@ function tradePendingCardHTML(t) {
       <div class="tc-arrow">${arrow}</div>
       <div class="tc-dates">
         <div class="tc-date ${t.givePending ? 'is-wait' : 'is-done'}">
-          <span class="k">드릴 날짜</span><span class="v">${esc(dateLbl(t.giveDate))}</span>
+          <span class="k">드릴 날짜</span><span class="v">${esc(dateLbl(t.giveDate, t.giveSlot))}</span>
           <span class="st">${t.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}</span>
         </div>
         <div class="tc-date ${t.takePending ? 'is-wait' : 'is-done'}">
-          <span class="k">받을 날짜</span><span class="v">${esc(dateLbl(t.takeDate))}</span>
+          <span class="k">받을 날짜</span><span class="v">${esc(dateLbl(t.takeDate, t.takeSlot))}</span>
           <span class="st">${t.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}</span>
         </div>
       </div>
@@ -8743,9 +8762,10 @@ function openTradeDetailSheet(tradeId) {
   const statusLabel = tradePendingStatusLabel(flags.givePending, flags.takePending);
   const giveDateIso = (outEntry && outEntry.date) || ref.date || '';
   const takeDateIso = (outEntry && outEntry.takeDate) || (inEntry && inEntry.date) || ref.date || '';
-  const dLong = (iso) => {
+  const tSlots = exchangeTradeSlots((outEntry || inEntry) || ref);
+  const dLong = (iso, sl) => {
     const d = parseISO(iso);
-    return d ? `${iso} (${WEEKDAYS[d.getDay()]})${ref.slot ? ` ${ref.slot}` : ''}` : '날짜 미정';
+    return d ? `${iso} (${WEEKDAYS[d.getDay()]})${sl ? ` ${sl}` : ''}` : '날짜 미정';
   };
   const arrowTxt = (outEntry || inEntry) ? exchangeTradeArrowText(outEntry || inEntry, { memo: false }) : `⇄ 보냄 ${giveCount} ↔ 받음 ${takeCount}`;
   const outBoard = info.outBoard;
@@ -8784,10 +8804,10 @@ function openTradeDetailSheet(tradeId) {
     body: `
       <div class="tw-preview">${esc(arrowTxt)}</div>
       <div class="tw-detail tw-form ex-form">
-        <div class="tw-detail-row"><span class="k">보낸 쪽 (나)</span><span class="v"><b>${esc(fromLabel)}</b> · ${isBoardGive ? '도장판 통째 1장' : `도장 ${giveCount}개`}</span></div>
-        <div class="tw-detail-row"><span class="k">받는 쪽 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
-        <div class="tw-detail-row"><span class="k">드릴 날짜</span><span class="v">${esc(dLong(giveDateIso))}${statusLabel ? ` · ${flags.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}` : ''}</span></div>
-        <div class="tw-detail-row"><span class="k">받을 날짜</span><span class="v">${esc(dLong(takeDateIso))}${statusLabel ? ` · ${flags.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}` : ''}</span></div>
+        <div class="tw-detail-row"><span class="k">보낸 거 (나)</span><span class="v"><b>${esc(fromLabel)}</b> · ${isBoardGive ? '도장판 통째 1장' : `도장 ${giveCount}개`}</span></div>
+        <div class="tw-detail-row"><span class="k">받은 거 (상대)</span><span class="v"><b>${esc(toLabel)}</b> · 도장 ${takeCount}개</span></div>
+        <div class="tw-detail-row"><span class="k">드릴 날짜</span><span class="v">${esc(dLong(giveDateIso, tSlots.giveSlot))}${statusLabel ? ` · ${flags.givePending ? '⏳ 전달 대기' : '✓ 드림 완료'}` : ''}</span></div>
+        <div class="tw-detail-row"><span class="k">받을 날짜</span><span class="v">${esc(dLong(takeDateIso, tSlots.takeSlot))}${statusLabel ? ` · ${flags.takePending ? '⏳ 수령 대기' : '✓ 받음 완료'}` : ''}</span></div>
         ${linkedBenefitRow}
         ${ref.note ? `<div class="tw-detail-row"><span class="k">메모</span><span class="v">${esc(ref.note)}</span></div>` : ''}
       </div>${pendBoxHTML}${doneBoxHTML}
@@ -8848,7 +8868,7 @@ function openTradeDetailSheet(tradeId) {
       footEl.querySelector('[data-act="tdel"]').addEventListener('click', () => {
         confirmDialog({
           title: '맞교환 거래를 전체 취소할까요?',
-          message: `보낸 쪽의 <b>${isBoardGive ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받는 쪽에 적립된 교환 도장 <b>${takeCount}개</b>가 함께 지워져요.`
+          message: `보낸 도장판의 <b>${isBoardGive ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받은 도장판에 적립된 교환 도장 <b>${takeCount}개</b>가 함께 지워져요.`
             + (linkedTraded ? `<br>이 거래로 같이 넘긴 혜택 <b>${linkedTraded}매</b>도 보유로 되돌아가요.` : '')
             + (linkedPending ? `<br>아직 전달 전으로 묶어 둔 혜택 <b>${linkedPending}매</b>는 대기 연결만 풀려요.` : '')
             + '<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 그대로 남아요.',
@@ -8905,7 +8925,9 @@ function openExchangeTradeSheet(boardId) {
   }).join('');
   const defGive = sendFilled > 0 ? sendFilled : 1;
   let giveType = 'stamp';
-  let slotVal = '';
+  /* v4 · 34차 — 시차 교환: 드릴 회차(giveSlotVal) · 받을 회차(takeSlotVal) 분리(기본 없음 = '') */
+  let giveSlotVal = '';
+  let takeSlotVal = '';
   let giveN = defGive;
   let takeM = 1;
   openModal({
@@ -8915,7 +8937,7 @@ function openExchangeTradeSheet(boardId) {
       <p class="set-note">도장판과 도장을 서로 맞바꾼 기록이에요. 보낸 수와 받은 수가 달라도(예: 3 ↔ 1 · 판 1장 ↔ 도장 2개) 그대로 기록할 수 있어요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>
       <div class="form ex-form tw-form">
         <div class="field">
-          <label>보낼 쪽 (나) · <b>${esc(sendLabel)}</b></label>
+          <label>보낼 거 (나) · <b>${esc(sendLabel)}</b></label>
           <div class="tw-seg" role="group" aria-label="보낼 방식">
             <button type="button" class="ex-chip is-on" data-tw-give="stamp" aria-pressed="true">도장 N개</button>
             <button type="button" class="ex-chip" data-tw-give="board" aria-pressed="false">도장판 통째(1장)</button>
@@ -8933,7 +8955,7 @@ function openExchangeTradeSheet(boardId) {
           <div class="gift-pick-list" data-tw-benefits>${sendTickets.map((t) => giftPickRowHTML(t, { tag: false })).join('')}</div>
         </div>` : ''}
         <div class="field">
-          <label for="twToBoard">받을 쪽 (상대)</label>
+          <label for="twToBoard">받을 거 (상대)</label>
           <select id="twToBoard" class="field-select">
             <option value="">도장판을 골라 주세요</option>
             ${optionsHtml}
@@ -8959,19 +8981,21 @@ function openExchangeTradeSheet(boardId) {
           </div>
         </div>
         <div class="field-row tw-date-row">
-          <div class="field">
+          <div class="field tw-date-field">
             <label for="twGiveDate"><span class="lbl-ico" aria-hidden="true">📤</span>드릴 날짜</label>
             <input type="date" id="twGiveDate" value="${todayISO()}">
+            <span class="tw-slot-lbl" id="twGiveSlotLbl">드릴 회차</span>
+            <div class="ex-slot-chips tw-slot-chips" role="group" aria-labelledby="twGiveSlotLbl">
+              ${EXCHANGE_SLOTS.map((v) => `<button type="button" class="ex-chip${giveSlotVal === v ? ' is-on' : ''}" data-tw-gslot="${v}" aria-pressed="${giveSlotVal === v ? 'true' : 'false'}">${v || '없음'}</button>`).join('')}
+            </div>
           </div>
-          <div class="field">
+          <div class="field tw-date-field">
             <label for="twTakeDate"><span class="lbl-ico" aria-hidden="true">📥</span>받을 날짜</label>
             <input type="date" id="twTakeDate" value="${todayISO()}">
-          </div>
-        </div>
-        <div class="field">
-          <label>회차 구분</label>
-          <div class="ex-slot-chips" role="group" aria-label="회차 구분">
-            ${EXCHANGE_SLOTS.map((v) => `<button type="button" class="ex-chip${slotVal === v ? ' is-on' : ''}" data-tw-slot="${v}" aria-pressed="${slotVal === v ? 'true' : 'false'}">${v || '없음'}</button>`).join('')}
+            <span class="tw-slot-lbl" id="twTakeSlotLbl">받을 회차</span>
+            <div class="ex-slot-chips tw-slot-chips" role="group" aria-labelledby="twTakeSlotLbl">
+              ${EXCHANGE_SLOTS.map((v) => `<button type="button" class="ex-chip${takeSlotVal === v ? ' is-on' : ''}" data-tw-tslot="${v}" aria-pressed="${takeSlotVal === v ? 'true' : 'false'}">${v || '없음'}</button>`).join('')}
+            </div>
           </div>
         </div>
         <div class="tc-checks">
@@ -8990,7 +9014,7 @@ function openExchangeTradeSheet(boardId) {
           <div class="tc-notation-head"><span>교환 목록 표기</span><span class="ord">보낸 것 → 받은 것</span></div>
           <div class="tc-notation-line" id="twNotation">⇄ 이 판 1개 → 12/27N 도장 3개 (상대 작품)</div>
           <div class="tc-notation-line is-ex">예) ⇄ 이 판 1개 → 12/27N 도장 3개 (수레바퀴 아래서)</div>
-          <div class="tc-notation-line is-ex">예) ⇄ 12/25D 도장 1개 → 12/27N 도장 3개</div>
+          <div class="tc-notation-line is-ex">예) ⇄ 12/31D 도장 1개 → 01/13N 도장 3개</div>
           <div class="tc-notation-foot">D 낮 · N 밤 · MD 심야(22:00+)</div>
         </div>
         <div class="field">
@@ -9046,21 +9070,16 @@ function openExchangeTradeSheet(boardId) {
           const empty = toEmptyNow();
           takeHint.textContent = empty == null ? '' : (v === '__new__' ? `새 도장판 ${empty}칸` : `빈 칸 ${empty}개`);
         }
-        if (preview) {
+        if (preview || notationEl) {
           const gD = fmtDateSlash((giveDateEl || {}).value || todayISO());
           const tD = fmtDateSlash((takeDateEl || {}).value || todayISO());
-          const sl = slotVal || '';
-          const left = giveType === 'board' ? '이 판 1개' : `${gD ? `${gD}${sl} ` : ''}도장 ${nums.g}개`;
-          const right = `${tD ? `${tD}${sl} ` : ''}도장 ${nums.m}개${title ? ` (${title})` : ''}`;
-          preview.textContent = `⇄ ${left} → ${right}`;
-        }
-        if (notationEl) {
-          const gD = fmtDateSlash((giveDateEl || {}).value || todayISO());
-          const tD = fmtDateSlash((takeDateEl || {}).value || todayISO());
-          const sl = slotVal || '';
-          const left = giveType === 'board' ? '이 판 1개' : `${gD ? `${gD}${sl} ` : ''}도장 ${nums.g}개`;
-          const right = `${tD ? `${tD}${sl} ` : ''}도장 ${nums.m}개${title ? ` (${title})` : ''}`;
-          notationEl.textContent = `⇄ ${left} → ${right}`;
+          const gSl = giveSlotVal || '';
+          const tSl = takeSlotVal || '';
+          const left = giveType === 'board' ? '이 판 1개' : `${gD ? `${gD}${gSl} ` : ''}도장 ${nums.g}개`;
+          const right = `${tD ? `${tD}${tSl} ` : ''}도장 ${nums.m}개${title ? ` (${title})` : ''}`;
+          const line = `⇄ ${left} → ${right}`;
+          if (preview) preview.textContent = line;
+          if (notationEl) notationEl.textContent = line;
         }
       };
       bodyEl.querySelectorAll('[data-tw-give]').forEach((btn) => {
@@ -9081,10 +9100,22 @@ function openExchangeTradeSheet(boardId) {
           paint();
         });
       });
-      bodyEl.querySelectorAll('[data-tw-slot]').forEach((btn) => {
+      /* v4 · 34차 — 드릴 회차 · 받을 회차 따로 고르기 */
+      bodyEl.querySelectorAll('[data-tw-gslot]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          slotVal = btn.dataset.twSlot || '';
-          bodyEl.querySelectorAll('[data-tw-slot]').forEach((x) => {
+          giveSlotVal = btn.dataset.twGslot || '';
+          bodyEl.querySelectorAll('[data-tw-gslot]').forEach((x) => {
+            const on = x === btn;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          paint();
+        });
+      });
+      bodyEl.querySelectorAll('[data-tw-tslot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          takeSlotVal = btn.dataset.twTslot || '';
+          bodyEl.querySelectorAll('[data-tw-tslot]').forEach((x) => {
             const on = x === btn;
             x.classList.toggle('is-on', on);
             x.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -9161,7 +9192,7 @@ function openExchangeTradeSheet(boardId) {
           const sendShowTitle = freshSend.showTitle || freshSend.title || '도장판';
           /* v4 · 33차 — 드릴 날짜(date)와 받을 날짜(takeDate) 분리 · 못 드림/못 받음은 대기 플래그로 */
           const outEntry = {
-            id: newId('ex'), date: giveDate, takeDate, slot: slotVal, note, createdAt: now,
+            id: newId('ex'), date: giveDate, takeDate, slot: giveSlotVal, giveSlot: giveSlotVal, takeSlot: takeSlotVal, note, createdAt: now,
             direction: 'out', targetType: giveType === 'board' ? 'board' : 'stamp', tradeId,
             counterBoardId: toBoardRow.id, counterShowTitle: toShowTitle, giveCount, takeCount,
             ...(givePending ? { givePending: true } : {}),
@@ -9192,7 +9223,7 @@ function openExchangeTradeSheet(boardId) {
           }
           /* 아직 못 받음(takePending)이면 받는 쪽 in 도장은 pending 으로만 저장하고 슬롯을 채우지 않는다 */
           const inEntries = Array.from({ length: takeCount }, () => ({
-            id: newId('ex'), date: takeDate, takeDate, slot: slotVal, note, createdAt: now,
+            id: newId('ex'), date: takeDate, takeDate, slot: takeSlotVal, note, createdAt: now,
             direction: 'in', targetType: 'stamp', tradeId,
             counterBoardId: freshSend.id, counterShowTitle: sendShowTitle, giveCount, takeCount,
             ...(takePending ? { pending: true } : {}),
@@ -12383,11 +12414,15 @@ function renderStampsPanel() {
           ? '<span class="sb-done-badge" data-trade-done-badge title="교환 완료된 도장판">교환 완료</span>'
           : `<button type="button" class="sb-traded-badge" data-traded-badge="${esc(board.id)}" data-trade-id="${esc(tradedOut.tradeId)}" title="눌러서 이 맞교환 거래 보기·전체 취소">⇄ 교환중</button>`)
       : '';
-    /* v4 · 33차 — 요약 줄도 방향이 분명하게: `⇄ 수레바퀴 아래서에 넘김 · 1판 → 3개 · 12/27` */
+    /* v4 · 33차 — 요약 줄도 방향이 분명하게: `⇄ 수레바퀴 아래서에 넘김 · 1판 → 3개 · 12/27`
+       v4 · 34차 — 드릴 날짜+회차(giveSlot) → 받을 날짜+회차(takeSlot) */
     const tradedOutEx = tradedOut ? exchangeStampsOf(board).find((x) => x.tradeId === tradedOut.tradeId && x.direction === 'out') : null;
     const tradedGiveTxt = tradedOutEx && tradedOutEx.targetType === 'board' ? '1판' : `${tradedOut ? tradedOut.giveCount : 0}개`;
-    const td1 = fmtDateSlash(tradedOut && tradedOut.date);
-    const td2 = tradedOutEx && tradedOutEx.takeDate ? fmtDateSlash(tradedOutEx.takeDate) : '';
+    const tradedSlots = exchangeTradeSlots(tradedOutEx || null);
+    const td1Raw = fmtDateSlash(tradedOut && tradedOut.date);
+    const td2Raw = tradedOutEx && tradedOutEx.takeDate ? fmtDateSlash(tradedOutEx.takeDate) : '';
+    const td1 = td1Raw ? `${td1Raw}${tradedOutEx ? tradedSlots.giveSlot : ''}` : '';
+    const td2 = td2Raw ? `${td2Raw}${tradedOutEx ? tradedSlots.takeSlot : ''}` : '';
     const tradedDateTxt = td1 ? (td2 && td2 !== td1 ? `${td1} → ${td2}` : td1) : '';
     const tradedLine = tradedOut
       ? `<div class="sb-traded-line">⇄ ${esc(tradedOut.toShowTitle || '상대 도장판')}에 넘김 · ${tradedGiveTxt} → ${tradedOut.takeCount}개${tradedDateTxt ? ` · ${esc(tradedDateTxt)}` : ''}</div>`
@@ -27871,7 +27906,7 @@ function bindPanelActions() {
         const linkedTradedDel = tradeBenefitItems(tidDel).filter((x) => x.item.status === 'traded' && !x.item.tradePending).length;
         confirmDialog({
           title: '맞교환 거래를 전체 취소할까요?',
-          message: `보낸 쪽의 <b>${isBoardDel ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받는 쪽의 교환 도장 <b>${takeDel}개</b>(대기 중 포함)가 함께 지워져요.`
+          message: `보낸 도장판의 <b>${isBoardDel ? '⇄ 교환중 표시와 ' : ''}넘김 기록</b>과 받은 도장판의 교환 도장 <b>${takeDel}개</b>(대기 중 포함)가 함께 지워져요.`
             + (linkedTradedDel ? `<br>이 거래로 같이 넘긴 혜택 <b>${linkedTradedDel}매</b>도 보유로 되돌아가요.` : '')
             + '<br><br>실제 관극 기록·결제 금액·지출 통계·좌석표는 그대로 남아요.',
           confirmLabel: '전체 삭제',
@@ -28669,6 +28704,8 @@ window.YMB = {
   undoDirectGift,
   exchangeTradeArrowText,
   exchangeTradeArrowParts,
+  /* v4 · 34차 — 드릴 회차 · 받을 회차 분리(검증용 손잡이) */
+  exchangeTradeSlots,
   tradePendingFlags,
   tradePendingStatusLabel,
   inProgressTrades,

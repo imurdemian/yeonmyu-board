@@ -7183,6 +7183,11 @@ img.is-pack-pending { display: none !important; }
 .tw-form .field > label .lbl-ico { font-size: 11px; }
 .tw-form .tw-date-row { gap: 8px; }
 .tw-form .tw-date-row input[type="date"] { height: 36px; padding: 6px 8px; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 10px; }
+/* v4 · 34차 — 드릴 회차 / 받을 회차 분리: 날짜 칸 아래 4칩(없음·D·N·MD)을 한 줄에 */
+.tw-form .tw-date-field { min-width: 0; }
+.tw-form .tw-slot-lbl { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: var(--text-sub); letter-spacing: -0.01em; }
+.tw-form .tw-slot-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 0; }
+.tw-form .tw-slot-chips .ex-chip { min-width: 0; width: 100%; padding: 6px 2px; font-size: 11px; line-height: 1.2; text-align: center; }
 .tc-checks { display: flex; flex-direction: column; gap: 5px; }
 .tc-check {
   display: flex; align-items: center; gap: 8px;
