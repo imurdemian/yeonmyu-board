@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v29';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v30';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -11933,7 +11933,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
 
       /* 193차 — 재관람 공지 자동 OCR 결과 캐시(같은 작품·공지에 한 번만 실행) */
       const autoNoticeCache = new Map();
-      const autoNoticeInflight = new Set();
+      /* v4 · 30차 — key → 진행 중인 이미지 판독 Promise(Map). 진행 중에 이 함수가 다시 불려도
+         같은 작업을 새 호출이 함께 기다려 결과를 잃지 않게 한다. */
+      const autoNoticeInflight = new Map();
       const autoFilled = { slots: false, ms: false };
       let autoNoticeAppliedKey = '';
       let autoNoticeTimer = null;
@@ -12579,8 +12581,6 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           }
           return;
         }
-        if (autoNoticeInflight.has(key)) return;
-
         const noticeText = autoNoticeTextOf(picked);
         const textReading = stampReadingFromNoticeText(noticeText, { periodEnd: normalIsoDate(picked && picked.date) });
         const hasText = !!(textReading.slots || textReading.milestones.length);
@@ -12598,49 +12598,64 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         }
         if (seq !== autoNoticeSeq || !boardSheetAlive) return;
 
-        autoNoticeInflight.add(key);
+        /* v4 · 30차 — 이미지 판독은 작품·공지(key)마다 한 번만 돌고, 같은 key 로 함수가 다시
+           불리면(작품명을 친 직후 자동 채움 → 자동완성에서 작품을 고른 직후 자동 채움처럼
+           debounce 260ms 안에 두 번 연달아 불리는 정상 흐름) 진행 중인 같은 Promise 를 함께
+           기다린다. 전에는 두 번째 호출이 `진행 중`을 이유로 그냥 돌아가고 첫 번째 호출은
+           순번이 바뀌어(seq !== autoNoticeSeq) 결과를 버려, 이미지 판독값이 반영되지 않고
+           `⏳ 재관람 공지 이미지에서 혜택 구간을 읽고 있어요…` 안내가 끝나지 않았다. */
+        let job = autoNoticeInflight.get(key);
+        if (!job) {
+          job = (async () => {
+            let out = null;
+            try {
+              const blob = await fetchNoticeImageBlob(imgSrc);
+              if (blob) {
+                let useWorker = !!worker;
+                if (useWorker) {
+                  try {
+                    const imageBase64 = await blobDataUrl(blob);
+                    const data = await workerFetch(worker, {
+                      method: 'POST',
+                      timeout: 150000,
+                      payload: { mode: 'stamp-board', showTitle: (show && show.title) || '', noticeUrl: '', noticeText: noticeText.slice(0, 2000), imageBase64 },
+                    });
+                    if (data && data.ok) {
+                      out = {
+                        slots: Number(data.slots) || 0,
+                        milestones: Array.isArray(data.milestones) ? data.milestones : [],
+                        bonusNote: data.bonusNote || '',
+                        expiresAt: normalIsoDate(data.expiresAt) || normalIsoDate(textReading.expiresAt),
+                      };
+                    } else if (data && data.reason === 'no-vision') {
+                      useWorker = false;   /* 판독 키 없는 서버 → 아래 OCR.space 로 한 번 더 */
+                    } else {
+                      console.warn('[revisit ocr]', data && (data.error || data.reason));
+                    }
+                  } catch (err) { console.warn('[revisit ocr · worker]', err); }
+                }
+                if (!out && !useWorker) {
+                  const keyNow = ocrKey || await ocrKeyNow().catch(() => '');
+                  if (keyNow) {
+                    try {
+                      const raw = await ocrSpaceParse(blob, keyNow);
+                      const parsed = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) });
+                      if (parsed.slots || parsed.milestones.length) out = parsed;
+                    } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
+                  }
+                }
+              }
+            } catch (err) { console.warn('[revisit ocr]', err); }
+            return out;
+          })();
+          autoNoticeInflight.set(key, job);
+          job.catch(() => null).then(() => {
+            if (autoNoticeInflight.get(key) === job) autoNoticeInflight.delete(key);
+          });
+        }
         setAiStatus(sbStatus, 'loading', '⏳ 재관람 공지 이미지에서 혜택 구간을 읽고 있어요…');
         let reading = null;
-        try {
-          const blob = await fetchNoticeImageBlob(imgSrc);
-          if (blob) {
-            let useWorker = !!worker;
-            if (useWorker) {
-              try {
-                const imageBase64 = await blobDataUrl(blob);
-                const data = await workerFetch(worker, {
-                  method: 'POST',
-                  timeout: 150000,
-                  payload: { mode: 'stamp-board', showTitle: (show && show.title) || '', noticeUrl: '', noticeText: noticeText.slice(0, 2000), imageBase64 },
-                });
-                if (data && data.ok) {
-                  reading = {
-                    slots: Number(data.slots) || 0,
-                    milestones: Array.isArray(data.milestones) ? data.milestones : [],
-                    bonusNote: data.bonusNote || '',
-                    expiresAt: normalIsoDate(data.expiresAt) || normalIsoDate(textReading.expiresAt),
-                  };
-                } else if (data && data.reason === 'no-vision') {
-                  useWorker = false;   /* 판독 키 없는 서버 → 아래 OCR.space 로 한 번 더 */
-                } else {
-                  console.warn('[revisit ocr]', data && (data.error || data.reason));
-                }
-              } catch (err) { console.warn('[revisit ocr · worker]', err); }
-            }
-            if (!reading && !useWorker) {
-              const keyNow = ocrKey || await ocrKeyNow().catch(() => '');
-              if (keyNow) {
-                try {
-                  const raw = await ocrSpaceParse(blob, keyNow);
-                  const parsed = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) });
-                  if (parsed.slots || parsed.milestones.length) reading = parsed;
-                } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
-              }
-            }
-          }
-        } finally {
-          autoNoticeInflight.delete(key);
-        }
+        try { reading = await job; } catch (_) { reading = null; }
 
         const okReading = !!(reading && (reading.slots || (reading.milestones || []).length));
         autoNoticeCache.set(key, okReading ? { ...reading } : { ...textReading });
