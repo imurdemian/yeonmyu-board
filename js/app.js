@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v36';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v37';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -14684,6 +14684,26 @@ function offerEventCalendar(show) {
   });
 }
 
+/* ── v4 · 37차 — 이벤트 달력 상시 할인 · 재관람 카드 혜택 안전장치 ──────────
+   공용 DB(catalog/shows.json)에서 상시·대상 할인 · 조기예매/프리뷰 할인 · 재관람 카드 혜택 ·
+   할인권/쿠폰팩 증정을 이미 정리했지만, 기기에 남은 옛 캐시나 밖에서 들어온 이벤트가
+   달력 띠에 다시 뜨지 않도록 아주 좁은 제목 기반 필터를 한 겹 둔다.
+   - 타임세일 · 특가 · 타임티켓 · LINK:72 · 링크위크 · NOL 데이 · 찍먹 · 넵프라이즈 · 피처링 ·
+     토핑마켓 · 적립 · 커튼콜 · 티켓오픈 · 무대인사 · 후기/기대평/리뷰 · 포토카드 · 엽서 ·
+     럭키드로우 · 싱어롱 · 캐스팅 · GV · 팝업 · 사인회 · MD(굿즈) 할인 · 관객과의 대화,
+     재관람 카드 신규 교환/입고 안내는 절대 숨기지 않는다(오탐 0).
+   - 사용자가 직접 넣은 이벤트(source:'user'·edited)는 건드리지 않는다. */
+const EVENT_POLICY_HIDE_RE = /(복지\s?할인|국가유공자|유공자\s?할인|장애인\s?(?:할인|복지)|중증\s?장애|경증\s?장애|청소년\s?(?:할인|\d+\s?%)|학생\s?할인|수험생|대학생\s?할인|초중고|경로\s?(?:우대|할인)|다둥이|다자녀|직장인|커플|단체\s?할인|마티네|SNS\s?할인|인스타\s?팔로우|팔로우\s?할인|할인권\s?소지자|소지자\s?할인|조기\s?예매\s?할인|조기예매\s?할인|얼리버드\s?할인|프리뷰\s?할인|문화가\s?있는\s?날|문화의\s?날\s?할인|재관람\s?할인|재관람\s?\d+\s?%|재관람\s?카드\s?(?:혜택|발급|적립|교환|신규)|재관람카드\s?(?:혜택|발급|적립|교환)|다관람|도장판\s?공지|쿠폰팩\s?증정|쿠폰팩\s?\d종\s?증정|웰컴\s?쿠폰팩|할인권\s?증정)/;
+const EVENT_POLICY_KEEP_RE = /(타임\s?세일|TIME\s?SALE|특가|초특가|타임\s?티켓|TIME\s?TICKET|LINK\s?:?\s?72|링크\s?위크|LINK\s?WEEK|링크\s?썸머|LINK\s?SUMMER|LINK\s?PICK|링크픽|NOL\s*N?\s*DAY|NOL\s?데이|찍먹|넵프라이즈|피처링|토핑마켓|쿠폰을\s?잡아라|쿠폰잡기|링크스페셜데이|적립|커튼콜|티켓\s?오픈|무대\s?인사|\bGV\b|관객과의\s?대화|팝업|럭키\s?드로우|LUCKY|싱어롱|SING[-\s]?ALONG|캐스팅|후기|기대평|(?<!프)리뷰|사인회|배웅|하이터치|포토카드|엽서|스티커|스탬프|추첨|초대권|뽑기|인터뷰|토크|MD\b|굿즈|포토\s?타임|시야제한석|배부|신규\s?교환|교환\s?안내|입고)/;
+function eventPolicyHidden(ev) {
+  if (!ev || typeof ev !== 'object') return false;
+  if (ev.source === 'user' || ev.edited) return false;
+  const t = String(ev.title || '').trim();
+  if (!t) return false;
+  if (EVENT_POLICY_KEEP_RE.test(t)) return false;
+  return EVENT_POLICY_HIDE_RE.test(t);
+}
+
 /* 이벤트 하나를 달력 위 띠(bar)로 그리기 위해 기간을 낸다.
    12/19 수정 — `dates` 가 있으면 중복 제거·정렬한 뒤 하루씩 이어지는 날짜끼리
    연속 구간(run)으로 묶어 구간마다 띠 하나를 만든다.
@@ -15644,7 +15664,8 @@ function spSeatMapHTML(show) {
 function spEventsHTML(show) {
   const { y, m } = state.showPage.month;
   const pickDate = state.showPage.pickDate;
-  const events = Array.isArray(show.events) ? show.events : [];
+  /* v4 · 37차 — 상시 할인·재관람 카드 혜택은 달력 띠·날짜 칸·개수에서 빠진다 */
+  const events = (Array.isArray(show.events) ? show.events : []).filter((ev) => !eventPolicyHidden(ev));
   const colorOf = eventColorOf(events);
   const byDate = new Map();
   for (const ev of events) {
@@ -16116,8 +16137,9 @@ function openShowDateSheet(show, iso) {
   const d = parseISO(iso);
   if (!d) return;
   const sel = state.showPage ? state.showPage.cast : [];
+  /* v4 · 37차 — 날짜 상세에서도 상시 할인·재관람 카드 혜택은 숨긴다 */
   const events = (Array.isArray(show.events) ? show.events : [])
-    .filter((e) => (Array.isArray(e.dates) ? e.dates : []).includes(iso));
+    .filter((e) => !eventPolicyHidden(e) && (Array.isArray(e.dates) ? e.dates : []).includes(iso));
   const perfs = (Array.isArray(show.performances) ? show.performances : [])
     .filter((p) => p && p.date === iso && (!sel.length || sel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n))))
     .sort((a, b) => normTime(a.time).localeCompare(normTime(b.time)));
