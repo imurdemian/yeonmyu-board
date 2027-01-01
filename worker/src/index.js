@@ -33,7 +33,7 @@
    쓰기 권한은 writeKey 의 SHA-256 해시만 두고, 읽기는 shareCode 만으로 된다.
    ========================================================================= */
 
-const VERSION = '2.13.0';
+const VERSION = '2.14.0';
 const DEFAULT_ORIGIN = 'https://imurdemian.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 const FETCH_TIMEOUT = 12000;
@@ -1525,6 +1525,8 @@ function stampBoardPrompt({ showTitle }) {
     '- boardTitle: 도장판·카드 이름. `○○ 재관람 도장판`·`○○ MEMBERSHIP CARD`·`○○ 재관람 카드`처럼 적혀 있으면 그대로. 없으면 "".',
     '- slots: 도장(스탬프) 칸의 총 개수. 카드에 그려진 칸을 세거나 마지막 혜택 회차(`7회`·`STAMP 7`)를 기준으로 1~30 사이 정수. 모르면 0.',
     '- milestones: [{ "at": 회차 숫자, "label": 그 회차의 혜택, "count": 혜택 수량 }]. `3회 40% 할인권 2매` → {"at":3,"label":"40% 할인권 2매","count":2}. 회차 오름차순, label 은 40자 이내로 간결하게(금액·대상은 유지).',
+    '- ⚠️ `1회 공연당 1번 적립`·`동일 회차 중복 적립 불가`·`1인 1매`·`매표소 지참`·`재발급 불가`·`유의사항` 처럼 적립·이용 안내 문장은 혜택 구간이 아니다. `at`(회차)이나 `slots` 로 옮기지 말고 bonusNote 에만 적어라.',
+    '- milestones 의 label 은 혜택 이름만 적는다(예: `40% 할인권 2매`, `폴라로이드 1매(캐스트 지정)`, `미니 실황 OST`). `~됩니다`·`~합니다` 같은 문장을 label 로 쓰지 마라.',
     '- count: `2매`·`2장`·`2개`·`2권`처럼 수량이 적혀 있으면 그 숫자, 없으면 1. 수량을 절대 지어내지 마라.',
     '- bonusNote: 더블·트리플 적립, 1인 1매, 중복 사용 불가, 유효기간 같은 조건을 **한 줄 120자 이내**로. 없으면 "".',
     '- 이미지가 재관람 카드·도장판 안내가 아니면 slots 를 0 으로 두고 warnings 에 그 사실을 적어라.',
@@ -1575,6 +1577,17 @@ async function stampBoardExtract(env, { showTitle, text, images }) {
   throw last || new Error('Gemini 호출에 실패했어요.');
 }
 
+/* v4 · 45차 — 혜택 구간 label 이 적립·이용 안내 문장이면 버린다(예: `공연당 1번 적립됩니다(동일 회차 …)`).
+   할인·포토 같은 혜택 낱말이 함께 있는 라벨은 살린다. */
+const STAMP_RULE_LABEL_RE = /(적립\s*(?:됩니다|돼요|가능|불가|누적|완료|없이)|공연당|관람당|인당|회당|동일\s*회차|중복\s*(?:적립|사용|수령|불가)|1인\s*1매|매표소|신분증|지참|유의\s*사항|재발급|발급\s*(?:기간|가능|부터|시)|분실|훼손|합산|본\s*카드|지난\s*공연|현장\s*구매|티켓\s*수령|예매처|공연\s*(?:시작|종료|당일)|운영\s*시간|불가합니다|됩니다|합니다|있습니다|예정입니다|주세요|바랍니다|안내\s*$)/;
+const STAMP_STRONG_LABEL_RE = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%|원)/i;
+function isStampRuleLabel(label) {
+  const s = str(label).replace(/\s+/g, ' ').trim();
+  if (!s) return true;
+  if (STAMP_RULE_LABEL_RE.test(s) && !STAMP_STRONG_LABEL_RE.test(s)) return true;
+  return s.length > 24 && /(다|요|음|함)[.)]?$/.test(s) && !STAMP_STRONG_LABEL_RE.test(s);
+}
+
 /* 혜택 구간 — 1~30 회차만, 회차 오름차순, 같은 회차는 긴 라벨 하나.
    55차 보완 — 혜택 수량(`2매`·`2장`)도 함께 읽어 `count` 로 돌려준다(1~20). */
 function normalizeStampMilestones(raw) {
@@ -1585,6 +1598,8 @@ function normalizeStampMilestones(raw) {
     if (!(at >= 1 && at <= 30)) continue;
     const label = str(item.label).replace(/\s+/g, ' ').slice(0, 40);
     if (!label) continue;
+    /* v4 · 45차 — 적립·이용 안내 문장은 혜택 구간에서 버린다 */
+    if (isStampRuleLabel(label)) continue;
     /* 수량 — 모델이 준 count, 없으면 라벨의 `2매`·`2장`에서 */
     let count = Number(str(item.count).replace(/[^0-9]/g, '')) || 0;
     if (!(count >= 1)) {
@@ -1602,11 +1617,14 @@ function normalizeStampMilestones(raw) {
 /* 판독 결과 다듬기 — 칸 수는 `1~30`, 마지막 혜택 회차보다 작으면 올린다 */
 function normalizeStampBoard(data) {
   const src = data && typeof data === 'object' ? data : {};
-  const milestones = normalizeStampMilestones(src.milestones);
+  const rawMs = Array.isArray(src.milestones) ? src.milestones : [];
+  const milestones = normalizeStampMilestones(rawMs);
   const lastAt = milestones.length ? milestones[milestones.length - 1].at : 0;
   let slots = Number(str(src.slots).replace(/[^0-9]/g, '')) || 0;
   if (!(slots >= 1)) slots = lastAt;
   slots = Math.min(30, Math.max(slots, lastAt));
+  /* v4 · 45차 — 모델이 준 혜택 구간이 전부 적립·이용 안내 문장이면 칸 수도 믿지 않는다(예: 1칸) */
+  if (rawMs.length && !milestones.length) slots = 0;
   return {
     showTitle: str(src.showTitle).replace(/\s+/g, ' ').slice(0, 80),
     boardTitle: str(src.boardTitle).replace(/\s+/g, ' ').slice(0, 60),

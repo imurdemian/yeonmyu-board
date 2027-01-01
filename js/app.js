@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v44';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v45';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -12740,9 +12740,18 @@ function parseNoticeExpiresAt(raw, opts = {}) {
     const iso = tryFull(re);
     if (iso) return iso;
   }
-  /* ② `…까지` 로 끝나는 마감일 (연도 포함) */
-  const untilIso = tryFull(new RegExp(`${FULL}\\s*(?:일)?\\s*(?:\\([월화수목금토일]\\))?\\s*까지`));
-  if (untilIso) return untilIso;
+  /* ② `…까지` 로 끝나는 마감일 (연도 포함) — 카드 발급 마감(`…까지 발급 가능`) 같은 줄은 제외 (v4 · 45차) */
+  const lineAt = (idx) => {
+    const a = text.lastIndexOf('\n', idx - 1) + 1;
+    const b = text.indexOf('\n', idx);
+    return text.slice(a, b === -1 ? text.length : b);
+  };
+  const untilRe = new RegExp(`${FULL}\\s*(?:일)?\\s*(?:\\([월화수목금토일]\\))?\\s*까지`, 'g');
+  for (const um of text.matchAll(untilRe)) {
+    if (/발급/.test(lineAt(um.index))) continue;
+    const iso = isoFromYmd(um[1], um[2], um[3]);
+    if (iso) return iso;
+  }
 
   /* ③ 연도가 빠진 끝 날짜 — 같은 기간 줄의 시작 날짜 → opts.periodEnd → 오늘(KST) 기준으로 연도 추정 */
   const lineMatch = text.match(new RegExp(`(?:사용|유효)\\s*기간\\s*[:：]?[^\\n]*?(?:~|부터)\\s*${MD}`));
@@ -12760,9 +12769,18 @@ function parseNoticeExpiresAt(raw, opts = {}) {
     const iso = isoFromYmd(inferNoticeYear(mm, opts.periodEnd, startIso), mm, dd);
     if (iso) return iso;
   }
-  const untilMd = text.match(new RegExp(`${MD}\\s*(?:일)?\\s*(?:\\([월화수목금토일]\\))?\\s*까지`));
-  if (untilMd) {
-    const iso = isoFromYmd(inferNoticeYear(Number(untilMd[1]), opts.periodEnd, ''), untilMd[1], untilMd[2]);
+  const untilMdRe = new RegExp(`${MD}\\s*(?:일)?\\s*(?:\\([월화수목금토일]\\))?\\s*까지`, 'g');
+  for (const um of text.matchAll(untilMdRe)) {
+    if (Number(um[1]) > 12) continue;
+    if (/발급/.test(lineAt(um.index))) continue;
+    const iso = isoFromYmd(inferNoticeYear(Number(um[1]), opts.periodEnd, ''), um[1], um[2]);
+    if (iso) return iso;
+  }
+  /* ⑤ v4 · 45차 — 표 OCR 이 뒤섞여 ‘사용기간’ 라벨이 사라졌을 때: 날짜 범위 `시작 ~ 끝` 의 끝 날짜(발급기간 줄은 제외) */
+  const rangeRe = new RegExp(`${FULL}\\s*(?:[^\\n]{0,12}?(?:~|부터)\\s*)${FULL}`, 'g');
+  for (const rm of text.matchAll(rangeRe)) {
+    if (/발급/.test(lineAt(rm.index))) continue;
+    const iso = isoFromYmd(rm[4], rm[5], rm[6]);
     if (iso) return iso;
   }
   return '';
@@ -12775,40 +12793,80 @@ function isDiscountBenefitLabel(label) {
   return /(할인|쿠폰|티켓|예매|관람권)/.test(s);
 }
 
+/* v4 · 45차 — 도장판·재관람 카드 OCR 글에서 혜택이 아니라 ‘적립·이용 안내’ 문장을
+   혜택 구간(회차)이나 도장 칸 수로 잘못 읽지 않게 거른다(전 작품 공통).
+   실제 윌삼 카드 OCR(축소 이미지)은 3열 표를 행 우선으로 읽어
+     `3회 적립 시 / 40% 할인권 2매 / 5회 적립 시 / 폴라로이드 1매 / (캐스트 지정) / 7회 적립 시 / 미니 실황 OST`
+   처럼 주기도 하고, `1회 공연당 1번 적립됩니다(동일 회차 중복 적립 및 지난 공연 불가).` 같은
+   유의 문장이 `1회 …`로 시작해 예전 간단 파서(stampFromText)가 `1회 혜택`·`도장 1칸`으로 먹었다. */
+const STAMP_BENEFIT_RE = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|음원|앨범|응원|사인|%|원)/i;
+const STAMP_RULE_RE = /(적립\s*(?:됩니다|돼요|가능|불가|누적|완료|없이)|공연당|관람당|인당|회당|동일\s*회차|중복\s*(?:적립|사용|수령|불가)|1인\s*1매|매표소|신분증|지참|유의\s*사항|재발급|발급\s*(?:기간|가능|부터|시)|분실|훼손|합산|본\s*카드|지난\s*공연|현장\s*구매|티켓\s*수령|예매처|공연\s*(?:시작|종료|당일)|운영\s*시간|불가합니다|됩니다|합니다|있습니다|예정입니다|주세요|바랍니다|안내\s*$)/;
+const STAMP_STRONG_RE = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%|원)/i;
+function isStampRuleText(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return true;
+  if (STAMP_RULE_RE.test(s)) return true;
+  /* 문장처럼 길고 서술형으로 끝나면 혜택 이름이 아니다 */
+  return s.length > 24 && /(다|요|음|함)[.)]?$/.test(s);
+}
+/* 적립·이용 안내 문장이면서 혜택 낱말(할인·포토 등)도 없는 경우만 '혜택 아님'으로 본다 */
+function isStampRuleOnly(text) {
+  return isStampRuleText(text) && !STAMP_STRONG_RE.test(String(text || ''));
+}
+
 /* v4 · 36차 — OCR 글에서 ‘회차 머리줄만 있는 줄들 + 뒤따르는 혜택 줄’ 표를 열 순서로 짝지어
    `3회 40% 할인권 2매` 같은 조각으로 만든다.
    예) 도장판 재관람 카드 이미지를 OCR.space(engine 2 · kor · isTable=false)로 읽은 실제 글:
      3회 적립 시 / 5회 적립 시 / 7회 적립 시 / 40% 할인권 2매 / 폴라로이드 1매 / (캐스트 지정) / 미니 실황 OST
+   v4 · 45차 — 회차 머리가 혜택 줄과 번갈아 나오는(행 우선) OCR 글과, 한 줄에 붙어 읽힌
+   머리줄(`3회 적립 시 5회 적립 시 7회 적립 시`)도 짝짓는다.
    · 탭(\t)으로 열이 섞인 표 변환(isTable=true) 글은 열 위치를 알 수 없어 건너뛴다
-     (순서만으로 짝지으면 3회↔폴라로이드처럼 엉뚱하게 붙어 해가 크다). */
+     (순서만으로 짝지면 3회↔폴라로이드처럼 엉뚱하게 붙어 해가 크다). */
 function columnMilestonePieces(raw) {
   const src = String(raw || '').replace(/\r/g, '\n');
   if (!src.trim() || src.includes('\t')) return [];
-  const HEAD = /^([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째|번)\s*(?:(?:유료\s*)?(?:적립|관람|도장|달성|완료)\s*)?(?:시|후|하면|완료\s*시|이상|마다|에)?\s*$/;
+  const H = '([1-9]|1[0-9]|20)\\s*(?:회차|회(?!차)|번째|번)\\s*(?:(?:유료\\s*)?(?:적립|관람|도장|달성|완료)\\s*)?(?:시|후|하면|완료\\s*시|이상|마다|에)?';
+  const HEAD_ONLY = new RegExp(`^(?:${H}\\s*){1,4}$`);
+  const HEAD_ANY = new RegExp(H, 'g');
+  const headsOf = (line) => {
+    const s = line.replace(/\s+/g, ' ').trim();
+    if (!s || !HEAD_ONLY.test(s)) return [];
+    return [...s.matchAll(HEAD_ANY)].map((m) => Number(m[1]));
+  };
   /* 혜택 이름처럼 보이는가 — 숫자 수량이나 혜택 낱말이 있어야 새 혜택 줄로 본다 */
   const BENEFIT_HINT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%|원|\d\s*(?:매|장|개|권|명))/i;
   const lines = src.split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const isStop = (line) => /^[•※*·\-–—]/.test(line) || line.length > 40 || (isStampRuleText(line) && !BENEFIT_HINT.test(line));
   const out = [];
   let i = 0;
   while (i < lines.length) {
-    if (!HEAD.test(lines[i])) { i++; continue; }
+    if (!headsOf(lines[i]).length) { i++; continue; }
+    /* ① 연속한 회차 머리줄(또는 한 줄에 붙은 여러 회차)을 모은다 */
     const heads = [];
     let j = i;
     while (j < lines.length) {
-      const m = lines[j].match(HEAD);
-      if (!m) break;
-      heads.push(Number(m[1]));
+      const hs = headsOf(lines[j]);
+      if (!hs.length) break;
+      heads.push(...hs);
       j++;
     }
-    if (heads.length < 2 || new Set(heads).size !== heads.length) { i = Math.max(j, i + 1); continue; }
+    if (!heads.length || new Set(heads).size !== heads.length) { i = Math.max(j, i + 1); continue; }
+    /* ② 뒤따르는 혜택 줄 — '(' 로 시작하거나 혜택 낱말이 없는 줄은 앞 혜택의 이어짐(예: '(캐스트 지정)') */
     const got = [];
     let k = j;
-    while (k < lines.length && got.length < heads.length) {
+    while (k < lines.length) {
       const line = lines[k];
-      if (/^[•※*·\-–—]/.test(line) || line.length > 40) break;
-      if (HEAD.test(line)) break;
-      /* '(' 로 시작하거나 혜택 낱말이 없는 줄은 앞 혜택의 이어짐(예: '(캐스트 지정)') */
-      if (got.length && (/^[(\[]/.test(line) || !BENEFIT_HINT.test(line))) { got[got.length - 1] = `${got[got.length - 1]}${/^[(\[]/.test(line) ? '' : ' '}${line}`; k++; continue; }
+      if (headsOf(line).length) break;
+      if (isStop(line)) break;
+      const paren = /^[(\[]/.test(line);
+      const hint = BENEFIT_HINT.test(line);
+      if (got.length && (paren || !hint)) {
+        if (!paren && got.length >= heads.length) break;   /* 머리 수만큼 채운 뒤의 새 문장 → 이 블록 끝 */
+        got[got.length - 1] = `${got[got.length - 1]}${paren ? '' : ' '}${line}`;
+        k++;
+        continue;
+      }
+      if (got.length >= heads.length) break;
       got.push(line);
       k++;
     }
@@ -12820,6 +12878,18 @@ function columnMilestonePieces(raw) {
     i = j;
   }
   return out;
+}
+
+/* v4 · 45차 — 판독 결과에서 ‘적립·이용 안내’ 문장으로 보이는 혜택 구간을 거른다.
+   혜택 구간이 전부 그런 문장이었다면 슬롯 값도 믿지 않는다(예: 1칸). */
+function sanitizeStampReading(data) {
+  const src = data && typeof data === 'object' ? data : {};
+  const rawMs = Array.isArray(src.milestones) ? src.milestones : [];
+  const kept = rawMs.filter((m) => m && m.label && !isStampRuleOnly(m.label));
+  if (rawMs.length && !kept.length) return { ...src, slots: 0, milestones: [] };
+  const lastAt = kept.reduce((mx, m) => Math.max(mx, Math.round(Number(m.at) || 0)), 0);
+  const slots = Math.min(30, Math.max(Number(src.slots) || 0, lastAt));
+  return { ...src, slots, milestones: kept };
 }
 
 /* ── 193차 — 재관람 공지 글에서 도장판 칸 수·혜택 구간 추출 ────────────
@@ -12837,16 +12907,16 @@ function columnMilestonePieces(raw) {
 function stampReadingFromNoticeText(raw, opts = {}) {
   const src = String(raw || '').replace(/\r/g, ' ').replace(/\u00a0/g, ' ')
     .replace(/([가-힣A-Za-z)\]%])\.(?=\s|$)/g, '$1\n')
-    .replace(/,\s*(?=(?:[1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지)))/g, '\n');
+    .replace(/,\s*(?=(?:[1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지|공연당|관람당|인당|회당)))/g, '\n');
   const empty = { slots: 0, milestones: [], bonusNote: '', expiresAt: '' };
   if (!src.trim()) return empty;
-  const BENEFIT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|책|%|원)/i;
+  const BENEFIT = /(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|음원|앨범|응원|사인|책|%|원)/i;
   const STRONG = /(할인|증정|쿠폰|무료|교환|OST|포토|폴라로이드|포스터|키트|엽서|다이어리|프로그램북|승선권|동행증|배지|스티커|키링|실황|굿즈|선물|문답|%)/i;
   const segments = src.split(/\n|[·•|]|\s\/\s|—|–/)
     .map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const pieces = [];
   for (const seg of segments) {
-    const headRe = /(?:^|[^\d])([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지))/g;
+    const headRe = /(?:^|[^\d])([1-9]|1[0-9]|20)\s*(?:회차|회(?!차)|번째)(?!\s*(?:만|당|씩|부터|까지|공연당|관람당|인당|회당))/g;
     const ms = [...seg.matchAll(headRe)];
     if (!ms.length) continue;
     ms.forEach((m, i) => {
@@ -12881,6 +12951,8 @@ function stampReadingFromNoticeText(raw, opts = {}) {
     const count = Math.min(20, Math.max(1, suffixN || (cm ? Number(cm[1]) : 1)));
     label = stripBenefitCountSuffix(label);
     if (label.length < 2 || !BENEFIT.test(label)) continue;
+    /* v4 · 45차 — `공연당 1번 적립됩니다`·`동일 회차 중복 적립 불가` 같은 적립·이용 안내 문장은 혜택이 아니다 */
+    if (isStampRuleOnly(label)) continue;
     if (/(공연일|운영시간|지참|불가|중복\s*적립|제외|유의사항)/.test(label) && !STRONG.test(label)) continue;
     const prev = found.find((x) => x.at === at);
     if (prev) { if (label.length > prev.label.length) { prev.label = label; prev.count = count; } continue; }
@@ -13475,7 +13547,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         if (Array.isArray(data && data.milestones) && data.milestones.length) {
           const rows = splitMilestoneList(data.milestones
             .map((m) => normalizeScannedMilestone(m))
-            .filter((m) => m.at >= 1 && m.label))
+            .filter((m) => m.at >= 1 && m.label && !isStampRuleOnly(m.label)))
             .sort((a, b) => a.at - b.at);
           const readingExpiry = normalIsoDate(data && data.expiresAt);
           if (readingExpiry) rows.forEach((r) => { if (!r.expiresAt && isDiscountBenefitLabel(r.label)) r.expiresAt = readingExpiry; });
@@ -13514,14 +13586,21 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         const lines = String(raw || '').split(/\r?\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
         const milestones = [];
         for (const line of lines) {
+          /* v4 · 45차 — `1회 공연당 1번 적립됩니다(동일 회차 …)` 같은 적립·이용 안내 문장은
+             `1회`로 시작해도 혜택 구간이 아니다. 혜택 낱말이 없는 안내 문장은 줄째 건너뛴다. */
+          if (isStampRuleText(line) && !STAMP_BENEFIT_RE.test(line)) continue;
+          if (/(?:^|[^\d])([1-9]|1[0-9]|20)\s*(?:회차|회|번째)\s*(?:공연당|관람당|인당|회당|당|씩)/.test(line)) continue;
           const m = line.match(/(?:^|[^\d])(\d{1,2})\s*(?:회|번째|번|차)\s*[:.)\-]?\s*(.+)$/);
           if (!m) continue;
           const at = Number(m[1]);
           if (!(at >= 1 && at <= 30)) continue;
           const rawLabel = m[2].replace(/^[\s:·.\-]+/, '').replace(/\|+$/g, '').trim().slice(0, 40);
           if (rawLabel.length < 2 || !/[가-힣a-zA-Z%]/.test(rawLabel)) continue;
+          /* v4 · 45차 — 혜택 이름다운 낱말이 없거나 적립·이용 안내 문장이면 혜택 구간이 아니다 */
+          if (!STAMP_BENEFIT_RE.test(rawLabel)) continue;
+          if (isStampRuleOnly(rawLabel)) continue;
           /* ‘1회 관람 후 스탬프 1개’ 같은 적립 안내 문장은 혜택이 아니다 */
-          if (/^(관람|적립|스탬프|도장)/.test(rawLabel) && !/(할인|증정|쿠폰|무료|제공|교환|권|카드|OST|포토)/.test(rawLabel)) continue;
+          if (/^(관람|적립|스탬프|도장)/.test(rawLabel)) continue;
           if (/^[1-9][0-9]?\s*(?:회차|회|번째)\s*(?:관람|사용|이용|수령|교환)\s*가능/.test(line.trim())) continue;
           const suffixN = benefitCountSuffixOf(rawLabel);
           const cm = rawLabel.match(/(\d{1,2})\s*(?:매|장|개|권|명)/);
@@ -13574,6 +13653,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         try {
           const worker = workerUrlNow();
           let relayFailed = false;
+          /* v4 · 45차 — 중계 서버가 응답은 했지만 혜택이 전부 적립·이용 안내 문장이었거나 찾지 못했을 때 */
+          let relayEmpty = false;
           if (worker && !directOcr) {
             setAiStatus(sbStatus, 'loading', `⏳ ${imgWord}에서 칸 수·혜택을 읽는 중… (보통 10~30초, 최대 30초)`);
             let data = null;
@@ -13598,9 +13679,15 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                 return;
               }
             }
-            if (data && data.ok) { report(data); return; }
-            if (data && data.reason === 'no-vision') {
+            if (data && data.ok) {
+              const clean = sanitizeStampReading(data);
+              if (clean.slots || clean.milestones.length) { viaNote = '중계 서버에서 읽었어요'; report(clean); return; }
+              /* v4 · 45차 — 판독값이 전부 적립·이용 안내 문장이면 버리고 기기 OCR 키로 다시 읽는다 */
+              relayEmpty = true;
+            } else if (data && data.reason === 'no-vision') {
               /* OCR.space 키로 넘어간다 */
+            } else if (data && data.reason === 'nothing') {
+              relayEmpty = true;   /* 중계 서버가 혜택을 못 찾음 → 기기 OCR 키로 한 번 더 */
             } else if (!relayFailed) {
               const msg = [data && data.error, data && data.hint].filter(Boolean).join(' ');
               failFriendly(msg || '도장판 정보를 찾지 못했어요.');
@@ -13612,19 +13699,28 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           if (!key) {
             setAiStatus(sbStatus, 'fail', relayFailed
               ? '이미지는 그대로 저장돼요. 중계 서버 응답이 늦어 자동 판독을 마치지 못했어요. ⚙️ 설정에서 무료 OCR 키를 넣어 두면 기기에서 바로 읽을 수 있어요. 직접 입력도 언제나 돼요.'
-              : '이미지는 그대로 저장돼요. 이미지로 자동 채우기를 쓰려면 ⚙️ 설정에서 ✨ 중계 서버 주소나 무료 OCR 키를 넣어 주세요. 직접 입력도 언제나 돼요.');
+              : (relayEmpty
+                ? '이미지는 그대로 저장돼요. 중계 서버 판독에서 도장 칸·혜택을 찾지 못했어요. ⚙️ 설정에서 무료 OCR 키를 넣어 두면 기기에서 한 번 더 읽어 볼 수 있어요. 직접 입력도 언제나 돼요.'
+                : '이미지는 그대로 저장돼요. 이미지로 자동 채우기를 쓰려면 ⚙️ 설정에서 ✨ 중계 서버 주소나 무료 OCR 키를 넣어 주세요. 직접 입력도 언제나 돼요.'));
             return;
           }
+          /* v4 · 45차 — 상태 문구가 실제로 쓴 경로(중계 서버 성공 / 기기 OCR 키 / 중계 지연·실패 폴백)를 솔직히 보여 준다 */
           if (relayFailed) viaNote = OCR_FALLBACK_NOTE;
+          else if (relayEmpty) viaNote = '중계 서버 판독에서 혜택을 찾지 못해 기기 OCR 키로 다시 읽었어요';
           else if (directOcr) viaNote = '기기 OCR 키로 바로 읽었어요';
+          else viaNote = '기기 OCR 키로 읽었어요';
           setAiStatus(sbStatus, 'loading', relayFailed
             ? '⏳ 중계 서버 응답이 지연돼 기기 OCR 키로 읽는 중…'
-            : (directOcr && worker ? `⏳ OCR 키로 ${imgWord}의 글자를 바로 읽는 중…` : `⏳ OCR로 ${imgWord}의 글자를 읽는 중…`));
+            : (relayEmpty
+              ? '⏳ 중계 서버에서 찾지 못해 기기 OCR 키로 다시 읽는 중…'
+              : (directOcr && worker ? `⏳ OCR 키로 ${imgWord}의 글자를 바로 읽는 중…` : `⏳ OCR로 ${imgWord}의 글자를 읽는 중…`)));
           try {
             const raw = await ocrSpaceParse(blob, key, { table: false });
             /* v3 · 5차 — 공지문 파서가 더 많은 혜택·유효기간을 읽으면 그것을 쓰고, 아니면 간단 파서로 */
             const noticeReading = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(board && board.createdAt) });
-            const reading = (noticeReading.slots || noticeReading.milestones.length) ? noticeReading : stampFromText(raw);
+            const fallbackReading = (noticeReading.slots || noticeReading.milestones.length) ? noticeReading : stampFromText(raw);
+            /* v4 · 45차 — 적립·이용 안내 문장을 혜택 구간으로 물고 온 판독은 버린다 */
+            const reading = sanitizeStampReading(fallbackReading);
             if (!reading.slots && !reading.milestones.length) {
               failFriendly('이미지에서 도장 칸·혜택을 찾지 못했어요. 직접 입력해 주세요.');
               return;
@@ -13719,7 +13815,8 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
         const note = via === 'ocr-fallback'
           ? OCR_FALLBACK_NOTE
           : (via === 'ocr' ? '기기 OCR 키로 읽었어요'
-            : ((via === 'relay-failed' || via === 'text-after-relay') ? '중계 서버 응답이 지연돼 공지 글에서 찾은 값으로 채웠어요' : ''));
+            : (via === 'worker' ? '중계 서버에서 읽었어요'
+              : ((via === 'relay-failed' || via === 'text-after-relay') ? '중계 서버 응답이 지연돼 공지 글에서 찾은 값으로 채웠어요' : '')));
         if (bits.length) setAiStatus(sbStatus, filled.length ? 'done' : 'warn', `${note ? `${note}. ` : ''}${bits.join(' ')}`);
       };
 
@@ -13794,13 +13891,14 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                       payload: { mode: 'stamp-board', showTitle: (show && show.title) || '', noticeUrl: '', noticeText: noticeText.slice(0, 2000), imageBase64 },
                     });
                     if (data && data.ok) {
-                      out = {
+                      const clean = sanitizeStampReading({
                         slots: Number(data.slots) || 0,
                         milestones: Array.isArray(data.milestones) ? data.milestones : [],
                         bonusNote: data.bonusNote || '',
                         expiresAt: normalIsoDate(data.expiresAt) || normalIsoDate(textReading.expiresAt),
-                      };
-                      via = 'worker';
+                      });
+                      if (clean.slots || clean.milestones.length) { out = clean; via = 'worker'; }
+                      else useWorker = false;   /* v4 · 45차 — 판독값이 전부 안내 문장 → 기기 OCR 키로 한 번 더 */
                     } else if (data && data.reason === 'no-vision') {
                       useWorker = false;   /* 판독 키 없는 서버 → 아래 OCR.space 로 한 번 더 */
                     } else {
@@ -13816,7 +13914,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                   if (keyNow) {
                     try {
                       const raw = await ocrSpaceParse(blob, keyNow, { table: false });
-                      const parsed = stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) });
+                      const parsed = sanitizeStampReading(stampReadingFromNoticeText(raw, { periodEnd: normalIsoDate(picked && picked.date) }));
                       if (parsed.slots || parsed.milestones.length) { out = parsed; via = relayFailed ? 'ocr-fallback' : 'ocr'; }
                     } catch (err) { console.warn('[revisit ocr · ocr.space]', err); }
                   } else if (relayFailed) {
@@ -28669,6 +28767,9 @@ window.YMB = {
   openDetail,
   openBoardSheet,
   stampReadingFromNoticeText,
+  columnMilestonePieces,
+  sanitizeStampReading,
+  isStampRuleText,
   openShowPage,
   openShowList,
   openShowDateSheet,
