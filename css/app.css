@@ -2841,6 +2841,17 @@ span.rv-star { cursor: default; }
   color: var(--gold); background: var(--gold-soft);
   border: 1px solid color-mix(in srgb, var(--gold) 32%, transparent);
 }
+/* v4 · 47차 — 이벤트 적립 수를 직접 다르게 고정한 경우 배지·안내 */
+.sm-auto-badge.fixed {
+  color: var(--text-sub); background: var(--surface);
+  border-color: var(--border-strong);
+}
+.sm-auto-note {
+  margin-top: 1px; padding: 6px 8px; border-radius: 9px;
+  font-size: 11px; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em;
+  color: var(--gold); background: var(--gold-soft);
+  border: 1px dashed color-mix(in srgb, var(--gold) 40%, transparent);
+}
 .sm-seat-name { font-size: 12px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sm-state {
   flex: 0 0 auto; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;

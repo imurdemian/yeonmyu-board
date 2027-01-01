@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v46';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v47';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -10133,7 +10133,26 @@ function normalizeStampEntry(raw, seatText) {
     count: Math.max(1, Math.min(20, Math.round(Number(e.count) || 1))),
     boardId: typeof e.boardId === 'string' ? e.boardId : '',
     carry: Array.isArray(e.carry) ? [...new Set(e.carry.filter((x) => typeof x === 'string' && x))] : [],
+    /* v4 · 47차 — 사용자가 ‘적립 수’를 직접 골라 고정한 경우에만 true.
+       없으면(기본값 1) 수동 도장판 지정·수동 적립에서도 이벤트 N개 적립을 자동 적용한다. */
+    ...(e.countExplicit === true ? { countExplicit: true } : {}),
   };
+}
+
+/* v4 · 47차 — 이 좌석에 실제로 찍을 적립 수.
+   · 자동(mode 'auto')이면 이벤트 배수(autoCount)를 그대로 쓴다.
+   · 수동(＋ 적립 추가 · 도장판 직접 지정)이어도 사용자가 적립 수를 직접 고정(countExplicit)하지 않았으면
+     이벤트 배수를 자동 적용한다. 예전 데이터는 countExplicit 가 없어 저장된 count 가 2 이상일 때만
+     사용자가 고른 값으로 보고 그대로 존중하며, 기본값 1은 이벤트 N개 적립을 되찾는다. */
+function stampEffectiveCount(entry, autoCount) {
+  const auto = Math.max(1, Math.min(20, Math.round(Number(autoCount) || 1)));
+  const stored = Math.max(1, Math.min(20, Math.round(Number(entry && entry.count) || 1)));
+  const manual = !!entry && entry.mode !== 'auto';
+  if (!manual) return { count: auto, fixed: false, fromEvent: auto > 1 };
+  if (entry.countExplicit === true || stored > 1) {
+    return { count: stored, fixed: true, fromEvent: auto > 1 && stored === auto };
+  }
+  return { count: auto, fixed: false, fromEvent: auto > 1 };
 }
 
 function stampEntriesOf(rec) {
@@ -10346,7 +10365,7 @@ function computeStampPlan() {
           idx: i, seat: s.seat, mode: entries[i].mode, count: 1, placed: 0,
           state: 'pending', reason: '', boardIds: [],
           autoCount: autoMult.count, autoLabel: autoMult.count > 1 ? autoMult.label : '',
-          autoTitle: autoMult.eventTitle || '',
+          autoTitle: autoMult.eventTitle || '', eventApplied: false, countFixed: false,
         })),
         carryPending: 0,
       };
@@ -10363,12 +10382,17 @@ function computeStampPlan() {
            양수(in)는 내 자리라 적립 대상에 남긴다.
            (사용자가 회차 배정·관극 카드에서 ‘＋ 적립 추가’로 수동 변경할 수 있다) */
         const givenSeat = !seatIsOwn(seatItemsOf(rec)[si]);
-        if (e.mode === 'exclude' || (e.mode === 'auto' && givenSeat)) { stSeat.state = 'excluded'; stSeat.count = e.count; return; }
+        const autoCount = Math.max(1, Math.min(20, Math.round(Number(autoMult.count) || 1)));
+        const eff = stampEffectiveCount(e, autoCount);
+        if (e.mode === 'exclude' || (e.mode === 'auto' && givenSeat)) { stSeat.state = 'excluded'; stSeat.count = eff.count; return; }
         if (si === 0 && legacyBoard && e.mode === 'auto' && !e.boardId && e.count === 1 && !e.carry.length) {
           e = { ...e, mode: 'stamp', boardId: legacyBoard.id };
         }
-        const count = e.mode === 'auto' ? Math.max(1, Math.min(20, Number(autoMult.count) || 1)) : Math.max(1, Math.min(20, Number(e.count) || 1));
+        /* v4 · 47차 — 수동 도장판 지정·수동 적립이어도 적립 수를 직접 고정하지 않았으면 이벤트 N개 적립을 자동 적용 */
+        const count = eff.count;
         stSeat.count = count;
+        stSeat.countFixed = eff.fixed;
+        stSeat.eventApplied = eff.fromEvent;
         /* 112차 — 자동 배수(더블·트리플)는 수동 변경(explicit)과 구분한다.
            사용자가 적립 수를 바꿨거나(mode 'stamp') 도장판을 직접 골랐으면 그 값을 그대로 존중한다. */
         const explicit = e.mode === 'stamp' || !!e.boardId || e.carry.length > 0;
@@ -11524,6 +11548,7 @@ async function patchSeatStamp(recId, seatIdx, patch) {
   nextEntry.carry = Array.isArray(nextEntry.carry) ? [...new Set(nextEntry.carry.filter(Boolean))] : [];
   nextEntry.boardId = typeof nextEntry.boardId === 'string' ? nextEntry.boardId : '';
   nextEntry.mode = nextEntry.mode === 'stamp' || nextEntry.mode === 'exclude' ? nextEntry.mode : 'auto';
+  if (nextEntry.countExplicit !== true) delete nextEntry.countExplicit;
   if (nextEntry.mode === 'exclude') nextEntry.carry = [];
   entries[seatIdx] = nextEntry;
   const now = new Date().toISOString();
@@ -11639,6 +11664,17 @@ function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labe
   const primaryId = curBoardId || (seatState.boardIds && seatState.boardIds[0]) || '';
   const carry = entry.carry || [];
   const otherBoards = boards.filter((b) => b.id !== primaryId && !carry.includes(b.id));
+  /* v4 · 47차 — 이벤트 N개 적립 자동 적용 여부를 수동 지정에서도 한눈에 보여 준다 */
+  const autoCount = Math.max(1, Number(seatState.autoCount) || 1);
+  const autoApplied = seatState.eventApplied === true;
+  const autoBadge = !excluded && autoCount > 1
+    ? (autoApplied
+      ? `<span class="sm-auto-badge" title="${esc(seatState.autoTitle || seatState.autoLabel)} — 공용 DB 이벤트에 따른 자동 적립${entry.mode === 'auto' ? '' : ' (수동 지정에도 자동 적용)'}">⚡ ${esc(seatState.autoLabel)}${entry.mode === 'auto' || seatState.countFixed ? '' : ' 자동 적용'}</span>`
+      : `<span class="sm-auto-badge fixed" title="${esc(seatState.autoTitle || seatState.autoLabel)} — 직접 지정한 적립 수가 우선해요">⚡ ${esc(seatState.autoLabel)} · 직접 지정 ${count}개</span>`)
+    : '';
+  const autoNote = !excluded && autoCount > 1 && autoApplied && entry.mode !== 'auto' && !seatState.countFixed
+    ? `<div class="sm-auto-note">⚡ 이 회차는 <b>${esc(seatState.autoLabel || `${autoCount}배 적립 이벤트`)}</b> 대상이에요 — 도장판을 수동으로 지정해도 <b>${count}개</b>가 자동 적립돼요. 다르게 적립하려면 ‘적립 수’에서 직접 고르세요.</div>`
+    : '';
   const boardPick = boards.length >= 2 ? `<select class="sm-board" data-sm-board aria-label="적립할 도장판">
       <option value=""${curBoardId ? '' : ' selected'}>자동 (만든 순서대로)</option>
       ${boards.map((b) => `<option value="${esc(b.id)}"${curBoardId === b.id ? ' selected' : ''}>${esc(labels.get(b.id) || '도장판')}</option>`).join('')}
@@ -11646,9 +11682,7 @@ function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labe
   return `<div class="sm-seat" data-sm-rec="${esc(rec.id)}" data-sm-seat="${seatIdx}">
     <div class="sm-seat-head">
       <span class="sm-seat-name">💺 ${esc(seatText)}</span>
-      ${seatState.autoCount > 1 && entry.mode === 'auto'
-        ? `<span class="sm-auto-badge" title="${esc(seatState.autoTitle || seatState.autoLabel)} — 공용 DB 이벤트에 따른 자동 적립">⚡ ${esc(seatState.autoLabel)}</span>`
-        : ''}
+      ${autoBadge}
       <span class="sm-state ${info.cls}">${esc(info.label)}</span>
     </div>
     <div class="sm-controls">
@@ -11659,6 +11693,7 @@ function stampSeatRowHTML(rec, seatIdx, seatText, entry, seatState, boards, labe
       <label class="sm-field"><span class="sm-flabel">적립 수</span>${stampCountControlHTML(entry, count)}</label>
       ${boardPick ? `<label class="sm-field"><span class="sm-flabel">도장판</span>${boardPick}</label>` : ''}
     </div>
+    ${autoNote}
     ${showPending ? `<div class="sm-pending">
       <span class="sm-pending-note">💮 남은 도장 <b>${pendingCount}개</b></span>
       <div class="sm-pending-acts">
@@ -11731,7 +11766,7 @@ function bindStampManage(container, { onChange } = {}) {
       if (want === 'exclude') {
         /* 103차 → 130차 — 양도 좌석은 기본이 제외라서 ‘제외됨’을 누르면 적립으로 바뀐다 */
         const givenSeat = !seatIsOwn(seatItemsOf(rec)[seatIdx]);
-        if (cur.mode === 'exclude') patch = { mode: 'auto', carry: [] };
+        if (cur.mode === 'exclude') patch = { mode: 'auto', carry: [], countExplicit: false };
         else if (cur.mode === 'auto' && givenSeat) patch = { mode: 'stamp' };
         else patch = { mode: 'exclude' };
       } else {
@@ -11779,7 +11814,8 @@ function bindStampManage(container, { onChange } = {}) {
         if (custom) custom.hidden = countSel.value !== 'custom';
         if (countSel.value === 'custom') { if (custom) { try { custom.focus(); } catch (_) { /* noop */ } } return; }
         const n = Math.max(1, Math.min(20, Number(countSel.value) || 1));
-        await patchSeatStamp(recId, seatIdx, { count: n, mode: 'stamp' });
+        /* v4 · 47차 — 적립 수를 직접 고른 경우 고정(countExplicit). 이벤트와 같은 수를 고르면 이벤트 적립으로 표시된다 */
+        await patchSeatStamp(recId, seatIdx, { count: n, mode: 'stamp', countExplicit: true });
         await after();
         return;
       }
@@ -11787,7 +11823,7 @@ function bindStampManage(container, { onChange } = {}) {
       if (customInp) {
         const n = Math.max(1, Math.min(20, Math.round(Number(customInp.value) || 1)));
         customInp.value = String(n);
-        await patchSeatStamp(recId, seatIdx, { count: n, mode: 'stamp' });
+        await patchSeatStamp(recId, seatIdx, { count: n, mode: 'stamp', countExplicit: true });
         await after();
         return;
       }
@@ -12358,11 +12394,12 @@ function renderStampsPanel() {
     const giftEvents = boardGiftEvents(board);
     const exShown = slots.filter((s) => s.exchange).length;
     const exOverflow = exInList.length - exShown;
-    /* 112차 — 이 도장판에 더블·트리플 적립 이벤트로 자동 2·3개 찍힌 회차가 있으면 짧은 안내를 붙인다 */
+    /* 112차 — 이 도장판에 더블·트리플 적립 이벤트로 자동 2·3개 찍힌 회차가 있으면 짧은 안내를 붙인다.
+       v4 · 47차 — 수동 도장판 지정에도 이벤트 적립이 자동 적용되므로 eventApplied 기준으로 보여 준다 */
     const autoLabels = [];
     for (const st of plan.statusByRec.values()) {
       for (const ss of (st.seats || [])) {
-        if (ss.mode === 'auto' && ss.autoCount > 1 && ss.state === 'stamped' && (ss.boardIds || []).includes(board.id)) {
+        if (ss.eventApplied && ss.autoCount > 1 && ss.state === 'stamped' && (ss.boardIds || []).includes(board.id)) {
           const label = ss.autoLabel || `${ss.autoCount}배 적립 이벤트`;
           if (!autoLabels.includes(label)) autoLabels.push(label);
         }
@@ -12670,7 +12707,7 @@ function openBoardAssignSheet(showId) {
   openModal({
     title: '🔀 회차·좌석별 적립 관리',
     body: `
-      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 실예매 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 자동으로 2개·3개가 찍혀요(직접 바꾼 적립 수는 그대로 유지).</p>
+      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 실예매 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 <b>도장판을 수동으로 지정해도</b> 자동으로 2개·3개가 찍혀요(적립 수를 직접 바꾼 경우에만 그 값 우선).</p>
       <div class="ba-summary" id="baSummary">${summaryHtml()}</div>
       <div class="ba-list" id="baList">${stampManageListHTML(showId)}</div>`,
     foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
@@ -13106,7 +13143,7 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
           <div class="field">
             <label>회차·좌석별 적립 관리</label>
             <div class="stamp-manage" id="boardManage">${stampManageListHTML(editShowId)}</div>
-            <p class="field-hint">‘＋ 적립 추가’로 같은 회차 제한을 예외로 찍거나, 제외(교환·나눔)·적립 수·도장판을 좌석마다 바꿀 수 있어요.</p>
+            <p class="field-hint">‘＋ 적립 추가’로 같은 회차 제한을 예외로 찍거나, 제외(교환·나눔)·적립 수·도장판을 좌석마다 바꿀 수 있어요. 도장판을 바꿔도 이벤트 더블·트리플 적립은 자동 적용되고, ‘적립 수’를 직접 고르면 그 값이 우선해요.</p>
           </div>` : ''}
       </form>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
@@ -28881,6 +28918,8 @@ window.YMB = {
   /* 112차 — 도장 적립 배수 이벤트(더블·트리플…) 자동 적립 (검증용 손잡이) */
   autoStampCountFor,
   stampEventMultiplierOf,
+  /* v4 · 47차 — 수동 도장판 지정에도 이벤트 N개 적립 자동 적용 (검증용 손잡이) */
+  stampEffectiveCount,
   parseReceiptSeatItems,
   /* 105차 — 배우칩 줄 배치 규칙 (검증용 손잡이) */
   castRowSizes,
