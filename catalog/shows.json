@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "app": "yeonmyu-board-v2",
   "kind": "show-catalog",
-  "generatedAt": "2026-12-31T21:30:23.465Z",
+  "generatedAt": "2027-01-01T21:28:41.362Z",
   "sourceNote": "작품의 공식 공연 정보만 담았습니다. 개인 예매·좌석·금액 정보는 없습니다. 자료 제공: KOPIS 공연예술통합전산망(https://www.kopis.or.kr)",
   "shows": [
     {
@@ -11184,6 +11184,21 @@
           "claimable": false
         },
         {
+          "id": "ev-sch-mania-0101",
+          "title": "마니아 카드 5회 개인 폴라로이드 — 이승준 배우 폴라로이드 소진 안내",
+          "place": "MD 부스",
+          "timeText": "2027-01-01(금) 공지 · 재입고 시 SNS 안내",
+          "desc": "재관람카드(마니아 카드) 5회 관람 혜택 — 개인 폴라로이드 1매 · 2027-01-01 공지 — ‘이승준 배우 개인 폴라로이드’ 소진 · 안내 공지 이후부터는 폴라로이드 교환권으로 증정 예정 · 추후 재입고 시 SNS를 통해 안내 예정 · 수령 시 참고 (공식 X @welcomefunny_ 2027-01-01 14:18 · 2138867550348022120)",
+          "url": "https://x.com/welcomefunny_/status/2138867550348022120",
+          "sourceUrl": "https://x.com/welcomefunny_/status/2138867550348022120",
+          "dates": [
+            "2027-01-01"
+          ],
+          "dateStart": "2027-01-01",
+          "dateEnd": "2027-01-01",
+          "claimable": true
+        },
+        {
           "id": "ev-sch-melodycard",
           "title": "멜로디카드 증정",
           "place": "예그린씨어터",
@@ -11298,21 +11313,6 @@
           "dateStart": "2027-01-26",
           "dateEnd": "2027-01-31",
           "claimable": false
-        },
-        {
-          "id": "ev-sch-mania-0101",
-          "title": "마니아 카드 5회 개인 폴라로이드 — 이승준 배우 폴라로이드 소진 안내",
-          "place": "MD 부스",
-          "timeText": "2027-01-01(금) 공지 · 재입고 시 SNS 안내",
-          "desc": "재관람카드(마니아 카드) 5회 관람 혜택 — 개인 폴라로이드 1매 · 2027-01-01 공지 — ‘이승준 배우 개인 폴라로이드’ 소진 · 안내 공지 이후부터는 폴라로이드 교환권으로 증정 예정 · 추후 재입고 시 SNS를 통해 안내 예정 · 수령 시 참고 (공식 X @welcomefunny_ 2027-01-01 14:18 · 2138867550348022120)",
-          "url": "https://x.com/welcomefunny_/status/2138867550348022120",
-          "sourceUrl": "https://x.com/welcomefunny_/status/2138867550348022120",
-          "dates": [
-            "2027-01-01"
-          ],
-          "dateStart": "2027-01-01",
-          "dateEnd": "2027-01-01",
-          "claimable": true
         }
       ],
       "updatedAt": "2027-01-01T08:45:00.000Z",
@@ -22954,11 +22954,11 @@
           "claimable": false
         },
         {
-          "id": "ev-ob-gift-jan",
-          "title": "1월 현장선물 EVENT — 매 공연 오프닝 추첨, 피부보습 수딩젤·건강검진권",
-          "place": "JTN 아트홀 3관",
-          "timeText": "1/1 ~ 1/31 · 매 공연 오프닝",
-          "desc": "1월 현장선물 EVENT · 매 공연 오프닝 시 추첨 · 1월 공연 전 회차 관람객 중 랜덤 추첨 · 피부보습 수딩젤(30ml) 또는 건강검진권(13가지 항목 검진) 증정 · 기간 2027년 1월 1일(금)~1월 31일(일) · NOL 24001916 공지 이미지(게시 2026-12-31) 판독",
+          "id": "ev-ob-photo-jan",
+          "title": "1월 포토타임 — 공연 종료 후 배우들과 사진 촬영",
+          "place": "JTN 아트홀 3관 4층",
+          "timeText": "1/1 ~ 1/31 · 매 회차 공연 종료 후",
+          "desc": "공연이 끝난 뒤 배우들과 함께 사진 촬영으로 추억 남기기 · 날짜: 매 회차 공연 종료 후 · 장소: JTN 아트홀 3관 4층 · NOL 24001916 공지 이미지(게시 2026-12-31) 판독",
           "url": "https://nol.yanolja.com/ticket/products/24001916",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/24001916",
           "dates": [
@@ -22999,11 +22999,11 @@
           "claimable": false
         },
         {
-          "id": "ev-ob-photo-jan",
-          "title": "1월 포토타임 — 공연 종료 후 배우들과 사진 촬영",
-          "place": "JTN 아트홀 3관 4층",
-          "timeText": "1/1 ~ 1/31 · 매 회차 공연 종료 후",
-          "desc": "공연이 끝난 뒤 배우들과 함께 사진 촬영으로 추억 남기기 · 날짜: 매 회차 공연 종료 후 · 장소: JTN 아트홀 3관 4층 · NOL 24001916 공지 이미지(게시 2026-12-31) 판독",
+          "id": "ev-ob-gift-jan",
+          "title": "1월 현장선물 EVENT — 매 공연 오프닝 추첨, 피부보습 수딩젤·건강검진권",
+          "place": "JTN 아트홀 3관",
+          "timeText": "1/1 ~ 1/31 · 매 공연 오프닝",
+          "desc": "1월 현장선물 EVENT · 매 공연 오프닝 시 추첨 · 1월 공연 전 회차 관람객 중 랜덤 추첨 · 피부보습 수딩젤(30ml) 또는 건강검진권(13가지 항목 검진) 증정 · 기간 2027년 1월 1일(금)~1월 31일(일) · NOL 24001916 공지 이미지(게시 2026-12-31) 판독",
           "url": "https://nol.yanolja.com/ticket/products/24001916",
           "sourceUrl": "https://nol.yanolja.com/ticket/products/24001916",
           "dates": [
@@ -24935,6 +24935,41 @@
           "claimable": false
         },
         {
+          "id": "ev-someday-open-feb",
+          "title": "2월 티켓오픈 (2/2~2/28)",
+          "place": "NOL 티켓",
+          "timeText": "오픈 2027-01-05(화) 09:00 · NOL",
+          "desc": "2월 썸데이 예매 NOL 티켓 오픈 안내 · 오픈 2027-01-05(화) 09:00 · 오픈 회차 2027-02-02(화)~02-28(일) · 예매처 NOL 24007874 · 2월 휴관 2/1(월)·2/10(수)·2/15(월)·2/22(월) · 2/8(월)·2/9(화) 14:00·16:20 2회차 · 시즌 8 막공 특이회차 2/27(토)·2/28(일) 14:00·17:00 · NOL 24007874 공지 이미지(게시 2026-12-23) 판독 · 2월 34회차 캐스팅은 NOL casting-schedule API에서 반영",
+          "url": "https://nol.yanolja.com/ticket/products/24007874",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/24007874",
+          "openUrl": "https://nol.yanolja.com/ticket/products/24007874",
+          "dates": [
+            "2027-01-05"
+          ],
+          "dateStart": "2027-01-05",
+          "dateEnd": "2027-01-05",
+          "claimable": false
+        },
+        {
+          "id": "ev-someday-cast0114",
+          "title": "캐스팅 변경 — 1/14(목) 19:30 김연수 역 (도은하→조재경)",
+          "place": "무하아트센터",
+          "timeText": "1/14(목) 19:30",
+          "desc": "캐스팅 스케줄 변경 — 1/14(목) 19:30 김연수 役 도은하 → 조재경 · 갑작스러운 캐스팅 변경으로 예매 및 관람에 불편을 드려 죄송합니다 · NOL 24007874 상품 공지(castingInfo) 이미지(게시 2026-12-31) 판독 · NOL casting-schedule API 현재값과 일치",
+          "url": "https://nol.yanolja.com/ticket/products/24007874",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/24007874",
+          "dates": [
+            "2027-01-14"
+          ],
+          "dateStart": "2027-01-14",
+          "dateEnd": "2027-01-14",
+          "times": [
+            "19:30"
+          ],
+          "session": "evening",
+          "claimable": false
+        },
+        {
           "id": "ev-someday-curtain-jan",
           "title": "스페셜 커튼콜 '당이말' WEEK",
           "place": "무하아트센터",
@@ -24958,41 +24993,6 @@
             "16:20",
             "19:30"
           ]
-        },
-        {
-          "id": "ev-someday-cast0114",
-          "title": "캐스팅 변경 — 1/14(목) 19:30 김연수 역 (도은하→조재경)",
-          "place": "무하아트센터",
-          "timeText": "1/14(목) 19:30",
-          "desc": "캐스팅 스케줄 변경 — 1/14(목) 19:30 김연수 役 도은하 → 조재경 · 갑작스러운 캐스팅 변경으로 예매 및 관람에 불편을 드려 죄송합니다 · NOL 24007874 상품 공지(castingInfo) 이미지(게시 2026-12-31) 판독 · NOL casting-schedule API 현재값과 일치",
-          "url": "https://nol.yanolja.com/ticket/products/24007874",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/24007874",
-          "dates": [
-            "2027-01-14"
-          ],
-          "dateStart": "2027-01-14",
-          "dateEnd": "2027-01-14",
-          "times": [
-            "19:30"
-          ],
-          "session": "evening",
-          "claimable": false
-        },
-        {
-          "id": "ev-someday-open-feb",
-          "title": "2월 티켓오픈 (2/2~2/28)",
-          "place": "NOL 티켓",
-          "timeText": "오픈 2027-01-05(화) 09:00 · NOL",
-          "desc": "2월 썸데이 예매 NOL 티켓 오픈 안내 · 오픈 2027-01-05(화) 09:00 · 오픈 회차 2027-02-02(화)~02-28(일) · 예매처 NOL 24007874 · 2월 휴관 2/1(월)·2/10(수)·2/15(월)·2/22(월) · 2/8(월)·2/9(화) 14:00·16:20 2회차 · 시즌 8 막공 특이회차 2/27(토)·2/28(일) 14:00·17:00 · NOL 24007874 공지 이미지(게시 2026-12-23) 판독 · 2월 34회차 캐스팅은 NOL casting-schedule API에서 반영",
-          "url": "https://nol.yanolja.com/ticket/products/24007874",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/24007874",
-          "openUrl": "https://nol.yanolja.com/ticket/products/24007874",
-          "dates": [
-            "2027-01-05"
-          ],
-          "dateStart": "2027-01-05",
-          "dateEnd": "2027-01-05",
-          "claimable": false
         }
       ],
       "kopisId": "PF236674",
@@ -62005,6 +62005,29 @@
           "claimable": false
         },
         {
+          "id": "ev-sgh-castboard",
+          "title": "캐스팅 보드 증정 — 배우별 마지막 공연 무대 인사 추첨",
+          "place": "큐씨어터",
+          "timeText": "1/3(일) 14:00·18:00 · 1/9(토) 15:00·19:00 · 1/10(일) 14:00·18:00 회차",
+          "desc": "각 배우의 마지막 공연 무대 인사 중 추첨을 통해 유료 예매자 대상으로 캐스팅 보드 증정 · 진행 회차·해당 배우: 1/3(일) 14:00 조우겸 · 1/3(일) 18:00 임지수 · 1/9(토) 15:00 서윤지·신수진·서지우 · 1/9(토) 19:00 김준우·박예은·이주원 · 1/10(일) 14:00 곽민주·강유희·우지한·서원 · 1/10(일) 18:00 차유진·주이진·권혁·유희재·장윤석 · 한유현·미유키·아키라 역의 배우는 2종, 리쿠·마코토 역의 배우는 1종으로 증정 · 당첨자는 공연 종료 후 적립 부스에서 수령 가능 · 당첨자가 현장에 없을 경우 재추첨 · 배우별 마지막 공연 회차는 공연 종료 후 5분간만 캐스팅 보드 촬영 가능(그 이후에는 게시 불가) · (공식 X @pj_deboun 2027-01-01 12:00 게시 이미지 판독)",
+          "url": "https://x.com/pj_deboun/status/2138832605344628847",
+          "sourceUrl": "https://x.com/pj_deboun/status/2138832605344628847",
+          "dates": [
+            "2027-01-03",
+            "2027-01-09",
+            "2027-01-10"
+          ],
+          "dateStart": "2027-01-03",
+          "dateEnd": "2027-01-10",
+          "times": [
+            "14:00",
+            "15:00",
+            "18:00",
+            "19:00"
+          ],
+          "claimable": true
+        },
+        {
           "id": "ev-sgh-hightouch",
           "title": "하이터치회 (1/4·1/6~1/8)",
           "place": "큐씨어터",
@@ -62047,29 +62070,6 @@
             "19:00"
           ],
           "claimable": false
-        },
-        {
-          "id": "ev-sgh-castboard",
-          "title": "캐스팅 보드 증정 — 배우별 마지막 공연 무대 인사 추첨",
-          "place": "큐씨어터",
-          "timeText": "1/3(일) 14:00·18:00 · 1/9(토) 15:00·19:00 · 1/10(일) 14:00·18:00 회차",
-          "desc": "각 배우의 마지막 공연 무대 인사 중 추첨을 통해 유료 예매자 대상으로 캐스팅 보드 증정 · 진행 회차·해당 배우: 1/3(일) 14:00 조우겸 · 1/3(일) 18:00 임지수 · 1/9(토) 15:00 서윤지·신수진·서지우 · 1/9(토) 19:00 김준우·박예은·이주원 · 1/10(일) 14:00 곽민주·강유희·우지한·서원 · 1/10(일) 18:00 차유진·주이진·권혁·유희재·장윤석 · 한유현·미유키·아키라 역의 배우는 2종, 리쿠·마코토 역의 배우는 1종으로 증정 · 당첨자는 공연 종료 후 적립 부스에서 수령 가능 · 당첨자가 현장에 없을 경우 재추첨 · 배우별 마지막 공연 회차는 공연 종료 후 5분간만 캐스팅 보드 촬영 가능(그 이후에는 게시 불가) · (공식 X @pj_deboun 2027-01-01 12:00 게시 이미지 판독)",
-          "url": "https://x.com/pj_deboun/status/2138832605344628847",
-          "sourceUrl": "https://x.com/pj_deboun/status/2138832605344628847",
-          "dates": [
-            "2027-01-03",
-            "2027-01-09",
-            "2027-01-10"
-          ],
-          "dateStart": "2027-01-03",
-          "dateEnd": "2027-01-10",
-          "times": [
-            "14:00",
-            "15:00",
-            "18:00",
-            "19:00"
-          ],
-          "claimable": true
         }
       ],
       "kopisId": "PF304882",
@@ -76824,25 +76824,6 @@
           "claimable": false
         },
         {
-          "id": "ev-mmd-cast0101",
-          "title": "캐스팅 변경 — 1/1(금) 14:00·19:00 미란다 (박혜나→장은아)",
-          "place": "GS아트센터",
-          "timeText": "1/1(금) 14:00 · 19:00",
-          "desc": "미란다 役 박혜나 배우의 건강상의 이유로 캐스팅 변경 — 1/1(금) 14:00 박혜나 → 장은아 · 1/1(금) 19:00 박혜나 → 장은아 · 캐스팅 변경으로 인한 예매 취소·환불은 기예매자 대상 안내 문자 발송 시점 이후부터 1/1(금) 11:00까지 수수료 없이 가능(12/31(목) 오후 2시 이전 예매자에 한함) · 해당 일시 이후에는 환불 불가 · NOL 26014015 상품 공지(castingInfo) · 티켓링크 66039 상품 공지사항 (2027-01-01 확인)",
-          "url": "https://nol.yanolja.com/ticket/products/26014015",
-          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014015",
-          "dates": [
-            "2027-01-01"
-          ],
-          "dateStart": "2027-01-01",
-          "dateEnd": "2027-01-01",
-          "times": [
-            "14:00",
-            "19:00"
-          ],
-          "claimable": false
-        },
-        {
           "id": "ev-mmd-nytimesale",
           "title": "해피 뉴 이어 타임세일 — R/S/A석 40%",
           "place": "GS아트센터",
@@ -76866,6 +76847,25 @@
           "times": [
             "19:00",
             "19:30"
+          ],
+          "claimable": false
+        },
+        {
+          "id": "ev-mmd-cast0101",
+          "title": "캐스팅 변경 — 1/1(금) 14:00·19:00 미란다 (박혜나→장은아)",
+          "place": "GS아트센터",
+          "timeText": "1/1(금) 14:00 · 19:00",
+          "desc": "미란다 役 박혜나 배우의 건강상의 이유로 캐스팅 변경 — 1/1(금) 14:00 박혜나 → 장은아 · 1/1(금) 19:00 박혜나 → 장은아 · 캐스팅 변경으로 인한 예매 취소·환불은 기예매자 대상 안내 문자 발송 시점 이후부터 1/1(금) 11:00까지 수수료 없이 가능(12/31(목) 오후 2시 이전 예매자에 한함) · 해당 일시 이후에는 환불 불가 · NOL 26014015 상품 공지(castingInfo) · 티켓링크 66039 상품 공지사항 (2027-01-01 확인)",
+          "url": "https://nol.yanolja.com/ticket/products/26014015",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26014015",
+          "dates": [
+            "2027-01-01"
+          ],
+          "dateStart": "2027-01-01",
+          "dateEnd": "2027-01-01",
+          "times": [
+            "14:00",
+            "19:00"
           ],
           "claimable": false
         }
@@ -121845,7 +121845,7 @@
         }
       ],
       "kopisId": "PF308796",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-12T15:00:03+09:00",
       "updatedAt": "2027-01-01T01:00:00.000Z",
       "castRoles": {
@@ -465713,7 +465713,7 @@
       ],
       "events": [],
       "kopisId": "PF309301",
-      "kopisState": "공연예정",
+      "kopisState": "공연중",
       "kopisUpdatedAt": "2026-12-21T15:00:03+09:00",
       "updatedAt": "2026-12-26T11:30:00.000Z"
     },
@@ -468979,8 +468979,8 @@
       "name": "KOPIS 공연예술통합전산망",
       "url": "https://www.kopis.or.kr",
       "kind": "public-api",
-      "collectedAt": "2026-12-31T21:28:20.816Z",
-      "window": "2026-12-31 ~ 2027-01-29"
+      "collectedAt": "2027-01-01T21:26:42.130Z",
+      "window": "2027-01-01 ~ 2027-01-30"
     }
   ],
   "kopisSkippedChild": [
@@ -469445,7 +469445,8 @@
     "PF308964",
     "PF309047",
     "PF309081",
-    "PF309589"
+    "PF309589",
+    "PF309815"
   ],
   "lastAdminPatchAt": "2026-12-17T19:26:54.453Z",
   "updatedAt": "2027-01-01T09:20:00.000Z"
