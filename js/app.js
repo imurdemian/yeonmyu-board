@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v53';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v54';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -531,6 +531,8 @@ const els = {
   modal: $('#modal'),
   modalTitle: $('#modalTitle'),
   modalSub: $('#modalSub'),
+  /* v4 · 54차 — 달력 요약 바텀시트 전용 탭 줄(다른 모달에서는 hidden) */
+  modalTabs: $('#modalTabs'),
   modalBody: $('#modalBody'),
   modalFoot: $('#modalFoot'),
   ocrOverlay: $('#ocrOverlay'),
@@ -1133,34 +1135,329 @@ function monthRecords() {
   return state.records.filter((r) => String(r.date || '').startsWith(prefix));
 }
 
-function renderMonthStrip() {
+/* ── v4 · 54차 — 달력 하단 요약 칩 → 목록 바텀시트 ─────────────────────
+   요약 칩의 숫자(renderMonthStrip)와 시트의 목록·합계가 어긋나지 않게 같은 계산
+   (monthSummaryStats) 한 곳을 쓴다. 기준은 보고 있는 달(state.view)의 공연 날짜(rec.date)다.
+     · 실예매 / 미정 / 양수·나눔 칸 = 달력에 보이는 기록(isCalendarVisibleRecord) 기준,
+       전 좌석 양수인 실예매(bookedTakeInfoOf().pure)는 양수·나눔으로 센다(v4 · 19차).
+     · 이번 달 결제 = 그 달 전체 기록의 expenseInfoOf().included 금액 합계(지출 규칙 그대로).
+   카드를 누르면 시트를 닫고 기존 관극 카드 상세(openDetail)를 연다. */
+let summarySheetTab = '';   /* 열려 있는 요약 시트 탭 ('' = 닫힘) */
+const SUMMARY_TABS = ['booked', 'planned', 'transfer', 'spend'];
+
+function summaryByDateTime(a, b) {
+  return `${a.date || ''} ${a.time || ''}`.localeCompare(`${b.date || ''} ${b.time || ''}`)
+    || String(a.id || '').localeCompare(String(b.id || ''));
+}
+
+function monthSummaryStats() {
   const all = monthRecords();
-  /* v3 · 13차 — 달력 화면의 월 요약 건수도 달력에 보이는 기록(양수·나눔 · 일반 관극) 기준으로 센다(양도 제외).
-     ‘이번 달 결제’는 지출 규칙(expenseInfoOf)대로 이번 달 전체 기록에서 계산한다. */
-  const recs = all.filter(isCalendarVisibleRecord);
-  const counts = { planned: 0, booked: 0, transfer: 0 };
+  const visible = all.filter(isCalendarVisibleRecord);
+  const booked = [];
+  const planned = [];
+  const transfer = [];
+  const paid = [];
   let total = 0;
   for (const r of all) {
     /* 103차 — 달력 상단 지출 합계도 지출 정산과 같은 함수(expenseInfoOf) 한 곳으로 계산 */
     const info = expenseInfoOf(r);
-    if (info.included) total += info.amount;
+    if (info.included) {
+      total += info.amount;
+      paid.push({ rec: r, info });
+    }
   }
   /* v4 · 19차 — 전 좌석 양수인 실예매는 실예매가 아니라 양수·나눔으로 센다(중복 계수 없음) */
-  for (const r of recs) {
-    if (r.status === 'booked' && bookedTakeInfoOf(r).pure) counts.transfer += 1;
-    else if (counts[r.status] != null) counts[r.status] += 1;
+  for (const r of visible) {
+    if (r.status === 'booked' && bookedTakeInfoOf(r).pure) transfer.push(r);
+    else if (r.status === 'booked') booked.push(r);
+    else if (r.status === 'planned') planned.push(r);
+    else if (r.status === 'transfer') transfer.push(r);
   }
-  if (!recs.length && total <= 0) {
+  booked.sort(summaryByDateTime);
+  planned.sort(summaryByDateTime);
+  transfer.sort(summaryByDateTime);
+  paid.sort((a, b) => summaryByDateTime(a.rec, b.rec));
+  return {
+    all,
+    visible,
+    booked,
+    planned,
+    transfer,
+    paid,
+    total,
+    counts: { booked: booked.length, planned: planned.length, transfer: transfer.length },
+  };
+}
+
+function renderMonthStrip() {
+  const data = monthSummaryStats();
+  const { counts, total } = data;
+  if (!data.visible.length && total <= 0) {
     els.monthStrip.innerHTML = '<span class="stat-pill">이번 달 일정 <b>0</b>건</span>';
     return;
   }
   const pills = [
-    `<span class="stat-pill"><i class="dot booked"></i>실예매 <b>${counts.booked}</b>건</span>`,
-    `<span class="stat-pill"><i class="dot planned"></i>미정 <b>${counts.planned}</b>건</span>`,
-    `<span class="stat-pill"><i class="dot transfer"></i>양수·나눔 <b>${counts.transfer}</b>건</span>`,
+    `<button class="stat-pill" data-summary-tab="booked" type="button" aria-haspopup="dialog" aria-pressed="false"><i class="dot booked"></i>실예매 <b>${counts.booked}</b>건</button>`,
+    `<button class="stat-pill" data-summary-tab="planned" type="button" aria-haspopup="dialog" aria-pressed="false"><i class="dot planned"></i>미정 <b>${counts.planned}</b>건</button>`,
+    `<button class="stat-pill" data-summary-tab="transfer" type="button" aria-haspopup="dialog" aria-pressed="false"><i class="dot transfer"></i>양수·나눔 <b>${counts.transfer}</b>건</button>`,
   ];
-  if (total > 0) pills.push(`<span class="stat-pill">이번 달 결제 <b>${total.toLocaleString('ko-KR')}원</b></span>`);
+  if (total > 0) pills.push(`<button class="stat-pill" data-summary-tab="spend" type="button" aria-haspopup="dialog" aria-pressed="false">이번 달 결제 <b>${total.toLocaleString('ko-KR')}원</b></button>`);
   els.monthStrip.innerHTML = pills.join('');
+  syncSummaryPills();
+}
+
+function syncSummaryPills() {
+  if (!els.monthStrip) return;
+  $$('.stat-pill[data-summary-tab]', els.monthStrip).forEach((pill) => {
+    const on = !!summarySheetTab && pill.dataset.summaryTab === summarySheetTab;
+    pill.classList.toggle('is-active', on);
+    pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function summaryDateParts(iso) {
+  const d = parseISO(iso);
+  if (!d) return { md: '--.--', dow: '', cls: '' };
+  const day = d.getDay();
+  return {
+    md: `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`,
+    dow: WEEKDAYS[day],
+    cls: day === 0 ? 'sun' : day === 6 ? 'sat' : '',
+  };
+}
+
+/* 시트 목록 카드 (실예매 · 미정 · 양수·나눔). 양수·나눔은 v4 · 19차 규칙대로 주황 계열 */
+function summaryListCardHTML(rec) {
+  const d = summaryDateParts(rec.date);
+  const title = rec.showTitle || '제목 없음';
+  const seat = seatTextOf(rec);
+  const sub = [rec.venue, seat].filter(Boolean).join(' · ');
+  let badge = '실예매';
+  let badgeCls = 'booked';
+  let amt = moneyText(Number(rec.price) || 0);
+  let amtCls = '';
+  if (rec.status === 'planned') {
+    badge = STATUS.planned.label;
+    badgeCls = 'planned';
+    amt = fmtMoney(rec.price);
+    amtCls = 'is-zero';
+  } else if (rec.status === 'transfer' || bookedTakeInfoOf(rec).pure) {
+    const info = expenseInfoOf(rec);
+    const take = bookedTakeInfoOf(rec);
+    if (rec.status === 'booked') {
+      badge = take.label || '양수';
+      badgeCls = `transfer${take.shareAll ? ' is-line' : ''}`;
+    } else {
+      badge = transferLabel(rec);
+      badgeCls = `transfer${rec.transferKind === 'share' || rec.transferShare ? ' is-line' : ''}`;
+    }
+    if (info.included && info.amount > 0) {
+      amt = `+${moneyText(info.amount)}`;
+      amtCls = 'is-transfer';
+    } else {
+      amt = '0원';
+      amtCls = 'is-zero';
+    }
+  }
+  const aria = [d.md, d.dow, rec.time, title, rec.venue, seat, amt].filter(Boolean).join(' ');
+  return `<button type="button" class="sum-card" data-rec="${esc(rec.id)}" aria-label="${esc(`${aria} · 관극 카드 상세 열기`)}">
+    <span class="sc-date ${d.cls}"><b>${d.md}</b><em>${d.dow}</em></span>
+    <span class="sc-main">
+      <span class="sc-top"><span class="badge ${badgeCls}">${esc(badge)}</span>${rec.time ? `<span class="sc-time">${esc(rec.time)}</span>` : ''}<span class="sc-amt ${amtCls}">${esc(amt)}</span></span>
+      <span class="sc-title">${esc(title)}</span>
+      <span class="sc-sub">${esc(sub)}</span>
+    </span>
+    <span class="sc-go" aria-hidden="true">›</span>
+  </button>`;
+}
+
+/* 결제 내역 행의 구분 — v4 · 19차 규칙대로 양수 계열(양수 · 양수·나눔 · 나눔 양도)은 주황(var(--transfer)) */
+function summarySpendKindOf(rec, info) {
+  if (info.kind === 'booked') {
+    const take = bookedTakeInfoOf(rec);
+    if (take.pure) return { text: take.label || '양수', cls: 'is-transfer' };
+    return { text: '실예매', cls: 'is-booked' };
+  }
+  if (info.kind === 'take') return { text: '양수', cls: 'is-transfer' };
+  if (info.kind === 'takeShare') return { text: '양수 · 나눔', cls: 'is-transfer' };
+  if (info.kind === 'giveShare') return { text: '나눔 양도', cls: 'is-transfer' };
+  return { text: '실예매', cls: 'is-booked' };
+}
+
+function summaryReceiptRowHTML({ rec, info }) {
+  const d = summaryDateParts(rec.date);
+  const kind = summarySpendKindOf(rec, info);
+  const seat = seatTextOf(rec);
+  const extra = info.kind === 'booked' && !bookedTakeInfoOf(rec).pure ? (info.label || '') : '';
+  const rest = [rec.time, seat, extra].filter(Boolean).join(' · ');
+  return `<button type="button" class="sum-row" data-rec="${esc(rec.id)}" aria-label="${esc(`${d.md} ${rec.showTitle || '제목 없음'} ${moneyText(info.amount)} · 관극 카드 상세 열기`)}">
+    <span class="sr-date"><b>${d.md}</b><em>${d.dow}</em></span>
+    <span class="sr-main">
+      <b class="sr-title">${esc(rec.showTitle || '제목 없음')}</b>
+      <span class="sr-sub"><span class="sr-type ${kind.cls}">${esc(kind.text)}</span>${rest ? ` · ${esc(rest)}` : ''}</span>
+    </span>
+    <span class="sr-amt">${esc(moneyText(info.amount))}</span>
+  </button>`;
+}
+
+function summaryTabsHTML(data, tab) {
+  const tabs = [
+    { key: 'booked', dot: 'booked', label: '실예매', num: String(data.counts.booked) },
+    { key: 'planned', dot: 'planned', label: '미정', num: String(data.counts.planned) },
+    { key: 'transfer', dot: 'transfer', label: '양수·나눔', num: String(data.counts.transfer) },
+    { key: 'spend', dot: '', label: '결제', num: moneyText(data.total) },
+  ];
+  return tabs.map((t) => `<button type="button" class="sum-tab" role="tab" data-tab="${t.key}" aria-selected="${tab === t.key}">${t.dot ? `<i class="dot ${t.dot}"></i>` : ''}${esc(t.label)} <b>${esc(t.num)}</b></button>`).join('');
+}
+
+function summarySheetContent(data, tab) {
+  const monthText = `${state.view.y}년 ${state.view.m + 1}월`;
+  const { counts, total } = data;
+  const closeFoot = '<button type="button" class="btn ghost sm" data-close>닫기</button>';
+  const cardFoot = `<p class="sum-foot-note">카드를 누르면 그 <b>관극 카드 상세</b>가 열려요</p>${closeFoot}`;
+  if (tab === 'booked') {
+    return {
+      dot: 'booked',
+      title: `실예매 <b>${counts.booked}</b>건`,
+      sub: `${monthText} · 날짜순으로 모았어요`,
+      body: data.booked.length
+        ? `<div class="sum-list">${data.booked.map(summaryListCardHTML).join('')}</div>`
+        : '<div class="empty-inline">이번 달에는 <b>실예매</b> 일정이 없어요.<br>예매를 마친 일정이 생기면 여기 모여요.</div>',
+      foot: cardFoot,
+    };
+  }
+  if (tab === 'planned') {
+    return {
+      dot: 'planned',
+      title: `미정 <b>${counts.planned}</b>건`,
+      sub: `${monthText} · 아직 예매 전인 관람 예정`,
+      body: data.planned.length
+        ? `<div class="sum-list">${data.planned.map(summaryListCardHTML).join('')}</div>`
+        : '<div class="empty-inline">이번 달에는 <b>미정</b> 일정이 없어요.<br>관람 예정으로 넣은 일정이 생기면 여기 모여요.</div>',
+      foot: `<p class="sum-foot-note">관람 예정은 결제 금액에도 들어가지 않아요</p>${closeFoot}`,
+    };
+  }
+  if (tab === 'transfer') {
+    const note = '<p class="sum-note">💡 <b>양수</b> 티켓은 결제 금액에 그대로 들어가요. <b>나눔</b>으로 받은 티켓은 0원이라 결제 합계에서 빠져요.</p>';
+    return {
+      dot: 'transfer',
+      title: `양수·나눔 <b>${counts.transfer}</b>건`,
+      sub: `${monthText} · 받은 티켓만 모았어요`,
+      body: (data.transfer.length
+        ? `<div class="sum-list">${data.transfer.map(summaryListCardHTML).join('')}</div>`
+        : '<div class="empty-inline">이번 달에는 <b>양수·나눔</b>으로 받은 티켓이 없어요.<br>양수·나눔 티켓이 생기면 여기 모여요.</div>') + note,
+      foot: cardFoot,
+    };
+  }
+  /* spend — 영수증형 */
+  const rows = data.paid;
+  const bookedRows = rows.filter(({ rec, info }) => info.kind === 'booked' && !bookedTakeInfoOf(rec).pure);
+  const takeRows = rows.filter(({ rec, info }) => info.kind === 'take' || info.kind === 'takeShare' || (info.kind === 'booked' && bookedTakeInfoOf(rec).pure));
+  const shareOutRows = rows.filter(({ info }) => info.kind === 'giveShare');
+  const bookedTotal = bookedRows.reduce((s, x) => s + x.info.amount, 0);
+  const takeTotal = takeRows.reduce((s, x) => s + x.info.amount, 0);
+  const shareOutTotal = shareOutRows.reduce((s, x) => s + x.info.amount, 0);
+  const shareZero = data.all.filter((r) => {
+    const info = expenseInfoOf(r);
+    if (info.kind === 'share' || info.kind === 'takeShare') return true;
+    if (info.kind === 'booked' && info.included && info.amount === 0) {
+      const take = bookedTakeInfoOf(r);
+      return take.has && take.shareAll;
+    }
+    return false;
+  }).length;
+  const split = [
+    `<div class="sum-split-box"><span class="ssb-label"><i class="dot booked"></i>실예매</span><b class="ssb-val">${esc(moneyText(bookedTotal))}</b><span class="ssb-sub">${bookedRows.length}건</span></div>`,
+    `<div class="sum-split-box is-take"><span class="ssb-label"><i class="dot transfer"></i>양수</span><b class="ssb-val">${esc(moneyText(takeTotal))}</b><span class="ssb-sub">${takeRows.length}건</span></div>`,
+  ];
+  if (shareOutRows.length) split.push(`<div class="sum-split-box is-take is-wide"><span class="ssb-label">나눔 양도 (보냄)</span><b class="ssb-val">${esc(moneyText(shareOutTotal))}</b><span class="ssb-sub">${shareOutRows.length}건</span></div>`);
+  const subBits = [];
+  if (bookedRows.length) subBits.push(`실예매 ${bookedRows.length}건`);
+  if (takeRows.length) subBits.push(`양수 ${takeRows.length}건`);
+  if (shareOutRows.length) subBits.push(`나눔 양도 ${shareOutRows.length}건`);
+  const body = `
+    <div class="sum-hero">
+      <div class="sum-hero-top"><span class="sum-hero-label">${esc(monthText)} 결제 합계</span><span class="sum-hero-sub">지출 정산과 같은 기준</span></div>
+      <div class="sum-hero-amt">${esc(total.toLocaleString('ko-KR'))}<small>원</small></div>
+      <div class="sum-split">${split.join('')}</div>
+      <p class="sum-hero-note">나눔으로 받은 <b>${shareZero}건(0원)</b>은 빼고 계산했어요</p>
+    </div>
+    <div class="sum-rows-head"><h3>결제 내역</h3><span class="pill">${rows.length}건</span></div>
+    ${rows.length
+    ? `<div class="sum-rows">${rows.map(summaryReceiptRowHTML).join('')}</div>`
+    : '<div class="empty-inline">이번 달에는 <b>결제 내역</b>이 없어요.<br>금액이 들어간 실예매·양수 일정이 생기면 여기 모여요.</div>'}`;
+  return {
+    dot: '',
+    title: `이번 달 결제 <b class="sum-title-amt">${esc(moneyText(total))}</b>`,
+    sub: `${monthText} · ${subBits.length ? subBits.join(' + ') : '결제 내역 없음'}`,
+    body,
+    foot: `<span class="sum-total"><span>합계</span><b>${esc(moneyText(total))}</b></span>${closeFoot}`,
+  };
+}
+
+function renderSummarySheet(tab) {
+  const t = SUMMARY_TABS.includes(tab) ? tab : 'booked';
+  summarySheetTab = t;
+  const data = monthSummaryStats();
+  const sc = summarySheetContent(data, t);
+  els.modalTitle.innerHTML = `${sc.dot ? `<i class="dot ${sc.dot}"></i>` : ''}<span>${sc.title}</span>`;
+  if (els.modalSub) { els.modalSub.textContent = sc.sub; els.modalSub.hidden = !sc.sub; }
+  if (els.modalTabs) els.modalTabs.innerHTML = summaryTabsHTML(data, t);
+  els.modalBody.innerHTML = sc.body;
+  els.modalBody.scrollTop = 0;
+  els.modalFoot.innerHTML = sc.foot;
+  syncSummaryPills();
+}
+
+/* v4 · 54차 — 달력 요약 칩을 누르면 열리는 목록 바텀시트. 기존 #overlay/#modal 구조를 재사용한다. */
+function openSummarySheet(tab) {
+  const t = SUMMARY_TABS.includes(tab) ? tab : 'booked';
+  openModal({
+    title: '',
+    body: '',
+    foot: '',
+    onMount: ({ bodyEl, footEl }) => {
+      const tabsEl = els.modalTabs;
+      const onTab = (ev) => {
+        const btn = ev.target.closest('.sum-tab');
+        if (!btn) return;
+        const next = btn.dataset.tab || '';
+        if (!next || next === summarySheetTab) return;
+        renderSummarySheet(next);
+      };
+      const onBody = (ev) => {
+        const card = ev.target.closest('.sum-card, .sum-row');
+        if (!card) return;
+        const id = card.dataset.rec || '';
+        if (!id) return;
+        closeModal();
+        openDetail(id);
+      };
+      const onFoot = (ev) => { if (ev.target.closest('[data-close]')) closeModal(); };
+      if (tabsEl) tabsEl.addEventListener('click', onTab);
+      bodyEl.addEventListener('click', onBody);
+      footEl.addEventListener('click', onFoot);
+      modalCleanup = () => {
+        if (tabsEl) {
+          tabsEl.removeEventListener('click', onTab);
+          tabsEl.innerHTML = '';
+          tabsEl.hidden = true;
+        }
+        bodyEl.removeEventListener('click', onBody);
+        footEl.removeEventListener('click', onFoot);
+        els.modal.classList.remove('sum-sheet');
+        els.overlay.classList.remove('sum-overlay');
+        els.modalBody.removeAttribute('role');
+        summarySheetTab = '';
+        syncSummaryPills();
+      };
+    },
+  });
+  if (els.modalTabs) els.modalTabs.hidden = false;
+  els.modal.classList.add('sum-sheet');
+  els.overlay.classList.add('sum-overlay');
+  els.modalBody.setAttribute('role', 'tabpanel');
+  renderSummarySheet(t);
 }
 
 function shiftMonth(delta) {
@@ -17164,8 +17461,9 @@ function renderShowListInto(bodyEl) {
       html = `<p class="sl-section">⭐ 즐겨찾기한 작품 <small>${favEntries.length}/${MAX_FAVORITE_SHOWS}</small></p>`
         + favEntries.map((e) => rowHTML(e, null)).join('');
     } else {
-      html = '<p class="sl-hint sl-fav-empty">자주 보는 작품 제목 옆 ☆를 눌러 즐겨찾기해 보세요 (최대 5개)'
-        + `<small>검색창에 작품명·공연장을 입력하면 공용 공연정보 ${state.shows.length.toLocaleString('ko-KR')}편에서 찾아볼 수 있어요</small></p>`;
+      /* v4 · 54차 — 빈 즐겨찾기 안내 문구: `자주 보는 ` 삭제 · 검색 안내를 `2026년도부터 공연한 N개의 작품` 으로 */
+      html = '<p class="sl-hint sl-fav-empty">작품 제목 옆 ☆를 눌러 즐겨찾기해 보세요 (최대 5개)'
+        + `<small>검색창에 작품명·공연장을 입력하면 2026년도부터 공연한 ${state.shows.length.toLocaleString('ko-KR')}개의 작품을 검색할 수 있어요</small></p>`;
     }
   }
 
@@ -28504,6 +28802,15 @@ function bindEvents() {
   /* v3 · 67차 — [통계] 서브 탭 조작(기간 모드·스테퍼·정렬·대상·작품 → 좌석표 이동) */
   bindStatsPanel();
   applySettleView();
+
+  /* v4 · 54차 — 달력 하단 요약 칩(실예매 · 미정 · 양수·나눔 · 이번 달 결제) → 목록 바텀시트 */
+  if (els.monthStrip) {
+    els.monthStrip.addEventListener('click', (ev) => {
+      const pill = ev.target.closest('.stat-pill[data-summary-tab]');
+      if (!pill) return;
+      openSummarySheet(pill.dataset.summaryTab);
+    });
+  }
 
   els.calGrid.addEventListener('click', (ev) => {
     const cell = ev.target.closest('.cell');

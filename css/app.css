@@ -7332,3 +7332,280 @@ img.is-pack-pending { display: none !important; }
 .tw-pend-box { border-style: dashed; border-color: color-mix(in srgb, var(--transfer) 45%, transparent); background: color-mix(in srgb, var(--transfer-soft) 55%, var(--surface)); }
 .tw-pend-box .tw-done-pill { border-color: color-mix(in srgb, var(--transfer) 50%, transparent); color: var(--transfer); border-style: solid; background: var(--surface); }
 .tw-pend-btns { display: flex; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; }
+
+/* =========================================================================
+   v4 · 54차 — 달력 요약 칩(버튼) → 목록 바텀시트
+   · 기존토큰(--surface, --border, --accent, --transfer …)과 기존 클래스(.stat-pill,
+     .badge, .modal, .btn, .empty-inline …)를 그대로 쓰고 새로 필요한 부분만 더한다.
+   · 양수 계열 배지·글자색은 v4 · 19차 규칙대로 주황(var(--transfer)) 계열로 통일.
+   ========================================================================= */
+
+/* ── 1) 달력 요약 칩: 누를 수 있는 버튼 + 열린 탭 강조 ─────────────────── */
+button.stat-pill {
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+button.stat-pill:hover { border-color: var(--border-strong); }
+button.stat-pill:active { transform: scale(0.97); }
+.stat-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent), 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.stat-pill.is-active b { color: #fff; }
+.stat-pill.is-active .dot.booked { background: #fff; }
+.stat-pill.is-active .dot.planned { box-shadow: inset 0 0 0 2px #fff; }
+.stat-pill.is-active .dot.transfer { background: #ffd7a3; }
+
+/* ── 2) 요약 바텀시트 (기존 .modal 구조 재사용) ──────────────────────── */
+/* 방금 누른 요약 칩이 보이도록 뒤 배경은 흐리지 않고 어둡게만 한다(기존 .overlay 의 blur 만 끔) */
+.overlay.sum-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.sum-sheet {
+  max-height: 72dvh;
+}
+
+.sum-sheet .modal-head { padding-bottom: 8px; }
+.sum-sheet .modal-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: normal;
+  overflow: visible;
+}
+.sum-sheet .modal-head h2 > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sum-sheet .modal-head h2 .dot { width: 9px; height: 9px; margin: 0; flex: 0 0 auto; }
+.sum-sheet .modal-head h2 b { font-variant-numeric: tabular-nums; }
+.sum-title-amt { color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+
+/* 상단 탭 4개 — 좁으면 가로로 스크롤된다 */
+.sum-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 2px 18px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sum-tabs::-webkit-scrollbar { display: none; }
+.sum-tab {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.sum-tab .dot { width: 7px; height: 7px; margin: 0; }
+.sum-tab b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.sum-tab[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.sum-tab[aria-selected="true"] b { color: #fff; }
+.sum-tab[aria-selected="true"] .dot.booked { background: #fff; }
+.sum-tab[aria-selected="true"] .dot.planned { box-shadow: inset 0 0 0 2px #fff; }
+.sum-tab[aria-selected="true"] .dot.transfer { background: #ffd7a3; }
+
+/* 본문(스크롤) */
+.sum-sheet .modal-body {
+  padding-top: 2px;
+  gap: 10px;
+  scrollbar-width: none;
+}
+.sum-sheet .modal-body::-webkit-scrollbar { display: none; }
+
+/* ── 3) 목록 카드 (실예매 · 미정 · 양수·나눔) ─────────────────────────── */
+.sum-list { display: flex; flex-direction: column; gap: 7px; }
+.sum-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.sum-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+.sum-card:active { transform: scale(0.995); }
+
+.sc-date {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.1;
+}
+.sc-date b { font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+.sc-date em { font-style: normal; font-size: 10px; font-weight: 800; color: var(--text-muted); }
+.sc-date.sun em { color: #d04848; }
+.sc-date.sat em { color: #3f6fb8; }
+
+.sc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sc-top .badge { padding: 1.5px 7px; font-size: 10px; }
+.sc-time { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-sub); }
+.sc-amt { margin-left: auto; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+/* v4 · 54차 — 양수 금액도 v4 · 19차 규칙대로 주황(var(--transfer)) */
+.sc-amt.is-transfer { color: var(--transfer); }
+.sc-amt.is-zero { color: var(--text-sub); font-weight: 700; }
+.sc-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-sub { font-size: 11.5px; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-go { flex: 0 0 auto; color: var(--text-muted); font-size: 19px; font-weight: 700; line-height: 1; margin: 0 1px 0 0; opacity: 0.65; }
+
+/* 나눔은 같은 주황 계열의 테두리형으로 살짝 구분 */
+.badge.transfer.is-line {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--transfer) 55%, transparent);
+}
+
+/* 안내 문구 박스 */
+.sum-note {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-sub);
+  word-break: keep-all;
+}
+.sum-note b { color: var(--text); font-weight: 800; }
+
+/* ── 4) 이번 달 결제 — 영수증형 ──────────────────────────────────────── */
+.sum-hero {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sum-hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sum-hero-label { font-size: 11.5px; font-weight: 800; color: var(--text-sub); letter-spacing: -0.01em; }
+.sum-hero-sub { font-size: 10.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.sum-hero-amt {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.sum-hero-amt small { font-size: 14px; font-weight: 800; margin-left: 2px; color: var(--text-sub); }
+.sum-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.sum-split-box {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 6px 9px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.sum-split-box.is-wide { grid-column: 1 / -1; }
+.ssb-label { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; color: var(--text-sub); }
+.ssb-label .dot { width: 7px; height: 7px; }
+.ssb-val { font-size: 14.5px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.ssb-sub { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+.sum-split-box.is-take { background: var(--transfer-soft); }
+.sum-split-box.is-take .ssb-label { color: var(--transfer); }
+.sum-split-box.is-take .ssb-val { color: var(--transfer); }
+.sum-split-box.is-take .ssb-sub { color: color-mix(in srgb, var(--transfer) 75%, var(--text)); }
+.sum-hero-note {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-muted);
+  margin: 0;
+  word-break: keep-all;
+}
+.sum-hero-note b { color: var(--text-sub); font-weight: 800; }
+
+.sum-rows-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 0; }
+.sum-rows-head h3 { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+.sum-rows { display: flex; flex-direction: column; border-top: 1px solid var(--border); margin-top: -2px; }
+.sum-row {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--border);
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.sum-row:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.sum-row:last-child { border-bottom: 0; }
+.sr-date { flex: 0 0 38px; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sr-date b { font-size: 12.5px; font-weight: 800; color: var(--text); }
+.sr-date em { font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
+.sr-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sr-title { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-sub { font-size: 10.5px; font-weight: 600; color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-type { font-weight: 800; }
+/* v4 · 54차 — 결제 내역의 양수 표시도 주황(var(--transfer))으로 통일 */
+.sr-type.is-transfer { color: var(--transfer); }
+.sr-type.is-booked { color: var(--booked); }
+.sr-amt { flex: 0 0 auto; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+
+/* ── 5) 시트 하단(공통) ───────────────────────────────────────────────── */
+.sum-sheet .modal-foot {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sum-sheet .modal-foot .btn { flex: 0 0 auto; }
+.sum-foot-note { font-size: 11px; font-weight: 700; color: var(--text-sub); line-height: 1.35; word-break: keep-all; }
+.sum-foot-note b { color: var(--text); font-weight: 800; }
+.sum-total { display: inline-flex; align-items: baseline; gap: 7px; }
+.sum-total span { font-size: 12px; font-weight: 800; color: var(--text-sub); }
+.sum-total b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); font-variant-numeric: tabular-nums; }
