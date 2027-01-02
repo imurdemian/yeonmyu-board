@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
-<link rel="stylesheet" href="./css/app.css?v=ymv4-v58">
+<link rel="stylesheet" href="./css/app.css?v=ymv4-v59">
 <script>
   /* 첫 화면이 깜빡이지 않게 테마만 먼저 읽는다 (본 저장소는 IndexedDB) */
   try {
@@ -231,7 +231,7 @@
           </div>
 
           <div class="summary-grid" id="expSummary"></div>
-          <p class="exp-note" id="expNote"></p>
+          <div class="fn-guide exp-guide" id="expNote" role="note"></div>
 
           <div class="exp-breakdown">
             <div id="expByShow"></div>
@@ -401,7 +401,7 @@
   </main>
 
   <footer class="footer">
-    <span>연뮤 정산판 v4 · 58차 수정</span>
+    <span>연뮤 정산판 v4 · 59차 수정</span>
     <span class="dot-sep" aria-hidden="true">·</span>
     <span>기록은 이 기기 안에만 저장돼요</span>
     <span class="footer-src">공연정보 자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a><br>각 예매처 및 제작사 공개 자료 · 일부 참고 출처 포함</span>
@@ -436,8 +436,14 @@
       <button type="button" class="icon-btn sm" id="btnOcrClose" aria-label="닫기">✕</button>
     </div>
     <div class="modal-body">
-      <p class="ocr-lead">내역서 사진에서 작품·날짜·시간·좌석·금액을 자동으로 채워 주는 기능이에요.
-        <b>OCR.space 무료 개인 키</b>를 넣으면 쓸 수 있어요.</p>
+      <div class="fn-guide" role="note">
+        <div class="fn-guide-title"><span class="fn-guide-q" aria-hidden="true">?</span>어떤 기능인가요?</div>
+        <ul class="fn-guide-list">
+          <li>내역서 사진에서 <b>작품·날짜·시간·좌석·금액</b>을 자동으로 채워 주는 기능이에요.</li>
+          <li><b>OCR.space 무료 개인 키</b>를 넣으면 쓸 수 있어요. 키는 내 기기에만 저장돼요.</li>
+        </ul>
+        <p class="fn-guide-note">아래 1·2·3단계 순서대로 무료 키를 발급받아 넣으면 돼요.</p>
+      </div>
       <div class="ocr-facts">
         <span class="fact">월 25,000회 무료</span>
         <span class="fact">카드 등록 없음</span>
@@ -571,7 +577,7 @@
   <p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</p>
 </noscript>
 
-<script type="module" src="./js/app.js?v=ymv4-v58"></script>
+<script type="module" src="./js/app.js?v=ymv4-v59"></script>
 <script>
   /* 23차 수정 — 브라우저는 서비스워커 업데이트를 스스로 **24시간에 한 번**만 확인해서,
      수정본을 배포해도 하루 동안 옛 화면이 남는 일이 있었다(22차 라이브 확인에서 발생).

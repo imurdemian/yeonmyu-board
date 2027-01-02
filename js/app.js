@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v58';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v59';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -437,6 +437,25 @@ function esc(text) {
   return String(text == null ? '' : text)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+/* ── v4 · 59차 — 기능 안내 박스 공용 헬퍼 ──────────────────────────────
+   `＋ 단발 도장 기록`의 안내 박스 스타일을 `.fn-guide`로 승격해, 모달·시트·섹션의
+   기능 설명글을 `? 질문형 제목 → 핵심 불릿 2~3개 → 점선 → 한 줄 안내` 한 모양으로 통일한다.
+   (기존 `.ss-guide*` 클래스는 하위 호환 별칭으로 CSS에 남아 있다) */
+function inlineBtnHTML(label) {
+  return `<span class="ss-inline-btn">${esc(label)}</span>`;
+}
+function infoGuideHTML({ title = '언제 쓰나요?', bullets = [], note = '' } = {}) {
+  const items = (Array.isArray(bullets) ? bullets : []).filter((b) => b != null && String(b).trim() !== '');
+  const noteTxt = note == null ? '' : String(note).trim();
+  if (!items.length && !noteTxt) return '';
+  return `<div class="fn-guide" role="note">
+        <div class="fn-guide-title"><span class="fn-guide-q" aria-hidden="true">?</span>${esc(title)}</div>${items.length ? `
+        <ul class="fn-guide-list">
+          ${items.map((b) => `<li>${b}</li>`).join('\n          ')}
+        </ul>` : ''}${noteTxt ? `
+        <p class="fn-guide-note">${noteTxt}</p>` : ''}
+      </div>`;
 }
 function newId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -1112,7 +1131,7 @@ function recordCardHTML(rec, { posterUrl = null, note = '', showDate = false, ba
   /* v4 · 33차 — 관극 카드 안 `🎁 도장·혜택 바로 나눔` 버튼 / 나눔 완료 배지 */
   const dgHTML = directGiftBlockHTML(rec);
   return `
-  <div class="record-card${dgHTML ? ' has-dg' : ''}${recordDirectGiftOf(rec) ? ' is-dg-done' : ''}" role="button" tabindex="0" data-id="${esc(rec.id)}">
+  <div class="record-card${dgHTML ? ' has-dg' : ''}${recordDirectGiftOf(rec) ? (isShowTimeReached(rec) ? ' is-dg-done' : ' is-dg-planned') : ''}" role="button" tabindex="0" data-id="${esc(rec.id)}">
     <div class="rc-row">
       ${thumb}
       <span class="rc-main">
@@ -1316,15 +1335,23 @@ function summarySheetContent(data, tab) {
   const monthText = `${state.view.y}년 ${state.view.m + 1}월`;
   const { counts, total } = data;
   const closeFoot = '<button type="button" class="btn ghost sm" data-close>닫기</button>';
-  const cardFoot = `<p class="sum-foot-note">카드를 누르면 그 <b>관극 카드 상세</b>가 열려요</p>${closeFoot}`;
+  const cardFoot = closeFoot;
+  const cardTip = '카드를 누르면 그 <b>관극 카드 상세</b>가 열려요.';
   if (tab === 'booked') {
     return {
       dot: 'booked',
       title: `실예매 <b>${counts.booked}</b>건`,
       sub: `${monthText} · 날짜순으로 모았어요`,
-      body: data.booked.length
+      body: (data.booked.length
         ? `<div class="sum-list">${data.booked.map(summaryListCardHTML).join('')}</div>`
-        : '<div class="empty-inline">이번 달에는 <b>실예매</b> 일정이 없어요.<br>예매를 마친 일정이 생기면 여기 모여요.</div>',
+        : '<div class="empty-inline">이번 달에는 <b>실예매</b> 일정이 없어요.<br>예매를 마친 일정이 생기면 여기 모여요.</div>')
+        + infoGuideHTML({
+          title: '알아 두세요',
+          bullets: [
+            `이번 달 <b>실예매</b> 일정을 날짜순으로 모았어요.`,
+            cardTip,
+          ],
+        }),
       foot: cardFoot,
     };
   }
@@ -1333,14 +1360,29 @@ function summarySheetContent(data, tab) {
       dot: 'planned',
       title: `미정 <b>${counts.planned}</b>건`,
       sub: `${monthText} · 아직 예매 전인 관람 예정`,
-      body: data.planned.length
+      body: (data.planned.length
         ? `<div class="sum-list">${data.planned.map(summaryListCardHTML).join('')}</div>`
-        : '<div class="empty-inline">이번 달에는 <b>미정</b> 일정이 없어요.<br>관람 예정으로 넣은 일정이 생기면 여기 모여요.</div>',
-      foot: `<p class="sum-foot-note">관람 예정은 결제 금액에도 들어가지 않아요</p>${closeFoot}`,
+        : '<div class="empty-inline">이번 달에는 <b>미정</b> 일정이 없어요.<br>관람 예정으로 넣은 일정이 생기면 여기 모여요.</div>')
+        + infoGuideHTML({
+          title: '알아 두세요',
+          bullets: [
+            `아직 예매 전인 <b>관람 예정</b> 일정이에요.`,
+            `<b>관람 예정</b>은 결제 금액에도 들어가지 않아요.`,
+            cardTip,
+          ],
+        }),
+      foot: closeFoot,
     };
   }
   if (tab === 'transfer') {
-    const note = '<p class="sum-note">💡 <b>양수</b> 티켓은 결제 금액에 그대로 들어가요. <b>나눔</b>으로 받은 티켓은 0원이라 결제 합계에서 빠져요.</p>';
+    const note = infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `<b>양수</b> 티켓은 결제 금액에 그대로 들어가요.`,
+        `<b>나눔</b>으로 받은 티켓은 0원이라 결제 합계에서 빠져요.`,
+        cardTip,
+      ],
+    });
     return {
       dot: 'transfer',
       title: `양수·나눔 <b>${counts.transfer}</b>건`,
@@ -1382,8 +1424,16 @@ function summarySheetContent(data, tab) {
       <div class="sum-hero-top"><span class="sum-hero-label">${esc(monthText)} 결제 합계</span><span class="sum-hero-sub">지출 정산과 같은 기준</span></div>
       <div class="sum-hero-amt">${esc(total.toLocaleString('ko-KR'))}<small>원</small></div>
       <div class="sum-split">${split.join('')}</div>
-      <p class="sum-hero-note">나눔으로 받은 <b>${shareZero}건(0원)</b>은 빼고 계산했어요</p>
     </div>
+    ${infoGuideHTML({
+      title: '계산 기준',
+      bullets: [
+        `<b>양수</b> 티켓은 결제 금액에 그대로 들어가요.`,
+        `나눔으로 받은 <b>${shareZero}건(0원)</b>은 빼고 계산했어요.`,
+        `카드를 누르면 그 <b>관극 카드 상세</b>가 열려요.`,
+      ],
+      note: '관람 예정은 결제 금액에도 들어가지 않아요.',
+    })}
     <div class="sum-rows-head"><h3>결제 내역</h3><span class="pill">${rows.length}건</span></div>
     ${rows.length
     ? `<div class="sum-rows">${rows.map(summaryReceiptRowHTML).join('')}</div>`
@@ -1630,7 +1680,14 @@ function openAddChooser() {
   openModal({
     title: '일정 추가',
     body: `
-      <p class="set-note">연뮤 관극 기록만 담아요. 어떤 기록인지 먼저 골라 주세요.</p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `연뮤 <b>관극 기록만</b> 담아요. 어떤 기록인지 먼저 골라 주세요.`,
+          `보고 싶은 회차를 먼저 잡아 둘 땐 <b>관람 예정</b>, 예매를 마쳤을 땐 <b>실예매</b>, 티켓을 주고받았을 땐 <b>양도·양수·나눔</b>을 골라요.`,
+        ],
+        note: '고른 뒤 작품·날짜를 넣으면 달력에 바로 표시돼요.',
+      })}
       <div class="status-pick" role="radiogroup" aria-label="일정 종류">${options}</div>
       <p class="field-hint">고른 뒤 작품·날짜를 넣으면 달력에 바로 표시돼요. <b>관람 예정</b>은 흑백, <b>실예매</b>는 컬러 포스터로 보여요.</p>`,
     foot: '<button type="button" class="btn ghost block" data-act="cancel">취소</button>',
@@ -1654,7 +1711,14 @@ function openEntryMethodChooser({ status }) {
   openModal({
     title: `${st.emoji} ${st.label} 등록`,
     body: `
-      <p class="set-note">어떻게 넣을까요? 내역서 사진이 있으면 읽어서 채워 드려요.</p>
+      ${infoGuideHTML({
+        title: '어떻게 넣을까요?',
+        bullets: [
+          `<b>내역서 사진</b>이 있으면 글자를 읽어 일시·금액·좌석을 먼저 채워 드려요.`,
+          `사진이 없거나 직접 적고 싶으면 <b>직접 입력</b>을 고르면 돼요.`,
+        ],
+        note: '사진은 나중에도 붙일 수 있어요.',
+      })}
       <div class="status-pick" role="radiogroup" aria-label="등록 방식" id="methodPick">
         <button type="button" class="status-opt" role="radio" aria-checked="false" data-method="receipt">
           <span class="so-emoji" aria-hidden="true">🧾</span>
@@ -6232,7 +6296,12 @@ function openShowSheet(showId, { backTo = null } = {}) {
   openModal({
     title: show.id ? '✏️ 작품 정보' : '＋ 공연 직접 등록',
     body: `
-      <p class="set-note">작품 공통 정보예요. 여기서 넣은 포스터가 달력과 관극 카드에 쓰이고, <b>공연정보 페이지</b>의 이벤트·회차와 이어져요.</p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `작품 공통 정보를 적는 칸이에요. 여기서 넣은 <b>포스터</b>가 달력과 관극 카드에 쓰이고, <b>공연정보 페이지</b>의 이벤트·회차와 이어져요.`,
+        ],
+      })}
       <form class="form" id="showForm" novalidate>
         <div class="field">
           <label>포스터</label>
@@ -9386,7 +9455,14 @@ function openTradeDetailSheet(tradeId) {
         ${linkedBenefitRow}
         ${ref.note ? `<div class="tw-detail-row"><span class="k">메모</span><span class="v">${esc(ref.note)}</span></div>` : ''}
       </div>${pendBoxHTML}${doneBoxHTML}
-      <p class="set-note" style="margin-top:10px">이 거래로 바뀌는 것은 도장판의 교환 표시뿐이에요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>`,
+      ${infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `이 거래로 바뀌는 것은 <b>도장판의 교환 표시</b>뿐이에요.`,
+          `미완료 항목은 <b>드렸어요 ✓</b> · <b>받았어요 ✓</b>를 누르면 그때 실제 도장·혜택·교환 표시에 반영돼요.`,
+        ],
+        note: '실제 관극 기록 · 결제 금액 · 지출 통계 · 좌석표는 바뀌지 않아요.',
+      })}`,
     foot: '<button type="button" class="btn danger-soft" data-act="tdel">거래 전체 삭제</button>'
       + '<button type="button" class="btn ghost" data-act="cancel">닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
@@ -9508,8 +9584,15 @@ function openExchangeTradeSheet(boardId) {
   openModal({
     title: '⇄ 새 시차 교환 등록',
     body: `
-      <p class="dg-sub">주고받는 날짜가 다르면 따로 적어요 · 표기는 <b>보낸 것 → 받은 것</b></p>
-      <p class="set-note">도장판과 도장을 서로 맞바꾼 기록이에요. 보낸 수와 받은 수가 달라도(예: 3 ↔ 1 · 판 1장 ↔ 도장 2개) 그대로 기록할 수 있어요. 실제 관극 기록·결제 금액·지출 통계·좌석표는 바뀌지 않아요.</p>
+      ${infoGuideHTML({
+        title: '어떻게 기록되나요?',
+        bullets: [
+          `<b>도장판과 도장</b>을 서로 맞바꾼 기록이에요. 보낸 수와 받은 수가 달라도(예: <b>3 ↔ 1</b> · <b>판 1장 ↔ 도장 2개</b>) 그대로 적을 수 있어요.`,
+          `표기는 <b>보낸 것 → 받은 것</b> · 주고받는 날짜가 다르면 따로 적어요.`,
+          `아직 못 받았으면 ${inlineBtnHTML('아직 못 받음')}을 체크해 두고, 받은 뒤 <b>받았어요 ✓</b>를 누르면 보유분에 반영돼요.`,
+        ],
+        note: '실제 관극 기록 · 결제 금액 · 지출 통계 · 좌석표는 바뀌지 않아요.',
+      })}
       <div class="form ex-form tw-form">
         <div class="field">
           <label>보낼 거 (나) · <b>${esc(sendLabel)}</b></label>
@@ -9583,7 +9666,6 @@ function openExchangeTradeSheet(boardId) {
             <span class="tc-check-main"><b>아직 못 받음(나중에 수령)</b><small>받은 뒤 [받았어요 ✓] 누르면 반영</small></span>
           </label>
         </div>
-        <p class="tc-note">체크한 항목은 실제 완료 후 보유분에 반영돼요.</p>
         <div class="tw-preview" id="twPreview" role="status" aria-live="polite">⇄ ${defGive}개 → 1개</div>
         <div class="tc-notation">
           <div class="tc-notation-head"><span>교환 목록 표기</span><span class="ord">보낸 것 → 받은 것</span></div>
@@ -9880,12 +9962,18 @@ function openGiftSheet(boardId) {
   openModal({
     title: '🎁 도장·도장판 나눔',
     body: `
-      <p class="set-note">대가 없이 넘기는 기록이에요. 실제 관극 기록·결제 금액·지출 통계는 바뀌지 않아요.<br>넘길 것을 여러 개 한 번에 고를 수 있어요.</p>
+      ${infoGuideHTML({
+        bullets: [
+          `<b>대가 없이 넘기는 기록</b>이에요. 혜택 · 도장 · 도장판 통째를 <b>한 번에 여러 개</b> 고를 수 있어요.`,
+          `체크한 항목만 <b>'🎁 나눔'</b>으로 바뀌고, 체크하지 않은 혜택은 내 보유 할인권에 그대로 남아요. 보낸 도장은 내 도장판 빈 칸을 채우지 않아요.`,
+          `판 통째를 고르면 판이 닫히고 <b>🎁 나눔 완료</b> 배지·취소줄이 붙어요. 혜택은 자동으로 바뀌지 않아요.`,
+        ],
+        note: '실제 관극 기록 · 결제 금액 · 지출 통계는 바뀌지 않아요.',
+      })}
       <div class="gift-form">
         <div class="gift-board-chip"><span class="gbc-name">🌸 ${esc(label)}</span><span class="gbc-count">${total}칸 중 ${filled}칸 적립</span></div>
         <div class="gift-sec" data-gift-sec="benefit">
           <label class="gift-sec-head"><input type="checkbox" class="gift-sec-cb" data-gift-benefits${tickets.length ? '' : ' disabled'}><span class="gift-sec-title">🎁 혜택</span><span class="gift-sec-pill" id="giftBenefitPill">0매 선택</span></label>
-          <p class="gift-sec-desc">체크한 혜택만 <b>'🎁 나눔'</b>으로 바뀌고, 체크하지 않은 보유 혜택은 계속 내 보유 할인권에 남아요.</p>
           ${tickets.length ? `<div class="gift-pick-list" id="giftBenefitList">${tickets.map((t) => giftPickRowHTML(t)).join('')}</div>` : '<p class="gift-sec-empty">지금 보유·미수령 혜택이 없어요.</p>'}
         </div>
         <div class="gift-sec" data-gift-sec="stamp">
@@ -9898,14 +9986,13 @@ function openGiftSheet(boardId) {
               <span class="sb-step-unit">개</span>
             </span>
           </div>
-          <p class="gift-sec-desc">보낸 도장은 내 도장판 빈 칸을 채우지 않아요.</p>
         </div>
         <div class="gift-sec" data-gift-sec="board">
           <div class="gift-sec-head">
             <label class="gift-sec-check"><input type="checkbox" class="gift-sec-cb" data-gift-board${boardLocked ? ' disabled' : ''}><span class="gift-sec-title">🎁 도장판 통째</span></label>
             <span class="gift-sec-count">${filled} / ${total}</span>
           </div>
-          <p class="gift-sec-desc">${boardLocked ? esc(lockHint) : '판에 <b>🎁 나눔 완료</b> 배지·청록 취소줄이 붙어요. 혜택은 자동으로 바뀌지 않아요.'}</p>
+          ${boardLocked ? `<p class="gift-sec-desc">${esc(lockHint)}</p>` : ''}
           <p class="gift-sec-note" id="giftBoardNote"${boardLocked ? ' hidden' : ''}></p>
         </div>
         <div class="field-row">
@@ -10096,8 +10183,9 @@ function directGiftBenefitQty(dg) {
   return dg.benefits.reduce((s, b) => s + Math.max(0, Number(b.qty) || 0), 0);
 }
 
-/* 관극 카드 배지 — `🎁 나눔 완료 (도장 1 · 1/1 → 친구 A)` 처럼 요약 */
-function directGiftBadgeText(dg) {
+/* 관극 카드 배지 — `🎁 나눔 예정 (도장 1 · 1/16 → 친구 A)` / 공연 시각이 지나면 `🎁 나눔 완료 (…)`
+   v4 · 59차(안 A) — 미래 관람 예정 회차에도 미리 바로 나눔을 기록할 수 있어, 공연 시작 전에는 `나눔 예정`으로 보여 준다. */
+function directGiftBadgeText(dg, rec) {
   const g = dg || {};
   const parts = [];
   if (g.stamp) parts.push('도장 1');
@@ -10112,14 +10200,20 @@ function directGiftBadgeText(dg) {
   if (md) tail.push(md);
   if (g.to) tail.push(`→ ${g.to}`);
   const inner = [parts.join(' · '), tail.join(' ')].filter(Boolean).join(' · ');
-  return `🎁 나눔 완료${inner ? ` (${inner})` : ''}`;
+  const planned = !!rec && !isShowTimeReached(rec);
+  return `${planned ? '🎁 나눔 예정' : '🎁 나눔 완료'}${inner ? ` (${inner})` : ''}`;
 }
 
+/* 바로 나눔(또는 미리 나눔 예약)을 기록할 수 있는 회차인가 —
+   v4 · 58차: 실예매(내 자리) · 양수(transfer in) · 나눔 받음(share)을 같은 기준으로.
+   v4 · 59차(안 A): 관람이 끝난 회차뿐 아니라 미래 관람 예정 회차에도 미리 기록할 수 있다.
+   단, 양도(out) · 전 좌석을 양도·나눔 보낸 실예매(hasOwnSeat=false) · 미정(planned/tentative)은 제외. */
 function canDirectGiftRecord(rec) {
   if (!rec) return false;
   if (recordDirectGiftOf(rec)) return true;
-  /* v4 · 58차 — 실예매(내 자리)뿐 아니라 양수(transfer in · 나눔 받음)로 본 관람 완료 회차도 같은 기준 */
-  return isBookedOrTransferIn(rec) && isRecordWatched(rec);
+  if (!isBookedOrTransferIn(rec)) return false;
+  if (rec.status === 'booked') return hasOwnSeat(rec);
+  return rec.transferKind === 'in' || rec.transferKind === 'share';
 }
 
 /* 관극 카드(목록·상세) 안의 🎁 버튼 또는 나눔 완료 배지 + 되돌리기 */
@@ -10135,7 +10229,7 @@ function directGiftBlockHTML(rec) {
   const noteHTML = notes.length ? `<p class="dg-note">${notes.map((t) => `<b>${esc(t)}</b>`).join(' · ')}</p>` : '';
   return `<div class="dg-extra">
       <div class="dg-done-row">
-        <span class="dg-done-badge">${esc(directGiftBadgeText(dg))}</span>
+        <span class="dg-done-badge${isShowTimeReached(rec) ? '' : ' is-planned'}">${esc(directGiftBadgeText(dg, rec))}</span>
         <button type="button" class="dg-undo" data-direct-gift-undo="${esc(rec.id)}">되돌리기</button>
       </div>
       ${noteHTML}
@@ -10176,12 +10270,17 @@ function openDirectGiftSheet(recId, { fromDetail = false } = {}) {
     toast('이미 바로 나눔으로 기록된 회차예요. 되돌리기를 먼저 해 주세요.', '🎁');
     return;
   }
+  if (!canDirectGiftRecord(rec)) {
+    toast('이 회차는 바로 나눔을 기록할 수 없어요.', '🎁');
+    return;
+  }
   const show = showFor(rec);
   const showTitle = (show && show.title) || rec.showTitle || '작품';
   const d = parseISO(rec.date);
   const whenTxt = `${rec.date || ''}${d ? ` (${WEEKDAYS[d.getDay()]})` : ''}${rec.time ? ` ${rec.time}` : ''}`;
-  /* 이 회차 도장이 자동 적립 대상(실예매 · 양수 · 나눔 받음 · 관람 시각 지남)인가 — v4 · 58차 */
-  const stampEligible = isBookedOrTransferIn(rec) && isShowTimeReached(rec);
+  /* 이 회차 도장이 자동 적립 대상(실예매 · 양수 · 나눔 받음)인가 — v4 · 58차
+     v4 · 59차(안 A) — 관람 시각 전 미래 회차에서도 미리 도장 1을 나눔 예약할 수 있다(공연 후 자동 적립 제외). */
+  const stampEligible = isBookedOrTransferIn(rec) && (rec.status !== 'booked' || hasOwnSeat(rec));
   const cands = directGiftBenefitCandidates(rec);
   let stampOn = stampEligible;
   let benOn = cands.length > 0;
@@ -10212,6 +10311,15 @@ function openDirectGiftSheet(recId, { fromDetail = false } = {}) {
     title: '🎁 도장·혜택 바로 나눔',
     body: `
       <p class="dg-sub">〈${esc(showTitle)}〉 ${esc(whenTxt)} · 이 회차에서 바로 나눔</p>
+      ${infoGuideHTML({
+        title: '어떻게 기록되나요?',
+        bullets: [
+          `이 회차에서 받은 <b>도장 · 혜택</b>을 내 도장판·보유 할인권에 쌓지 않고 <b>바로 나눌 때</b> 써요. 체크한 항목만 나눔으로 기록돼요.`,
+          `체크한 도장은 <b>도장판 자동 적립에서 제외</b>되고, 체크한 혜택은 <b>보유 할인권에 추가되지 않아요</b>.`,
+          `저장하면 관극 카드엔 <b>${isShowTimeReached(rec) ? '🎁 나눔 완료' : '🎁 나눔 예정'}</b> 배지만 남아요${isShowTimeReached(rec) ? '' : ' — 공연 시각이 지나면 <b>🎁 나눔 완료</b>로 바뀌어요'}. 되돌리기로 되돌릴 수 있어요.`,
+        ],
+        note: '실제 관극 기록 · 결제 금액 · 지출 통계 · 좌석표는 바뀌지 않아요.',
+      })}
       <div class="dg-form">
         <div class="dg-sec-lbl">나눌 것 <span>체크한 항목만 나눔으로 기록돼요</span></div>
         ${stampEligible ? `<div class="gift-sec" data-dg-sec="stamp">
@@ -10219,7 +10327,6 @@ function openDirectGiftSheet(recId, { fromDetail = false } = {}) {
             <label class="gift-sec-check"><input type="checkbox" class="gift-sec-cb" data-dg-stamp checked><span class="gift-sec-title">🎁 도장</span></label>
             <span class="gift-sec-pill">1개 · 이 회차</span>
           </div>
-          <p class="gift-sec-desc">이 회차 도장은 <b>도장판 자동 적립에서 제외</b>돼요.</p>
         </div>` : ''}
         <div class="gift-sec" data-dg-sec="benefit">
           <div class="gift-sec-head">
@@ -10232,9 +10339,8 @@ function openDirectGiftSheet(recId, { fromDetail = false } = {}) {
         </div>
         <div class="field-row">
           <div class="field"><label for="dgTo">받는 분(선택)</label><input type="text" id="dgTo" maxlength="30" autocomplete="off" placeholder="예: 친구 A"></div>
-          <div class="field"><label for="dgDate">날짜</label><input type="date" id="dgDate" value="${todayISO()}"></div>
+          <div class="field"><label for="dgDate">날짜</label><input type="date" id="dgDate" value="${rec.date && rec.date > todayISO() ? rec.date : todayISO()}"></div>
         </div>
-        <p class="gift-sec-note">저장하면 <b>도장판 자동 적립 제외 · 보유 할인권 미추가</b>돼요. 관극 카드엔 <b>🎁 나눔 완료</b> 배지만 남아요.</p>
       </div>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button><button type="button" class="btn primary" data-act="save">🎁 나눔 기록</button>',
     onMount: ({ bodyEl, footEl }) => {
@@ -10742,7 +10848,8 @@ function pendingStampRecords(showId, titleHint = '') {
     if (!r || !r.date || !isMyRecord(r)) continue;
     if (!recordMatchesShowRef(r, showId, titleHint)) continue;
     if (isBookedOrTransferIn(r)) {
-      if (!isShowTimeReached(r)) booked.push(r);
+      /* v4 · 59차(안 A) — 미리 바로 나눔(도장)을 기록한 회차는 관람 후에도 자동 적립되지 않으므로 예정 목록에서 뺀다 */
+      if (!isShowTimeReached(r) && !(r.directGift && r.directGift.stamp === true)) booked.push(r);
     } else if (r.status === 'planned') {
       planned.push(r);
     }
@@ -12649,7 +12756,15 @@ function openRevisitBenefitSheet(groupKey) {
     listHTML = `<div class="rvb-list">${imageCards.join('')}</div>`;
   }
   const body = `<div class="rvb-wrap">
-    ${showTitle ? `<p class="set-note" style="margin-top:0"><b>${esc(showTitle)}</b>의 재관람·다관람 혜택 공지예요. ${mainNotices.concat(subNotices).some((n) => noticeImageList(n).length) ? '이미지를 누르면 크게 볼 수 있어요.' : '공지 카드의 <b>원문 보기 ↗</b>로 공식 원문을 확인할 수 있어요.'}</p>` : ''}
+    ${showTitle ? infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `<b>${esc(showTitle)}</b>의 재관람·다관람 혜택 공지예요.`,
+        mainNotices.concat(subNotices).some((n) => noticeImageList(n).length)
+          ? `이미지를 누르면 <b>크게</b> 볼 수 있어요.`
+          : `공지 카드의 <b>원문 보기 ↗</b>로 공식 원문을 확인할 수 있어요.`,
+      ],
+    }) : ''}
     ${listHTML
       ? listHTML
       : '<p class="field-hint" style="margin:0">이 작품에 보관된 재관람 혜택 공지가 없어요.<br>도장판 <b>수정</b>에서 도장판 이미지나 공지 문구를 직접 넣을 수 있어요.</p>'}
@@ -12711,7 +12826,14 @@ function openNoticeListSheet(boardId) {
   openModal({
     title: `📌 재관람 공지 ${rshow.notices.length}건`,
     body: `<div class="notice-list">
-      <p class="set-note" style="margin-top:0"><b>${esc(board.title || rshow.title || '도장판')}</b>에 표시할 공지를 골라 주세요. 고른 공지는 이 기기에 저장되고, 나중에 자동으로 바뀌지 않아요.</p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `<b>${esc(board.title || rshow.title || '도장판')}</b>에 표시할 공지를 고를 때 써요.`,
+          `고른 공지는 <b>이 기기에 저장</b>되고, 나중에 자동으로 바뀌지 않아요.`,
+        ],
+        note: '↩️ 대표 공지로 되돌리기로 기본 공지로 되돌릴 수 있어요.',
+      })}
       ${notices.map(itemHTML).join('')}
       <div class="nl-foot">
         <button type="button" class="btn ghost sm" data-nl-reset="${esc(board.id)}">↩️ 대표 공지로 되돌리기</button>
@@ -13178,21 +13300,25 @@ function detailBoardBoxHTML(rec, showId) {
     </div>`;
   }).join('');
 
-  /* v4 · 58차 — 실예매뿐 아니라 양수(transfer in · 나눔 받음)로 본 회차도 같은 기준으로 적립 */
+  /* 191차 — 관극 카드의 도장판 적립 칸에서는 좌석별 적립 방식(적립/제외 · 적립 수 · 도장판 · 이어 적립)
+     UI를 숨긴다. 진행 막대만 보여 주고, 좌석별 설정 데이터와 도장판 수정 모달의 기능은 그대로 둔다.
+     v4 · 58차 — 실예매뿐 아니라 양수(transfer in · 나눔 받음)로 본 회차도 같은 기준으로 적립.
+     v4 · 59차(안 A) — 미래 회차에 미리 기록해 둔 바로 나눔(도장)도 같은 취지로 안내한다. */
+  const dgOfRec = recordDirectGiftOf(rec);
+  const dgNote = dgOfRec && dgOfRec.stamp
+    ? (isShowTimeReached(rec)
+      ? '<p class="field-hint dg-board-note">🎁 도장·혜택 바로 나눔한 회차예요 — 이 회차 도장은 도장판 자동 적립에서 제외돼요.</p>'
+      : '<p class="field-hint dg-board-note">🎁 도장·혜택 바로 나눔 예정인 회차예요 — 관람 후에도 이 회차 도장은 도장판 자동 적립에서 제외돼요.</p>')
+    : '';
   const canStamp = isBookedOrTransferIn(rec) && isShowTimeReached(rec);
   if (!canStamp) {
+    if (dgNote) return rows + dgNote;
     let msg;
     if (isBookedOrTransferIn(rec)) msg = '관람이 끝난 회차만 도장이 찍혀요. 이 회차는 관람 후에 찍혀요.';
     else if (rec.status === 'planned') msg = '관람 예정 회차예요. ‘🎫 예매 완료로 전환’을 누르면 실예매가 되고, 관람 시간이 지나면 도장이 찍혀요.';
     else msg = '관람이 끝난 회차만 도장이 찍혀요.';
     return rows + `<p class="field-hint">${msg}</p>`;
   }
-  /* 191차 — 관극 카드의 도장판 적립 칸에서는 좌석별 적립 방식(적립/제외 · 적립 수 · 도장판 · 이어 적립)
-     UI를 숨긴다. 진행 막대만 보여 주고, 좌석별 설정 데이터와 도장판 수정 모달의 기능은 그대로 둔다. */
-  const dgOfRec = recordDirectGiftOf(rec);
-  const dgNote = dgOfRec && dgOfRec.stamp
-    ? '<p class="field-hint dg-board-note">🎁 도장·혜택 바로 나눔한 회차예요 — 이 회차 도장은 도장판 자동 적립에서 제외돼요.</p>'
-    : '';
   return rows + dgNote;
 }
 
@@ -13212,7 +13338,15 @@ function openBoardAssignSheet(showId) {
   openModal({
     title: '🔀 회차·좌석별 적립 관리',
     body: `
-      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 관람 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 <b>도장판을 수동으로 지정해도</b> 자동으로 2개·3개가 찍혀요(적립 수를 직접 바꾼 경우에만 그 값 우선).</p>
+      ${infoGuideHTML({
+        title: '어떻게 바꾸나요?',
+        bullets: [
+          `지난 관람 회차를 <b>좌석마다</b> 적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판으로 바꿀 수 있어요.`,
+          `기본은 같은 회차(날짜+시간)에 <b>도장 1개</b>만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 <b>도장판을 수동으로 지정해도</b> 자동으로 2개·3개가 찍혀요.`,
+          `적립 수를 직접 바꾼 경우에만 그 값이 우선해요.`,
+        ],
+        note: `이 작품에는 도장판이 <b>${boards.length}장</b> 있어요.`,
+      })}
       <div class="ba-summary" id="baSummary">${summaryHtml()}</div>
       <div class="ba-list" id="baList">${stampManageListHTML(showId)}</div>`,
     foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
@@ -14734,7 +14868,13 @@ function openDedupeSheet() {
   const desc = (r) => `${esc(r.showTitle || '')} · ${esc(fmtDateLong(r.date))}${r.time ? ` ${esc(r.time)}` : ''} · ${esc(seatTextOf(r) || r.seat || '좌석 없음')}${r.bookingNo ? ` · 예매 ${esc(r.bookingNo)}` : ''}`;
   const body = !groups.length
     ? '<p class="set-note">같은 예매번호·날짜·시간·좌석의 중복 일정이 없어요.</p>'
-    : `<p class="set-note">같은 예매번호·날짜·시간·좌석의 일정이 <b>${groups.length}쌍</b>(<b>${total}건</b> 합치기) 있어요. 도장판 배정이 있는 쪽을 남기고 하나로 합쳐요.</p>
+    : `${infoGuideHTML({
+         title: '알아 두세요',
+         bullets: [
+           `같은 예매번호·날짜·시간·좌석의 일정이 <b>${groups.length}쌍</b>(<b>${total}건</b> 합치기) 있어요.`,
+           `<b>도장판 배정이 있는 쪽</b>을 남기고 하나로 합쳐요.`,
+         ],
+       })}
        <div class="dedupe-list">${groups.map((g) => `<div class="dedupe-group">
          <div class="dedupe-line keep"><span class="dedupe-tag">유지</span><span>${desc(g.keep)}</span></div>
          ${g.dups.map((d) => `<div class="dedupe-line dup"><span class="dedupe-tag">합치기</span><span>${desc(d)}</span></div>`).join('')}
@@ -15129,7 +15269,15 @@ function trashConfirmDialog({ title, message, confirmLabel = '확인', danger = 
 async function openTrashSheet() {
   let items = [];
   try { items = await loadTrashItems(); } catch (err) { console.warn('[trash] open', err); items = []; }
-  const lead = '<p class="sum-note trash-lead">삭제한 기록은 30일 동안 보관돼요 (최대 50건) · 복구하면 달력·정산·시야 연결이 돌아와요.</p>';
+  const lead = infoGuideHTML({
+    title: '알아 두세요',
+    bullets: [
+      `삭제한 기록은 <b>30일 동안</b> 보관돼요 (최대 <b>50건</b>). 30일이 지나면 자동으로 정리돼요.`,
+      `<b>복구</b>하면 달력 · 정산 · 시야 연결이 그대로 돌아와요.`,
+      `<b>영구 삭제</b> · <b>휴지통 비우기</b>로 지운 기록은 되돌릴 수 없어요.`,
+    ],
+    note: '저장 공간이 부족하면 사진은 빼고 보관해요.',
+  });
   const body = lead + (items.length
     ? `<div class="trash-list">${items.map(trashItemCardHTML).join('')}</div>`
     : '<div class="empty-inline">휴지통이 비어 있어요.</div>');
@@ -16580,7 +16728,14 @@ function benefitSectionHTML(rec) {
     ${addOpen ? benefitAddFormHTML(rec) : ''}
     ${list}
     ${benefitHiddenListHTML(rec)}
-    <p class="field-hint bc-note">관극 일시가 지나면 좌석마다 자동으로 수령 <b>✓</b>로 바뀌어요. 슬롯을 눌러 <b>수령 ✓</b> · <b>미수령 ○</b> · <b>교환 ⇄</b>로 바꿀 수 있고, 도장판 혜택은 1매마다 <b>○ 미수령 · ● 보유 · ✓ 사용 · ⇄ 교환</b>을 장부에 기록해요.</p>`;
+    ${infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `관극 일시가 지나면 좌석마다 자동으로 <b>수령 ✓</b>로 바뀌어요.`,
+        `슬롯을 눌러 <b>수령 ✓</b> · <b>미수령 ○</b> · <b>교환 ⇄</b>로 바꿀 수 있어요.`,
+        `도장판 혜택은 1매마다 <b>○ 미수령 · ● 보유 · ✓ 사용 · ⇄ 교환</b>을 장부에 기록해요.`,
+      ],
+    })}`;
 }
 
 /* ── v3 · 2차 — 도장판 누적 연동 항목을 1매 슬롯 칩(#1/#2…)으로 보여 준다 ──
@@ -16674,7 +16829,13 @@ function spSeatMapHTML(show) {
   <section class="sp-seatmaps" id="spSeatMaps" aria-label="공식 좌석배치도">
     <div class="sm-head">
       <h4 class="sm-title">🪑 공식 좌석배치도</h4>
-      <span class="sm-hint">예매처·등급별 공식 배치도예요. 눌러서 크게 볼 수 있어요.</span>
+      ${infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `예매처·등급별 <b>공식 좌석배치도</b>예요.`,
+          `배치도를 누르면 <b>크게</b> 볼 수 있어요.`,
+        ],
+      })}
     </div>
     ${maps.length > 1 ? `<div class="sm-tabs" role="tablist">${tabs}</div>` : ''}
     <figure class="sm-fig">
@@ -16867,7 +17028,13 @@ function spEventsHTML(show) {
     <p class="ecal-legend"><span class="lg-star gold">★ 관람 완료</span><span class="lg-star sky">★ 관람 예정</span><span class="lg-mine">빨간 테두리 = 내 회차</span><span>띠를 누르면 원문 · 날짜를 누르면 회차 상세</span></p>
     ${/* 56차 — 날짜 칸 첫·막·전 미니 마크 범례 */ ''}
     <p class="ym-cm-legend"><span class="ym-cm is-first">첫</span> 첫공 · <span class="ym-cm is-last">막</span> 막공 · <span class="ym-cm is-group">전</span> 전관 (그래이공·피처링·슈가데이 등)</p>
-    <p class="sp-hint">날짜 칸에 그날 회차 시간과 출연진이 적혀 있어요.${castText ? `<b>${esc(castText)}</b> 보는 중이에요.` : ''} 날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.</p>
+    ${infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `날짜 칸에 그날 <b>회차 시간과 출연진</b>이 적혀 있어요.${castText ? ` 지금은 <b>${esc(castText)}</b> 보는 중이에요.` : ''}`,
+        `날짜를 누르면 전체 출연진과 <b>관람 예정 등록</b> 버튼이 열려요.`,
+      ],
+    })}
     ${/* 19차 수정 — 등록된 이벤트 목록은 화면에서 뺐다(이벤트는 자동 수집·공지로 채우는 쪽이 안전).
          spEventListHTML() 함수와 data-event-edit 수정 핸들러는 지우지 않고 남겨 두었다.
          다시 보이려면 다음 줄 주석을 풀면 된다. spEventListHTML(show, events) */ ''}
@@ -17024,7 +17191,15 @@ function spCastHTML(show) {
         <span class="sp-chips">${groupLines(group)}</span>
       </div>`).join('')}
     </div>
-    <p class="sp-hint">${sel.length > 1 ? '두 배우가 <b>함께</b> 나오는 회차만 아래 달력에 남아요.' : '한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 함께 나오는 회차만 아래 달력에 남아요.'} 배역 순서대로 놓았어요.</p>
+    ${infoGuideHTML({
+      title: '어떻게 고르나요?',
+      bullets: [
+        sel.length > 1
+          ? `지금은 <b>두 배우가 함께</b> 나오는 회차만 아래 달력에 남아 있어요.`
+          : `한 명을 고르면 그 배우가 나오는 회차만, 두 명 이상 고르면 <b>함께</b> 나오는 회차만 아래 달력에 남아요.`,
+        `<b>배역 순서대로</b> 놓았어요.`,
+      ],
+    })}
   </section>`;
 }
 
@@ -17321,7 +17496,13 @@ function spFootHTML(show) {
   <section class="sp-foot">
     <button type="button" class="btn primary sm" data-act="shareshow">🔗 공유 링크 복사</button>
     <button type="button" class="btn ghost sm" data-act="showlist">☰ 작품 목록</button>
-    <p class="sp-hint">공유 링크에는 이 작품의 <b>공식 정보 · 이벤트 ${evCount}건 · 회차 ${pfCount}건</b>만 담겨요. 내 관극 기록·좌석·금액·메모·OCR 키는 들어가지 않아요.</p>
+    ${infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `공유 링크에는 이 작품의 <b>공식 정보 · 이벤트 ${evCount}건 · 회차 ${pfCount}건</b>만 담겨요.`,
+        `내 관극 기록·좌석·금액·메모·OCR 키는 들어가지 않아요.`,
+      ],
+    })}
     <p class="sp-src">자료 제공: <a href="https://www.kopis.or.kr" target="_blank" rel="noopener noreferrer">KOPIS 공연예술통합전산망</a> · 작품의 공식 공연 정보만 담고, 회차·캐스팅은 예매처 공지로 확인해 주세요.</p>${refSrcHTML}
   </section>`;
 }
@@ -17360,7 +17541,13 @@ function openShareLinkSheet(show, url) {
   openModal({
     title: '🔗 공유 링크',
     body: `
-      <p class="set-note"><b>${esc(show.title)}</b> 공연 정보 링크예요. 복사해서 그대로 보내 주세요.</p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `<b>${esc(show.title)}</b> 공연 정보 링크예요. 복사해서 그대로 보내면 받은 사람이 한 번에 추가할 수 있어요.`,
+          `링크에는 이 작품의 <b>공식 정보·이벤트·회차</b>만 담기고, 내 관극 기록·좌석·금액·메모·OCR 키는 들어가지 않아요.`,
+        ],
+      })}
       <div class="field">
         <label for="shareUrl">공유 링크</label>
         <textarea id="shareUrl" rows="4" readonly spellcheck="false">${esc(url)}</textarea>
@@ -17423,7 +17610,13 @@ function openShareReceiveSheet(parsed) {
         <li><b>추가되는 것</b> — 작품 정보 · 공식 이벤트 · 회차</li>
         <li><b>들어 있지 않은 것</b> — 보낸 사람의 관극 기록 · 좌석 · 금액 · 메모 · 사진</li>
       </ul>
-      ${existing ? '<p class="sp-hint">이미 정산판에 있는 작품이에요. <b>빠진 이벤트·회차만</b> 더하고, 내가 고친 값과 관극 기록은 그대로 둘게요.</p>' : ''}`,
+      ${existing ? infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `이미 정산판에 있는 작품이에요. <b>빠진 이벤트·회차만</b> 더하고, 내가 고친 값과 관극 기록은 그대로 둘게요.`,
+        ],
+        note: '추가하면 같은 작품 정보에 합쳐요.',
+      }) : ''}`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">나중에</button>'
       + '<button type="button" class="btn primary" data-act="add">내 정산판에 추가</button>',
     onMount: ({ footEl }) => {
@@ -19991,13 +20184,25 @@ function friendsSheetHTML() {
                 <button type="button" class="btn ghost sm" data-fr="rotate">🔁 코드 재발급</button>
                 <button type="button" class="btn danger-soft sm" data-fr="revoke">공유 끄기</button>
               </div>
-              <p class="set-note">코드를 아는 사람은 누구나 내 관극 일정을 볼 수 있어요. 코드를 재발급하면 예전 코드로는 볼 수 없어요.</p>
+              ${infoGuideHTML({
+                title: '알아 두세요',
+                bullets: [
+                  `코드를 아는 사람은 누구나 내 관극 일정을 볼 수 있어요. <b>코드를 재발급</b>하면 예전 코드로는 볼 수 없어요.`,
+                  `올라가는 건 <b>관람 예정·관람 완료</b> 일정의 <b>날짜·시간·작품명·상태</b>뿐이에요. 예매번호·예매자·금액·좌석·내역서·후기·메모는 <b>보내지 않고</b>, 양도·양수 일정도 빠집니다.`,
+                ],
+              })}
             ` : `
               <p class="set-note">${esc(share.error || '공유 코드를 만드는 중이에요…')}</p>
               ${share.error ? '<div class="set-actions"><button type="button" class="btn soft sm" data-fr="retry-upload">다시 시도</button></div>' : ''}
             `}
           ` : `
-            <p class="set-note">켜면 <b>관람 예정·관람 완료</b> 일정의 <b>날짜·시간·작품명·상태</b>만 올라가요. 예매번호·예매자·금액·좌석·내역서·후기·메모는 <b>보내지 않아요</b>. 양도·양수 일정도 빠집니다.</p>
+            ${infoGuideHTML({
+              title: '알아 두세요',
+              bullets: [
+                `켜면 <b>관람 예정·관람 완료</b> 일정의 <b>날짜·시간·작품명·상태</b>만 올라가요.`,
+                `예매번호·예매자·금액·좌석·내역서·후기·메모는 <b>보내지 않아요</b>. 양도·양수 일정도 빠집니다.`,
+              ],
+            })}
           `}
         </div>
       </section>
@@ -20020,7 +20225,13 @@ function friendsSheetHTML() {
             <div class="fr-colors" role="radiogroup" aria-label="친구 표시 색">${colorButtons}</div>
           </div>
           <button type="button" class="btn primary block" data-fr="add-friend">＋ 친구 추가</button>
-          <p class="set-note">친구가 <b>내 일정 공유</b>를 켜고 알려 준 코드를 넣으면, 그 친구의 관극 일정이 내 달력에 같이 보여요.</p>
+          ${infoGuideHTML({
+            title: '언제 쓰나요?',
+            bullets: [
+              `친구가 <b>내 일정 공유</b>를 켜고 알려 준 코드를 넣으면, 그 친구의 관극 일정이 내 달력에 같이 보여요.`,
+              `달력에 표시할 <b>별명·색</b>을 골라 친구를 추가해요.`,
+            ],
+          })}
         </div>
       </section>
 
@@ -20037,7 +20248,13 @@ function friendsSheetHTML() {
             <button type="button" class="btn primary sm" data-fr="refresh">${refreshIconHtml()}<span>친구 일정 새로고침</span></button>
             <span class="fr-sync-note">${esc(friendsLastSyncText())}</span>
           </div>
-          <p class="set-note">서버: <b>${esc(base)}</b>${usingDefault ? ' (기본 주소)' : ''}<br>⚙️ 설정에서 중계 서버 주소를 넣으면 그 서버를 써요. 공유 코드·쓰기 키는 이 기기에만 저장됩니다.</p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `서버: <b>${esc(base)}</b>${usingDefault ? ' (기본 주소)' : ''}`,
+              `⚙️ 설정에서 중계 서버 주소를 넣으면 그 서버를 써요. 공유 코드·쓰기 키는 <b>이 기기에만</b> 저장됩니다.`,
+            ],
+          })}
         </div>
       </section>
     </div>`;
@@ -20697,13 +20914,18 @@ function openWorkerSetupGuide(show) {
   openModal({
     title: '✨ 공지 자동 찾기',
     body: `
-      <p class="set-note">중계 서버(Cloudflare Worker) 주소를 설정에 넣으면 <b>X·공홈·이미지 공지도 버튼 한 번으로 자동 등록</b>됩니다.</p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `중계 서버(Cloudflare Worker) 주소를 설정에 넣으면 <b>X·공홈·이미지 공지도 버튼 한 번으로 자동 등록</b>됩니다.`,
+          `서버 없이도 지금처럼 <b>＋ 회차 등록</b> 안의 <b>📷 캐스팅표 OCR · 🔗 공지 링크</b> 로 채울 수 있어요.`,
+        ],
+      })}
       <ul class="ev-offer-list">
         <li><b>1</b> — Cloudflare 무료 계정으로 중계 서버를 만들고(<b>5분</b> · 카드 등록 없음)</li>
         <li><b>2</b> — 나온 주소를 ⚙️ 설정 → <b>✨ 자동 등록 중계 서버</b> 에 넣고 <b>연결 확인</b></li>
         ${show ? `<li><b>3</b> — 다시 이 작품의 <b>✨ 공지 자동 찾기</b> 를 누르면 공지를 읽어 회차·이벤트를 찾아요</li>` : ''}
-      </ul>
-      <p class="set-note">서버 없이도 지금처럼 <b>＋ 회차 등록</b> 안의 <b>📷 캐스팅표 OCR · 🔗 공지 링크</b> 로 채울 수 있어요.</p>`,
+      </ul>`,
     foot: '<button type="button" class="btn ghost" data-act="cancel">닫기</button>'
       + '<button type="button" class="btn primary" data-act="go">설정으로 이동</button>',
     onMount: ({ footEl }) => {
@@ -20742,7 +20964,14 @@ function openAutoNotice(show) {
     title: '✨ 공지 자동 찾기',
     wide: true,
     body: `
-      <p class="set-note"><b>${esc(show.title)}</b>의 공지를 읽어 <b>회차·이벤트</b>를 찾아요. <b>1번</b>은 공식 계정·홈페이지를, <b>2번</b>은 넣은 공지 하나만 읽어요. 다른 공연 공지·기간 밖 항목은 등록 전에 자동으로 막습니다.</p>
+      ${infoGuideHTML({
+        title: '어떻게 찾나요?',
+        bullets: [
+          `<b>${esc(show.title)}</b>의 공지를 읽어 <b>회차·이벤트</b>를 찾아요.`,
+          `<b>1번</b>은 공식 계정·홈페이지를, <b>2번</b>은 넣은 공지 하나만 읽어요.`,
+          `다른 공연 공지·기간 밖 항목은 등록 전에 자동으로 막습니다.`,
+        ],
+      })}
       ${hasWorker ? '' : '<p class="ai-note warn an-noworker">중계 서버가 아직 설정되지 않았어요 — <b>2번</b>의 공지 글·캡처는 이 기기에서 직접 읽고, <b>1번</b>(공식 계정 스캔)만 서버가 필요해요. <button type="button" class="btn ghost sm" data-an="setworker">⚙️ 중계 서버 설정</button></p>'}
       <div class="an-box" data-an="sec1">
         <div class="an-box-head">
@@ -21440,7 +21669,13 @@ function openEventForm({ show, event = null, returnDate = '' }) {
   openModal({
     title: event ? '✏️ 이벤트 수정' : '＋ 이벤트 직접 등록',
     body: `
-      <p class="set-note">공식 계정 공지를 보고 직접 적어 두는 칸이에요. <b>${esc(show.title)}</b></p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `공식 계정 공지를 보고 <b>이벤트</b>를 직접 적어 두는 칸이에요.`,
+          `지금 적는 작품은 <b>${esc(show.title)}</b>이에요.`,
+        ],
+      })}
       ${event ? '' : noticeImportPanelHTML()}
       <form class="form" id="evForm" novalidate>
         <div class="field">
@@ -21590,7 +21825,13 @@ function openPerformanceForm({ show, perf = null }) {
   openModal({
     title: perf ? '✏️ 회차 수정' : '＋ 회차·캐스팅 직접 등록',
     body: `
-      <p class="set-note">공식 캐스팅 일정을 보고 직접 적는 칸이에요. <b>${esc(show.title)}</b></p>
+      ${infoGuideHTML({
+        title: '언제 쓰나요?',
+        bullets: [
+          `공식 캐스팅 일정을 보고 <b>회차·출연진</b>을 직접 적는 칸이에요.`,
+          `지금 적는 작품은 <b>${esc(show.title)}</b>이에요.`,
+        ],
+      })}
       ${perf ? '' : perfBulkPanelHTML()}
       <form class="form" id="perfForm" novalidate>
         <div class="field-row">
@@ -21698,7 +21939,13 @@ function openSubmitSheet(show) {
   openModal({
     title: '\u{1F4E4} 공용 DB에 제보하기',
     body: `
-      <p class="set-note">공식 공지를 찾았으면 <b>링크와 메모만</b> 적어 주세요. 나머지는 정산판에 있는 공식 정보로 채워 보내요.</p>
+      ${infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `공식 공지를 찾았으면 <b>링크와 메모만</b> 적어 주세요.`,
+          `나머지는 정산판에 있는 <b>공식 정보</b>로 채워 보내요.`,
+        ],
+      })}
       <div class="sb-facts">
         <span class="fact">공식 이벤트 ${evCount}건</span>
         <span class="fact">회차 ${pfCount}건</span>
@@ -21859,7 +22106,12 @@ function openUpdateRequestSheet(show, opts = {}) {
     title: '📮 업데이트 요청',
     wide: true,
     body: `
-      <p class="set-note">공식 공지 <b>링크 하나</b>면 충분해요. 링크 내용과 요청 내용을 대조한 뒤 매일 <b>오전 6시 · 오후 6시 · 자정</b>에 순차적으로 검토·반영해요.</p>
+      ${infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `공식 공지 <b>링크 하나</b>면 충분해요. 링크 내용과 요청 내용을 대조한 뒤 매일 <b>오전 6시 · 오후 6시 · 자정</b>에 순차적으로 검토·반영해요.`,
+        ],
+      })}
       <div class="field">
         <span class="req-label">요청 분류</span>
         <div class="req-cats">${catHTML}</div>
@@ -22563,8 +22815,13 @@ function openActorPhotoSheet(inputShow) {
   openModal({
     title: `📷 ${show.title} 배우 사진`,
     body: `<div class="byo-wrap">
-      <p class="set-note" style="margin-top:0">배우 칩에 보여 줄 사진을 <b>내 기기 사진</b>으로 직접 등록·변경·삭제할 수 있어요. 사진은 긴 변 256px로 줄여 저장해요.</p>
-      <p class="set-note">🔒 사진은 <b>이 기기(IndexedDB)에만</b> 저장돼요 · 서버·저장소로 전송되지 않음 · JSON 백업에는 포함되지 않아요.</p>
+      ${infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `배우 칩에 보여 줄 사진을 <b>내 기기 사진</b>으로 직접 등록·변경·삭제할 수 있어요. 사진은 긴 변 256px로 줄여 저장해요.`,
+          `🔒 사진은 <b>이 기기(IndexedDB)에만</b> 저장돼요 · 서버·저장소로 전송되지 않음 · JSON 백업에는 포함되지 않아요.`,
+        ],
+      })}
       ${linkChips ? `<div class="byo-links"><span class="byo-links-label">공식 X·홈페이지에서 사진 받기</span>${linkChips}</div>` : ''}
       <div class="byo-list">${rowsHtml}</div>
     </div>`,
@@ -22664,7 +22921,13 @@ async function openSettings(focusSection = null) {
             <div class="count-cell"><div class="cn">${imageCount}</div><div class="ck">이미지</div></div>
           </div>
           <div class="storage-line">앱 데이터 약 <b>${fmtBytes(summary.bytes)}</b>${summary.usage ? ` · 브라우저 저장소 ${fmtBytes(summary.usage)} 사용 중` : ''}</div>
-          <p class="set-note">모든 기록은 이 기기의 IndexedDB에 저장돼요. 기기를 옮기거나 브라우저를 정리하기 전에 JSON으로 백업해 두세요.</p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `모든 기록은 이 기기의 <b>IndexedDB</b>에 저장돼요.`,
+              `기기를 옮기거나 브라우저를 정리하기 전에 <b>JSON으로 백업</b>해 두세요.`,
+            ],
+          })}
         </div>
       </section>
 
@@ -22689,8 +22952,13 @@ async function openSettings(focusSection = null) {
             <div class="pack-progress-bar"><i id="packProgressFill"></i></div>
             <div class="pack-progress-text" id="packProgressText"></div>
           </div>
-          <p class="set-note">한 번만 <b>yeonmyu-personal-pack.zip</b>을 불러오면 배우 사진·좌석배치도·재관람 공지 이미지·프로그램 목차·기본 포스터가 그림으로 복원돼요.${pk.count ? `<br>배우 ${pk.categories.actors.toLocaleString('ko-KR')} · 좌석배치도 ${pk.categories.seatmaps} · 포스터 ${pk.categories.posters} · 재관람 ${pk.categories.revisit} · 프로그램 ${pk.categories.programs}장` : ''}</p>
-          <p class="set-note">이 팩은 <b>이 기기 내부(IndexedDB)에만</b> 저장되며 서버·저장소로 전송되지 않아요. JSON 백업 파일에도 포함되지 않아요.</p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `한 번만 <b>yeonmyu-personal-pack.zip</b>을 불러오면 배우 사진·좌석배치도·재관람 공지 이미지·프로그램 목차·기본 포스터가 그림으로 복원돼요.${pk.count ? `<br>배우 ${pk.categories.actors.toLocaleString('ko-KR')} · 좌석배치도 ${pk.categories.seatmaps} · 포스터 ${pk.categories.posters} · 재관람 ${pk.categories.revisit} · 프로그램 ${pk.categories.programs}장` : ''}`,
+              `이 팩은 <b>이 기기 내부(IndexedDB)에만</b> 저장되며 서버·저장소로 전송되지 않아요. JSON 백업 파일에도 포함되지 않아요.`,
+            ],
+          })}
         </div>
       </section>
 
@@ -22725,7 +22993,13 @@ async function openSettings(focusSection = null) {
             ${ocrKey ? '<button type="button" class="btn danger-soft sm" id="btnOcrKeyDelete">키 삭제</button>' : ''}
             <button type="button" class="btn ghost sm" id="btnOcrTutorialAgain">튜토리얼 다시 보기</button>
           </div>
-          <p class="set-note">${ocrKey ? `저장된 키 끝자리 <b>${esc(keyTail)}</b> · ` : ''}키는 이 기기에만 저장되고 앱 파일에는 들어가지 않아요. 앱을 공유해도 다른 사람에게 전달되지 않아요.</p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `${ocrKey ? `저장된 키 끝자리 <b>${esc(keyTail)}</b> · ` : ''}키는 <b>이 기기에만</b> 저장되고 앱 파일에는 들어가지 않아요.`,
+              `앱을 공유해도 다른 사람에게 전달되지 않아요.`,
+            ],
+          })}
         </div>
       </section>
 
@@ -22751,9 +23025,13 @@ async function openSettings(focusSection = null) {
             <a class="btn ghost sm" href="https://github.com/imurdemian/yeonmyu-board/tree/main/worker" target="_blank" rel="noopener noreferrer" style="text-decoration:none">서버 만드는 법 ↗</a>
           </div>
           <p class="ai-status" id="workerStatus" hidden></p>
-          <p class="set-note">
-            주소는 이 기기에만 저장돼요. 서버에는 <b>작품 이름·공지 링크·이미지</b>만 보내고 <b>예매·관극 기록은 보내지 않아요</b>. 이미지 속 글자 읽기는 서버에 Gemini 키(<b>GEMINI_API_KEY</b>)가 있을 때만 동작하고, 없으면 공지 링크의 본문 글자만 읽어요.
-          </p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `주소는 <b>이 기기에만</b> 저장돼요. 서버에는 <b>작품 이름·공지 링크·이미지</b>만 보내고 <b>예매·관극 기록은 보내지 않아요</b>.`,
+              `이미지 속 글자 읽기는 서버에 Gemini 키(<b>GEMINI_API_KEY</b>)가 있을 때만 동작하고, 없으면 공지 링크의 본문 글자만 읽어요.`,
+            ],
+          })}
         </div>
       </section>` : ''}
 
@@ -22772,9 +23050,14 @@ async function openSettings(focusSection = null) {
             <button type="button" class="btn ghost sm" id="btnDedupe">🧹 중복 일정 정리</button>
           </div>
           <input type="file" id="importFile">
-          <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(같은 예매번호·날짜·시간·좌석의 일정은 하나로 합치고 나머지는 유지)을 고를 수 있어요.</p>
-          <p class="set-note"><b>🧹 중복 일정 정리</b>를 누르면 다른 기기와 병합하며 생긴 같은 일정을 미리 보고 하나로 합쳐요. 도장판 배정이 있는 쪽을 남겨요.</p>
-          <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(같은 예매번호·날짜·시간·좌석의 일정은 하나로 합치고 나머지는 유지)을 고를 수 있어요.`,
+              `<b>🧹 중복 일정 정리</b>를 누르면 다른 기기와 병합하며 생긴 같은 일정을 미리 보고 하나로 합쳐요. 도장판 배정이 있는 쪽을 남겨요.`,
+              `백업 파일에는 <b>OCR 키</b>도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.`,
+            ],
+          })}
         </div>
       </section>
 
@@ -22789,7 +23072,13 @@ async function openSettings(focusSection = null) {
             </span>
             <span class="te-go" aria-hidden="true">›</span>
           </button>
-          <p class="set-note">기록을 삭제하면 30일 동안 여기에 보관되고, <b>복구</b>하면 달력·정산·시야 연결이 그대로 돌아와요.</p>
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `기록을 삭제하면 <b>30일 동안</b> 여기에 보관되고, <b>복구</b>하면 달력·정산·시야 연결이 그대로 돌아와요.`,
+              `<b>영구 삭제</b> · <b>휴지통 비우기</b>로 지운 기록은 되돌릴 수 없어요.`,
+            ],
+          })}
         </div>
       </section>
 
@@ -22820,12 +23109,16 @@ async function openSettings(focusSection = null) {
             <a class="btn ghost sm" href="./guide.html#rightsNotice" target="_blank" rel="noopener noreferrer">출처·권리 안내 ↗</a>
             <a class="btn ghost sm" href="https://x.com/yeonmyu_board" target="_blank" rel="noopener noreferrer">공식 X ↗</a>
           </div>
-          ${isStandalone()
-            ? '<p class="set-note">지금 앱으로 실행 중이에요. 홈 화면 아이콘으로 열면 주소창 없이 뜹니다.</p>'
-            : installPrompt
-              ? '<button type="button" class="btn ghost sm" id="btnInstall">홈 화면에 앱으로 설치</button>'
-              : '<p class="set-note">브라우저 메뉴의 <b>홈 화면에 추가</b>로 앱처럼 열 수 있어요.</p>'}
-          <p class="set-note">공개용 정적 웹앱 · 비영리 개인용 · 기록은 이 기기 안에만 저장돼요. 앱 소스에는 개인 예매 정보나 OCR 키가 들어 있지 않아요.</p>
+          ${(!isStandalone() && installPrompt) ? '<button type="button" class="btn ghost sm" id="btnInstall">홈 화면에 앱으로 설치</button>' : ''}
+          ${infoGuideHTML({
+            title: '알아 두세요',
+            bullets: [
+              `공개용 정적 웹앱 · 비영리 개인용 · 기록은 <b>이 기기 안에만</b> 저장돼요. 앱 소스에는 개인 예매 정보나 OCR 키가 들어 있지 않아요.`,
+              isStandalone()
+                ? `지금 <b>앱으로 실행 중</b>이에요. 홈 화면 아이콘으로 열면 주소창 없이 뜹니다.`
+                : (!installPrompt ? `브라우저 메뉴의 <b>홈 화면에 추가</b>로 앱처럼 열 수 있어요.` : ''),
+            ],
+          })}
         </div>
       </section>
     </div>`;
@@ -23161,6 +23454,14 @@ async function startImport(file) {
       <p class="set-note" style="font-size:13px;color:var(--text)">
         <b>${esc(file.name)}</b><br>${esc(exported)} 백업 · ${rows}
       </p>
+      ${infoGuideHTML({
+        title: '어떻게 불러오나요?',
+        bullets: [
+          `<b>덮어쓰기</b> — 지금 데이터를 모두 지우고 백업 내용으로 복원해요.`,
+          `<b>병합</b> — 같은 항목은 백업 것으로 바꾸고, 나머지는 남겨요.`,
+        ],
+        note: '잘못 고르면 되돌리기 어려우니 방법을 확인한 뒤 불러와 주세요.',
+      })}
       <div class="field">
         <label>불러오는 방법</label>
         <div class="status-pick" id="importMode" role="radiogroup" aria-label="불러오는 방법">
@@ -23397,7 +23698,8 @@ function renderExpenseSummary(set) {
   if (bookedOut.length) bits.push(`좌석별 양도 <b>${bookedOut.length}건</b>은 그 좌석 금액을 빼고 계산했어요`);
   const bookedShareOnly = set.rows.filter((x) => x.info.kind === 'booked' && /나눔/.test(x.info.label || ''));
   if (bookedShareOnly.length) bits.push(`좌석별 나눔 <b>${bookedShareOnly.length}건</b>은 금액 그대로 지출에 넣었어요`);
-  els.expNote.innerHTML = bits.join(' · ');
+  els.expNote.innerHTML = `<div class="fn-guide-title"><span class="fn-guide-q" aria-hidden="true">?</span>계산 기준</div>
+    <ul class="fn-guide-list">${bits.map((b) => `<li>${b}</li>`).join('')}</ul>`;
 }
 
 function renderExpenseByShow(set) {
@@ -24142,8 +24444,17 @@ function renderSeatMap(recs) {
     els.seatStageBar.hidden = true;
     els.seatMap.className = 'seatmap-body generic';
     els.seatMap.innerHTML = `${seatSummaryListHTML(recs)}
-      <p class="seatmap-hint">이 공연장의 공식 좌석배치도가 아직 없어 구역·열·좌석별 목록으로 보여 드려요. 좌석을 누르면 회차가 열려요.</p>`;
-    els.seatDetail.innerHTML = '<p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>';
+      ${infoGuideHTML({
+        title: '알아 두세요',
+        bullets: [
+          `이 공연장의 공식 좌석배치도가 아직 없어 <b>구역·열·좌석별 목록</b>으로 보여 드려요.`,
+          `좌석을 누르면 회차가 열려요.`,
+        ],
+      })}`;
+    els.seatDetail.innerHTML = infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [`<b>색이 있는 좌석</b>을 누르면 그 회차 관극 카드가 열려요.`],
+    });
     els.seatMap.onclick = (ev) => {
       const chip = ev.target.closest('[data-seat-key]');
       if (!chip) return;
@@ -24546,7 +24857,13 @@ function renderSeatLegend(layout, marks) {
       <span class="lg"><i class="seat-dot soon-ring"></i>예정 포함</span>
       <span class="lg"><i class="seat-dot empty"></i>빈 좌석</span>${hasHold ? '\n      <span class="lg"><i class="seat-dot hold"></i>판매보류석</span>' : ''}
     </div>
-    <p class="seatmap-hint">색이 있는 좌석을 누르면 그 회차 관극 카드가 열려요.</p>`;
+    ${infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `<b>색이 있는 좌석</b>을 누르면 그 회차 관극 카드가 열려요.`,
+        `범례의 <b>1회 ~ 4회+</b>는 그 좌석을 본 횟수예요.`,
+      ],
+    })}`;
 
   /* 좌석 선택 → 회차 목록 */
   els.seatMap.onclick = (ev) => {
@@ -25598,7 +25915,10 @@ function statsWorksBodyHTML(model, sortedWorks, metric, colors, expanded = false
     </div>
     <div class="stats-works">${cards}</div>
     ${statsMoreBtnHTML(sortedWorks.length, expanded)}
-    <p class="stats-tip">작품을 누르면 그 작품의 <b>좌석표 정산</b>으로 이동해요</p>`;
+    ${infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [`작품을 누르면 그 작품의 <b>좌석표 정산</b>으로 이동해요.`],
+    })}`;
 }
 
 /* 배우별 본문 — 미니 범례 + 얼굴·누적 컬러 막대·작품 꼬리표 칩
@@ -25665,7 +25985,13 @@ function statsActorsBodyHTML(model, sortedActors, sortedWorks, metric, colors, e
     </div>
     <div class="stats-actors">${rows}</div>
     ${statsMoreBtnHTML(sortedActors.length, expanded)}
-    <p class="stats-tip">같은 회차 <b>캐스트</b> 기준 자동 집계 · 금액은 회차 티켓가 기준(출연 인원수로 나누지 않아요)</p>`;
+    ${infoGuideHTML({
+      title: '알아 두세요',
+      bullets: [
+        `같은 회차 <b>캐스트</b> 기준으로 자동 집계해요.`,
+        `금액은 <b>회차 티켓가</b> 기준이에요(출연 인원수로 나누지 않아요).`,
+      ],
+    })}`;
 }
 
 function statsSummaryHTML(model, subject) {
@@ -30012,6 +30338,11 @@ window.YMB = {
   directGiftBlockHTML,
   directGiftBadgeText,
   canDirectGiftRecord,
+  /* v4 · 59차 — 기능 안내 박스 통일 · 미리 바로 나눔(안 A) 검증용 손잡이 */
+  infoGuideHTML, inlineBtnHTML, hasOwnSeat,
+  openBoardAssignSheet, openDedupeSheet, openShareLinkSheet, openNoticeListSheet, openRevisitBenefitSheet,
+  openSummarySheet, openShowSheet, openUpdateRequestSheet, openWorkerSetupGuide, openAutoNotice,
+  openActorPhotoSheet, openAddChooser, openEntryMethodChooser,
   openDirectGiftSheet,
   saveDirectGift,
   undoDirectGift,
