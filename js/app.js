@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v57';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v58';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -2224,6 +2224,9 @@ function seatRowsMetaOf(formEl) {
 function applySeatItemsToForm(items, formEl, { overwrite = false, previousRows = null } = {}) {
   const box = $('#seatRows', formEl) || $('#convSeatRows', formEl);
   if (!box || !Array.isArray(items) || !items.length) return { applied: false, changed: false };
+  /* v4 · 58차 — 같은 물리 좌석 중복은 폼에 넣기 전에 한 번 더 걸러 1줄만 남긴다(신규·수정 공통) */
+  const list = dedupeSeatItemsByPhysical(items);
+  if (!list.length) return { applied: false, changed: false };
   const lines = seatLinesOf(box);
   const touched = lines.some((line) => {
     const s = line.querySelector('.sl-seat');
@@ -2238,11 +2241,18 @@ function applySeatItemsToForm(items, formEl, { overwrite = false, previousRows =
   const normSeat = (v) => (db && typeof db.normSeatKey === 'function' ? db.normSeatKey(v) : String(v || '').replace(/\s+/g, ''));
   const rowsBefore = Array.isArray(previousRows) && previousRows.length ? previousRows : seatRowsMetaOf(formEl);
   const oldBySeat = new Map();
-  rowsBefore.forEach((row) => { if (row.seat) oldBySeat.set(normSeat(row.seat), row); });
-  const merged = items.map((it) => {
+  rowsBefore.forEach((row) => {
+    if (!row.seat) return;
+    if (!oldBySeat.has(normSeat(row.seat))) oldBySeat.set(normSeat(row.seat), row);
+    /* 등급만 다른 같은 물리 좌석(`1층 A열 5번` ↔ `R석 1층 A열 5번`)도 원래 줄의 표시를 이어 간다 */
+    const phys = ocrSeatPhysicalKey(row.seat);
+    if (phys && !oldBySeat.has(`phys:${phys}`)) oldBySeat.set(`phys:${phys}`, row);
+  });
+  const merged = list.map((it) => {
     const seat = String((it && it.seat) || '').trim();
     const typeIn = ticketTypeFromInput((it && it.ticketType) || '');
-    const old = seat ? oldBySeat.get(normSeat(seat)) : null;
+    const phys = seat ? ocrSeatPhysicalKey(seat) : '';
+    const old = seat ? (oldBySeat.get(normSeat(seat)) || (phys ? oldBySeat.get(`phys:${phys}`) : null)) : null;
     const next = { seat, ticketType: typeIn || (old ? old.type : '') };
     if (old) {
       if (old.transfer) next.transfer = old.transfer;
@@ -6960,6 +6970,10 @@ function ocrSeatLooksLikeLine(line) {
 function ocrSeatComponentsOf(text) {
   let work = String(text || '').replace(/\u00a0/g, ' ').replace(/[|｜]/g, ' ').trim();
   if (!work) return null;
+  /* v4 · 58차 — 예스24 좌석 라벨(`좌석(1)`·`좌석위치`·`좌석정보`)이 값과 같은 칸에 붙어 읽혀도
+     등급·층·열을 그대로 읽는다 (`좌석(1) R석 1층 A열 005번` → `R석 1층 A열 5번`) */
+  work = work.replace(/^(?:좌석|객석)(?:\s*\(\s*\d+\s*\))?(?:\s*(?:위치|정보))?\s*[:：·\-–—]?\s*/, '').trim();
+  if (!work) return null;
   let grade = '';
   const gm = work.match(new RegExp(`^(${OCR_SEAT_GRADE})(?![가-힣])\\s*`));
   if (gm) {
@@ -7038,6 +7052,50 @@ function ocrSeatsFromLine(line) {
     return comp.nums.map((num) => ocrSeatTextOf(comp, num));
   }
   return [];
+}
+
+/* v4 · 58차 — 같은 물리 좌석인지 비교하는 정규화 키 — 좌석 등급(VIP석·R석·S석…)을 뺀 층·구역·열·번.
+   `R석 1층 A열 5번` 과 `1층 A열 5번` 은 같은 자리라 같은 키(`1||A|5`)가 되고,
+   `1층 A열 5번` 과 `1층 A열 6번` 은 다른 키(`1||A|5` / `1||A|6`)로 남는다.
+   좌석으로 읽을 수 없으면 ''을 돌려 중복 판정에 쓰지 않는다. */
+function ocrSeatPhysicalKey(seat) {
+  const comp = ocrSeatComponentsOf(seat);
+  if (!comp || !comp.nums.length) return '';
+  const nums = comp.nums.slice().sort((a, b) => a - b).join(',');
+  return `${comp.floor || ''}|${comp.zone || ''}|${comp.row || ''}|${nums}`;
+}
+
+/* 같은 물리 좌석 표기 둘 중 어느 쪽을 남길지 — 등급이 붙은 더 구체적인 표기(`R석 1층 A열 5번`)가 이긴다 */
+function ocrSeatDetailScore(seat) {
+  const text = String(seat || '').trim();
+  const comp = ocrSeatComponentsOf(text);
+  if (!comp) return text.length;
+  return (comp.grade ? 100 : 0) + text.length;
+}
+
+/* v4 · 58차 — OCR 좌석 목록에서 같은 물리 좌석이 두 번 잡히면 1개만 남긴다.
+   등급이 붙은 더 구체적인 표기를 남기고, 권종명이 비어 있으면 다른 줄의 권종명을 채운다.
+   물리 좌석이 다르면(`1층 A열 5번` · `1층 A열 6번`) 그대로 둘 다 남긴다. */
+function dedupeSeatItemsByPhysical(items) {
+  const out = [];
+  const byKey = new Map();
+  for (const raw of (Array.isArray(items) ? items : [])) {
+    if (!raw || typeof raw !== 'object') continue;
+    const seat = String(raw.seat || '').trim();
+    const ticketType = String(raw.ticketType || '').trim();
+    if (!seat && !ticketType) continue;
+    const key = seat ? ocrSeatPhysicalKey(seat) : '';
+    if (!key || !byKey.has(key)) {
+      const item = { ...raw, seat, ticketType };
+      if (key) byKey.set(key, out.length);
+      out.push(item);
+      continue;
+    }
+    const cur = out[byKey.get(key)];
+    if (seat && ocrSeatDetailScore(seat) > ocrSeatDetailScore(cur.seat)) cur.seat = seat;
+    if (!cur.ticketType && ticketType) cur.ticketType = ticketType;
+  }
+  return out;
 }
 
 function ocrSeatFromLine(line) {
@@ -7257,10 +7315,12 @@ function parseReceiptSeatItems(lines, vendor) {
   if (!seats.length) return [];
   const tableTypes = ocrSeatTicketTable(lines);
   const afterTypes = ocrSeatTypeAfterSeatLines(lines);
-  return seats.map((seat) => ({
+  const items = seats.map((seat) => ({
     seat,
     ticketType: ocrStripAmount(tableTypes.get(seat) || afterTypes.get(seat) || '').trim(),
   }));
+  /* v4 · 58차 — 같은 물리 좌석이 등급만 다르게 두 줄로 읽힌 내역서(`R석 1층 A열 5번` + `1층 A열 5번`)는 1개만 남긴다 */
+  return dedupeSeatItemsByPhysical(items);
 }
 
 /* ── 권종명 · 할인쿠폰 ───────────────────────────────────────────────
@@ -10058,7 +10118,8 @@ function directGiftBadgeText(dg) {
 function canDirectGiftRecord(rec) {
   if (!rec) return false;
   if (recordDirectGiftOf(rec)) return true;
-  return rec.status === 'booked' && isRecordWatched(rec);
+  /* v4 · 58차 — 실예매(내 자리)뿐 아니라 양수(transfer in · 나눔 받음)로 본 관람 완료 회차도 같은 기준 */
+  return isBookedOrTransferIn(rec) && isRecordWatched(rec);
 }
 
 /* 관극 카드(목록·상세) 안의 🎁 버튼 또는 나눔 완료 배지 + 되돌리기 */
@@ -10119,8 +10180,8 @@ function openDirectGiftSheet(recId, { fromDetail = false } = {}) {
   const showTitle = (show && show.title) || rec.showTitle || '작품';
   const d = parseISO(rec.date);
   const whenTxt = `${rec.date || ''}${d ? ` (${WEEKDAYS[d.getDay()]})` : ''}${rec.time ? ` ${rec.time}` : ''}`;
-  /* 이 회차 도장이 자동 적립 대상(실예매·관람 시각 지남)인가 */
-  const stampEligible = rec.status === 'booked' && isShowTimeReached(rec);
+  /* 이 회차 도장이 자동 적립 대상(실예매 · 양수 · 나눔 받음 · 관람 시각 지남)인가 — v4 · 58차 */
+  const stampEligible = isBookedOrTransferIn(rec) && isShowTimeReached(rec);
   const cands = directGiftBenefitCandidates(rec);
   let stampOn = stampEligible;
   let benOn = cands.length > 0;
@@ -10659,18 +10720,20 @@ function recordMatchesShowRef(r, showId, titleHint = '') {
   return Boolean(wantLoose && cat.looseTitle(title) === wantLoose);
 }
 
-/* 지난 실예매 회차 — 이 작품의 도장판들이 찍는 대상.
+/* 지난 관람 회차 — 이 작품의 도장판들이 찍는 대상.
    94차 — 다른 기기와 병합돼 showId가 달라진 기록도 같은 정규화 작품명이면 포함한다.
-   102차 — showId가 사라진 옛 도장판도 작품명(별칭 포함)으로 기록과 잇는다. */
+   102차 — showId가 사라진 옛 도장판도 작품명(별칭 포함)으로 기록과 잇는다.
+   v4 · 58차 — 실예매뿐 아니라 양수(transfer in · 나눔 받음)로 본 회차도 같은 기준으로 포함한다
+   (양수 좌석은 내 자리라 적립 대상에 남긴다는 130차 규칙과 통일 · 양도(out)·관람 예정(planned)은 제외). */
 function bookedPastRecords(showId, titleHint = '') {
   if (!showId && !titleHint) return [];
   return state.records
-    .filter((r) => r.status === 'booked' && isShowTimeReached(r) && recordMatchesShowRef(r, showId, titleHint))
+    .filter((r) => isBookedOrTransferIn(r) && isShowTimeReached(r) && recordMatchesShowRef(r, showId, titleHint))
     .sort((a, b) => `${a.date}${a.time || ''}`.localeCompare(`${b.date}${b.time || ''}`));
 }
 
 /* 아직 도장이 찍히지 않은 이 작품의 일정 — 도장판 탭의 ‘관람 후 적립 예정 · 관람 예정’ 안내용.
-   booked 인데 관람 시간 전이면 ‘관람 후 적립 예정’, planned 면 ‘관람 예정’이다. */
+   booked(·양수·나눔 받음 · v4 · 58차)인데 관람 시간 전이면 ‘관람 후 적립 예정’, planned 면 ‘관람 예정’이다. */
 function pendingStampRecords(showId, titleHint = '') {
   const booked = [];
   const planned = [];
@@ -10678,7 +10741,7 @@ function pendingStampRecords(showId, titleHint = '') {
   for (const r of state.records) {
     if (!r || !r.date || !isMyRecord(r)) continue;
     if (!recordMatchesShowRef(r, showId, titleHint)) continue;
-    if (r.status === 'booked') {
+    if (isBookedOrTransferIn(r)) {
       if (!isShowTimeReached(r)) booked.push(r);
     } else if (r.status === 'planned') {
       planned.push(r);
@@ -12180,7 +12243,7 @@ function stampManageListHTML(showId) {
   const plan = computeStampPlan();
   const pool = bookedPastRecords(showId, boards[0] ? boards[0].showTitle : '');
   if (!pool.length) {
-    return '<p class="field-hint">아직 관람이 끝난 실예매 회차가 없어요. 관람이 끝난 회차는 자동으로 찍혀요.</p>';
+    return '<p class="field-hint">아직 관람이 끝난 회차가 없어요. 관람이 끝난 회차는 자동으로 찍혀요.</p>';
   }
   return pool.map((r) => stampRecordBlockHTML(r, { boards, labels, plan, withHeader: true })).join('');
 }
@@ -13115,12 +13178,13 @@ function detailBoardBoxHTML(rec, showId) {
     </div>`;
   }).join('');
 
-  const canStamp = rec.status === 'booked' && isShowTimeReached(rec);
+  /* v4 · 58차 — 실예매뿐 아니라 양수(transfer in · 나눔 받음)로 본 회차도 같은 기준으로 적립 */
+  const canStamp = isBookedOrTransferIn(rec) && isShowTimeReached(rec);
   if (!canStamp) {
     let msg;
-    if (rec.status === 'booked') msg = '관람이 끝난 실예매 회차만 도장이 찍혀요. 이 회차는 관람 후에 찍혀요.';
+    if (isBookedOrTransferIn(rec)) msg = '관람이 끝난 회차만 도장이 찍혀요. 이 회차는 관람 후에 찍혀요.';
     else if (rec.status === 'planned') msg = '관람 예정 회차예요. ‘🎫 예매 완료로 전환’을 누르면 실예매가 되고, 관람 시간이 지나면 도장이 찍혀요.';
-    else msg = '관람이 끝난 실예매 회차만 도장이 찍혀요.';
+    else msg = '관람이 끝난 회차만 도장이 찍혀요.';
     return rows + `<p class="field-hint">${msg}</p>`;
   }
   /* 191차 — 관극 카드의 도장판 적립 칸에서는 좌석별 적립 방식(적립/제외 · 적립 수 · 도장판 · 이어 적립)
@@ -13148,7 +13212,7 @@ function openBoardAssignSheet(showId) {
   openModal({
     title: '🔀 회차·좌석별 적립 관리',
     body: `
-      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 실예매 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 <b>도장판을 수동으로 지정해도</b> 자동으로 2개·3개가 찍혀요(적립 수를 직접 바꾼 경우에만 그 값 우선).</p>
+      <p class="set-note">이 작품에는 도장판이 <b>${boards.length}장</b> 있어요. 지난 관람 회차를 좌석마다 <b>적립 / 제외(교환·나눔) / 적립 수(더블·트리플·쿼드) / 도장판</b>으로 바꿀 수 있어요. 기본은 같은 회차(날짜+시간)에 도장 1개만 찍히고, <b>더블·트리플 등 적립 배수 이벤트</b>가 걸린 회차는 <b>도장판을 수동으로 지정해도</b> 자동으로 2개·3개가 찍혀요(적립 수를 직접 바꾼 경우에만 그 값 우선).</p>
       <div class="ba-summary" id="baSummary">${summaryHtml()}</div>
       <div class="ba-list" id="baList">${stampManageListHTML(showId)}</div>`,
     foot: '<button type="button" class="btn primary" data-act="close">닫기</button>',
@@ -16255,6 +16319,16 @@ function benefitSummaryFor(rec) {
     }
   }
   return { total, done, pending: Math.max(0, total - done) };
+}
+
+/* v4 · 58차 — 관극 판정의 공통 일정 종류: 실예매(booked)와 받은 티켓(transfer 중 양수 in · 나눔 share).
+   양도(out)·관람 예정(planned)은 절대 포함하지 않는다.
+   도장판 자동 적립(bookedPastRecords) · 바로 나눔(canDirectGiftRecord·openDirectGiftSheet) ·
+   관극 카드 도장판 칸(detailBoardBoxHTML)이 모두 이 한 곳을 쓴다. */
+function isBookedOrTransferIn(rec) {
+  if (!rec) return false;
+  if (rec.status === 'booked') return true;
+  return rec.status === 'transfer' && (rec.transferKind === 'in' || rec.transferKind === 'share');
 }
 
 /* 관람 완료로 보는 기록 — 달력의 ‘관람 완료’와 같은 기준(실예매/받은 티켓 + 공연 시각 지남) */
@@ -29717,6 +29791,9 @@ window.YMB = {
   parseReceiptText,
   parseReceiptTicketType,
   parseReceiptCoupon,
+  /* v4 · 58차 — 내역서 OCR 좌석 중복 제거 검증용 손잡이 */
+  applyParsedToForm,
+  applyReceiptFields,
   /* 113차 — 열 분리(라벨 열 → 값 열) OCR 보정 검증용 손잡이 */
   ocrColumnSplitLines,
   openRecordForm,
@@ -29922,6 +29999,13 @@ window.YMB = {
   restoreBenefitItemsOnBoard,
   stampSessionDnLabel,
   stampSlotDateLabel,
+  /* v4 · 58차 — 양수 관극 카드 바로 나눔 통일 (검증용 손잡이) */
+  isBookedOrTransferIn,
+  isRecordWatched,
+  bookedPastRecords,
+  pendingStampRecords,
+  ocrSeatPhysicalKey,
+  dedupeSeatItemsByPhysical,
   /* v4 · 33차 — 🎁 도장·혜택 바로 나눔 · ⇄ 시차 교환 · 보낸 것 → 받은 것 표기 통일 (검증용 손잡이) */
   recordDirectGiftOf,
   directGiftBenefitCandidates,
