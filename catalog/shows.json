@@ -125160,12 +125160,31 @@
           "dateStart": "2027-01-16",
           "dateEnd": "2027-01-16",
           "claimable": false
+        },
+        {
+          "id": "ev-307000-filming",
+          "title": "공연실황 촬영 안내 (1/12 19:30)",
+          "place": "우란2경",
+          "timeText": "1/12(화) 19:30 회차",
+          "desc": "1/12(화) 19:30 공연에 공연실황 촬영이 진행됩니다 · 관객 여러분들의 불편이 없도록 최선을 다하겠습니다 · NOL 26016599 공지 이미지(938bc99c.jpg, 게시 2027-01-02) 판독",
+          "url": "https://nol.yanolja.com/ticket/products/26016599",
+          "sourceUrl": "https://nol.yanolja.com/ticket/products/26016599",
+          "dates": [
+            "2027-01-12"
+          ],
+          "dateStart": "2027-01-12",
+          "dateEnd": "2027-01-12",
+          "claimable": false,
+          "times": [
+            "19:30"
+          ],
+          "session": "evening"
         }
       ],
       "kopisId": "PF307000",
       "kopisState": "공연예정",
       "kopisUpdatedAt": "2026-11-19T18:00:03+09:00",
-      "updatedAt": "2027-01-01T01:00:00.000Z",
+      "updatedAt": "2027-01-02T07:40:00.000Z",
       "castRoles": {
         "동욱": [
           "김수현"
