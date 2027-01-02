@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v61';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v62';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -8755,6 +8755,37 @@ function exchangeOutTradeLabel(ex) {
   return exchangeTradeArrowText(ex);
 }
 
+/* ── v4 · 62차 — 단발 도장 교환 기록 줄 표기 ─────────────────────────────
+   · 보냄(out): `교환, 1/13N 도장 1개 보냄` · 받음(in): `교환, 1/15D 도장 1개 받음`
+   · 날짜는 0을 채우지 않은 `M/D` + 회차 약자(D·N·MD) 붙여 쓰기 (빈 날짜·모르는 회차는 안전 처리)
+   · 메모는 다음 줄에 `📝 메모 내용 그대로` — 메모가 없으면 그 줄을 아예 만들지 않는다.
+   · 맞교환(tradeId) 기록은 기존 화살표 표기(`⇄ 01/13N 도장 1개 → 01/15D 도장 2개`)를 그대로 둔다. */
+function exSingleWhen(date, slot) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!m) return '';
+  return `${Number(m[2])}/${Number(m[3])}${EXCHANGE_SLOTS.includes(slot) ? slot : ''}`;
+}
+
+/* 단발 교환 첫 줄 — `교환, 1/13N 도장 1개 보냄` / `교환, 1/15D 도장 1개 받음` */
+function exchangeSingleMainText(ex) {
+  const when = exSingleWhen(ex && ex.date, ex && ex.slot);
+  const dir = ex && ex.direction === 'out' ? '보냄' : '받음';
+  return `교환, ${when ? `${when} ` : ''}도장 1개 ${dir}`;
+}
+
+/* 🎁 나눔으로 보낸 도장(share:true)은 `교환`으로 오표기하지 않게 `나눔` 문구로 구분한다 */
+function exchangeShareMainText(ex) {
+  const when = exSingleWhen(ex && ex.date, ex && ex.slot);
+  const cnt = ex && ex.count != null && Number.isFinite(Number(ex.count)) && Number(ex.count) > 0 ? Number(ex.count) : 1;
+  return `나눔, ${when ? `${when} ` : ''}도장 ${cnt}개 보냄`;
+}
+
+/* 메모 줄 — `📝 메모` (비면 빈 문자열 → 줄 자체를 숨김) */
+function exchangeSingleMemoText(ex) {
+  const note = String((ex && ex.note) || '').trim();
+  return note ? `📝 ${note}` : '';
+}
+
 function exchangeTradeDoneDesc(c) {
   if (!c) return '';
   if (c.pending) return '아직 완료하지 않은 대기 항목이 있어 교환 완료로 바뀌지 않아요. 거래 카드에서 완료 버튼을 눌러 주세요.';
@@ -8806,8 +8837,8 @@ function openExchangeSheet(boardId, exId = '') {
   const label = boardDisplayLabels(stampBoardsForShow(board.showId, board.showTitle || '')).get(board.id) || board.title || '도장판';
   const dateLbl = () => (dirVal === 'out' ? '도장 보낸 날짜' : '도장 받은 날짜');
   const dirHintHTML = (dir) => (dir === 'out'
-    ? '보낸 도장은 빈 칸을 차지하지 않고 `⇄ 12/27N 도장과 교환`처럼 목록에만 남아요.'
-    : '받은 도장은 빈 칸에 <b>\'교환\' 도장</b>으로 채워져요.');
+    ? '보낸 도장은 빈 칸을 차지하지 않고 `교환, 12/27N 도장 1개 보냄`처럼 목록에만 남아요. 메모는 다음 줄에 📝로 보여요.'
+    : '받은 도장은 빈 칸에 <b>\'교환\' 도장</b>으로 채워지고 `교환, 12/27N 도장 1개 받음`처럼 목록에도 남아요.');
   const sheetTitle = cur ? '단발 도장 기록 수정' : '단발 도장 기록';
   /* v4 · 36차 — `⇄ 교환 도장 추가` → `＋ 단발 도장 기록` : 굿즈·기타 꼬리표 · 부제 · ‘? 언제 쓰나요?’ 안내 박스
      · 방향 칩을 단방향 화살표(`← 받음` / `→ 보냄`)로 · 입력 칸과 저장 구조(board.exchangeStamps)는 그대로 */
@@ -13124,11 +13155,27 @@ function renderStampsPanel() {
     /* v3 · 42차 — 교환 목록: 받음은 기존 금색, 보냄(out)·맞교환 거래는 차분한 점선 회색 + 비율 */
     const exItems = [];
     const seenTradeIn = new Set();
+    /* v4 · 62차 — 단발 교환 기록(맞교환 tradeId 없음) 줄: 첫 줄 `교환, 1/13N 도장 1개 보냄/받음` + 메모는 다음 줄 `📝 메모`
+       · 🎁 나눔으로 보낸 도장(share)은 `나눔, … 보냄`으로 구분(교환 오표기 방지)
+       · 메모가 없으면 메모 줄을 만들지 않는다(has-memo 없음) */
+    const singleExItemHTML = (ex) => {
+      const isOut = ex.direction === 'out';
+      const isShare = isOut && ex.share === true;
+      const memo = exchangeSingleMemoText(ex);
+      const main = isShare ? exchangeShareMainText(ex) : exchangeSingleMainText(ex);
+      const cls = `sb-ex-item${isOut ? ' out' : ''}${isShare ? ' share' : ''}${memo ? ' has-memo' : ''}`;
+      const pendTxt = isOut && ex.givePending ? ' <span class="sb-ex-ratio">○ 미전달</span>' : '';
+      return `<button type="button" class="${cls}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"><b class="sb-ex-main">${esc(main)}</b>${memo ? `<span class="sb-ex-memo">${esc(memo)}</span>` : ''}${pendTxt}</button>`;
+    };
     for (const ex of exList) {
       const exDateTxt = esc(stampSlotDateLabel(ex.date, ex.slot) || '날짜 미정');
       if (ex.direction === 'out') {
-        /* v4 · 33차 — 보낸 것 → 받은 것 표기로 통일(메모 포함) · 전달 대기 표시 */
-        exItems.push(`<button type="button" class="sb-ex-item out${ex.givePending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"${ex.tradeId ? ` data-trade-id="${esc(ex.tradeId)}"` : ''}><b>${esc(exchangeOutTradeLabel(ex))}</b>${ex.givePending ? ' <span class="sb-ex-ratio">○ 미전달</span>' : ''}</button>`);
+        /* 맞교환(tradeId)의 보낸 쪽 기록은 기존 화살표 표기 그대로 · 단발·나눔만 새 두 줄 표기 */
+        if (!ex.tradeId) {
+          exItems.push(singleExItemHTML(ex));
+          continue;
+        }
+        exItems.push(`<button type="button" class="sb-ex-item out${ex.givePending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" data-trade-id="${esc(ex.tradeId)}"><b>${esc(exchangeOutTradeLabel(ex))}</b>${ex.givePending ? ' <span class="sb-ex-ratio">○ 미전달</span>' : ''}</button>`);
         continue;
       }
       if (ex.tradeId) {
@@ -13141,7 +13188,7 @@ function renderStampsPanel() {
         exItems.push(`<button type="button" class="sb-ex-item trade${ex.pending ? ' pending' : ''}" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}" data-trade-id="${esc(ex.tradeId)}"><b>${arrow}</b>${pendTxt}${ex.note ? ` · ${esc(ex.note)}` : ''}</button>`);
         continue;
       }
-      exItems.push(`<button type="button" class="sb-ex-item" data-ex-board="${esc(board.id)}" data-ex-stamp="${esc(ex.id)}"><b>⇄ ${exDateTxt}</b>${ex.note ? ` ${esc(ex.note)}` : ''}</button>`);
+      exItems.push(singleExItemHTML(ex));
     }
     const exListHTML = exItems.length
       ? `<div class="sb-ex-list" aria-label="교환 도장 목록">${exItems.join('')}</div>`
@@ -30491,6 +30538,11 @@ window.YMB = {
   undoDirectGift,
   exchangeTradeArrowText,
   exchangeTradeArrowParts,
+  /* v4 · 62차 — 단발 도장 교환 기록 줄 표기 (검증용 손잡이) */
+  exSingleWhen,
+  exchangeSingleMainText,
+  exchangeShareMainText,
+  exchangeSingleMemoText,
   /* v4 · 34차 — 드릴 회차 · 받을 회차 분리(검증용 손잡이) */
   exchangeTradeSlots,
   tradePendingFlags,

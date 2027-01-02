@@ -5774,6 +5774,15 @@ input.bc-add-name[type="text"]:focus { border-color: var(--accent); }
   color: var(--text-sub);
 }
 .sb-ex-item.out b { color: var(--text-sub); }
+/* v4 · 62차 — 단발 도장 교환 기록 줄: 첫 줄(굵게) + 메모는 다음 줄 📝 그대로. 메모 없으면 줄 없음 */
+.sb-ex-item .sb-ex-main { display: block; margin-right: 0; }
+.sb-ex-item .sb-ex-memo {
+  display: block; margin-top: 2px; padding-top: 3px;
+  border-top: 1px dashed color-mix(in srgb, var(--border-strong) 78%, transparent);
+  font-size: 10.5px; font-weight: 600; line-height: 1.42; letter-spacing: -0.01em;
+  color: var(--text-sub); overflow-wrap: anywhere; word-break: break-word;
+}
+.sb-ex-item.has-memo { padding-top: 6px; padding-bottom: 6px; }
 .sb-ex-item.trade { border-style: dashed; }
 .sb-ex-ratio { font-weight: 700; font-size: 10.5px; color: var(--text-muted); }
 .sb-traded-badge {
