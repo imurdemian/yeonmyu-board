@@ -63031,12 +63031,12 @@
         },
         {
           "id": "ev-bn-goods-week",
-          "title": "스페셜 굿즈 증정 이벤트 위크",
+          "title": "스페셜 굿즈 증정 이벤트 위크 — 핸드타월",
           "place": "링크더스페이스 1관",
-          "timeText": "1/5~1/10",
-          "desc": "이 기간에만 받을 수 있는 스페셜 굿즈 증정 · 세부 내용 추후 공지",
-          "url": "https://x.com/nangman_b20/status/2125554184628167073",
-          "sourceUrl": "https://x.com/nangman_b20/status/2125554184628167073",
+          "timeText": "1/5(화)~1/10(일)",
+          "desc": "이 기간에만 받을 수 있는 스페셜 굿즈 증정 이벤트 · 스페셜 굿즈: 핸드타월(BROKEN NUMBERS 자수) · 진행 기간 1/5(화)~1/10(일) · 유료 티켓 수령 시 매표소에서 함께 수령 · 공식 X @nangman_b20 2027-01-02 22:00 게시 상세 공지 이미지 판독",
+          "url": "https://x.com/nangman_b20/status/2139345975961604189",
+          "sourceUrl": "https://x.com/nangman_b20/status/2139345975961604189",
           "dates": [
             "2027-01-05",
             "2027-01-06",
@@ -63090,7 +63090,7 @@
       "kopisId": "PF303594",
       "kopisState": "공연중",
       "kopisUpdatedAt": "2026-11-30T11:33:52+09:00",
-      "updatedAt": "2027-01-01T01:00:00.000Z",
+      "updatedAt": "2027-01-02T14:35:00.000Z",
       "castRoles": {
         "1": [
           "박영빈",
