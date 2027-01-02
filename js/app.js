@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v52';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v53';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -23,6 +23,14 @@ import { reqItemHTML, reqThumbHTML } from './req-inbox-view.js';
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const pad2 = (n) => String(n).padStart(2, '0');
+
+/* ── v4 · 53차 — 새로고침 아이콘 통일 ────────────────────────────────
+   일정 달력 상단 `+ 일정 추가` 옆 기준 버튼(#btnSyncMain)과 같은 인라인 SVG 마크를
+   앱 전체의 새로고침/동기화 표시에 함께 쓴다. 아이콘만 바꾸고 옆 이름·동작·aria는 그대로. */
+const REFRESH_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
+function refreshIconHtml(cls = '') {
+  return `<span class="sp-refresh-icon${cls ? ` ${cls}` : ''}" aria-hidden="true">${REFRESH_ICON_SVG}</span>`;
+}
 
 const STATUS = {
   planned: { label: '관람 예정', emoji: '🗓️', cls: 'planned', desc: '티켓 없이 일정만' },
@@ -14754,7 +14762,7 @@ function spHeroHTML(show) {
       ${mine}
     </div>
     <div class="sp-tools">
-      <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="새로고침" title="공용 DB의 최신 공연 정보로 새로 고치기"><span class="sp-refresh-icon" aria-hidden="true">🔄</span><span class="sp-refresh-label">새로고침</span></button>
+      <button type="button" class="btn soft sm sp-refresh" data-act="refresh" aria-label="새로고침" title="공용 DB의 최신 공연 정보로 새로 고치기">${refreshIconHtml()}<span class="sp-refresh-label">새로고침</span></button>
       ${seatChip}
     </div>
     ${/* 65차 — 사용자 모드에서도 보이는 📮 업데이트 요청. 위의 두 버튼 줄이 좁아(390px) 한 줄을 따로 쓴다. */ ''}
@@ -15821,7 +15829,8 @@ function spEventsHTML(show) {
      배우·페어 필터가 걸려 있으면 그 배우(또는 페어)가 나오는 회차만 남긴다. */
   const allPerfs = Array.isArray(show.performances) ? show.performances : [];
   const castSel = state.showPage.cast;
-  const fitsFilter = (p) => !castSel.length || castSel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n));
+  /* v4 · 53차 — 선택한 (배역, 배우) 조건을 모두 만족하는 회차만 남긴다 */
+  const fitsFilter = (p) => perfCastMatchesFilter(show, p, castSel);
   const perfByDate = new Map();
   for (const p of allPerfs) {
     if (!p || !p.date || !fitsFilter(p)) continue;
@@ -15937,7 +15946,7 @@ function spEventsHTML(show) {
   }
 
   const castText = state.showPage.cast.length
-    ? ` · ${state.showPage.cast.join(' · ')} 회차만`
+    ? ` · ${state.showPage.cast.map(castFilterLabel).join(' · ')} 회차만`
     : '';
   return `
   <section class="sp-sec" id="spEvents">
@@ -16104,7 +16113,9 @@ function spCastHTML(show) {
   const chip = (name, role = '') => {
     const face = faceOf(name);
     const n = castRoundCountOf(rounds, role, name);
-    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" aria-pressed="${sel.includes(name) ? 'true' : 'false'}">${face ? imgHtml(face, { cls: 'sp-face', alt: '', w: 34, h: 34 }) : ''}<span class="sp-cast-name">${esc(name)}</span>${n ? ` <b>${n}</b>` : ''}</button>`;
+    /* v4 · 53차 — 선택 상태는 (배역, 배우) 복합 키로 구분한다(같은 배우의 다른 배역 칩과 분리) */
+    const key = castFilterKey(role, name);
+    return `<button type="button" class="chip-toggle sp-cast${face ? ' has-face' : ''}" data-cast="${esc(name)}" data-cast-role="${esc(role)}" aria-pressed="${sel.includes(key) ? 'true' : 'false'}">${face ? imgHtml(face, { cls: 'sp-face', alt: '', w: 34, h: 34 }) : ''}<span class="sp-cast-name">${esc(name)}</span>${n ? ` <b>${n}</b>` : ''}</button>`;
   };
   /* 41차 — 같은 배역에 남·여가 섞인 작품(젠더프리 캐스팅)은 성별로 나눠 놓는다.
      성별을 모르는 배우는 뒤에 붙는다.
@@ -16276,7 +16287,7 @@ function openShowDateSheet(show, iso) {
   const events = (Array.isArray(show.events) ? show.events : [])
     .filter((e) => !eventPolicyHidden(e) && (Array.isArray(e.dates) ? e.dates : []).includes(iso));
   const perfs = (Array.isArray(show.performances) ? show.performances : [])
-    .filter((p) => p && p.date === iso && (!sel.length || sel.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n))))
+    .filter((p) => p && p.date === iso && perfCastMatchesFilter(show, p, sel))
     .sort((a, b) => normTime(a.time).localeCompare(normTime(b.time)));
   const colorOf = eventColorOf(show.events || []);
   /* 56차 — 이 날 친구 일정도 날짜 상세에서 함께 본다 */
@@ -16331,7 +16342,7 @@ function openShowDateSheet(show, iso) {
   /* 51차 — 날짜 상세는 **회차(시각·출연진·관람 예정 등록)를 맨 위**에, 공식 이벤트는 아래에.
      날짜를 누르는 이유는 대개 「그날 누가 하나」라서 회차를 먼저 보인다. */
   const body = `
-    ${sel.length ? `<p class="ds-filter">🎭 ${esc(sel.join(' · '))} 나오는 회차만 보는 중</p>` : ''}
+    ${sel.length ? `<p class="ds-filter">🎭 ${esc(sel.map(castFilterLabel).join(' · '))} 나오는 회차만 보는 중</p>` : ''}
     ${perfs.length ? `<p class="ds-label">🗓 회차</p>${perfHtml}` : ''}
     ${events.length ? `<p class="ds-label">🎉 공식 이벤트</p>${evHtml}` : ''}
     ${friendEntries.length ? friendDaySectionHTML(friendEntries) : ''}
@@ -16755,7 +16766,7 @@ function openShowList() {
     body: `
       <div class="sl-tools">
         <input type="search" id="showSearch" placeholder="작품명·공연장 검색" autocomplete="off" value="${esc(state.showSearch || '')}">
-        <button type="button" class="btn soft sm" data-act="sync" title="공용 공연정보를 지금 새로 고쳐요">🔄 새로고침</button>
+        <button type="button" class="btn soft sm" data-act="sync" title="공용 공연정보를 지금 새로 고쳐요">${refreshIconHtml()}<span class="sp-refresh-label">새로고침</span></button>
       </div>
       <p class="sl-favbar"><span class="sl-fav-count" id="slFavCount">즐겨찾기 0/${MAX_FAVORITE_SHOWS}</span></p>
       <p class="field-hint" id="catalogNote"></p>
@@ -17459,7 +17470,7 @@ function applyAppUpdate(appUpdate) {
   const title = label ? `새 버전(${label})` : '새 버전';
   if (appEditingBusy()) {
     window.__ymReloadPending = true;
-    toast(`${title}이 있어요 — 쓰고 있는 내용을 저장한 뒤 🔄를 다시 눌러 주세요.`, '✨');
+    toast(`${title}이 있어요 — 쓰고 있는 내용을 저장한 뒤 새로고침 버튼을 다시 눌러 주세요.`, '✨');
     return true;
   }
   /* waiting 상태 SW 가 있으면 바로 활성화 요청(sw.js 가 install 에서 이미 skipWaiting 을 부르지만 안전하게 한 번 더) */
@@ -17510,7 +17521,7 @@ async function refreshLatest() {
       if (venues.length) bits.push(`극장 좌석도 ${venues.length}곳`);
       if (state.revisits.length) bits.push(`재관람 공지 ${state.revisits.length}작품`);
       if (cleaned.removed) bits.push(`중복 이벤트 ${cleaned.removed}건 정리`);
-      toast(`최신 정보로 새로 고쳤어요 — ${bits.join(' · ')}`, '🔄');
+      toast(`최신 정보로 새로 고쳤어요 — ${bits.join(' · ')}`, refreshIconHtml());
     } else if (cleaned.removed) {
       toast(`최신 정보는 받지 못했지만 중복 이벤트 ${cleaned.removed}건을 정리했어요.`, '🧹');
     } else {
@@ -19136,7 +19147,7 @@ function friendsSheetHTML() {
       <section class="set-section">
         <div class="set-card">
           <div class="fr-sync-row">
-            <button type="button" class="btn primary sm" data-fr="refresh">🔄 친구 일정 새로고침</button>
+            <button type="button" class="btn primary sm" data-fr="refresh">${refreshIconHtml()}<span>친구 일정 새로고침</span></button>
             <span class="fr-sync-note">${esc(friendsLastSyncText())}</span>
           </div>
           <p class="set-note">서버: <b>${esc(base)}</b>${usingDefault ? ' (기본 주소)' : ''}<br>⚙️ 설정에서 중계 서버 주소를 넣으면 그 서버를 써요. 공유 코드·쓰기 키는 이 기기에만 저장됩니다.</p>
@@ -19336,7 +19347,7 @@ async function onFriendsSheetClick(ev) {
     btn.textContent = '⏳ 받는 중…';
     try {
       const res = await friendsFetchAll({ force: true });
-      toast(res.total ? `친구 일정 ${res.ok}/${res.total}명을 새로 받았어요.` : '등록된 친구가 없어요.', '🔄');
+      toast(res.total ? `친구 일정 ${res.ok}/${res.total}명을 새로 받았어요.` : '등록된 친구가 없어요.', refreshIconHtml());
     } catch (err) {
       toast((err && err.message) || '친구 일정을 받지 못했어요.', '⚠️');
     }
@@ -20213,7 +20224,7 @@ function openAutoNotice(show) {
           parts.extra.innerHTML = [
             notes.length ? `<p class="ai-note">${esc(notes.join(' · '))}</p>` : '',
             warnings.length ? `<p class="ai-note warn">${esc(warnings.join(' '))}</p>` : '',
-            retry ? '<button type="button" class="btn soft sm an-retry" data-an="retry">🔁 다시 읽기</button>' : '',
+            retry ? `<button type="button" class="btn soft sm an-retry" data-an="retry">${refreshIconHtml()}<span>다시 읽기</span></button>` : '',
           ].join('');
           const retryBtn = parts.extra.querySelector('[data-an="retry"]');
           if (retryBtn && retry) {
@@ -20353,7 +20364,7 @@ function openAutoNotice(show) {
             sourceUrl = noticeUrl;
             if (!localRowsFrom(source, directOcr ? '기기 OCR 키로 바로 읽은 글자에서 회차·이벤트를 찾았어요.' : '중계 서버 없이 기기에서 글자로 읽었어요.')) {
               setAiStatus(parts.status, 'fail', '공지 글에서 회차·이벤트를 찾지 못했어요. 날짜·시간이 적힌 부분을 그대로 붙여넣어 주세요.');
-              parts.extra.innerHTML = '<button type="button" class="btn soft sm an-retry" data-an="retry">🔁 다시 읽기</button>';
+              parts.extra.innerHTML = `<button type="button" class="btn soft sm an-retry" data-an="retry">${refreshIconHtml()}<span>다시 읽기</span></button>`;
               const again = parts.extra.querySelector('[data-an="retry"]');
               if (again) again.addEventListener('click', () => { again.disabled = true; runDirect({ directOcr }); });
             }
@@ -21206,7 +21217,7 @@ function openRequestInbox() {
       </div>
       <p class="req-inbox-note" id="reqInboxNote"></p>
       <div class="req-inbox-list" id="reqInboxList"><p class="sp-hint">불러오는 중…</p></div>`,
-    foot: '<button type="button" class="btn ghost" data-req="refresh">🔄 새로고침</button>'
+    foot: `<button type="button" class="btn ghost" data-req="refresh">${refreshIconHtml()}<span>새로고침</span></button>`
       + '<button type="button" class="btn primary" data-req="close">닫기</button>',
     onMount: ({ bodyEl, footEl }) => {
       const listEl = $('#reqInboxList', bodyEl);
@@ -21445,10 +21456,13 @@ function bindShowPage() {
     const castBtn = ev.target.closest('[data-cast]');
     if (castBtn) {
       const name = castBtn.dataset.cast;
-      sp.cast = sp.cast.includes(name) ? sp.cast.filter((n) => n !== name) : sp.cast.concat(name);
+      const role = castBtn.dataset.castRole || '';
+      /* v4 · 53차 — (배역, 배우) 복합 키로 선택·해제(다른 배역의 같은 배우와 분리) */
+      const key = castFilterKey(role, name);
+      sp.cast = sp.cast.includes(key) ? sp.cast.filter((k) => k !== key) : sp.cast.concat(key);
       /* 고른 배우가 이번 달에 없으면 그 배우가 나오는 첫 달로 달력을 옮긴다 */
       if (sp.cast.length) {
-        const all = (show.performances || []).filter((p) => sp.cast.every((n) => (Array.isArray(p.cast) ? p.cast : []).includes(n)));
+        const all = (show.performances || []).filter((p) => perfCastMatchesFilter(show, p, sp.cast));
         const prefix = `${sp.month.y}-${pad2(sp.month.m + 1)}`;
         if (all.length && !all.some((p) => String(p.date).startsWith(prefix))) {
           const d = parseISO(all[0].date);
@@ -23720,6 +23734,50 @@ function castRolesListOf(show) {
 
 function roleCastKey(role, name) {
   return `${role}\u0000${name}`;
+}
+
+/* ── v4 · 53차 — 출연진 · 페어 필터를 (배역, 배우) 복합 키로 고른다 ──────────
+   한 배우가 한 작품에서 두 배역을 맡는 1인 다역(〈라이어 1탄〉 오세미 = 메리 스미스/바바라 스미스,
+   〈샤이닝〉 양지원 = 프로이트/쉐도우 등)에서 배우 이름만으로 고르면 같은 이름의 다른 배역 칩까지
+   같이 선택되고 그 배우의 모든 회차가 남던 문제를 막는다.
+   · 배역이 있는 칩은 `배역\u0000배우` 키(roleCastKey), 배역 정보가 없는 평면 캐스트는 예전처럼 배우 이름 키. */
+function castFilterKey(role, name) {
+  const r = String(role == null ? '' : role).trim();
+  const n = String(name == null ? '' : name).trim();
+  return r ? roleCastKey(r, n) : n;
+}
+function castFilterParts(key) {
+  const k = String(key == null ? '' : key);
+  const i = k.indexOf('\u0000');
+  return i < 0 ? { role: '', name: k } : { role: k.slice(0, i), name: k.slice(i + 1) };
+}
+function castFilterLabel(key) {
+  const { role, name } = castFilterParts(key);
+  return role ? `${name}(${role})` : name;
+}
+/* 회차 하나가 선택한 (배역, 배우) 조건을 모두 만족하는지.
+   회차 캐스팅이 roles 와 1:1 로 맞으면 그 배역 자리의 배우를 보고, 아니면 이름으로 안전 폴백. */
+function perfCastMatchesFilter(show, perf, keys) {
+  const list = Array.isArray(keys) ? keys : [];
+  if (!list.length) return true;
+  const cast = Array.isArray(perf && perf.cast) ? perf.cast.map((n) => String(n == null ? '' : n).trim()) : [];
+  if (!cast.length) return false;
+  const roles = castRolesListOf(show);
+  const aligned = isRoleAlignedCast(roles, cast);
+  return list.every((key) => {
+    const { role, name } = castFilterParts(key);
+    if (role && aligned) {
+      let roleFound = false;
+      for (let i = 0; i < roles.length; i += 1) {
+        if (String(roles[i]).trim() !== role) continue;
+        roleFound = true;
+        if (cast[i] === name) return true;
+      }
+      /* roles 에 없는 배역(showCastGroups 의 `그 외` 묶음 등)은 이름으로 폴백 */
+      if (roleFound) return false;
+    }
+    return cast.includes(name);
+  });
 }
 
 /* 회차 캐스팅 배열이 roles 순서와 1:1 로 대응하는지(1인 다역 판정) */
@@ -26275,7 +26333,7 @@ function sightCardPhotosHTML(rv) {
     return `<div class="src-photos is-open" data-src-photos="${esc(id)}"><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" aria-expanded="true" disabled>📷 사진 불러오는 중…</button></div>`;
   }
   if (stt.error) {
-    return `<div class="src-photos is-open" data-src-photos="${esc(id)}"><p class="src-photo-err">${esc(stt.error)}</p><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" data-sight-photos-retry="1">🔄 다시 불러오기</button></div>`;
+    return `<div class="src-photos is-open" data-src-photos="${esc(id)}"><p class="src-photo-err">${esc(stt.error)}</p><button type="button" class="src-photo-btn" data-sight-photos="${esc(id)}" data-sight-photos-retry="1">${refreshIconHtml()}<span>다시 불러오기</span></button></div>`;
   }
   const photos = Array.isArray(stt.photos) ? stt.photos : [];
   if (!photos.length) {

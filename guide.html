@@ -317,6 +317,9 @@ h1, h2, h3, p { margin: 0; }
   padding: 15px 16px; box-shadow: var(--shadow-sm);
 }
 .panel h3 { font-size: 16.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+/* v4 · 53차 — 새로고침 아이콘 통일: 앱 기준 SVG(일정 달력 상단 새로고침 버튼)와 같은 마크 */
+.guide-refresh-ico { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; font-size: 18px; line-height: 0; color: var(--accent); }
+.guide-refresh-ico svg { display: block; width: 1em; height: 1em; }
 .panel p { margin-top: 6px; color: var(--text-sub); font-size: 13.5px; }
 .panel .shot { margin-top: 11px; }
 
@@ -1010,7 +1013,7 @@ html[data-theme="dark"] .pk-copy.is-copied { background: #103226; border-color: 
     </div>
     <div class="two-col">
       <div class="panel">
-        <h3>🔄 업데이트 방법</h3>
+        <h3><span class="guide-refresh-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span> 업데이트 방법</h3>
         <p>공연정보(공연·회차·이벤트)는 하루에 한 번 자동으로 갱신되고, 앱을 열면 6시간마다 최신 DB를 다시 확인해요. 바로 받고 싶을 때는 달력 오른쪽 위 <b>파란 화살표 새로고침</b>을 누르면 돼요. 새 버전이 있으면 안내 뒤 스스로 다시 불러와요.</p>
         <figure class="shot">
           <img src="./assets/guide/guide-refresh.webp" width="780" height="152" loading="lazy" decoding="async"
@@ -1287,7 +1290,7 @@ html[data-theme="dark"] .pk-copy.is-copied { background: #103226; border-color: 
 <footer class="site-foot">
   <div class="wrap">
     <div class="foot-line">
-      <span class="ver">연뮤 정산판 v4 · 52차 수정</span>
+      <span class="ver">연뮤 정산판 v4 · 53차 수정</span>
       <span class="sep" aria-hidden="true">·</span>
       <span>기록은 이 기기 안에만 저장돼요</span>
       <span class="sep" aria-hidden="true">·</span>
