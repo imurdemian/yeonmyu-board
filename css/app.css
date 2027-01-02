@@ -7609,3 +7609,157 @@ button.stat-pill:active { transform: scale(0.97); }
 .sum-total { display: inline-flex; align-items: baseline; gap: 7px; }
 .sum-total span { font-size: 12px; font-weight: 800; color: var(--text-sub); }
 .sum-total b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* =========================================================================
+   v4 · 55차 — 관극 기록 30일 휴지통 (설정 진입 행 · 복구/영구 삭제 시트)
+   · 기존 토큰(--surface, --border, --accent, --transfer …)과 기존 클래스(.badge,
+     .btn, .empty-inline, .sum-note …)를 그대로 쓰고 새로 필요한 부분만 더한다.
+   · 양수 계열 배지·금액은 v4 · 19차 규칙대로 주황(var(--transfer)) 계열로 통일.
+   ========================================================================= */
+
+/* ── 1) 설정 → 휴지통 진입 행 ─────────────────────────────────────────── */
+.trash-entry {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.te-ico {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+.te-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.te-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.te-desc { font-size: 11.5px; color: var(--text-sub); line-height: 1.4; word-break: keep-all; }
+.te-go {
+  flex: 0 0 auto;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.trash-entry:hover .te-go { color: var(--text); transform: translateX(2px); }
+.trash-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trash-count.on {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.trash-count.off {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+/* ── 2) 휴지통 모달 ──────────────────────────────────────────────────── */
+.trash-modal .modal-head h2 { white-space: normal; overflow: visible; }
+.trash-lead { margin: 0; }
+.trash-list { display: flex; flex-direction: column; gap: 9px; }
+.trash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tc-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tc-head .badge { padding: 1.5px 7px; font-size: 10px; }
+.tc-amt {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+.tc-amt.is-transfer { color: var(--transfer); }
+.tc-amt.is-zero { color: var(--text-sub); font-weight: 700; }
+.tc-dday {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tc-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc-sub {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc-meta {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.tc-note {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--transfer);
+  background: var(--transfer-soft);
+  border-radius: 9px;
+  padding: 4px 8px;
+  word-break: keep-all;
+}
+.tc-actions { display: flex; gap: 7px; margin-top: 5px; }
+.tc-actions .btn { flex: 1 1 0; min-width: 0; }
+.trash-modal .modal-foot { align-items: center; justify-content: space-between; gap: 8px; }
+.trash-modal .modal-foot .btn { flex: 0 0 auto; }

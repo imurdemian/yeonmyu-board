@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v54';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v55';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -5819,25 +5819,28 @@ function openDetail(id) {
       const requestDetailDel = () => guardReviewExit(() => {
         confirmDialog({
           title: '이 기록을 지울까요?',
-          message: `<b>${esc(rec.showTitle)}</b> · ${esc(fmtDateLong(rec.date))}<br>내역서·좌석표·캐보·후기도 함께 지워져요. 되돌릴 수 없어요.`,
+          message: `<b>${esc(rec.showTitle)}</b> · ${esc(fmtDateLong(rec.date))}<br>내역서·좌석표·캐보·후기도 함께 지워지고, 30일 동안 휴지통에서 복구할 수 있어요.`,
           confirmLabel: '삭제',
           danger: true,
           onConfirm: async () => {
             /* 94차 — 삭제한 일정의 도장판 배정·좌석별 설정을 같은 예매번호의 남은 일정으로 승계한다 */
             /* v3 · 11차 — 공유한 시야 후기(sightReviewId)가 있으면 서버에서도 지운다(실패해도 로컬 삭제는 진행)
                카드 안에서 후기를 저장한 직후에는 rec 캡처가 저장 전일 수 있어 state 의 최신 기록을 쓴다 */
+            /* v4 · 55차 — 삭제 직전 원본을 휴지통(settings.recordsTrash)에 보관한다 */
             const delTarget = state.records.find((r) => r.id === rec.id) || rec;
-            const { successor, sightShareId, sightDeleteOk } = await deleteRecordWithStampSuccession(delTarget);
+            const { successor, sightShareId, sightDeleteOk, trash } = await deleteRecordWithStampSuccession(delTarget);
             await loadAll();
             closeModal();
             renderAll();
-            if (sightShareId && !sightDeleteOk) {
-              toast('기록은 지웠지만 공유한 시야 후기는 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', '⚠️');
-            } else if (successor) {
-              toast('도장판 적립을 같은 예매번호의 남은 일정으로 옮겼어요', '🎟️');
-            } else {
-              toast(sightShareId ? '기록과 공유한 시야 후기를 지웠어요.' : '기록을 지웠어요.', '🗑️');
-            }
+            const trashed = !!(trash && trash.ok);
+            const base = trashed ? '기록을 휴지통으로 옮겼어요 (30일 동안 복구 가능)' : '기록을 지웠어요.';
+            const extra = [];
+            if (trash && trash.imageStripped) extra.push('저장 공간이 부족해 사진은 빼고 보관했어요');
+            if (successor) extra.push('도장판 적립은 같은 예매번호의 남은 일정으로 옮겼어요');
+            if (sightShareId && sightDeleteOk) extra.push('공유 시야 후기도 함께 지웠어요');
+            if (sightShareId && !sightDeleteOk) extra.push('공유 시야 후기는 지우지 못했어요. 잠시 뒤 다시 시도해 주세요');
+            if (!trashed) extra.push('휴지통에 보관하지 못했어요');
+            toast(extra.length ? `${base} · ${extra.join(' · ')}` : base, (sightShareId && !sightDeleteOk) || !trashed ? '⚠️' : '🗑️');
           },
         });
       });
@@ -14485,12 +14488,16 @@ function duplicateRecordGroups() {
 async function dedupeRecords(groups) {
   const now = new Date().toISOString();
   const remap = new Map();
+  const dupRecords = new Map();
   let mergedCount = 0;
+  let trashedCount = 0;
+  let imageStrippedCount = 0;
   for (const g of groups) {
     let merged = g.keep;
     for (const d of g.dups) {
       merged = db.mergeRecordPair(merged, d);
       remap.set(d.id, g.keep.id);
+      dupRecords.set(d.id, d);
       mergedCount += 1;
     }
     merged.id = g.keep.id;
@@ -14506,11 +14513,22 @@ async function dedupeRecords(groups) {
       const mapIds = (list) => [...new Set(list.map((id) => remap.get(id) || id))];
       await db.put('stamps', { ...b, assigned: mapIds(assigned), skip: mapIds(skip), updatedAt: now });
     }
-    for (const dupId of remap.keys()) await db.remove('records', dupId);
+    for (const dupId of remap.keys()) {
+      /* v4 · 55차 — 합쳐서 지우는 사본도 원본 스냅샷 그대로 휴지통에 보관한다 */
+      const src = dupRecords.get(dupId);
+      if (src) {
+        const saved = await saveRecordToTrash(src, { reason: 'dedupe' });
+        if (saved.ok) {
+          trashedCount += 1;
+          if (saved.imageStripped) imageStrippedCount += 1;
+        }
+      }
+      await db.remove('records', dupId);
+    }
   }
   await loadAll();
   renderAll();
-  return { merged: mergedCount };
+  return { merged: mergedCount, trashed: trashedCount, imageStripped: imageStrippedCount };
 }
 
 function openDedupeSheet() {
@@ -14538,7 +14556,7 @@ function openDedupeSheet() {
           try {
             const res = await dedupeRecords(groups);
             closeModal();
-            toast(`중복 일정 ${res.merged}건을 정리했어요.`, '🧹');
+            toast(`중복 일정 ${res.merged}건을 정리했어요` + (res.trashed ? ' · 합친 사본은 휴지통에 보관했어요 (30일 복구 가능)' : ''), '🧹');
             openSettings('setBackup');
           } catch (err) {
             console.error(err);
@@ -14566,10 +14584,12 @@ function recordSuccessorFor(rec) {
 }
 
 async function deleteRecordWithStampSuccession(rec) {
-  if (!rec) return { successor: null, moved: false };
+  if (!rec) return { successor: null, moved: false, trash: { ok: false, trashId: '', imageStripped: false } };
   const successor = recordSuccessorFor(rec);
   const now = new Date().toISOString();
   const mapId = (id) => (successor && id === rec.id ? successor.id : id);
+  /* v4 · 55차 — 삭제 직전 원본 기록(도장판 배정 포함)을 휴지통에 보관한다 */
+  const trash = await saveRecordToTrash(rec, { reason: 'delete' });
 
   for (const b of state.stamps) {
     const assigned = Array.isArray(b.assigned) ? b.assigned : [];
@@ -14648,7 +14668,369 @@ async function deleteRecordWithStampSuccession(rec) {
     sightDeleteOk = false;
   }
   const sightShareId = sightShareIds.join(',');
-  return { successor, moved: !!successor, sightShareId, sightShareIds, sightDeleteOk };
+  /* v4 · 55차 — 공유 시야 후기가 서버에서 지워졌다면 휴지통 항목에 표시해 둔다 */
+  if (trash.ok && sightShareIds.length) await patchTrashItem(trash.trashId, { sightCleared: true, sightShareIds });
+  return { successor, moved: !!successor, sightShareId, sightShareIds, sightDeleteOk, trash };
+}
+
+/* ── v4 · 55차 — 관극 기록 30일 휴지통(삭제 기록 복구) ────────────────────
+   DB_VERSION(2)은 그대로 두고, 기존 `settings` 스토어의 `recordsTrash` 키에
+   삭제 직전의 기록 스냅샷을 보관한다(원본 id · sightReviewId · sightEditKey ·
+   seatItems · stampEntries 그대로 → 복구하면 달력·정산·시야 연결이 돌아온다).
+     · 30일 보관(TRASH_RETENTION_DAYS) · 최대 50건(TRASH_MAX_ITEMS)
+     · 항목: { trashId, deletedAt, expiresAt, reason: 'delete'|'dedupe', record, stampRefs }
+     · 용량(QuotaExceededError)이 모자라면 사진만 빼고 메타·후기·시야 연결을 남겨 재시도
+   기록 삭제(deleteRecordWithStampSuccession) · 중복 정리(dedupeRecords) 직전에 저장한다. */
+const TRASH_RETENTION_DAYS = 30;
+const TRASH_MAX_ITEMS = 50;
+const TRASH_SETTING_KEY = 'recordsTrash';
+const TRASH_DAY_MS = 24 * 60 * 60 * 1000;
+
+function trashClone(value) {
+  try {
+    if (typeof structuredClone === 'function') return structuredClone(value);
+  } catch (_) { /* fall through */ }
+  try { return JSON.parse(JSON.stringify(value)); } catch (_) { return { ...value }; }
+}
+
+function isTrashQuotaError(err) {
+  if (!err) return false;
+  const names = [err.name, err.error && err.error.name, err.cause && err.cause.name].filter(Boolean);
+  if (names.some((n) => n === 'QuotaExceededError' || n === 'NS_ERROR_DOM_QUOTA_REACHED')) return true;
+  return /quota/i.test(String(err.message || ''));
+}
+
+/* QuotaExceededError 폴백 — 대용량 사진만 빼고 메타·후기·시야 연결은 남긴다 */
+function stripTrashHeavyImages(rec) {
+  if (!rec || typeof rec !== 'object') return rec;
+  const out = { ...rec };
+  for (const key of ['receiptImage', 'seatImage', 'castImage']) {
+    if (out[key]) delete out[key];
+  }
+  if (Array.isArray(out.castImages) && out.castImages.length) delete out.castImages;
+  if (Array.isArray(out.sightPhotos) && out.sightPhotos.length) out.sightPhotos = [];
+  if (out.sightReviewsBySeat && typeof out.sightReviewsBySeat === 'object' && !Array.isArray(out.sightReviewsBySeat)) {
+    const nextMap = {};
+    for (const [seatKey, entry] of Object.entries(out.sightReviewsBySeat)) {
+      if (entry && typeof entry === 'object' && Array.isArray(entry.sightPhotos) && entry.sightPhotos.length) {
+        nextMap[seatKey] = { ...entry, sightPhotos: [] };
+      } else nextMap[seatKey] = entry;
+    }
+    out.sightReviewsBySeat = nextMap;
+  }
+  return out;
+}
+
+async function writeTrashList(list) {
+  /* 검증용 손잡이 — 용량 초과 폴백을 일부러 한 번 재현할 때만 쓴다 */
+  if (typeof window !== 'undefined' && window.__ymTrashSimulateQuotaOnce) {
+    window.__ymTrashSimulateQuotaOnce = false;
+    const err = new Error('Quota exceeded (simulated)');
+    err.name = 'QuotaExceededError';
+    throw err;
+  }
+  return db.settingSet(TRASH_SETTING_KEY, list);
+}
+
+/* 30일이 지난 항목은 자동 정리하고 최신 삭제순으로 돌려준다 */
+async function loadTrashItems() {
+  let list = [];
+  try { list = await db.settingGet(TRASH_SETTING_KEY, []); } catch (err) { console.warn('[trash] load', err); list = []; }
+  if (!Array.isArray(list)) list = [];
+  const now = Date.now();
+  const kept = list.filter((item) => {
+    if (!item || typeof item !== 'object' || !item.record || typeof item.record !== 'object') return false;
+    const exp = Date.parse(item.expiresAt || '');
+    return !Number.isFinite(exp) || exp > now;
+  });
+  if (kept.length !== list.length) {
+    try { await writeTrashList(kept); } catch (err) { console.warn('[trash] purge expired', err); }
+  }
+  /* 같은 밀리초에 여러 건이 들어와도 저장 순서(최신이 앞)를 유지하도록 삭제시각만 비교한다(안정 정렬) */
+  kept.sort((a, b) => String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')));
+  return kept;
+}
+
+function trashRemainingDays(item) {
+  const exp = Date.parse((item && item.expiresAt) || '');
+  if (!Number.isFinite(exp)) return TRASH_RETENTION_DAYS;
+  return Math.max(0, Math.ceil((exp - Date.now()) / TRASH_DAY_MS));
+}
+
+async function saveRecordToTrash(rec, { reason = 'delete' } = {}) {
+  const result = { ok: false, trashId: '', imageStripped: false };
+  if (!rec || !rec.id) return result;
+  try {
+    const items = await loadTrashItems();
+    const now = Date.now();
+    const deletedAt = new Date(now).toISOString();
+    const expiresAt = new Date(now + TRASH_RETENTION_DAYS * TRASH_DAY_MS).toISOString();
+    const trashId = newId('trash');
+    const stampRefs = [];
+    for (const b of (state.stamps || [])) {
+      if (!b || !b.id) continue;
+      const inAssigned = Array.isArray(b.assigned) && b.assigned.includes(rec.id);
+      const inSkip = Array.isArray(b.skip) && b.skip.includes(rec.id);
+      if (inAssigned || inSkip) stampRefs.push({ boardId: b.id, inAssigned, inSkip });
+    }
+    const buildItem = (record, imageStripped) => {
+      const item = {
+        trashId,
+        deletedAt,
+        expiresAt,
+        reason: reason === 'dedupe' ? 'dedupe' : 'delete',
+        record,
+        stampRefs,
+      };
+      if (imageStripped) item.imageStripped = true;
+      return item;
+    };
+    /* ① 원본 그대로 저장을 먼저 시도 */
+    const fullRecord = trashClone(rec);
+    const item = buildItem(fullRecord, false);
+    try {
+      await writeTrashList([item, ...items].slice(0, TRASH_MAX_ITEMS));
+      return { ok: true, trashId, imageStripped: false };
+    } catch (err) {
+      if (!isTrashQuotaError(err)) throw err;
+    }
+    /* ② QuotaExceededError — 사진만 빼고 메타·후기·시야 연결을 남겨 재시도 */
+    const lightRecord = stripTrashHeavyImages(trashClone(rec));
+    const lightItem = buildItem(lightRecord, true);
+    await writeTrashList([lightItem, ...items].slice(0, TRASH_MAX_ITEMS));
+    result.ok = true;
+    result.trashId = trashId;
+    result.imageStripped = true;
+    return result;
+  } catch (err) {
+    console.warn('[trash] save failed', err);
+    return result;
+  }
+}
+
+async function patchTrashItem(trashId, patch) {
+  if (!trashId) return;
+  try {
+    const items = await loadTrashItems();
+    const idx = items.findIndex((it) => it.trashId === trashId);
+    if (idx < 0) return;
+    items[idx] = { ...items[idx], ...patch };
+    await writeTrashList(items);
+  } catch (err) { console.warn('[trash] patch', err); }
+}
+
+async function restoreTrashItem(trashId, { overwrite = false } = {}) {
+  const items = await loadTrashItems();
+  const item = items.find((it) => it.trashId === trashId);
+  if (!item) return { ok: false, notFound: true };
+  const rec = item.record;
+  const existing = state.records.some((r) => r.id === rec.id) || !!(await db.get('records', rec.id));
+  if (existing && !overwrite) return { ok: false, needConfirm: true };
+  await db.put('records', rec);
+  /* 도장판 배정(assigned)/제외(skip)도 그대로였다면 되살린다(이미 있으면 중복 방지) */
+  const now = new Date().toISOString();
+  let stampRestored = 0;
+  for (const ref of (Array.isArray(item.stampRefs) ? item.stampRefs : [])) {
+    if (!ref || !ref.boardId) continue;
+    const board = state.stamps.find((b) => b.id === ref.boardId);
+    if (!board) continue;
+    const assigned = Array.isArray(board.assigned) ? board.assigned.slice() : [];
+    const skip = Array.isArray(board.skip) ? board.skip.slice() : [];
+    let changed = false;
+    if (ref.inAssigned && !assigned.includes(rec.id)) { assigned.push(rec.id); changed = true; }
+    if (ref.inSkip && !skip.includes(rec.id)) { skip.push(rec.id); changed = true; }
+    if (changed) {
+      await db.put('stamps', { ...board, assigned, skip, updatedAt: now });
+      stampRestored += 1;
+    }
+  }
+  await writeTrashList(items.filter((it) => it.trashId !== trashId));
+  await loadAll();
+  renderAll();
+  return { ok: true, record: rec, stampRestored };
+}
+
+/* 휴지통 카드의 배지·금액 — v4 · 54차 요약 시트와 같은 규칙(양수 계열은 주황 통일) */
+function trashCardBadgeInfo(rec) {
+  const info = expenseInfoOf(rec);
+  let badge = '실예매';
+  let badgeCls = 'booked';
+  let amt = moneyText(Number(rec.price) || 0);
+  let amtCls = '';
+  if (rec.status === 'planned') {
+    badge = '미정';
+    badgeCls = 'planned';
+    amt = fmtMoney(rec.price) || '0원';
+    amtCls = 'is-zero';
+  } else if (rec.status === 'transfer' || bookedTakeInfoOf(rec).pure) {
+    const take = bookedTakeInfoOf(rec);
+    if (rec.status === 'booked') {
+      badge = take.label || '양수';
+      badgeCls = `transfer${take.shareAll ? ' is-line' : ''}`;
+    } else {
+      badge = transferLabel(rec);
+      badgeCls = `transfer${rec.transferKind === 'share' || rec.transferShare ? ' is-line' : ''}`;
+    }
+    if (info.included && info.amount > 0) {
+      amt = `+${moneyText(info.amount)}`;
+      amtCls = 'is-transfer';
+    } else {
+      amt = '0원';
+      amtCls = 'is-zero';
+    }
+  }
+  return { badge, badgeCls, amt, amtCls };
+}
+
+function trashItemCardHTML(item) {
+  const rec = item.record || {};
+  const bi = trashCardBadgeInfo(rec);
+  const days = trashRemainingDays(item);
+  const dateText = [fmtDateLong(rec.date), rec.time].filter(Boolean).join(' ');
+  const seat = seatTextOf(rec) || rec.seat || '좌석 없음';
+  const sub = [dateText, rec.venue || '', seat].filter(Boolean).join(' · ');
+  const reasonText = item.reason === 'dedupe' ? '중복 정리' : '삭제';
+  const notes = [];
+  if (item.sightCleared) notes.push('공유 시야 후기도 함께 지워졌어요');
+  if (item.imageStripped) notes.push('저장 공간이 부족해 사진은 빼고 보관했어요');
+  return `<div class="trash-card" data-trash-id="${esc(item.trashId || '')}">
+    <div class="tc-head">
+      <span class="badge ${bi.badgeCls}">${esc(bi.badge)}</span>
+      <span class="tc-amt ${bi.amtCls}">${esc(bi.amt)}</span>
+      <span class="tc-dday">D-${days}</span>
+    </div>
+    <div class="tc-title">${esc(rec.showTitle || '제목 없음')}</div>
+    <div class="tc-sub">${esc(sub)}</div>
+    <div class="tc-meta">${esc(fmtStamp(item.deletedAt))} 삭제 · 사유: ${esc(reasonText)} · ${days}일 남음</div>
+    ${notes.length ? `<div class="tc-note">${esc(notes.join(' · '))}</div>` : ''}
+    <div class="tc-actions">
+      <button type="button" class="btn primary sm" data-trash-act="restore" data-trash-id="${esc(item.trashId || '')}">복구</button>
+      <button type="button" class="btn danger sm" data-trash-act="purge" data-trash-id="${esc(item.trashId || '')}">영구 삭제</button>
+    </div>
+  </div>`;
+}
+
+function trashConfirmDialog({ title, message, confirmLabel = '확인', danger = false, onConfirm, onCancel }) {
+  openModal({
+    title,
+    body: `<p class="set-note" style="font-size:13.5px;line-height:1.6;color:var(--text)">${message}</p>`,
+    foot: '<button type="button" class="btn ghost" data-act="cancel">취소</button>'
+      + `<button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-act="ok">${esc(confirmLabel)}</button>`,
+    onMount: ({ footEl }) => {
+      footEl.querySelector('[data-act="cancel"]').addEventListener('click', () => {
+        if (typeof onCancel === 'function') onCancel(); else closeModal();
+      });
+      footEl.querySelector('[data-act="ok"]').addEventListener('click', async () => {
+        const btn = footEl.querySelector('[data-act="ok"]');
+        btn.disabled = true;
+        try { await onConfirm(); } finally { if (document.contains(btn)) btn.disabled = false; }
+      });
+    },
+  });
+}
+
+async function openTrashSheet() {
+  let items = [];
+  try { items = await loadTrashItems(); } catch (err) { console.warn('[trash] open', err); items = []; }
+  const lead = '<p class="sum-note trash-lead">삭제한 기록은 30일 동안 보관돼요 (최대 50건) · 복구하면 달력·정산·시야 연결이 돌아와요.</p>';
+  const body = lead + (items.length
+    ? `<div class="trash-list">${items.map(trashItemCardHTML).join('')}</div>`
+    : '<div class="empty-inline">휴지통이 비어 있어요.</div>');
+  const foot = (items.length
+    ? '<button type="button" class="btn danger sm" data-trash-act="empty">휴지통 비우기</button>'
+    : '') + '<button type="button" class="btn ghost sm" data-close>닫기</button>';
+  openModal({
+    title: '🗑️ 휴지통',
+    sub: items.length ? `${items.length}건 보관 중 · 최신 삭제순` : '보관 중인 기록 없음',
+    body,
+    foot,
+    onMount: ({ bodyEl, footEl }) => {
+      const onClick = async (ev) => {
+        if (ev.target.closest('[data-close]')) { closeModal(); return; }
+        const btn = ev.target.closest('[data-trash-act]');
+        if (!btn || btn.disabled) return;
+        const act = btn.dataset.trashAct || '';
+        const trashId = btn.dataset.trashId || '';
+        if (act === 'restore') {
+          btn.disabled = true;
+          try {
+            const res = await restoreTrashItem(trashId, { overwrite: false });
+            if (res.ok) {
+              await openTrashSheet();
+              toast('기록을 복구했어요', '♻️');
+              return;
+            }
+            if (res.needConfirm) {
+              const itemsNow = await loadTrashItems();
+              const item = itemsNow.find((it) => it.trashId === trashId);
+              const rec = (item && item.record) || {};
+              trashConfirmDialog({
+                title: '이미 같은 기록이 있어요',
+                message: `같은 ID의 기록이 이미 있어요.<br><b>${esc(rec.showTitle || '제목 없음')}</b> · ${esc(fmtDateLong(rec.date))}<br>휴지통에 보관된 내용으로 덮어쓸까요?`,
+                confirmLabel: '덮어쓰기 복원',
+                onCancel: () => { openTrashSheet(); },
+                onConfirm: async () => {
+                  const again = await restoreTrashItem(trashId, { overwrite: true });
+                  await openTrashSheet();
+                  toast(again.ok ? '기록을 복구했어요' : '기록을 복구하지 못했어요.', again.ok ? '♻️' : '⚠️');
+                },
+              });
+              return;
+            }
+            await openTrashSheet();
+            toast('휴지통에 그 기록이 없어요.', '⚠️');
+          } catch (err) {
+            console.error('[trash] restore', err);
+            await openTrashSheet();
+            toast('기록을 복구하지 못했어요.', '⚠️');
+          } finally {
+            if (document.contains(btn)) btn.disabled = false;
+          }
+          return;
+        }
+        if (act === 'purge') {
+          const itemsNow = await loadTrashItems();
+          const item = itemsNow.find((it) => it.trashId === trashId);
+          if (!item) { await openTrashSheet(); return; }
+          const rec = item.record || {};
+          trashConfirmDialog({
+            title: '이 기록을 영구 삭제할까요?',
+            message: `<b>${esc(rec.showTitle || '제목 없음')}</b> · ${esc(fmtDateLong(rec.date))}<br>되돌릴 수 없어요.`,
+            confirmLabel: '영구 삭제',
+            danger: true,
+            onCancel: () => { openTrashSheet(); },
+            onConfirm: async () => {
+              const list = await loadTrashItems();
+              await writeTrashList(list.filter((it) => it.trashId !== trashId));
+              await openTrashSheet();
+              toast('휴지통에서 영구 삭제했어요.', '🗑️');
+            },
+          });
+          return;
+        }
+        if (act === 'empty') {
+          const itemsNow = await loadTrashItems();
+          if (!itemsNow.length) { await openTrashSheet(); return; }
+          trashConfirmDialog({
+            title: '휴지통을 비울까요?',
+            message: `보관 중인 기록 <b>${itemsNow.length}건</b>을 모두 지워요.<br>되돌릴 수 없어요.`,
+            confirmLabel: '휴지통 비우기',
+            danger: true,
+            onCancel: () => { openTrashSheet(); },
+            onConfirm: async () => {
+              await writeTrashList([]);
+              await openTrashSheet();
+              toast('휴지통을 비웠어요.', '🧹');
+            },
+          });
+        }
+      };
+      bodyEl.addEventListener('click', onClick);
+      footEl.addEventListener('click', onClick);
+    },
+  });
+  els.modal.classList.add('trash-modal');
+  modalCleanup = () => { els.modal.classList.remove('trash-modal'); };
 }
 
 /* ══ 3단계: 공연정보 페이지 · 공용 카탈로그 ═════════════════════════ */
@@ -22060,6 +22442,9 @@ async function openSettings(focusSection = null) {
      앞으로 차수가 올라가도 저절로 맞고, 못 읽으면 이 차수로 폴백한다. */
   const appVerLabel = appVersionLabel(currentAppVersion());
   const aboutVersionLabel = appVerLabel ? `연뮤 정산판 ${appVerLabel} 수정` : '연뮤 정산판 v4 · 13차 수정';
+  /* v4 · 55차 — 설정 → 휴지통 진입 행에 보여 줄 보관 건수(30일 지난 항목은 자동 정리) */
+  let trashCount = 0;
+  try { trashCount = (await loadTrashItems()).length; } catch (err) { console.warn('[trash] count', err); trashCount = 0; }
 
   const body = `
     <div class="settings">
@@ -22183,6 +22568,21 @@ async function openSettings(focusSection = null) {
           <p class="set-note">포스터·캐보·도장판 이미지와 후기까지 한 파일에 담겨요. 불러올 때 <b>덮어쓰기</b>(현재 데이터를 모두 지우고 복원) 또는 <b>병합</b>(같은 예매번호·날짜·시간·좌석의 일정은 하나로 합치고 나머지는 유지)을 고를 수 있어요.</p>
           <p class="set-note"><b>🧹 중복 일정 정리</b>를 누르면 다른 기기와 병합하며 생긴 같은 일정을 미리 보고 하나로 합쳐요. 도장판 배정이 있는 쪽을 남겨요.</p>
           <p class="set-note">백업 파일에는 OCR 키도 함께 담겨요. 다른 사람에게 건넬 파일이라면 설정에서 키를 지운 뒤 내보내 주세요.</p>
+        </div>
+      </section>
+
+      <section class="set-section" id="setTrash">
+        <h3>휴지통</h3>
+        <div class="set-card">
+          <button type="button" class="trash-entry" id="btnOpenTrash" aria-haspopup="dialog">
+            <span class="te-ico" aria-hidden="true">🗑️</span>
+            <span class="te-main">
+              <span class="te-label">휴지통 <span class="trash-count ${trashCount ? 'on' : 'off'}" id="setTrashCount">${trashCount ? `${trashCount}건` : '비어 있음'}</span></span>
+              <span class="te-desc">삭제한 기록을 30일 동안 보관해요 (최대 50건)</span>
+            </span>
+            <span class="te-go" aria-hidden="true">›</span>
+          </button>
+          <p class="set-note">기록을 삭제하면 30일 동안 여기에 보관되고, <b>복구</b>하면 달력·정산·시야 연결이 그대로 돌아와요.</p>
         </div>
       </section>
 
@@ -22471,6 +22871,9 @@ async function openSettings(focusSection = null) {
       });
       const dedupeBtn = $('#btnDedupe', bodyEl);
       if (dedupeBtn) dedupeBtn.addEventListener('click', () => openDedupeSheet());
+      /* v4 · 55차 — 설정 → 휴지통 열기 */
+      const btnOpenTrash = $('#btnOpenTrash', bodyEl);
+      if (btnOpenTrash) btnOpenTrash.addEventListener('click', () => { openTrashSheet(); });
 
       $('#btnReset', bodyEl).addEventListener('click', () => {
         const counts = summary.counts;
@@ -29311,6 +29714,16 @@ window.YMB = {
   duplicateRecordGroups,
   dedupeRecords,
   deleteRecordWithStampSuccession,
+  /* v4 · 55차 — 관극 기록 30일 휴지통 (검증용 손잡이) */
+  TRASH_RETENTION_DAYS,
+  TRASH_MAX_ITEMS,
+  TRASH_SETTING_KEY,
+  loadTrashItems,
+  saveRecordToTrash,
+  restoreTrashItem,
+  openTrashSheet,
+  stripTrashHeavyImages,
+  trashRemainingDays,
   recordMergeKey: db.recordMergeKey,
   /* 124차 — 내 관극 작품 공연 중/폐막 연도별 분리·제목 옆 연도·시즌 배지 (검증용 손잡이) */
   myShowGroups,
