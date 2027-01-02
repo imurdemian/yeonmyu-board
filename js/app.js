@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v56';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v57';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -477,6 +477,8 @@ const state = {
   objectUrls: [],
   photos: { receipt: null, seat: null }, // 폼에서 보여 줄 미리보기 URL
   ocrPending: null,  // 튜토리얼에서 키를 저장하면 바로 읽을 내역서
+  ocrBusy: false,    // v4 · 57차 — 내역서 OCR 진행 중(버튼 잠금)
+  ocrRunToken: 0,    // v4 · 57차 — 늦게 끝난 옛 OCR 결과가 새 결과를 덮지 않게 하는 회차
   review: { recId: null, mode: 'edit', share: true, stars: { sight: 0, seat: 0, sound: 0, actor: 0, acting: 0, direction: 0 } },
   boardDraft: null,
   /* 3단계 */
@@ -2203,11 +2205,27 @@ function bindSeatRows(bodyEl, prefix = 'f') {
   };
 }
 
-/* OCR이 읽은 좌석별 권종을 폼에 채운다 (사람이 이미 적은 값은 건드리지 않는다) */
-function applySeatItemsToForm(items, formEl, { overwrite = false } = {}) {
+/* v4 · 57차 — 지금 그려진 좌석 줄의 값·양도·양수·나눔·좌석 금액을 읽어 둔다 */
+function seatRowsMetaOf(formEl) {
   const box = $('#seatRows', formEl) || $('#convSeatRows', formEl);
-  if (!box || !Array.isArray(items) || !items.length) return false;
-  const touched = seatLinesOf(box).some((line) => {
+  return seatLinesOf(box).map((line) => {
+    const seat = String((line.querySelector('.sl-seat') || {}).value || '').trim();
+    const type = ticketTypeFromInput((line.querySelector('.sl-type') || {}).value);
+    const transfer = line.dataset.transfer === 'out' || line.dataset.transfer === 'in' ? line.dataset.transfer : '';
+    const share = line.dataset.share === 'true';
+    const price = Number(String((line.querySelector('.sl-price') || {}).value || '').replace(/[^\d]/g, '')) || 0;
+    return { seat, type, transfer, share, price };
+  });
+}
+
+/* OCR이 읽은 좌석별 권종을 폼에 채운다 (사람이 이미 적은 값은 건드리지 않는다)
+   v4 · 57차 — 덮어쓸 때는 같은 좌석 줄의 양도·양수·나눔·좌석 금액 표시를 이어 주고,
+   새 내역서에서 권종명을 못 읽었으면 같은 좌석에 적혀 있던 권종명을 지우지 않는다. */
+function applySeatItemsToForm(items, formEl, { overwrite = false, previousRows = null } = {}) {
+  const box = $('#seatRows', formEl) || $('#convSeatRows', formEl);
+  if (!box || !Array.isArray(items) || !items.length) return { applied: false, changed: false };
+  const lines = seatLinesOf(box);
+  const touched = lines.some((line) => {
     const s = line.querySelector('.sl-seat');
     const t = line.querySelector('.sl-type');
     return [s, t].some((el) => {
@@ -2216,9 +2234,29 @@ function applySeatItemsToForm(items, formEl, { overwrite = false } = {}) {
       return value && value !== (el.dataset.ocrAuto || '') && value !== OCR_TICKETTYPE_FALLBACK;
     });
   });
-  if (!overwrite && touched) return false;
-  renderSeatRows(box, items, { ocrAuto: true });
-  return true;
+  if (!overwrite && touched) return { applied: false, changed: false };
+  const normSeat = (v) => (db && typeof db.normSeatKey === 'function' ? db.normSeatKey(v) : String(v || '').replace(/\s+/g, ''));
+  const rowsBefore = Array.isArray(previousRows) && previousRows.length ? previousRows : seatRowsMetaOf(formEl);
+  const oldBySeat = new Map();
+  rowsBefore.forEach((row) => { if (row.seat) oldBySeat.set(normSeat(row.seat), row); });
+  const merged = items.map((it) => {
+    const seat = String((it && it.seat) || '').trim();
+    const typeIn = ticketTypeFromInput((it && it.ticketType) || '');
+    const old = seat ? oldBySeat.get(normSeat(seat)) : null;
+    const next = { seat, ticketType: typeIn || (old ? old.type : '') };
+    if (old) {
+      if (old.transfer) next.transfer = old.transfer;
+      if (old.share) next.share = true;
+      if (old.price) next.price = old.price;
+    }
+    return next;
+  });
+  const changed = merged.length !== rowsBefore.length || merged.some((it, i) => {
+    const old = rowsBefore[i];
+    return !old || old.seat !== it.seat || ticketTypeFromInput(old.type) !== ticketTypeFromInput(it.ticketType);
+  });
+  renderSeatRows(box, merged, { ocrAuto: true });
+  return { applied: true, changed };
 }
 
 /* 연락처 4자리 — 숫자만 남기고 마지막 네 자리를 쓴다 */
@@ -2639,7 +2677,18 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       <button type="button" class="btn primary" data-act="save">${isEdit ? '수정 저장' : '저장'}</button>`,
     onMount: ({ bodyEl, footEl }) => {
       const attachGrid = $('#attachGrid', bodyEl);
-      renderAttachTiles(attachGrid);
+      let scanBox = null;
+      /* v4 · 57차 — 내역서를 지우면 파일 칸·안내·버튼 상태를 함께 되돌린다(지우기 전에 돌던 OCR 결과도 버린다) */
+      renderAttachTiles(attachGrid, {
+        onDrop: (key) => {
+          if (key === 'receipt') {
+            state.ocrRunToken = (state.ocrRunToken || 0) + 1;
+            state.ocrBusy = false;
+            if (scanBox) setScan(scanBox, 'hide');
+          }
+          syncOcrBtn();
+        },
+      });
 
       const formEl = $('#recForm', bodyEl);
       formEl.addEventListener('submit', (ev) => ev.preventDefault());
@@ -2658,7 +2707,7 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
       });
 
       /* 내역서에서 읽은 값을 먼저 채우고, 무엇을 채웠는지 보여 준다 */
-      const scanBox = $('#ocrScan', bodyEl);
+      scanBox = $('#ocrScan', bodyEl);
       const dateEl = $('#fDate', bodyEl);
       if (!isEdit && dateEl) dateEl.dataset.ocrDefault = dateEl.value;
       bindTicketTypeFallback('#fTicketType', bodyEl);
@@ -2680,20 +2729,28 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         if (!hasReceipt) return;
         const hasKey = !!(state.settings['ocr.key'] || '');
         ocrBtn.dataset.mode = hasKey ? 'run' : 'key';
+        if (state.ocrBusy) {
+          /* v4 · 57차 — 읽는 동안 두 번 눌러 요청이 겹치지 않게 잠근다 */
+          ocrBtn.disabled = true;
+          ocrBtn.textContent = '⏳ 내역서 읽는 중…';
+          return;
+        }
+        ocrBtn.disabled = false;
         ocrBtn.textContent = hasKey ? '🧾 내역서 다시 읽기' : '🔑 OCR 키 넣고 자동 읽기';
       };
       syncOcrBtn();
       if (ocrBtn) {
         ocrBtn.addEventListener('click', async () => {
           const blob = state.pending.receipt;
-          if (!blob) return;
+          if (!blob || state.ocrBusy) return;
           if (ocrBtn.dataset.mode === 'key') {
-            state.ocrPending = { blob, formEl: bodyEl, onDone: syncOcrBtn };
+            state.ocrPending = { blob, formEl: bodyEl, onDone: syncOcrBtn, overwrite: isEdit };
             await askOcrKey({ skipLabel: '닫기' });
             if (!(state.settings['ocr.key'] || '')) state.ocrPending = null;
             syncOcrBtn();
           } else {
-            await runReceiptOcr(blob, bodyEl, { onDone: syncOcrBtn });
+            /* v4 · 57차 — 수정 모드에서는 새 내역서 값이 기존 칸을 덮어쓴다(못 읽은 칸은 유지) */
+            await runReceiptOcr(blob, bodyEl, { onDone: syncOcrBtn, overwrite: isEdit });
           }
         });
       }
@@ -2714,8 +2771,8 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         syncOcrBtn();
         await maybeShowOcrTutorial();
         const key = state.settings['ocr.key'] || '';
-        if (key) await runReceiptOcr(blob, bodyEl, { onDone: syncOcrBtn });
-        else state.ocrPending = { blob, formEl: bodyEl, onDone: syncOcrBtn };
+        if (key) await runReceiptOcr(blob, bodyEl, { onDone: syncOcrBtn, overwrite: isEdit });
+        else state.ocrPending = { blob, formEl: bodyEl, onDone: syncOcrBtn, overwrite: isEdit };
       });
       seatInput.addEventListener('change', async () => {
         const blob = await readFileAsBlob(seatInput, { maxW: 1400, quality: 0.85, maxBytes: 1200000 });
@@ -2730,6 +2787,8 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
         if (state.photos.seat) URL.revokeObjectURL(state.photos.seat);
         state.photos = { receipt: null, seat: null };
         state.ocrPending = null;
+        state.ocrBusy = false;
+        state.ocrRunToken = (state.ocrRunToken || 0) + 1;   // v4 · 57차 — 닫은 뒤 도착하는 OCR 결과 무시
       };
 
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
@@ -2747,7 +2806,9 @@ function openRecordForm({ status: initialStatus = 'booked', record = null, prefi
   });
 }
 
-function renderAttachTiles(grid) {
+function renderAttachTiles(grid, hooks = null) {
+  if (hooks) grid._attachHooks = hooks;
+  const cfg = grid._attachHooks || {};
   const makeTile = (key, icon, label) => {
     const blob = state.pending[key];
     const tile = document.createElement('button');
@@ -2766,7 +2827,11 @@ function renderAttachTiles(grid) {
     }
     const dropImage = () => {
       state.pending[key] = null;
+      /* v4 · 57차 — 같은 이름의 사진을 다시 골라도 change 가 타도록 파일 칸을 비운다 */
+      const fileInput = key === 'receipt' ? $('#fileReceipt') : $('#fileSeat');
+      if (fileInput) { try { fileInput.value = ''; } catch (_) { /* noop */ } }
       renderAttachTiles(grid);
+      if (typeof cfg.onDrop === 'function') { try { cfg.onDrop(key); } catch (_) { /* noop */ } }
     };
     tile.addEventListener('click', (ev) => {
       const removeBtn = ev.target.closest('[data-remove]');
@@ -3007,8 +3072,9 @@ function openConvertSheet(rec) {
         renderAttachTiles(attachGrid);
         await maybeShowOcrTutorial();
         const key = state.settings['ocr.key'] || '';
-        if (key) await runReceiptOcr(blob, bodyEl);
-        else state.ocrPending = { blob, formEl: bodyEl };
+        /* v4 · 57차 — 전환 시트도 이미 값이 있는 칸이면 새 내역서로 덮어쓴다 */
+        if (key) await runReceiptOcr(blob, bodyEl, { overwrite: true });
+        else state.ocrPending = { blob, formEl: bodyEl, overwrite: true };
       });
       $('#fileSeat', bodyEl).addEventListener('change', async (ev) => {
         const blob = await readFileAsBlob(ev.currentTarget, { maxW: 1400, quality: 0.85, maxBytes: 950000 });
@@ -3023,6 +3089,8 @@ function openConvertSheet(rec) {
         if (state.photos.seat) URL.revokeObjectURL(state.photos.seat);
         state.photos = { receipt: null, seat: null };
         state.ocrPending = null;
+        state.ocrBusy = false;
+        state.ocrRunToken = (state.ocrRunToken || 0) + 1;   // v4 · 57차 — 닫은 뒤 도착하는 OCR 결과 무시
       };
 
       footEl.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
@@ -7850,7 +7918,27 @@ function receiptFieldSelectors(formEl) {
   };
 }
 
+/* v4 · 57차 — 폼의 지금 값을 키별로 담아 둔다(무엇이 실제로 바뀌었는지 세는 데 쓴다) */
+function receiptFormSnapshot(formEl) {
+  const map = receiptFieldSelectors(formEl);
+  const snap = {};
+  for (const key of OCR_RECEIPT_FIELDS) {
+    const sel = map[key];
+    if (!sel) continue;
+    const el = $(sel, formEl);
+    snap[key] = el ? String(el.value || '').trim() : '';
+  }
+  const box = $('#seatRows', formEl) || $('#convSeatRows', formEl);
+  snap.__seats = seatLinesOf(box)
+    .map((line) => String((line.querySelector('.sl-seat') || {}).value || '').trim())
+    .join('\n');
+  return snap;
+}
+
 function applyReceiptFields(parsed, formEl, { overwrite = false } = {}) {
+  const before = receiptFormSnapshot(formEl);
+  /* 좌석을 덮어쓰기 전의 원래 좌석 줄(양도·양수·나눔·좌석 금액 포함) — 같은 좌석이면 그 표시를 이어 간다 */
+  const prevSeatRows = seatRowsMetaOf(formEl);
   const map = receiptFieldSelectors(formEl);
   const filled = [];
   for (const key of OCR_RECEIPT_FIELDS) {
@@ -7875,18 +7963,22 @@ function applyReceiptFields(parsed, formEl, { overwrite = false } = {}) {
 
   /* 좌석을 여러 매로 읽었으면 줄을 좌석 수만큼 늘려 채운다 (사람이 적은 값은 그대로) */
   if (Array.isArray(parsed.seatItems) && parsed.seatItems.length > 1) {
-    applySeatItemsToForm(parsed.seatItems, formEl, { overwrite });
+    applySeatItemsToForm(parsed.seatItems, formEl, { overwrite, previousRows: prevSeatRows });
+  } else if (overwrite && parsed.seat) {
+    /* v4 · 57차 — 수정 모드에서 새 내역서가 좌석 1자리를 읽었으면 좌석 줄도 그 한 줄로 맞춘다
+       (예전 줄이 2줄 이상이면 옛 좌석이 그대로 남지 않게) */
+    applySeatItemsToForm([{ seat: parsed.seat, ticketType: parsed.ticketType || '' }], formEl, { overwrite: true, previousRows: prevSeatRows });
   }
 
-  /* 권종명을 가려내지 못했으면 빈 칸 대신 `직접 입력`을 띄워 바로 고쳐 쓰게 한다 */
+  /* 권종명을 가려내지 못했으면 빈 칸 대신 `직접 입력`을 띄워 바로 고쳐 쓰게 한다.
+     v4 · 57차 — 새 내역서에서 못 읽었을 때 이미 적혀 있는 권종명은 지우지 않는다. */
   let ticketTypeFallback = false;
   const ttSel = map.ticketType;
   const ttEl = ttSel ? $(ttSel, formEl) : null;
   if (ttEl && !parsed.ticketType) {
     const current = String(ttEl.value || '').trim();
-    const ours = ttEl.dataset.ocrAuto || '';
-    const untouched = !current || current === ours || current === (ttEl.dataset.ocrDefault || '');
-    if (overwrite || untouched) {
+    const untouched = !current || current === OCR_TICKETTYPE_FALLBACK;
+    if (untouched) {
       if (current !== OCR_TICKETTYPE_FALLBACK) {
         ttEl.value = OCR_TICKETTYPE_FALLBACK;
         ttEl.dataset.ocrAuto = OCR_TICKETTYPE_FALLBACK;
@@ -7895,11 +7987,22 @@ function applyReceiptFields(parsed, formEl, { overwrite = false } = {}) {
       ticketTypeFallback = true;
     }
   }
-  return { filled, ticketTypeFallback };
+
+  /* v4 · 57차 — 실제로 값이 바뀐 항목만 추린다 */
+  const after = receiptFormSnapshot(formEl);
+  const changed = [];
+  for (const key of OCR_RECEIPT_FIELDS) {
+    if (before[key] === after[key]) continue;
+    /* 권종명 칸에 안내용 ‘직접 입력’만 들어간 것은 바뀜 항목으로 세지 않는다 */
+    if (key === 'ticketType' && after.ticketType === OCR_TICKETTYPE_FALLBACK && !before.ticketType) continue;
+    changed.push(key);
+  }
+  if (before.__seats !== after.__seats && !changed.includes('seat')) changed.push('seat');
+  return { filled, changed, ticketTypeFallback };
 }
 
-function applyParsedToForm(parsed, formEl) {
-  return applyReceiptFields(parsed, formEl);
+function applyParsedToForm(parsed, formEl, opts) {
+  return applyReceiptFields(parsed, formEl, opts);
 }
 
 /* 자동으로 채운 항목 이름 — 날짜·시간은 '일시'로 묶어 보여 준다 */
@@ -8011,39 +8114,69 @@ async function readOcrResponse(res) {
   return (json.ParsedResults || []).map((r) => r.ParsedText || '').join('\n');
 }
 
-async function runReceiptOcr(blob, formEl, { onDone = null } = {}) {
+async function runReceiptOcr(blob, formEl, { onDone = null, overwrite = false } = {}) {
   const box = $('#ocrScan', formEl);
   if (!box || !blob) { if (onDone) onDone(); return []; }
   const key = state.settings['ocr.key'] || await db.settingGet('ocr.key', '');
   if (!key) { setScan(box, 'hide'); if (onDone) onDone(); return []; }
+  /* v4 · 57차 — 이전 요청이 늦게 끝나 새 내역서 결과를 덮지 않도록 회차를 세고, 읽는 동안 버튼을 잠근다 */
+  state.ocrRunToken = (state.ocrRunToken || 0) + 1;
+  const token = state.ocrRunToken;
+  state.ocrBusy = true;
+  if (onDone) onDone();
   setScan(box, 'loading', '⏳ 내역서에서 공연명·일시·좌석·금액을 읽는 중…');
   try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) { /* noop */ }
   let filled = [];
   try {
     const text = await ocrSpaceParse(blob, key);
+    if (token !== state.ocrRunToken) return filled;   // 창을 닫았거나 새 내역서를 읽기 시작했으면 옛 결과는 버린다
     const parsed = parseReceiptText(text);
-    const result = applyParsedToForm(parsed, formEl);
+    const result = applyParsedToForm(parsed, formEl, { overwrite });
     filled = result.filled;
+    const changed = Array.isArray(result.changed) ? result.changed : [];
     const found = Array.isArray(parsed.found) ? parsed.found : [];
-    const doneText = receiptScanDoneText(filled, result);
-    if (doneText) {
-      setScan(box, 'done', doneText);
-      toast(`${receiptFilledText(filled).join('·')} 자동 입력`, '🧾');
-    } else if (found.length) {
-      /* 112차 — 내역서에서 항목은 읽었지만 이미 적힌 값과 같거나 채워 둔 칸이라 그대로 둔 경우.
-         이때 '채울 항목을 찾지 못했어요'라고 하면 오해를 부른다. */
-      setScan(box, 'done', `✅ ${receiptFilledText(found).join(' · ')} 항목을 읽었어요 — 이미 적힌 값과 같거나 직접 채워 둔 칸은 그대로 두었어요.`);
-      toast(`${receiptFilledText(found).join('·')} 인식`, '🧾');
-    } else if (text.trim()) {
-      setScan(box, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
+    if (overwrite) {
+      /* v4 · 57차 — 수정 모드에서 새 내역서로 덮어 읽기: 실제로 바뀐 항목만 알려 준다 */
+      const parts = receiptFilledText(changed);
+      const tail = result.ticketTypeFallback
+        ? ' 권종명은 내역서에서 구분하지 못해 ‘직접 입력’으로 적어 두었어요 — 칸을 누르면 바로 고쳐 쓸 수 있어요.'
+        : '';
+      if (changed.length) {
+        setScan(box, 'done', `✅ 새 내역서로 ${changed.length}개 항목을 바꿨어요 — ${parts.join(' · ')}.${tail}`);
+        toast(`새 내역서로 ${changed.length}개 항목을 바꿨어요`, '🧾');
+      } else if (found.length) {
+        setScan(box, 'done', '✅ 새 내역서를 읽었어요 — 지금 적힌 값과 같아 바뀐 항목은 없어요.');
+        toast('새 내역서를 읽었어요 — 바뀐 항목 없음', '🧾');
+      } else if (text.trim()) {
+        setScan(box, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
+      } else {
+        setScan(box, 'fail', '내역서에서 글자를 찾지 못했어요. 사진을 밝게 다시 찍거나 직접 입력해 주세요.');
+      }
     } else {
-      setScan(box, 'fail', '내역서에서 글자를 찾지 못했어요. 사진을 밝게 다시 찍거나 직접 입력해 주세요.');
+      const doneText = receiptScanDoneText(filled, result);
+      if (doneText) {
+        setScan(box, 'done', doneText);
+        toast(`${receiptFilledText(filled).join('·')} 자동 입력`, '🧾');
+      } else if (found.length) {
+        /* 112차 — 내역서에서 항목은 읽었지만 이미 적힌 값과 같거나 채워 둔 칸이라 그대로 둔 경우.
+           이때 '채울 항목을 찾지 못했어요'라고 하면 오해를 부른다. */
+        setScan(box, 'done', `✅ ${receiptFilledText(found).join(' · ')} 항목을 읽었어요 — 이미 적힌 값과 같거나 직접 채워 둔 칸은 그대로 두었어요.`);
+        toast(`${receiptFilledText(found).join('·')} 인식`, '🧾');
+      } else if (text.trim()) {
+        setScan(box, 'fail', '글자는 읽었지만 채울 항목을 찾지 못했어요. 직접 입력해 주세요.');
+      } else {
+        setScan(box, 'fail', '내역서에서 글자를 찾지 못했어요. 사진을 밝게 다시 찍거나 직접 입력해 주세요.');
+      }
     }
   } catch (err) {
+    if (token !== state.ocrRunToken) return filled;
     console.warn('[OCR]', err);
     setScan(box, 'fail', ocrErrorMessage(err));
   } finally {
-    if (onDone) onDone();
+    if (token === state.ocrRunToken) {
+      state.ocrBusy = false;
+      if (onDone) onDone();
+    }
   }
   return filled;
 }
@@ -8117,7 +8250,7 @@ async function saveOcrKeyFromTutorial() {
   const pending = state.ocrPending;
   state.ocrPending = null;
   if (pending && pending.blob && pending.formEl && document.body.contains(pending.formEl)) {
-    runReceiptOcr(pending.blob, pending.formEl, { onDone: pending.onDone || null });
+    runReceiptOcr(pending.blob, pending.formEl, { onDone: pending.onDone || null, overwrite: !!pending.overwrite });
   }
 }
 
