@@ -13,7 +13,7 @@ import * as cat from './catalog.js';
 import * as pack from './pack.js';
 import { layoutForVenue, seatKeysFor, seatLabel, rowText, layoutIndex, parseSeatText, setVenueCatalog, curvedSeats, gridSeats } from './seatmap.js';
 import { fetchVenues, VENUES_PATH } from './venues.js';
-import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v60';
+import { drawSettlePNG, canvasToBlob } from './settle-png.js?v=ymv4-v61';
 import { parseEventNoticeText, parseCastSchedule, parseCastRoles, parseNoticeRows, orderCastByRole, validateNoticeForShow } from './notice-parse.js';
 import { FRIEND_COLORS, friendColorHex, friendContentHash, friendEventsFromRecords, friendShareCodeValid, normFriendCode, sanitizeFriendEvents } from './friends.js';
 /* 70차 — 📋 요청함 카드(자동 후보 미리보기·출처 태그)는 화면 코드와 분리해 둔다 */
@@ -11159,18 +11159,77 @@ function boardStamps(boardId) {
 }
 
 /* 76차 — 도장판 빈 판 복사.
-   같은 작품의 기존 도장판 이름과 겹치지 않게 `이름 (2)`, `이름 (3)` …으로 붙인다.
-   (이미 `이름 (2)`인 판을 복사하면 `이름 (3)` — 꼬리 번호는 하나만 쓴다) */
+   v4 · 61차 — 도장판 이름 자동 번호 규칙으로 개편(도장판 추가·복사·칸 부족 자동 발급 공통).
+   · 작품명이 숫자로 끝나면(〈불편한 편의점1〉·〈노인의 꿈 시즌2〉·〈걸리버스 3〉 …):
+     카운트는 ` (1)` ` (2)` 괄호 형태만 인식·생성한다 — 작품명 끝의 숫자는 건드리지 않는다.
+     `불편한 편의점1` → `불편한 편의점1 (1)` → `불편한 편의점1 (2)`
+   · 작품명이 숫자로 끝나지 않으면: 끝의 `공백 + 1~3자리 숫자`(‘윌삼 1’) 또는 옛 복사 이름
+     `이름 (2)` 를 카운트로 읽고 `이름 2` 처럼 이어 붙인다.
+     `윌삼 1` → `윌삼 2` · `수바서 도장판` → `수바서 도장판 1`
+   · 4자리 연도(‘흑백다방 1992’)·‘(1관)’ 같은 일반 괄호·공백 없는 ‘윌삼1’ 은 카운트로 보지 않는다.
+   · 다음 번호 = 같은 base 의 기존 최댓값 + 1 (이미 쓰이는 이름이면 충돌 없을 때까지 +1). */
+const BOARD_AUTO_SPACE_NUM_RE = /\s+(\d{1,3})$/;
+const BOARD_AUTO_PAREN_NUM_RE = /\s*\((\d{1,3})\)$/;
+
+function boardShowEndsWithDigit(showTitle = '') {
+  return /\d$/.test(String(showTitle || '').trim());
+}
+
+/* 제목 끝의 카운트를 떼어 { base, n } 으로 — 카운트가 없으면 n 0 */
+function parseBoardCountTitle(rawTitle, showTitle = '') {
+  const raw = String(rawTitle || '').trim().replace(/\s+/g, ' ');
+  const show = String(showTitle || '').trim().replace(/\s+/g, ' ');
+  if (!raw) return { base: '', n: 0 };
+  /* 제목 전체가 작품명과 똑같으면 그 숫자·괄호는 작품명의 일부 — 떼지 않는다 */
+  if (show && raw === show) return { base: raw, n: 0 };
+  if (boardShowEndsWithDigit(show)) {
+    /* 작품명이 숫자로 끝나면 ` (숫자)` 괄호 카운트만 인식 */
+    const m = raw.match(BOARD_AUTO_PAREN_NUM_RE);
+    if (m && Number(m[1]) >= 1) return { base: raw.slice(0, m.index).trim(), n: Number(m[1]) };
+    return { base: raw, n: 0 };
+  }
+  /* 작품명이 숫자로 끝나지 않으면 옛 복사 `이름 (2)` 괄호 카운트 → 끝의 `이름 2` 공백 카운트 순 */
+  let m = raw.match(BOARD_AUTO_PAREN_NUM_RE);
+  if (m && Number(m[1]) >= 1) return { base: raw.slice(0, m.index).trim(), n: Number(m[1]) };
+  m = raw.match(BOARD_AUTO_SPACE_NUM_RE);
+  if (m && Number(m[1]) >= 1) return { base: raw.slice(0, m.index).trim(), n: Number(m[1]) };
+  return { base: raw, n: 0 };
+}
+
+/* 같은 작품의 기존 도장판 목록에서 다음 도장판 이름을 만든다.
+   baseTitle 을 비우면 가장 최근(목록 끝) 도장판 이름을 이어 쓴다.
+   같은 작품 도장판이 0장이면 ''(자동 제안 없음). */
+function nextBoardTitle(existingBoards, { baseTitle = '', showTitle = '' } = {}) {
+  const list = Array.isArray(existingBoards) ? existingBoards.filter(Boolean) : [];
+  if (!list.length) return '';
+  const last = list[list.length - 1] || {};
+  const show = String(showTitle || '').trim() || String(last.showTitle || '').trim();
+  const srcRaw = String(baseTitle || '').trim()
+    || String(last.title || last.showTitle || '').trim();
+  if (!srcRaw) return '';
+  const src = parseBoardCountTitle(srcRaw, show);
+  if (!src.base) return '';
+  const used = new Set(list.map((b) => String(b.title || '').trim()).filter(Boolean));
+  let maxN = src.n;
+  for (const b of list) {
+    const p = parseBoardCountTitle(b.title, show);
+    if (p.base === src.base && p.n > maxN) maxN = p.n;
+  }
+  const useParen = boardShowEndsWithDigit(show);
+  const fmt = (n) => (useParen ? `${src.base} (${n})` : `${src.base} ${n}`);
+  let next = maxN + 1;
+  while (used.has(fmt(next))) next += 1;
+  return fmt(next);
+}
+
 function nextBoardCopyTitle(board) {
   const boards = board.showId
     ? stampBoardsForShow(board.showId, board.showTitle || '')
     : state.stamps.filter((b) => !b.showId && String(b.showTitle || '') === String(board.showTitle || ''));
-  const raw = String(board.title || board.showTitle || '도장판').trim() || '도장판';
-  const root = raw.replace(/\s*\(\d+\)\s*$/, '').trim() || raw;
-  const used = new Set(boards.map((b) => String(b.title || '').trim()));
-  let n = 2;
-  while (used.has(`${root} (${n})`)) n += 1;
-  return `${root} (${n})`;
+  const baseTitle = String(board.title || board.showTitle || '도장판').trim() || '도장판';
+  const list = boards.length ? boards : [board];
+  return nextBoardTitle(list, { baseTitle, showTitle: board.showTitle || '' })
+    || `${baseTitle}${boardShowEndsWithDigit(board.showTitle) ? ' (1)' : ' 1'}`;
 }
 
 async function copyBoardEmpty(board) {
@@ -13724,8 +13783,9 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
                <p class="field-hint" id="bShowHint">이름을 <b>2글자 이상</b> 치면 디비에 있는 작품이 목록으로 떠요. 목록에 없으면 그 이름으로 새 작품을 저장해요.</p>
              </div>`}
         <div class="field">
-          <label for="bTitle">도장판 이름</label>
-          <input type="text" id="bTitle" maxlength="60" value="${esc(board ? board.title || '' : '')}" placeholder="비우면 ‘작품명 도장판’으로 저장해요">
+          <label for="bTitle">도장판 이름${isEdit ? '' : ' <span class="bt-auto-chip" id="bTitleAutoChip" hidden>✨ 자동 제안</span>'}</label>
+          <input type="text" id="bTitle" maxlength="60" value="${esc(board ? board.title || '' : '')}" placeholder="비우면 ‘작품명 도장판’으로 저장해요"${isEdit ? '' : ' aria-describedby="bTitleHint"'}>
+          ${isEdit ? '' : '<p class="field-hint bt-auto-hint" id="bTitleHint" role="status" hidden></p>'}
         </div>
         <div class="field-row">
           <div class="field">
@@ -13975,14 +14035,84 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             const hit = state.shows.find((s) => String(s.title || '').trim() === title);
             pickedShowId = hit ? hit.id : '';
             paintShowHint();
+            applyBoardAutoTitle();
           },
         });
         showInput.addEventListener('input', () => {
           const hit = pickedShowId ? showById(pickedShowId) : null;
           if (!hit || hit.title !== (showInput.value || '').trim()) pickedShowId = '';
           paintShowHint();
+          applyBoardAutoTitle();
         });
         paintShowHint();
+      }
+
+      /* ── v4 · 61차 — 도장판 이름 자동 번호 제안 ──────────────────────────
+         같은 작품 도장판이 이미 있으면 가장 최근 도장판 이름을 이어 다음 번호를 채운다.
+         작품명이 숫자로 끝나면 ` (1)` 괄호, 아니면 ` 1` 공백 번호(nextBoardTitle).
+         · 사용자가 이름을 직접 고치면(titleTouched) 작품을 바꿔도 덮어쓰지 않는다.
+         · 작품을 나중에 고르거나 바꾸면, 손대지 않은 이름만 새 작품 기준으로 다시 채운다.
+         · 같은 작품 도장판이 0장이면 제안 없음(빈칸·placeholder 유지). */
+      const titleInput = $('#bTitle', bodyEl);
+      const titleHint = $('#bTitleHint', bodyEl);
+      const titleChip = $('#bTitleAutoChip', bodyEl);
+      let titleTouched = isEdit;
+      let autoTitleValue = '';
+      let autoTitleSource = '';
+      const koSubjectJosa = (word) => {
+        const s = String(word || '').trim();
+        const code = s ? s.charCodeAt(s.length - 1) : 0;
+        if (code >= 0xAC00 && code <= 0xD7A3 && (code - 0xAC00) % 28 === 0) return '가';
+        return '이';
+      };
+      const autoBoardTitleNow = () => {
+        if (isEdit) return { title: '', source: '' };
+        const show = noticeCurrentShow();
+        if (!show) return { title: '', source: '' };
+        const boards = stampBoardsForShow(show.id, show.title || '');
+        if (!boards.length) return { title: '', source: '' };
+        const last = boards[boards.length - 1] || {};
+        const source = String(last.title || last.showTitle || '').trim();
+        const title = nextBoardTitle(boards, { showTitle: show.title || '' });
+        return { title, source };
+      };
+      const paintBoardTitleAuto = () => {
+        const isAuto = !!(autoTitleValue && !titleTouched && titleInput && titleInput.value === autoTitleValue);
+        if (titleChip) titleChip.hidden = !isAuto;
+        if (titleInput) titleInput.classList.toggle('is-auto', isAuto);
+        if (!titleHint) return;
+        if (!isAuto) {
+          titleHint.hidden = true;
+          titleHint.textContent = '';
+          return;
+        }
+        const src = autoTitleSource || autoTitleValue;
+        titleHint.hidden = false;
+        titleHint.innerHTML = `같은 작품 도장판 <b>‘${esc(src)}’</b>${koSubjectJosa(src)} 있어 다음 번호로 채웠어요. <b>이름은 직접 바꿔도 돼요.</b>`;
+      };
+      const applyBoardAutoTitle = () => {
+        if (isEdit || !titleInput || titleTouched) return;
+        const want = autoBoardTitleNow();
+        if (!want.title) {
+          /* 바뀐 작품에 기존 도장판이 없으면 자동으로 채워 둔 값만 비운다 */
+          if (autoTitleValue && titleInput.value === autoTitleValue) titleInput.value = '';
+          autoTitleValue = '';
+          autoTitleSource = '';
+          paintBoardTitleAuto();
+          return;
+        }
+        titleInput.value = want.title;
+        autoTitleValue = want.title;
+        autoTitleSource = want.source || '';
+        paintBoardTitleAuto();
+      };
+      if (titleInput && !isEdit) {
+        titleInput.addEventListener('input', () => {
+          titleTouched = true;
+          paintBoardTitleAuto();
+        });
+        paintBoardTitleAuto();
+        applyBoardAutoTitle();
       }
 
       /* ── 105차 — 도장판 이미지에서 칸 수·혜택 자동 채우기(75차에 걷어낸 기능 복원) ──
@@ -14197,13 +14327,19 @@ function openBoardSheet({ board = null, presetShowId = null } = {}) {
             || state.shows.find((s) => want && (normTitle(s.title).includes(want) || want.includes(normTitle(s.title))));
           pickedShowId = hit ? hit.id : '';
           paintShowHint();
+          applyBoardAutoTitle();
           filled.push('작품');
         }
-        /* 도장판 이름 — 비어 있을 때만 */
+        /* 도장판 이름 — 비어 있을 때만. 자동 제안으로 채워 둔 이름(손대지 않음)은 판독값이 있으면 바꾼다 */
         const titleEl = $('#bTitle', bodyEl);
         const readBoardTitle = String((data && data.boardTitle) || '').trim();
-        if (readBoardTitle && titleEl && !titleEl.value.trim()) {
+        const titleIsAuto = !!autoTitleValue && !titleTouched && titleEl && titleEl.value === autoTitleValue;
+        if (readBoardTitle && titleEl && (!titleEl.value.trim() || titleIsAuto)) {
           titleEl.value = readBoardTitle.slice(0, 60);
+          titleTouched = true;
+          autoTitleValue = '';
+          autoTitleSource = '';
+          paintBoardTitleAuto();
           filled.push('도장판 이름');
         }
         /* 도장 칸 수 */
@@ -30325,6 +30461,13 @@ window.YMB = {
   restoreBenefitItemsOnBoard,
   stampSessionDnLabel,
   stampSlotDateLabel,
+  /* v4 · 61차 — 도장판 이름 자동 번호 규칙 (검증용 손잡이) */
+  nextBoardTitle,
+  parseBoardCountTitle,
+  boardShowEndsWithDigit,
+  nextBoardCopyTitle,
+  copyBoardEmpty,
+  stampBoardsForShow,
   /* v4 · 58차 — 양수 관극 카드 바로 나눔 통일 (검증용 손잡이) */
   isBookedOrTransferIn,
   isRecordWatched,

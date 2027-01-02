@@ -7774,3 +7774,20 @@ button.stat-pill:active { transform: scale(0.97); }
 .tc-actions .btn { flex: 1 1 0; min-width: 0; }
 .trash-modal .modal-foot { align-items: center; justify-content: space-between; gap: 8px; }
 .trash-modal .modal-foot .btn { flex: 0 0 auto; }
+
+/* ── v4 · 61차 — 도장판 이름 자동 번호 제안 (자동으로 채운 이름·힌트) ───────── */
+.bt-auto-chip {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px; border-radius: 999px;
+  margin-left: 4px; vertical-align: 1px;
+  font-size: 10px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  color: var(--accent-ink); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+#bTitle.is-auto {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 800;
+}
+.field-hint.bt-auto-hint { color: var(--accent-ink); font-size: 11.5px; line-height: 1.5; word-break: keep-all; }
+.field-hint.bt-auto-hint b { font-weight: 800; color: var(--accent-ink); }
